@@ -1,4 +1,4 @@
-import type { AccountService } from "@edaya/account";
+import type { AccountService, DeliveryReceipt } from "@edaya/account";
 import type { Environment } from "./env";
 import { Buffer } from "node:buffer";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -13,7 +13,7 @@ const receiptSchema = z.object({
 });
 const payloadSchema = z.object({ object: z.literal("whatsapp_business_account"), entry: z.array(z.object({ id: z.string(), changes: z.array(z.object({ field: z.string(), value: z.object({ metadata: z.object({ phone_number_id: z.string() }).optional(), statuses: z.array(z.unknown()).optional() }) })) })) });
 
-export function createWhatsAppWebhook(service: AccountService, env: Environment) {
+export function createWhatsAppWebhook(service: AccountService, env: Environment, schoolReceipt?: (receipt: DeliveryReceipt) => Promise<void>) {
   return async (request: Request): Promise<Response> => {
     const json = (status: number) => Response.json({ success: status === 200 }, { status, headers: { "cache-control": "no-store" } });
     if (!env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || !env.WHATSAPP_APP_SECRET || !env.WHATSAPP_BUSINESS_ACCOUNT_ID || !env.WHATSAPP_PHONE_NUMBER_ID)
@@ -52,7 +52,11 @@ export function createWhatsAppWebhook(service: AccountService, env: Environment)
             if (!receipt.success)
               continue;
             const status = receipt.data;
-            await service.recordReceipt({ id: `${status.id}:${status.status}:${status.timestamp}`, messageId: status.id, destination: `+${status.recipient_id}`, status: status.status, timestamp: Number(status.timestamp) * 1000, attemptId: status.biz_opaque_callback_data });
+            const school = status.biz_opaque_callback_data?.startsWith("school:");
+            if (school && !schoolReceipt)
+              return json(503);
+            const record = school ? schoolReceipt! : service.recordReceipt.bind(service);
+            await record({ id: `${status.id}:${status.status}:${status.timestamp}`, messageId: status.id, destination: `+${status.recipient_id}`, status: status.status, timestamp: Number(status.timestamp) * 1000, attemptId: status.biz_opaque_callback_data });
           }
         }
       }

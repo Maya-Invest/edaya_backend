@@ -64,7 +64,6 @@ export interface ReportCardV1Payload {
   birthPlace?: string
   nationality?: string
   gender?: string
-  aggregateLabel?: string
   gradingMaximum?: string
   semesterAverage?: string
   semesterRank?: string
@@ -237,7 +236,7 @@ export function buildReportCardV1Payload(input: ReportCardDocumentContext): Repo
 
   if (input.result.overallAverage !== undefined) {
     subjects.push({
-      name: input.result.aggregateLabel ?? catalogDocumentLabel('TOTAL', lang),
+      name: input.result.grading ? (lang === 'en' ? 'Overall average' : 'Moyenne générale') : catalogDocumentLabel('TOTAL', lang),
       kind: 'totals',
       average: formatNumber(input.result.overallAverage, locale, input.result.grading?.decimalPlaces),
       ...(input.result.rank !== undefined && input.result.classSize !== undefined
@@ -249,7 +248,7 @@ export function buildReportCardV1Payload(input: ReportCardDocumentContext): Repo
   const attendance = input.result.attendanceSummary
   const appreciation = input.result.teacherComment ?? input.result.principalComment
   const payload: ReportCardV1Payload = {
-    ...(input.result.grading ? { aggregateLabel: input.result.aggregateLabel, gradingMaximum: String(input.result.grading.maximum) } : {}),
+    ...(input.result.grading ? { gradingMaximum: String(input.result.grading.maximum) } : {}),
     studentName: input.student.fullName,
     periodLabel: catalogPeriodLabel(input.periodLabel, lang),
     schoolName: input.school.name,

@@ -4,7 +4,6 @@ import { ActorAssuranceLevel, AuthorizationError, createServiceStaffActorMetadat
 import { dispatchSchoolCommand } from "@edaya/service";
 import { expect, test } from "bun:test";
 import { coreCommands } from "@/lib/school-api/registry";
-import { hashInvitationToken } from "../../../../package/domain-service/src/capabilities/invitations/invitation-token";
 import { useNativePolicyApps } from "../support/native-policy-app";
 
 const createNativePolicyApp = useNativePolicyApps();
@@ -14,7 +13,6 @@ const commands: Array<{ method: SchoolCommandKey; input: Record<string, unknown>
   { method: "materializeDeliveries", input: { announcementId: "announcement" } },
   { method: "recordDelivery", input: { id: "recorded", schoolId: "school-a", subjectId: "person-a", title: "Record", body: "Delivery" } },
   { method: "applyDeliveryEvent", input: { deliveryId: "delivery", status: "sent" } },
-  { method: "acceptAccountInvitation", input: { token: "invitation-token", subjectId: "invited-person", contactValue: "invitee@example.com" } },
 ];
 
 test.each(["human", "service"] as const)("%s command caller receives the same decision through workflow and REST", async (kind) => {
@@ -31,7 +29,7 @@ test.each(["human", "service"] as const)("%s command caller receives the same de
   await repositories.announcementTargets.save(new AnnouncementTarget({ id: "target", announcementId: "announcement", targetKind: AnnouncementTargetKind.School }));
   await repositories.messageDeliveries.save(new MessageDelivery({ id: "delivery", schoolId: "school-a", subjectId: "person-a", title: "Notice", body: "Body" }));
   await repositories.staffMembers.save(new StaffMember({ id: "invitee", identifier: "INVITEE", schoolId: "school-a", firstName: "Invited", lastName: "Staff", email: "invitee@example.com" }));
-  await repositories.accountInvitations.save(new AccountInvitation({ id: "invitation", schoolId: "school-a", kind: AccountInvitationKind.Staff, targetId: "invitee", contactChannel: AccountInvitationContactChannel.Email, contactValue: "invitee@example.com", tokenHash: hashInvitationToken("invitation-token"), expiresAt: new Date("2999-01-01"), createdByStaffId: "staff-a" }));
+  await repositories.accountInvitations.save(new AccountInvitation({ id: "invitation", schoolId: "school-a", kind: AccountInvitationKind.Staff, targetId: "invitee", contactChannel: AccountInvitationContactChannel.Email, contactValue: "invitee@example.com", tokenHash: "invitation-token", expiresAt: new Date("2999-01-01"), createdByStaffId: "staff-a" }));
 
   for (const { method, input } of commands) {
     const config = coreCommands.find(command => command.methodName === method)!;

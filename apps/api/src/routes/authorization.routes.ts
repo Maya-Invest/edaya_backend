@@ -24,7 +24,7 @@ const permissionCatalogEntrySchema = z.object({
   staffAssignable: z.boolean(),
   serviceAccountAssignable: z.boolean(),
   s2sAccess: z.enum(["none", "read", "write"]),
-  assignmentTargets: z.array(z.enum(["class_group", "class_subject", "lesson_session", "activity_session", "assessment"])),
+  assignmentTargets: z.array(z.enum(["class_group", "class_subject", "lesson_session", "assessment"])),
   humanOnly: z.boolean(),
   minimumAssurance: z.enum(["standard", "verified", "strong"]),
 }).openapi("PermissionCatalogEntry");

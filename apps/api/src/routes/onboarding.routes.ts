@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { ActorAssuranceLevel, resolveEdayaSparkS2sKeyMode } from "@edaya/authorization";
 import { BusinessRuleViolationError, shortNameSchema } from "@edaya/core";
 import { listOnboardingDatasets, listStructureTemplatesForCountry, resolveOnboardingDataset, resolveOnboardingDatasetInput } from "@edaya/fixtures/onboarding";
-import { applyStructureTemplate, completeOnboardingWizard, inviteStaffMembers, isOnboardingStaffInviteRoleKey, onboardingDatasetSchema, provisionOnboarding, recordOnboardingAccountProgress, registerSchoolWithOwner, resolveOnboardingAccountStatus } from "@edaya/service";
+import { applyOnboardingStructure, completeOnboardingWizard, inviteOnboardingStaff, isOnboardingStaffInviteRoleKey, onboardingDatasetSchema, provisionOnboarding, registerSchoolWithOwner, resolveOnboardingAccountStatus } from "@edaya/service";
 import { createRoute, z } from "@hono/zod-openapi";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { jsonContent } from "stoker/openapi/helpers";
@@ -16,7 +16,7 @@ import { clientRouteOperation } from "@/lib/school-api/openapi/client-extensions
 import { schoolApiPath } from "@/lib/school-api/routes/paths";
 import { coreRouteErrorResponses } from "@/lib/school-api/routes/shared";
 import { schoolResponseSchema } from "@/lib/school-api/schemas/entities";
-import { resolveInviteBaseUrl, shouldAllowPublicSchoolRegistration } from "@/runtime/shared/env/derived";
+import { shouldAllowPublicSchoolRegistration } from "@/runtime/shared/env/derived";
 
 const commandMessageSchema = createMessageObjectSchema();
 
@@ -354,14 +354,11 @@ export const onboardingApplyStructureTemplateHandler: AppRouteHandler<typeof onb
   const body = c.req.valid("json");
 
   try {
-    const result = await applyStructureTemplate(c.get("schoolApp"), actor, {
+    const result = await applyOnboardingStructure(c.get("schoolApp"), actor, {
       templates: body.templates,
       dataset: resolveOnboardingDatasetInput(body),
       academicYearId: body.academicYearId,
       levels: body.levels,
-    });
-    await recordOnboardingAccountProgress(c.get("schoolApp").repositories, actor, {
-      maxReachedStep: 3,
     });
     const { phases: _phases, ...summary } = result;
     return c.json(summary, HttpStatusCodes.OK);
@@ -401,11 +398,8 @@ export const onboardingInviteStaffMembersHandler: AppRouteHandler<typeof onboard
   const body = c.req.valid("json");
 
   try {
-    const result = await inviteStaffMembers(c.get("schoolApp"), actor, body, {
-      inviteBaseUrl: resolveInviteBaseUrl(c.env),
-    });
-    await recordOnboardingAccountProgress(c.get("schoolApp").repositories, actor, {
-      maxReachedStep: 3,
+    const result = await inviteOnboardingStaff(c.get("schoolApp"), actor, body, {
+
     });
     return c.json(result, HttpStatusCodes.OK);
   }
@@ -534,7 +528,7 @@ export const onboardingProvisionHandler: AppRouteHandler<typeof onboardingProvis
       {
         requestId: body.requestId,
         existingActor: c.get("actor") ?? undefined,
-        inviteBaseUrl: resolveInviteBaseUrl(c.env),
+
         allowPublicSchoolRegistration,
         edayaSparkS2sKeyMode: resolveEdayaSparkS2sKeyMode(c.env.NODE_ENV),
       },

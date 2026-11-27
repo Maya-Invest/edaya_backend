@@ -1,5 +1,5 @@
 import type { SchoolRepositories } from '@edaya/service'
-import { Activity, ActivityCategory, ActivitySession, Assessment, AssessmentKind, LessonSession, OccurrenceStatus, Teacher, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus, withShortName } from '@edaya/core'
+import { Assessment, AssessmentKind, LessonSession, OccurrenceStatus, Teacher, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
 import { buildClassGroupTimetable } from '../../src/services/queries/timetable'
 
@@ -13,20 +13,6 @@ function lessonSession(overrides: Partial<ConstructorParameters<typeof LessonSes
     startsAt: new Date('2026-05-12T08:30:00.000Z'),
     endsAt: new Date('2026-05-12T09:30:00.000Z'),
     displayLabel: 'Math',
-    ...overrides,
-  })
-}
-
-function activitySession(overrides: Partial<ConstructorParameters<typeof ActivitySession>[0]> & { id: string }): ActivitySession {
-  return new ActivitySession({
-    schoolId: 'school-1',
-    classGroupId: 'cg-1',
-    scheduleId: 'sch-act',
-    activityId: 'act-1',
-    status: OccurrenceStatus.Pending,
-    startsAt: new Date('2026-05-15T15:00:00.000Z'),
-    endsAt: new Date('2026-05-15T16:00:00.000Z'),
-    displayLabel: 'Chess Club',
     ...overrides,
   })
 }
@@ -58,7 +44,6 @@ describe('buildClassGroupTimetable', () => {
           linkedLesson,
         ],
       },
-      activitySessions: { list: async () => [] },
       assessments: {
         list: async () => [
           assessment({
@@ -99,30 +84,9 @@ describe('buildClassGroupTimetable', () => {
     expect(timetable.events.find(event => event.id === 'a-date')?.startsAt.toISOString()).toBe('2026-05-14T09:00:00.000Z')
   })
 
-  test('includes activity sessions in the timetable', async () => {
-    const repos = {
-      lessonSessions: { list: async () => [] },
-      activitySessions: {
-        list: async () => [activitySession({ id: 'as-1' })],
-      },
-      assessments: { list: async () => [] },
-    } as unknown as SchoolRepositories
-
-    const timetable = await buildClassGroupTimetable(repos, {
-      classGroupId: 'cg-1',
-      startDate: new Date('2026-05-01T00:00:00.000Z'),
-      endDate: new Date('2026-05-31T23:59:59.999Z'),
-    })
-
-    expect(timetable.events).toHaveLength(1)
-    expect(timetable.events[0]?.kind).toBe('activity')
-    expect(timetable.events[0]?.activityId).toBe('act-1')
-  })
-
   test('excludes assessments outside the requested range', async () => {
     const repos = {
       lessonSessions: { list: async () => [] },
-      activitySessions: { list: async () => [] },
       assessments: {
         list: async () => [
           assessment({
@@ -148,7 +112,6 @@ describe('buildClassGroupTimetable', () => {
       lessonSessions: {
         list: async () => [],
       },
-      activitySessions: { list: async () => [] },
       assessments: {
         list: async () => [assessment({
           id: 'a-linked-out',
@@ -169,7 +132,6 @@ describe('buildClassGroupTimetable', () => {
   test('ignores linked assessments when the lesson session id is unknown', async () => {
     const repos = {
       lessonSessions: { list: async () => [] },
-      activitySessions: { list: async () => [] },
       assessments: {
         list: async () => [assessment({
           id: 'a-missing-lesson',
@@ -187,7 +149,7 @@ describe('buildClassGroupTimetable', () => {
     expect(timetable.events).toHaveLength(0)
   })
 
-  test('enriches subject teacher names and activity coach from repository joins', async () => {
+  test('enriches subject teacher names from repository joins', async () => {
     const repos = {
       classGroups: {
         findById: async () => ({
@@ -197,9 +159,6 @@ describe('buildClassGroupTimetable', () => {
       },
       lessonSessions: {
         list: async () => [lessonSession({ id: 'ls-1', classSubjectId: 'cs-math' })],
-      },
-      activitySessions: {
-        list: async () => [activitySession({ id: 'as-1', activityId: 'act-chess' })],
       },
       assessments: { list: async () => [] },
       teacherAssignments: {
@@ -220,21 +179,6 @@ describe('buildClassGroupTimetable', () => {
           lastName: 'Lovelace',
         })],
       },
-      activities: {
-        findByIds: async () => [new Activity(withShortName({
-          id: 'act-chess',
-          schoolId: 'school-1',
-          name: 'Chess Club',
-          category: ActivityCategory.Wellbeing,
-          coach: 'Coach Martin',
-          schedule: 'Wednesdays',
-          participants: 12,
-          capacity: 20,
-          description: 'Chess',
-          startDate: new Date('2026-01-01T00:00:00.000Z'),
-          endDate: new Date('2026-12-31T00:00:00.000Z'),
-        }))],
-      },
     } as unknown as SchoolRepositories
 
     const timetable = await buildClassGroupTimetable(repos, {
@@ -244,12 +188,9 @@ describe('buildClassGroupTimetable', () => {
     })
 
     const lesson = timetable.events.find(event => event.kind === 'lesson')
-    const activity = timetable.events.find(event => event.kind === 'activity')
 
     expect(lesson?.subjectLabel).toBe('Math')
     expect(lesson?.teacherName).toBe('Ada Lovelace')
-    expect(activity?.subjectLabel).toBe('Chess Club')
-    expect(activity?.teacherName).toBe('Coach Martin')
   })
 
   test('current teacher labels exclude expired, future and inactive facts and retain all co-teachers', async () => {
@@ -263,7 +204,6 @@ describe('buildClassGroupTimetable', () => {
     const repos = {
       classGroups: { findById: async () => ({ id: 'cg-1', academicYearId: 'year' }) },
       lessonSessions: { list: async () => [lessonSession({ id: 'lesson', classSubjectId: 'math' })] },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
       teacherAssignments: { list: async () => rows.map(row => new TeacherAssignment({
         id: row.id,
@@ -305,7 +245,6 @@ describe('buildClassGroupTimetable', () => {
           timetableTeacherIds: ['teacher-snapshot'],
         })],
       },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
       teacherAssignments: {
         list: async () => [new TeacherAssignment({
@@ -325,7 +264,6 @@ describe('buildClassGroupTimetable', () => {
           lastName: 'Teacher',
         })),
       },
-      activities: { findByIds: async () => [] },
     } as unknown as SchoolRepositories
 
     const timetable = await buildClassGroupTimetable(repos, {

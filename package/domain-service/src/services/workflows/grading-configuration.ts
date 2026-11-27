@@ -13,17 +13,14 @@ export interface ConfigureGradingInput {
   academicYearId: string
   scaleId: string
   expectedScaleRevision?: number
-  mode: GradingPolicy['mode']
-  aggregateLabel: string
-  numericEquivalents?: Record<string, number>
   expectedRevision: number
   confirmed: boolean
 }
 export interface RetryGradingInput { requestId: string, gradeLevelId: string, academicYearId: string, expectedRevision: number }
 
-function calculationSettings(policy: Pick<GradingPolicy, 'mode' | 'scale' | 'numericEquivalents'>): string {
+function calculationSettings(policy: Pick<GradingPolicy, 'scale'>): string {
   const { minScore, maxScore, decimalPlaces, roundingMode, ranges } = policy.scale
-  return normalizeCommandRequest({ scaleId: policy.scale.id, mode: policy.mode, minScore, maxScore, decimalPlaces, roundingMode, ranges, numericEquivalents: policy.numericEquivalents })
+  return normalizeCommandRequest({ scaleId: policy.scale.id, minScore, maxScore, decimalPlaces, roundingMode, ranges })
 }
 
 export class GradingConfigurationWorkflow {
@@ -66,17 +63,7 @@ export class GradingConfigurationWorkflow {
           denyResourceAccess()
         if (input.expectedScaleRevision !== undefined && input.expectedScaleRevision !== scale.revision)
           throw new BusinessRuleViolationError('GRADING_REVISION_CONFLICT', 'Reload the scale before applying this grading configuration')
-        const policy = gradingPolicySchema.parse({ academicYearId: input.academicYearId, revision: (previous?.revision ?? 0) + 1, mode: input.mode, aggregateLabel: input.aggregateLabel, scale: scale.data, numericEquivalents: input.numericEquivalents ?? previous?.numericEquivalents ?? {} })
-        // Original mention references are stable across every revision of this year.
-        // Require explicit equivalents without scanning student records in a save request.
-        for (const historical of level.gradingPolicies.filter(row => row.academicYearId === input.academicYearId && row.mode === 'mention-first')) {
-          for (const range of historical.scale.ranges) {
-            if (policy.mode === 'numeric-first' && policy.numericEquivalents[`${historical.revision}:${range.id}`] === undefined)
-              throw new BusinessRuleViolationError('GRADING_NUMERIC_EQUIVALENT_REQUIRED', 'Provide numeric equivalents for every previously available mention')
-            if (policy.mode === 'mention-first' && !policy.scale.ranges.some(current => current.id === range.id) && (range.gpaValue ?? 0) > policy.scale.maxScore)
-              throw new BusinessRuleViolationError('GRADING_ORIGINAL_MENTION_MISSING', 'A removed mention has points outside the new scale; retain its identifier and assign valid points')
-          }
-        }
+        const policy = gradingPolicySchema.parse({ academicYearId: input.academicYearId, revision: (previous?.revision ?? 0) + 1, scale: scale.data })
         const changed = !previous || calculationSettings(previous) !== calculationSettings(policy)
         if (changed && !input.confirmed)
           throw new BusinessRuleViolationError('GRADING_CONFIRMATION_REQUIRED', 'Confirm recalculation for the current academic year')
@@ -84,9 +71,6 @@ export class GradingConfigurationWorkflow {
         if (changed) {
           queued = crypto.randomUUID()
           policies = [...policies, { ...policy, status: 'updating', workId: queued, cursor: { phase: 'marks', classId: '', assessmentId: '', afterId: '' } }]
-        }
-        else {
-          policies = policies.map(row => row === previous ? { ...row, aggregateLabel: policy.aggregateLabel } : row)
         }
         const updated = new GradeLevel(withShortName({ ...level.data, gradingPolicies: policies }))
         const scope = await this.base.access.reportCards.assertConfigureGrading(updated, level)

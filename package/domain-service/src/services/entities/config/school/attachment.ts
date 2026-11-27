@@ -49,13 +49,6 @@ async function resolveAttachmentOwnerContext(
       return requireOwned(repositories.staffMembers.findById(ownerId))
     case AttachmentOwnerKind.Teacher:
       return requireOwned(repositories.teachers.findById(ownerId))
-    case AttachmentOwnerKind.StudentHealthProfile: {
-      const healthProfile = await repositories.studentHealthProfiles.findById(ownerId)
-      if (!healthProfile) {
-        denyResourceAccess()
-      }
-      return { schoolId: healthProfile.schoolId }
-    }
     case AttachmentOwnerKind.StudentClassEnrollment: {
       const enrollment = await repositories.enrollments.findById(ownerId)
       if (!enrollment) {

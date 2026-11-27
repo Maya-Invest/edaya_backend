@@ -29,15 +29,6 @@ export function resolveWebappOrigin(env: WebappOriginEnv | undefined): string | 
   return origin.replace(/\/+$/, "");
 }
 
-export function resolveInviteBaseUrl(env: Environment | undefined): string | undefined {
-  const origin = resolveWebappOrigin(env);
-  if (!origin) {
-    return undefined;
-  }
-
-  return `${origin}/invite`;
-}
-
 export function resolveAccountInvitationsEnabled(env: Environment | undefined): boolean {
   return env?.ACCOUNT_INVITATIONS_ENABLED !== false;
 }

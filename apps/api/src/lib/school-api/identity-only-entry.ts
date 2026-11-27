@@ -5,15 +5,14 @@ import type { IdentityClient } from "../../identity/server/index";
 import type { ApiSchoolApplication } from "./application";
 import { createSystemActorMetadata } from "@edaya/authorization";
 import { AccountInvitationContactChannel, AccountInvitationKind, BusinessRuleViolationError } from "@edaya/core";
-import { hashInvitationToken, normalizeInvitationEmail } from "@edaya/service";
+import { normalizeInvitationEmail } from "@edaya/service";
 import { randomUUID } from "node:crypto";
 import { resolveAuthenticatedSession } from "@/http/dependencies/session-actor";
 
-type InvitationAcceptance = Awaited<ReturnType<SchoolService["accountInvitationWorkflow"]["acceptAccountInvitation"]>>;
+type InvitationAcceptance = Awaited<ReturnType<SchoolService["accountInvitationWorkflow"]["acceptAccountInvitationById"]>>;
 
 /** Request-local capabilities before school-profile linkage. No school service or authority is exposed. */
 export interface IdentityOnlyEntry {
-  acceptInvitation: (token: string) => Promise<InvitationAcceptance | null>;
   listMyInvitations: () => Promise<AccountInvitation[]>;
   acceptInvitationById: (invitationId: string) => Promise<InvitationAcceptance | null>;
 }
@@ -57,24 +56,10 @@ export async function admitIdentityOnlyEntry(input: {
   }
 
   return Object.freeze({
-    async acceptInvitation(token: string) {
-      const invitation = await schoolApp.repositories.accountInvitations.findByTokenHash(hashInvitationToken(token));
-      if (!invitation)
-        return null;
-      const contactValue = await matchingContact(invitation);
-      if (!contactValue) {
-        throw new BusinessRuleViolationError("INVITATION_CONTACT_MISMATCH", "Sign in using an Account with the verified invitation contact");
-      }
-      return invitationAcceptanceService(invitation).accountInvitationWorkflow.acceptAccountInvitation({
-        token,
-        subjectId: session.user.id,
-        contactValue,
-      });
-    },
     async listMyInvitations() {
-      const emails = (await verifiedIdentifiers()).filter(i => i.kind === "email");
-      const groups = await Promise.all(emails.map(i => schoolApp.repositories.accountInvitations.findPendingByContact({
-        contactChannel: AccountInvitationContactChannel.Email,
+      const identifiers = await verifiedIdentifiers();
+      const groups = await Promise.all(identifiers.map(i => schoolApp.repositories.accountInvitations.findPendingByContact({
+        contactChannel: i.kind === "email" ? AccountInvitationContactChannel.Email : AccountInvitationContactChannel.Phone,
         contactValue: i.value,
         kind: AccountInvitationKind.Guardian,
       })));
@@ -82,12 +67,15 @@ export async function admitIdentityOnlyEntry(input: {
     },
     async acceptInvitationById(invitationId: string) {
       const invitation = await schoolApp.repositories.accountInvitations.findById(invitationId);
-      if (!invitation || invitation.kind !== AccountInvitationKind.Guardian || invitation.contactChannel !== AccountInvitationContactChannel.Email || !await matchingContact(invitation))
+      if (!invitation || invitation.kind !== AccountInvitationKind.Guardian)
+        return null;
+      const contactValue = await matchingContact(invitation);
+      if (!contactValue)
         return null;
       return invitationAcceptanceService(invitation).accountInvitationWorkflow.acceptAccountInvitationById({
         invitationId: invitation.id,
         subjectId: session.user.id,
-        contactValue: await matchingContact(invitation),
+        contactValue,
       });
     },
   });
@@ -96,20 +84,5 @@ export async function admitIdentityOnlyEntry(input: {
 function actorBlocksInvitationAcceptance(actor: ActorMetadata, invitation: AccountInvitation): boolean {
   if (!("schoolId" in actor) || actor.schoolId !== invitation.schoolId)
     return false;
-  return !actorMatchesInvitationTarget(actor, invitation);
-}
-
-function actorMatchesInvitationTarget(actor: ActorMetadata, invitation: AccountInvitation): boolean {
-  if (!("schoolId" in actor) || actor.schoolId !== invitation.schoolId)
-    return false;
-  switch (invitation.kind) {
-    case AccountInvitationKind.Staff:
-      return actor.kind === "staff" && actor.staffMemberId === invitation.targetId;
-    case AccountInvitationKind.Guardian:
-      return actor.kind === "guardian" && actor.guardianId === invitation.targetId;
-    case AccountInvitationKind.Student:
-      return actor.kind === "student" && actor.studentId === invitation.targetId;
-    case AccountInvitationKind.Teacher:
-      return actor.kind === "teacher" && actor.teacherId === invitation.targetId;
-  }
+  return actor.kind !== "guardian" || actor.guardianId !== invitation.targetId;
 }

@@ -11,7 +11,7 @@ export interface RenderNotificationEnqueueContentInput {
 
 export type RenderedNotificationEnqueueContent = Pick<
   NotificationEnqueueInput,
-  'title' | 'body' | 'emailSubject' | 'emailBody' | 'smsBody' | 'enableEmail' | 'enablePush' | 'enableSms'
+  'title' | 'body' | 'emailSubject' | 'emailBody' | 'smsBody' | 'enableEmail' | 'enablePush' | 'enableSms' | 'variables'
 >
 
 /** Renders in-app, email, and SMS slices for a notification enqueue payload. */
@@ -36,6 +36,7 @@ export async function renderNotificationEnqueueContent(
 
   return {
     title,
+    variables: input.variables,
     body: inApp.body,
     emailSubject: email.subject ?? title,
     emailBody: email.body,

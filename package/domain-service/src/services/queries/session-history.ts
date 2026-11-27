@@ -67,7 +67,7 @@ async function readStudentHistory(base: BaseSchoolService, input: SessionHistory
 
   // Attendance dates are civil dates. Use occurrence anchors for session records
   // so school-local start times on a different UTC day still match.
-  const anchorFields = { lesson: 'lessonSessionId', activity: 'activitySessionId', assessment: 'assessmentId' } as const
+  const anchorFields = { lesson: 'lessonSessionId', assessment: 'assessmentId' } as const
   const byOccurrence = new Map<string, AttendanceRecord>()
   const dailyRecords: AttendanceRecord[] = []
   // The authorization predicate is expensive to plan. Apply it once for a
@@ -77,14 +77,14 @@ async function readStudentHistory(base: BaseSchoolService, input: SessionHistory
     if (offset === 0)
       filters.push({ attendanceId: { $exists: true }, date: { $gte: new Date(startDate), $lte: new Date(endDate) } })
     const chunk = events.slice(offset, offset + 500)
-    for (const kind of ['lesson', 'activity', 'assessment'] as const) {
+    for (const kind of ['lesson', 'assessment'] as const) {
       const ids = chunk.filter(event => event.kind === kind).map(event => event.id)
       if (ids.length)
         filters.push({ [anchorFields[kind]]: { $in: ids } })
     }
     const rows = await scopedAttendance.list({ studentId: input.studentId, $or: filters })
     for (const row of rows) {
-      if (row.attendanceId && !row.lessonSessionId && !row.activitySessionId && !row.assessmentId)
+      if (row.attendanceId && !row.lessonSessionId && !row.assessmentId)
         dailyRecords.push(row)
       for (const [kind, field] of Object.entries(anchorFields)) {
         if (row[field])

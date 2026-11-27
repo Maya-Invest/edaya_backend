@@ -34,7 +34,6 @@ async function seedPopulationFromDataset(
       firstName: student.firstName,
       lastName: student.lastName,
       birthDate: birthDate ? seedDateTime(birthDate) : undefined,
-      sendAccountInvitation: false,
     })
   }
 

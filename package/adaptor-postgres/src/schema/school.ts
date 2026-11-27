@@ -1,16 +1,7 @@
-import type { EventNotificationTemplateEntry, InvitationNotificationTemplateEntry } from '@edaya/core'
+import type { EventNotificationTemplateEntry, InvitationNotificationTemplateEntry, PhoneMethod, SchoolPhonePolicy } from '@edaya/core'
 import { sql } from 'drizzle-orm'
 import { boolean, check, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { definePerformanceIndexes } from '../postgres-indexes'
-
-export const consortiums = pgTable('consortiums', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  country: text('country'),
-  ownerSubjectId: text('owner_subject_id').notNull(),
-  sharedRules: jsonb('shared_rules').notNull().default({ structureTemplateIds: [] }),
-  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-})
 
 // 1. School Table
 
@@ -20,7 +11,6 @@ export const schools = pgTable('schools', {
   timeZone: text('time_zone').notNull(),
   financeCurrency: text('finance_currency'),
   ownerSubjectId: text('owner_subject_id'),
-  consortiumId: text('consortium_id'),
   pendingOwnerStaffId: text('pending_owner_staff_id'),
   shortName: text('short_name').notNull(),
   country: text('country'),
@@ -105,8 +95,10 @@ export const accountInvitations = pgTable('account_invitations', {
   schoolId: text('school_id').notNull(),
   kind: text('kind').notNull(),
   targetId: text('target_id').notNull(),
+  phoneMethod: text('phone_method').$type<PhoneMethod>(),
   contactChannel: text('contact_channel').notNull(),
   contactValue: text('contact_value').notNull(),
+  deliveryStatus: text('delivery_status').notNull().default('queued'),
   tokenHash: text('token_hash').notNull(),
   status: text('status').notNull(),
   expiresAt: timestamp('expires_at', { mode: 'date' }).notNull(),
@@ -115,10 +107,14 @@ export const accountInvitations = pgTable('account_invitations', {
   createdByStaffId: text('created_by_staff_id').notNull(),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
   lastSentAt: timestamp('last_sent_at', { mode: 'date' }),
-}, table => definePerformanceIndexes('account_invitations', table))
+}, table => [
+  ...definePerformanceIndexes('account_invitations', table),
+  check('student_invitations_closed', sql`${table.kind} <> 'student' OR ${table.status} IN ('accepted', 'revoked', 'expired')`),
+])
 
 export const schoolNotificationTemplates = pgTable('school_notification_templates', {
   id: text('school_id').primaryKey(),
+  phonePolicy: jsonb('phone_policy').$type<SchoolPhonePolicy>(),
   invitationSmsEnabled: boolean('invitation_sms_enabled').notNull().default(false),
   announcementPublished: jsonb('announcement_published').$type<EventNotificationTemplateEntry>().notNull(),
   reportCardPublished: jsonb('report_card_published').$type<EventNotificationTemplateEntry>().notNull(),
@@ -126,7 +122,6 @@ export const schoolNotificationTemplates = pgTable('school_notification_template
   assessmentResultRecorded: jsonb('assessment_result_recorded').$type<EventNotificationTemplateEntry>().notNull(),
   incidentRecorded: jsonb('incident_recorded').$type<EventNotificationTemplateEntry>().notNull(),
   assessmentDueSoon: jsonb('assessment_due_soon').$type<EventNotificationTemplateEntry>().notNull(),
-  activityReminder: jsonb('activity_reminder').$type<EventNotificationTemplateEntry>().notNull(),
   calendarEventReminder: jsonb('calendar_event_reminder').$type<EventNotificationTemplateEntry>().notNull(),
   studentPhotoApproved: jsonb('student_photo_approved').$type<EventNotificationTemplateEntry>(),
   studentPhotoRejected: jsonb('student_photo_rejected').$type<EventNotificationTemplateEntry>(),
@@ -148,7 +143,6 @@ export const staffAssignments = pgTable('staff_assignments', {
   classGroupId: text('class_group_id'),
   classSubjectId: text('class_subject_id'),
   lessonSessionId: text('lesson_session_id'),
-  activitySessionId: text('activity_session_id'),
   assessmentId: text('assessment_id'),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
 }, table => definePerformanceIndexes('staff_assignments', table))
@@ -235,7 +229,6 @@ export const resourceAssignments = pgTable('resource_assignments', {
   id: text('id').primaryKey(),
   resourceId: text('resource_id').notNull(),
   lessonSessionId: text('lesson_session_id'),
-  activitySessionId: text('activity_session_id'),
   assessmentId: text('assessment_id'),
   classGroupId: text('class_group_id'),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),

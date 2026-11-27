@@ -11,11 +11,10 @@ test('scheduling rejects ambiguous targets and invalid schedule kinds before a w
     actor: createTestStaffActor(),
     atomicExecution: { execute: (work: () => Promise<unknown>) => work() },
     repositories: { classGroups: { findById: async () => ({ id: 'class', schoolId: 'school' }) } },
-    entities: { schedules: { save }, lessonSessions: { save }, activitySessions: { save } },
+    entities: { schedules: { save }, lessonSessions: { save } },
   } as unknown as BaseSchoolService)
   const times = { startsAt: new Date('2026-05-29T10:00:00Z'), endsAt: new Date('2026-05-29T11:00:00Z') }
-  for (const targets of [{}, { lessonSessionId: 'lesson', activitySessionId: 'activity' }])
-    await expect(workflow.rescheduleOccurrence({ ...targets, ...times })).rejects.toMatchObject({ code: 'INVALID_OCCURRENCE_TARGET' })
+  await expect(workflow.rescheduleOccurrence({ ...times } as never)).rejects.toMatchObject({ code: 'INVALID_OCCURRENCE_TARGET' })
   await expect(workflow.saveSchedule({ schedule: { id: 'invalid', schoolId: 'school', classGroupId: 'class', scheduleKind: 'unsupported', title: 'Invalid', isRecurring: true, dayOfWeek: DayOfWeek.Thursday, startTime: '08:00', endTime: '09:00' } as never })).rejects.toBeInstanceOf(DomainValidationError)
   expect(save).not.toHaveBeenCalled()
 })

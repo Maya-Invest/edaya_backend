@@ -15,10 +15,6 @@ describeWithMinimalSchool('upsert student health profile command', (getContext) 
       studentId: 'ci-s2',
       bloodType: 'A+',
       allergies: 'Pollen',
-      medicalConditions: 'Asthme',
-      medications: null,
-      clinicalNotes: 'Seasonal allergy.',
-      lastVisit: '2026-02-14T12:00:00.000Z',
       emergencyProtocols: null,
     })
 
@@ -27,7 +23,6 @@ describeWithMinimalSchool('upsert student health profile command', (getContext) 
       studentId: 'ci-s2',
       bloodType: 'A+',
       allergies: 'Pollen',
-      medicalConditions: 'Asthme',
     })
 
     const updated = await client.commands.upsertStudentHealthProfile({
@@ -35,25 +30,21 @@ describeWithMinimalSchool('upsert student health profile command', (getContext) 
       studentId: 'ci-s2',
       bloodType: 'O+',
       allergies: 'Pollen, peanuts',
-      medicalConditions: 'Asthme',
-      medications: 'Ventoline',
-      clinicalNotes: 'Carry inhaler.',
-      lastVisit: '2026-03-01T12:00:00.000Z',
-      emergencyProtocols: null,
+      emergencyProtocols: 'Call emergency contact immediately.',
     })
 
     expect(updated).toMatchObject({
       id: 'route-shp-s2',
       bloodType: 'O+',
       allergies: 'Pollen, peanuts',
-      medications: 'Ventoline',
+      emergencyProtocols: 'Call emergency contact immediately.',
     })
 
     await expect(client.entities.studentHealthProfiles.get('route-shp-s2'))
       .resolves
       .toMatchObject({
         bloodType: 'O+',
-        medications: 'Ventoline',
+        emergencyProtocols: 'Call emergency contact immediately.',
       })
   })
 
@@ -69,10 +60,6 @@ describeWithMinimalSchool('upsert student health profile command', (getContext) 
         studentId: 'ci-s4',
         bloodType: 'B+',
         allergies: null,
-        medicalConditions: null,
-        medications: null,
-        clinicalNotes: null,
-        lastVisit: null,
         emergencyProtocols: null,
         // Client-only updatedAt; server defaults createdAt to now → validation fails.
         updatedAt: '2020-01-01T00:00:00.000Z',

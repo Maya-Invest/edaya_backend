@@ -25,7 +25,14 @@ export function createBetterAuthAdapter(database: unknown, options: {
     emailAndPassword: { enabled: false },
     session: { storeSessionInDatabase: true, cookieCache: { enabled: false } },
     plugins: [
-      emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 5, storeOTP: { hash: async otp => hashOtp(otp) }, sendVerificationOTP: emailDispatch.callback }),
+      emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 5, storeOTP: { hash: async otp => hashOtp(otp) }, sendVerificationOTP: async (input) => {
+        const prepared = preparation.getStore()
+        if (prepared) {
+          prepared.code = input.otp
+          return
+        }
+        await emailDispatch.callback(input)
+      } }),
       phoneNumber({ otpLength: 6, expiresIn: 300, allowedAttempts: 5, sendOTP: async ({ phoneNumber: destination, code }, ctx) => {
         if (!ctx)
           throw new Error('Phone verification context required')
@@ -64,6 +71,14 @@ export function createBetterAuthAdapter(database: unknown, options: {
       if (!prepared.code)
         throw new Error('Phone OTP preparation failed')
       return prepared.code
+    },
+    async prepareEmailOtp(input) {
+      const prepared: { code?: string } = {}
+      await preparation.run(prepared, () => auth.api.sendVerificationOTP({ body: { email: input.value, type: 'sign-in' } }))
+      const code = prepared.code
+      if (!code)
+        throw new Error('Email OTP preparation failed')
+      return () => options.delivery.send({ channel: 'email', destination: input.value, code, locale: input.locale, attemptId: input.attemptId })
     },
     async sendOtp(input) {
       if (input.kind === 'email') {

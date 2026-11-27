@@ -29,7 +29,6 @@ export * from './templates/render-enqueue-content'
 export * from './templates/resolve-school-name'
 export * from './templates/seed-school-notification-templates'
 export * from './templates/variables'
-export * from './triggers/activity-reminder'
 export * from './triggers/assessment-due-soon'
 
 export * from './triggers/calendar-event-reminder'

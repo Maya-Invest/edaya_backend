@@ -8,7 +8,6 @@ import { parseDomain, zodDate } from '../shared/utils'
 
 export enum ScheduleKind {
   Lesson = 'lesson',
-  Activity = 'activity',
 }
 
 export enum DayOfWeek {
@@ -27,7 +26,6 @@ export const scheduleBaseSchema = z.object({
   classGroupId: z.string().trim().min(1, 'classGroupId must not be blank'),
   scheduleKind: z.nativeEnum(ScheduleKind).default(ScheduleKind.Lesson),
   classSubjectId: z.string().trim().min(1, 'classSubjectId must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
-  activityId: z.string().trim().min(1, 'activityId must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   title: z.string().trim().min(1, 'title must not be blank'),
   isRecurring: z.boolean(),
   dayOfWeek: z.nativeEnum(DayOfWeek).nullable().optional().transform(v => v === null ? undefined : v),
@@ -41,7 +39,6 @@ function refineSchedule(
   data: {
     scheduleKind?: ScheduleKind
     classSubjectId?: string
-    activityId?: string
     isRecurring?: boolean
     dayOfWeek?: DayOfWeek
     specificDate?: Date
@@ -58,13 +55,6 @@ function refineSchedule(
       code: z.ZodIssueCode.custom,
       message: 'classSubjectId is required for lesson schedules',
       path: ['classSubjectId'],
-    })
-  }
-  if (data.scheduleKind === ScheduleKind.Activity && !data.activityId) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'activityId is required for activity schedules',
-      path: ['activityId'],
     })
   }
   if (data.isRecurring) {
@@ -94,8 +84,8 @@ export const scheduleCreateSchema = scheduleBaseSchema.omit({ createdAt: true })
 export const scheduleUpdateSchema = scheduleBaseSchema.partial().required({ id: true }).superRefine(refineSchedule)
 
 /**
- * Configuration for a recurring or one-off lesson or activity slot.
- * Materializes LessonSession or ActivitySession rows within the academic year window.
+ * Configuration for a recurring or one-off lesson slot.
+ * Materializes LessonSession rows within the academic year window.
  */
 export class Schedule {
   readonly data: ScheduleData
@@ -109,7 +99,6 @@ export class Schedule {
   get classGroupId() { return this.data.classGroupId }
   get scheduleKind() { return this.data.scheduleKind }
   get classSubjectId() { return this.data.classSubjectId }
-  get activityId() { return this.data.activityId }
   get title() { return this.data.title }
   get isRecurring() { return this.data.isRecurring }
   get dayOfWeek() { return this.data.dayOfWeek }

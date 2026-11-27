@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import api from "@/app";
 import { getApiRuntime, resetApiRuntimesForTests } from "@/runtime/local/registry";
@@ -8,7 +8,6 @@ import { localOperations } from "../../../configuration/local-operations.ts";
 import { createAuthEmailSenders } from "../email";
 import { createAppLogger } from "../logger";
 import { attachIdentityRuntime } from "../runtime";
-import { invitedEmailPolicy } from "../registration-policy";
 import { createTestingIdentity } from "./composition";
 import { parseTestingEnv } from "./env";
 import { startFixtureBackgroundTasks } from "./background";
@@ -31,8 +30,16 @@ export async function startTestingServer(source: Record<string, string | undefin
   if (policy)
     writeFileSync(policy, "[]", { mode: 0o600 });
   const apiEnv = parseRuntimeEnv({ ...localEnv, ...env, LOG_LEVEL: localEnv.LOG_LEVEL ?? "error", RUNTIME: "local", API_ORIGIN: origin, PORT: port });
+  const mailbox = source.EDAYA_TEST_OTP_FILE;
+  if (mailbox) {
+    apiEnv.EMAIL = { async send(message) {
+      // Isolated recipient mailbox. No HTTP capture endpoint or application log.
+      const match = message.text?.match(/(https?:\/\/[^\s"'<>]+\/invite\/(staff|teacher|guardian)\/([\w-]+))/);
+      if (match)
+        appendFileSync(mailbox, `${JSON.stringify({ destination: message.to, channel: "invitation_email", inviteUrl: match[1], role: match[2], token: match[3], deliveredAt: Date.now() })}\n`, { mode: 0o600 });
+    } };
+  }
   const test = await createTestingIdentity(env, {
-    invitedEmail: apiEnv.ACCOUNT_INVITATIONS_ENABLED === false ? undefined : invitedEmailPolicy(async () => (await getApiRuntime(apiEnv)).getSchoolApplication()),
     emailDelivery: email.sendAuthVerificationOtp,
     operationsScope: localOperations({ ...localEnv, ...env, API_ORIGIN: origin }).scope,
     operationsRootId: localOperations({ ...localEnv, ...env, API_ORIGIN: origin }).rootId,

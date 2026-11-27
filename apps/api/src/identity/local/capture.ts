@@ -24,7 +24,7 @@ export function assertCaptureEnvironment(env: Environment) {
 }
 
 /** The only composition that captures plaintext codes or installs OTP test routes. */
-export async function createCapturedIdentity(env: Environment, options: Pick<CreateIdentityRuntimeOptions, "teacherEligible" | "now" | "invitedEmail" | "privilegedPolicy" | "smsRouter"> & {
+export async function createCapturedIdentity(env: Environment, options: Pick<CreateIdentityRuntimeOptions, "teacherEligible" | "now" | "privilegedPolicy" | "smsRouter"> & {
   teacherReveal?: boolean;
   mailbox?: string;
   operationsScope?: string;

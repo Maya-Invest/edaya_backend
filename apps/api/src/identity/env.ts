@@ -1,8 +1,8 @@
+import { methodEnabled, smsEnvironmentFields, validateSmsEnvironment } from "@/lib/sms-config";
 import { resolveTermsMode, termsModeSchema } from "@/lib/terms-mode";
 import process from "node:process";
 
 import { z } from "zod";
-import { smsEnvironmentFields, validateSmsEnvironment } from "@/lib/sms-config";
 import { templatesSchema } from "./phone-config";
 
 const envBoolean = z.preprocess((value) => {
@@ -144,7 +144,7 @@ const RawEnvSchema = z.object({
   CLOUDFLARE_EMAIL_API_TOKEN: z.string().trim().optional(),
 }).superRefine((env, ctx) => {
   validateSmsEnvironment(env, ctx);
-  const required = env.PHONE_AUTH_MODE === "whatsapp_first" ? ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_BUSINESS_ACCOUNT_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_WEBHOOK_VERIFY_TOKEN", "WHATSAPP_AUTH_TEMPLATES", "WHATSAPP_API_VERSION"] : [];
+  const required = env.PHONE_AUTH_MODE === "whatsapp_first" && methodEnabled(env, "otp", "whatsapp") ? ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_BUSINESS_ACCOUNT_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_WEBHOOK_VERIFY_TOKEN", "WHATSAPP_AUTH_TEMPLATES", "WHATSAPP_API_VERSION"] : [];
   for (const key of required) {
     if (!env[key as keyof typeof env])
       ctx.addIssue({ code: "custom", path: [key], message: `${key} is required for phone authentication` });

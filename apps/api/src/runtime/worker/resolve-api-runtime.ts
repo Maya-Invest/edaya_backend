@@ -2,7 +2,7 @@
 import type { Context } from "hono";
 import { publishSchoolChanges } from "@/cron/scheduler/runtime";
 import { buildWorkerApiRuntime } from "@/runtime/worker/build-runtime";
-import { drainRequestNotifications } from "@/runtime/shared/drain-request-notifications";
+import { drainRequestNotifications } from "@/runtime/shared/request-school-work";
 import type { AppBindings } from "@/http/bindings";
 import type { ApiRuntime } from "@/runtime/types";
 
@@ -31,7 +31,7 @@ export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<v
 
   const finish = async () => {
     try {
-      if (["GET", "HEAD", "OPTIONS"].includes(c.req.method))
+      if (!c.var.schoolWorkCommitted)
         return;
       if (c.env.SCHEDULER_MODE !== "active")
         await drainRequestNotifications(runtime, c);
@@ -43,11 +43,12 @@ export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<v
     }
   };
 
-  const waitUntil = c.executionCtx?.waitUntil?.bind(c.executionCtx);
-  if (waitUntil) {
-    waitUntil(finish());
-    return;
+  const completion = finish();
+  try {
+    c.executionCtx.waitUntil(completion);
   }
-
-  await finish();
+  catch {
+    // Hono throws on executionCtx when a fetch has no Worker execution context.
+    await completion;
+  }
 }

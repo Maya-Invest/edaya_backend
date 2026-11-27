@@ -11,6 +11,7 @@ import { BaseServiceWorkflow } from './base-service-workflow'
 
 export interface UpdateSchoolNotificationTemplatesInput {
   schoolId: string
+  phonePolicy?: SchoolNotificationTemplateDocumentPatch['phonePolicy']
   invitationSmsEnabled?: boolean
   templates?: SchoolNotificationTemplateDocumentPatch
   expectedUpdatedAt?: Date
@@ -44,8 +45,18 @@ export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
         )
       }
 
+      const policy = input.phonePolicy ?? input.templates?.phonePolicy
+      if (policy) {
+        for (const purpose of ['business', 'invitation'] as const) {
+          const enabled = purpose === 'business' ? this.baseService.notificationGateway.phoneMethods?.() : this.baseService.invitationDelivery.phoneMethods?.()
+          const prior = existing.catalog.phonePolicy?.[purpose]?.allowed ?? (purpose === 'business' || existing.catalog.invitationSmsEnabled ? ['sms'] : [])
+          if (policy[purpose].allowed.some(method => !prior.includes(method) && !enabled?.includes(method)))
+            throw new BusinessRuleViolationError('method_unavailable', 'Delivery method unavailable for this purpose')
+        }
+      }
       const catalog = mergeSchoolNotificationTemplateDocument(existing.catalog, {
         ...input.templates,
+        phonePolicy: input.phonePolicy ?? input.templates?.phonePolicy,
         invitationSmsEnabled: input.invitationSmsEnabled,
       })
       return this.saveTemplateDocument(existing, catalog)
@@ -68,7 +79,7 @@ export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
             input.templateKey,
             defaults[NOTIFICATION_TEMPLATE_FIELDS[input.templateKey]],
           )
-        : defaults
+        : { ...defaults, phonePolicy: existing.catalog.phonePolicy, invitationSmsEnabled: existing.catalog.invitationSmsEnabled }
 
       return this.saveTemplateDocument(existing, catalog)
     })

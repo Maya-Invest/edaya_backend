@@ -1,11 +1,6 @@
-import type { FamilyFeedbackCampaign } from '@edaya/core'
+import type { FamilyFeedbackTarget } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
-import { BusinessRuleViolationError, FAMILY_FEEDBACK_FAILURES, Permission } from '@edaya/core'
-
-function fail(code: string, message: string): never {
-  throw new BusinessRuleViolationError(code, message)
-}
 
 export function actorSubjectId(base: BaseSchoolService): string | undefined {
   const actor = base.actor
@@ -27,10 +22,14 @@ export async function evaluatedTeacherSubjectId(base: BaseSchoolService, teacher
   return teacher?.subjectId
 }
 
-export async function assertNotEvaluatedSubject(base: BaseSchoolService, teacherId: string): Promise<void> {
+export async function isEvaluatedSubject(base: BaseSchoolService, teacherId: string): Promise<boolean> {
   const evaluatedSubjectId = await evaluatedTeacherSubjectId(base, teacherId)
   const subjectId = actorSubjectId(base)
-  if (evaluatedSubjectId && subjectId && evaluatedSubjectId === subjectId)
+  return Boolean(evaluatedSubjectId && subjectId && evaluatedSubjectId === subjectId)
+}
+
+export async function assertNotEvaluatedSubject(base: BaseSchoolService, teacherId: string): Promise<void> {
+  if (await isEvaluatedSubject(base, teacherId))
     denyResourceAccess()
 }
 
@@ -50,42 +49,18 @@ export async function assertFamilyFeedbackRead(base: BaseSchoolService): Promise
   await base.access.familyFeedback.assertRead()
 }
 
-export async function assertFamilyFeedbackPublish(base: BaseSchoolService, campaign: FamilyFeedbackCampaign): Promise<void> {
+export async function assertFamilyFeedbackPublish(base: BaseSchoolService): Promise<void> {
   if (base.actor.kind !== 'staff')
     denyResourceAccess()
   await base.access.familyFeedback.assertPublish()
-  await assertNotEvaluatedSubject(base, campaign.teacherId)
 }
 
-export async function assertFamilyFeedbackModerate(base: BaseSchoolService, campaign: FamilyFeedbackCampaign): Promise<void> {
+export async function assertFamilyFeedbackModerateTarget(
+  base: BaseSchoolService,
+  target: Pick<FamilyFeedbackTarget, 'teacherId'>,
+): Promise<void> {
   if (base.actor.kind !== 'staff')
     denyResourceAccess()
-  await assertNotEvaluatedSubject(base, campaign.teacherId)
+  await assertNotEvaluatedSubject(base, target.teacherId)
   await base.access.familyFeedback.assertModerate()
-  if (base.actor.staffMemberId !== campaign.moderatorStaffId)
-    denyResourceAccess()
-}
-
-export async function assertStaffMayBeModerator(
-  base: BaseSchoolService,
-  staffId: string,
-  teacherId: string,
-  academicYearId: string,
-): Promise<void> {
-  const staff = await base.repositories.staffMembers.forSchool!(base.actor.schoolId).findById(staffId)
-  if (!staff || !staff.isActive || staff.accountKind !== 'human' || staff.schoolId !== base.actor.schoolId)
-    fail(FAMILY_FEEDBACK_FAILURES.MODERATOR_REQUIRED, 'A live human moderator is required')
-  const evaluatedSubjectId = await evaluatedTeacherSubjectId(base, teacherId)
-  if (evaluatedSubjectId && staff.subjectId && staff.subjectId === evaluatedSubjectId)
-    fail(FAMILY_FEEDBACK_FAILURES.MODERATOR_CONFLICT, 'The evaluated teacher cannot moderate this campaign')
-  const school = await base.repositories.schools.findById(base.actor.schoolId)
-  if (school?.ownerSubjectId && staff.subjectId === school.ownerSubjectId)
-    return
-  const grants = await base.repositories.staffPermissionAssignments.forSchool!(base.actor.schoolId).list({
-    staffId,
-    permission: Permission.FAMILY_FEEDBACK_MODERATE,
-    academicYearId,
-  })
-  if (!grants.length)
-    fail(FAMILY_FEEDBACK_FAILURES.MODERATOR_REQUIRED, 'The moderator must hold FAMILY_FEEDBACK_MODERATE')
 }

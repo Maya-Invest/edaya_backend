@@ -8,7 +8,6 @@ export type StaffAssignmentTargetKind
   = | 'class_group'
     | 'class_subject'
     | 'lesson_session'
-    | 'activity_session'
     | 'assessment'
 
 export interface StaffAssignmentResolvedTarget {
@@ -18,9 +17,7 @@ export interface StaffAssignmentResolvedTarget {
   readonly classSubjectId?: string
   readonly gradeLevelId?: string
   readonly subjectId?: string
-  readonly activityId?: string
   readonly lessonSessionId?: string
-  readonly activitySessionId?: string
   readonly assessmentId?: string
 }
 
@@ -75,20 +72,6 @@ async function resolvePlacement(
     }
   }
 
-  if (assignment.activitySessionId) {
-    const session = await repositories.activitySessions.findById(assignment.activitySessionId)
-    if (!session) {
-      throw new BusinessRuleViolationError('STAFF_ASSIGNMENT_ACTIVITY_SESSION_NOT_FOUND', 'StaffAssignment activitySessionId does not exist')
-    }
-    return {
-      kind: 'activity_session',
-      activitySessionId: session.id,
-      schoolId: session.schoolId,
-      classGroupId: session.classGroupId,
-      activityId: session.activityId,
-    }
-  }
-
   if (assignment.assessmentId) {
     const assessment = await repositories.assessments.findById(assignment.assessmentId)
     if (!assessment) {
@@ -118,15 +101,13 @@ export function assertPermissionAllowedOnStaffAssignmentTarget(permission: Permi
 
 export function scopesForStaffAssignmentPermission(permission: Permission, target: StaffAssignmentResolvedTarget): AuthorityScope[] {
   assertPermissionAllowedOnStaffAssignmentTarget(permission, target.kind)
-  const { classGroupId, classSubjectId, lessonSessionId, activitySessionId, assessmentId, activityId, gradeLevelId, subjectId } = target
+  const { classGroupId, classSubjectId, lessonSessionId, assessmentId, gradeLevelId, subjectId } = target
   if (target.kind === 'class_group')
     return [{ kind: 'class_group', classGroupId }]
   if (target.kind === 'class_subject' && gradeLevelId && subjectId)
     return [{ kind: 'subject', gradeLevelId, subjectId, classGroupId }]
   if (target.kind === 'lesson_session' && lessonSessionId && classSubjectId)
     return [{ kind: 'lesson_session', lessonSessionId, classGroupId, classSubjectId }]
-  if (target.kind === 'activity_session' && activitySessionId && activityId)
-    return [{ kind: 'activity_session', activitySessionId, classGroupId, activityId }]
   if (target.kind === 'assessment' && assessmentId && classSubjectId)
     return [{ kind: 'assessment', assessmentId, classGroupId, classSubjectId, ...(lessonSessionId ? { lessonSessionId } : {}) }]
   throw new BusinessRuleViolationError('STAFF_ASSIGNMENT_SCOPE_UNRESOLVED', 'The assignment cannot grant this action at its placement')

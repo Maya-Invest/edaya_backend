@@ -251,8 +251,22 @@ export function buildQueryRoutes(): SchoolApiRoutePair[] {
           return c.json({ items: bundle.items.map(serializeDocumentDownload) }, HttpStatusCodes.OK);
         }
 
+        if (queryConfig.methodName === "listFamilyFeedbackTemplates") {
+          return c.json(await service.listFamilyFeedbackTemplates({
+            includeArchived: payload.includeArchived as boolean | undefined,
+          }) as never, HttpStatusCodes.OK);
+        }
+
+        if (queryConfig.methodName === "getFamilyFeedbackTemplate") {
+          return c.json(await service.getFamilyFeedbackTemplate({ id: payload.id as string }) as never, HttpStatusCodes.OK);
+        }
+
         if (queryConfig.methodName === "listFamilyFeedbackCampaigns") {
-          return c.json(await service.listFamilyFeedbackCampaigns() as never, HttpStatusCodes.OK);
+          return c.json(await service.listFamilyFeedbackCampaigns({
+            academicYearId: payload.academicYearId as string | undefined,
+            status: payload.status as never,
+            teacherId: payload.teacherId as string | undefined,
+          }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "getFamilyFeedbackCampaign") {
@@ -261,43 +275,51 @@ export function buildQueryRoutes(): SchoolApiRoutePair[] {
 
         if (queryConfig.methodName === "previewFamilyFeedbackAudience") {
           return c.json(await service.previewFamilyFeedbackAudience({
-            id: payload.id as string | undefined,
-            academicYearId: payload.academicYearId as string,
-            academicPeriodId: payload.academicPeriodId as string,
-            teacherAssignmentId: payload.teacherAssignmentId as string,
+            campaignId: payload.campaignId as string | undefined,
+            academicYearId: payload.academicYearId as string | undefined,
+            academicPeriodId: payload.academicPeriodId as string | undefined,
+            templateId: payload.templateId as string | undefined,
+            classGroupIds: payload.classGroupIds as string[] | undefined,
           }) as never, HttpStatusCodes.OK);
         }
 
-        if (queryConfig.methodName === "getFamilyFeedbackInstrument") {
-          return c.json(await service.getFamilyFeedbackInstrument({ locale: payload.locale as "fr" | "en" }) as never, HttpStatusCodes.OK);
-        }
-
         if (queryConfig.methodName === "listGuardianFamilyFeedbackCampaigns") {
-          return c.json(await service.listGuardianFamilyFeedbackCampaigns() as never, HttpStatusCodes.OK);
+          return c.json(await service.listGuardianFamilyFeedbackCampaigns({
+            studentId: payload.studentId as string | undefined,
+          }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "getGuardianFamilyFeedbackQuestionnaire") {
           return c.json(await service.getGuardianFamilyFeedbackQuestionnaire({
             campaignId: payload.campaignId as string,
+            targetId: payload.targetId as string,
             studentId: payload.studentId as string,
             locale: payload.locale as "fr" | "en",
           }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "listFamilyFeedbackComments") {
-          return c.json(await service.listFamilyFeedbackComments({ id: payload.id as string }) as never, HttpStatusCodes.OK);
+          return c.json(await service.listFamilyFeedbackComments({
+            campaignId: payload.campaignId as string,
+            targetId: payload.targetId as string,
+          }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "getFamilyFeedbackAggregateReview") {
-          return c.json(await service.getFamilyFeedbackAggregateReview({ id: payload.id as string }) as never, HttpStatusCodes.OK);
+          return c.json(await service.getFamilyFeedbackAggregateReview({
+            campaignId: payload.campaignId as string,
+            targetId: payload.targetId as string | undefined,
+          }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "listTeacherFamilyFeedbackResults") {
-          return c.json(await service.listTeacherFamilyFeedbackResults() as never, HttpStatusCodes.OK);
+          return c.json(await service.listTeacherFamilyFeedbackResults({
+            academicYearId: payload.academicYearId as string | undefined,
+          }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "getTeacherFamilyFeedbackResult") {
-          return c.json(await service.getTeacherFamilyFeedbackResult({ id: payload.id as string }) as never, HttpStatusCodes.OK);
+          return c.json(await service.getTeacherFamilyFeedbackResult({ targetId: payload.targetId as string }) as never, HttpStatusCodes.OK);
         }
 
         if (queryConfig.methodName === "listTeacherGuardianRecipients")
@@ -316,8 +338,6 @@ export function buildQueryRoutes(): SchoolApiRoutePair[] {
           return c.json(await service.getTeacherAttendanceCall(payload as unknown as Parameters<typeof service.getTeacherAttendanceCall>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "getTeacherWorkflowState")
           return c.json(await service.getTeacherWorkflowState(payload as unknown as Parameters<typeof service.getTeacherWorkflowState>[0]) as never, HttpStatusCodes.OK);
-        if (queryConfig.methodName === "getActivityRoster")
-          return c.json(await service.getActivityRoster(payload as unknown as Parameters<typeof service.getActivityRoster>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "getGuardianAssessmentResult")
           return c.json(await service.getGuardianAssessmentResult(payload as unknown as Parameters<typeof service.getGuardianAssessmentResult>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "getGuardianPeriodResults")

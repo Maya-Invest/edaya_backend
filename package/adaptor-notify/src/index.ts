@@ -31,7 +31,7 @@ export {
   createNotifyRuntimeFromDrizzle,
   silentNotifyLog,
 } from "./runtime";
-export type { CreateNotifyRuntimeOptions, NotifyRuntime } from "./runtime";
+export type { CreateNotifyRuntimeOptions, NotifyRuntime, NotifyWriter } from "./runtime";
 export { createLogSmsTransport } from "./sms/log";
 export { createUnimplementedSmsTransport } from "./sms/unimplemented";
 export {
@@ -45,3 +45,4 @@ export type {
   NotifyRecipientRow,
   NotifySql,
 } from "./store/types";
+export { recordSchoolPhoneReceipt } from "./whatsapp-receipts";

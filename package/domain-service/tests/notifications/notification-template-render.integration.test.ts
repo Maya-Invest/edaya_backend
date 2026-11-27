@@ -56,13 +56,14 @@ describe('notification template render', () => {
       variables: {
         inviteeName: 'Paul Martin',
         schoolName: 'EDaya Central',
-        inviteUrl: 'https://app.edaya.test/invite/token',
+        inviteUrl: '{{inviteUrl}}',
         expiresAt: '2026-07-01T00:00:00.000Z',
         actorKind: 'staff',
       },
     })
 
-    expect(rendered.body).toContain('https://app.edaya.test/invite/token')
+    expect(rendered.body).toContain('EDaya Central')
+    expect(rendered.body).not.toMatch(/https?:\/\/|<a\b/i)
     expect(rendered.body).toContain('Paul Martin')
   })
 })

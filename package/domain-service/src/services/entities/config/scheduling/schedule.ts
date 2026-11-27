@@ -2,7 +2,7 @@ import type { Schedule } from '@edaya/core'
 import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 import { denyResourceAccess } from '@edaya/authorization'
-import { BusinessRuleViolationError, isActivityAvailableForClassGroup, ScheduleKind } from '@edaya/core'
+import { ScheduleKind } from '@edaya/core'
 import { config } from '../../entity-config'
 import { classGroupLinkedTenant } from '../../entity-config/tenant'
 
@@ -30,23 +30,6 @@ export async function validateScheduleSave(
   }
   if (schedule.scheduleKind === ScheduleKind.Lesson) {
     await requireValidClassSubject(schedule.classSubjectId, schedule.classGroupId, repositories)
-  }
-  if (schedule.scheduleKind === ScheduleKind.Activity && schedule.activityId) {
-    const activity = await repositories.activities.findById(schedule.activityId)
-    if (!activity || activity.schoolId !== schedule.schoolId) {
-      throw new BusinessRuleViolationError('ACTIVITY_REQUIRED', `Activity ${schedule.activityId} is not valid for this school`)
-    }
-    const available = await isActivityAvailableForClassGroup(
-      schedule.activityId,
-      schedule.classGroupId,
-      repositories,
-    )
-    if (!available) {
-      throw new BusinessRuleViolationError(
-        'ACTIVITY_NOT_ENROLLED_IN_CLASS',
-        `Activity ${schedule.activityId} is not enrolled in class group ${schedule.classGroupId}`,
-      )
-    }
   }
 }
 

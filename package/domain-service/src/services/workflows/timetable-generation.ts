@@ -189,9 +189,8 @@ async function buildOccupiedIntervals(
     return occupied
   }
 
-  const [lessons, activities, assignments, assessments] = await Promise.all([
+  const [lessons, assignments, assessments] = await Promise.all([
     data?.lessons ?? repositories.lessonSessions.list({ startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }),
-    repositories.activitySessions.list({ classGroupId, startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }),
     data?.assignments ?? repositories.teacherAssignments.list({ kind: TeacherAssignmentKind.Subject, status: TeacherAssignmentStatus.Active }),
     repositories.assessments.list({ startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }),
   ])
@@ -209,12 +208,6 @@ async function buildOccupiedIntervals(
     }
     for (const teacherId of resolveLessonTeacherIds(lesson, bySubject.get(lesson.classSubjectId) ?? [])) {
       occupied.push({ layer: 'teacher', layerKey: teacherId, startsAt: lesson.startsAt, endsAt: lesson.endsAt, sourceSessionId: lesson.id })
-    }
-  }
-  for (const activity of activities) {
-    if (activity.status !== OccurrenceStatus.Cancelled
-      && occurrenceOverlaps(startsAt, endsAt, activity.startsAt, activity.endsAt)) {
-      occupied.push({ layer: 'class_group', layerKey: classGroupId, startsAt: activity.startsAt, endsAt: activity.endsAt, sourceSessionId: activity.id })
     }
   }
   for (const assessment of assessments.filter(assessmentIsTimed)) {

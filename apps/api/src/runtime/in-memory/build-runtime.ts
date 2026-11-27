@@ -24,7 +24,7 @@ export async function buildInMemoryApiRuntime(
       databaseUrl: env.DATABASE_URL,
       env,
       identityDirectory: extras.identityClient.directory,
-      notifyRuntime: extras.notifyRuntime,
+      notifyWriter: extras.notifyWriter,
       runMigrations: false,
     }),
   });

@@ -1,18 +1,29 @@
-import type { BaseRepositoryInterface, FamilyFeedbackCampaign, FamilyFeedbackSlot, StaffFeedbackOptionScopes, StaffFeedbackOptionsInput, TeacherFeedbackSelection } from '@edaya/core'
+import type {
+  FamilyFeedbackCampaign,
+  FamilyFeedbackSlot,
+  StaffFeedbackOptionScopes,
+  StaffFeedbackOptionsInput,
+  TeacherFeedbackSelection,
+} from '@edaya/core'
 import type { BaseSchoolService } from '../base-school-service'
-import type { FamilyFeedbackCampaignProjection } from '../workflows/family-feedback'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
-import { FamilyFeedbackCampaignStatus, familyFeedbackSnapshotId, StudentClassEnrollmentStatus, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
-import { assertFamilyFeedbackManage } from '../../capabilities/family-feedback/access'
+import {
+  FamilyFeedbackCampaignStatus,
+  familyFeedbackSnapshotId,
+  StudentClassEnrollmentStatus,
+} from '@edaya/core'
+import { assertFamilyFeedbackManage, assertFamilyFeedbackRead } from '../../capabilities/family-feedback/access'
 import { formatPersonName } from '../../capabilities/notifications/templates/format-notification-variables'
 import { groupByKey, loadInBatches } from '../../capabilities/shared/bounded-reads'
 
-async function labelsById<T extends { id: string }>(store: BaseRepositoryInterface<T>, ids: string[], label: (row: T) => string) {
-  const rows = await loadInBatches(ids, batch => store.findByIds(batch))
-  return new Map(rows.map(row => [row.id, label(row)]))
-}
+export type FamilyFeedbackSlotState = 'open' | 'completed' | 'already_completed' | 'closed' | 'revoked'
 
-export function feedbackSlotState(campaign: FamilyFeedbackCampaign, slot: FamilyFeedbackSlot, guardianId: string, eligible: boolean) {
+export function feedbackSlotState(
+  campaign: FamilyFeedbackCampaign,
+  slot: FamilyFeedbackSlot,
+  guardianId: string,
+  eligible: boolean,
+): FamilyFeedbackSlotState {
   if (slot.isCompleted)
     return slot.completingGuardianId === guardianId ? 'completed' : 'already_completed'
   if (!eligible)
@@ -20,90 +31,193 @@ export function feedbackSlotState(campaign: FamilyFeedbackCampaign, slot: Family
   return campaign.status === FamilyFeedbackCampaignStatus.Open ? 'open' : 'closed'
 }
 
-export async function readGuardianFeedbackCampaigns(base: BaseSchoolService, studentId?: string) {
+export interface GuardianFeedbackTargetItem {
+  targetId: string
+  studentId: string
+  studentName: string
+  teacherName: string
+  subjectName: string
+  className: string
+  slotId: string
+  slotState: FamilyFeedbackSlotState
+  completedAt?: string
+}
+
+export interface GuardianFeedbackCampaignItem {
+  campaignId: string
+  title: string
+  status: FamilyFeedbackCampaignStatus
+  closesAt?: string
+  allowComment: boolean
+  totalTargets: number
+  completedTargets: number
+  pendingTargets: number
+  targets: GuardianFeedbackTargetItem[]
+}
+
+export async function readGuardianFeedbackCampaigns(
+  base: BaseSchoolService,
+  studentId?: string,
+): Promise<GuardianFeedbackCampaignItem[]> {
   const actor = base.actor
   if (actor.kind !== 'guardian')
     denyResourceAccess()
   return base.atomicExecution.execute(async () => {
     const access = base.access.forOperation()
-    const links = await base.entities.guardianLinks.list({ guardianId: actor.guardianId, ...(studentId ? { studentId } : {}) }, access)
+    const links = await base.entities.guardianLinks.list({
+      guardianId: actor.guardianId,
+      ...(studentId ? { studentId } : {}),
+    }, access)
     const pupilIds = links.filter(link => link.schoolId === actor.schoolId).map(link => link.studentId)
     if (studentId && !pupilIds.length)
       denyResourceAccess()
     if (!pupilIds.length)
       return []
     const repo = base.repositories
-    const slots = await loadInBatches(pupilIds, ids => repo.familyFeedbackSlots.forSchool!(actor.schoolId).list({ studentId: { $in: ids } }))
-    const campaigns = await loadInBatches(slots.map(slot => slot.campaignId), ids => repo.familyFeedbackCampaigns.forSchool!(actor.schoolId).findByIds(ids))
-    const visible = campaigns.filter(row => row.status !== FamilyFeedbackCampaignStatus.Draft && row.status !== FamilyFeedbackCampaignStatus.Scheduled)
+    const slots = await loadInBatches(
+      pupilIds,
+      ids => repo.familyFeedbackSlots.forSchool!(actor.schoolId).list({ studentId: { $in: ids } }),
+    )
+    if (!slots.length)
+      return []
+    const campaigns = await loadInBatches(
+      slots.map(slot => slot.campaignId),
+      ids => repo.familyFeedbackCampaigns.forSchool!(actor.schoolId).findByIds(ids),
+    )
+    const visible = campaigns.filter(
+      row => row.status !== FamilyFeedbackCampaignStatus.Draft && row.status !== FamilyFeedbackCampaignStatus.Scheduled,
+    )
     if (!visible.length)
       return []
+    const visibleIds = new Set(visible.map(row => row.id))
+    const visibleSlots = slots.filter(slot => visibleIds.has(slot.campaignId))
 
-    const [guardian, students, placements, teacherNames, subjectNames, classNames, periodNames] = await Promise.all([
+    const [guardian, students, placements, targets] = await Promise.all([
       base.entities.guardians.findById(actor.guardianId, access),
       loadInBatches(pupilIds, ids => base.entities.students.list({ id: { $in: ids } }, access)),
       loadInBatches(pupilIds, ids => repo.enrollments.forSchool!(actor.schoolId).list({
         studentId: { $in: ids },
         status: StudentClassEnrollmentStatus.Active,
       })),
-      labelsById(repo.teachers.forSchool!(actor.schoolId), visible.map(row => row.teacherId), row => formatPersonName(row.firstName, row.lastName)),
-      labelsById(repo.subjects.forSchool!(actor.schoolId), visible.map(row => row.subjectId), row => row.name),
-      labelsById(repo.classGroups.forSchool!(actor.schoolId), visible.map(row => row.classGroupId), row => row.name),
-      labelsById(repo.academicPeriods.forSchool!(actor.schoolId), visible.map(row => row.academicPeriodId), row => row.name),
+      loadInBatches(
+        visibleSlots.map(slot => slot.targetId),
+        ids => repo.familyFeedbackTargets.forSchool!(actor.schoolId).findByIds(ids),
+      ),
     ])
     if (!guardian?.hasAccess || guardian.schoolId !== actor.schoolId)
       denyResourceAccess()
+
     const activePlacements = new Set(placements.map(row => JSON.stringify([row.studentId, row.classGroupId, row.academicYearId])))
-    const byCampaign = new Map(visible.map(row => [row.id, row]))
     const byStudent = new Map(students.filter(row => row.schoolId === actor.schoolId).map(row => [row.id, row]))
-    const slotsByStudent = groupByKey(slots, row => row.studentId)
-    const items = []
-    for (const pupil of pupilIds) {
-      const student = byStudent.get(pupil)
-      if (!student)
-        continue
-      for (const slot of slotsByStudent.get(pupil) ?? []) {
-        const campaign = byCampaign.get(slot.campaignId)
-        if (!campaign)
+    const byTarget = new Map(targets.filter(row => row.schoolId === actor.schoolId).map(row => [row.id, row]))
+    const slotsByCampaign = groupByKey(visibleSlots, row => row.campaignId)
+
+    const sortedCampaigns = [...visible].sort((a, b) => {
+      if (a.status === FamilyFeedbackCampaignStatus.Open && b.status !== FamilyFeedbackCampaignStatus.Open)
+        return -1
+      if (b.status === FamilyFeedbackCampaignStatus.Open && a.status !== FamilyFeedbackCampaignStatus.Open)
+        return 1
+      return b.createdAt.getTime() - a.createdAt.getTime()
+    })
+
+    const result: GuardianFeedbackCampaignItem[] = []
+    for (const campaign of sortedCampaigns) {
+      const campaignSlots = slotsByCampaign.get(campaign.id) ?? []
+      const targetItems: GuardianFeedbackTargetItem[] = []
+      for (const slot of campaignSlots) {
+        const student = byStudent.get(slot.studentId)
+        const target = byTarget.get(slot.targetId)
+        if (!student || !target)
           continue
-        const eligible = activePlacements.has(JSON.stringify([pupil, campaign.classGroupId, campaign.academicYearId]))
-        items.push({
-          campaignId: campaign.id,
-          studentId: pupil,
+        const eligible = activePlacements.has(JSON.stringify([slot.studentId, target.classGroupId, campaign.academicYearId]))
+        targetItems.push({
+          targetId: target.id,
+          studentId: student.id,
+          studentName: formatPersonName(student.firstName, student.lastName),
+          teacherName: target.teacherNameSnapshot,
+          subjectName: target.subjectNameSnapshot,
+          className: target.classNameSnapshot,
+          slotId: slot.id,
           slotState: feedbackSlotState(campaign, slot, guardian.id, eligible),
-          closesAt: campaign.closesAt?.toISOString(),
-          context: {
-            studentName: formatPersonName(student.firstName, student.lastName),
-            teacherName: teacherNames.get(campaign.teacherId) ?? 'Teacher',
-            subjectName: subjectNames.get(campaign.subjectId) ?? 'Subject',
-            className: classNames.get(campaign.classGroupId) ?? 'Class',
-            periodName: periodNames.get(campaign.academicPeriodId) ?? 'Period',
-          },
+          completedAt: slot.completedAt?.toISOString(),
         })
       }
+      if (!targetItems.length)
+        continue
+      targetItems.sort((a, b) =>
+        a.studentName.localeCompare(b.studentName)
+        || a.subjectName.localeCompare(b.subjectName)
+        || a.teacherName.localeCompare(b.teacherName),
+      )
+      const completedTargets = targetItems.filter(item => item.slotState === 'completed' || item.slotState === 'already_completed').length
+      const pendingTargets = targetItems.filter(item => item.slotState === 'open').length
+      result.push({
+        campaignId: campaign.id,
+        title: campaign.title,
+        status: campaign.status,
+        closesAt: campaign.closesAt?.toISOString(),
+        allowComment: campaign.templateSnapshot?.allowComment ?? false,
+        totalTargets: targetItems.length,
+        completedTargets,
+        pendingTargets,
+        targets: targetItems,
+      })
     }
-    return items
+    return result
   }, { readSnapshot: true })
 }
 
-export async function readTeacherFeedbackResults(base: BaseSchoolService) {
+export async function readTeacherFeedbackResults(base: BaseSchoolService, input: { academicYearId?: string } = {}) {
   const actor = base.actor
   if (actor.kind !== 'teacher')
     denyResourceAccess()
   return base.atomicExecution.execute(async () => {
-    const campaigns = await base.repositories.familyFeedbackCampaigns.forSchool!(actor.schoolId).list({
+    const repo = base.repositories
+    const targets = await repo.familyFeedbackTargets.forSchool!(actor.schoolId).list({
       teacherId: actor.teacherId,
-      status: FamilyFeedbackCampaignStatus.Published,
     })
-    const store = base.repositories.familyFeedbackSnapshots.forSchool!(actor.schoolId)
-    const rows = await loadInBatches(campaigns.map(row => familyFeedbackSnapshotId(row.id)), ids => store.findByIds(ids))
-    const snapshots = new Map(rows.map(row => [row.id, row]))
-    return campaigns.flatMap((campaign) => {
-      const snapshot = snapshots.get(familyFeedbackSnapshotId(campaign.id))
-      return snapshot
-        ? [{ ...snapshot.payload, campaignId: campaign.id, academicYearId: campaign.academicYearId, academicPeriodId: campaign.academicPeriodId, classGroupId: campaign.classGroupId, classSubjectId: campaign.classSubjectId }]
-        : []
-    })
+    if (!targets.length)
+      return []
+    const [campaigns, snapshots] = await Promise.all([
+      loadInBatches(
+        targets.map(target => target.campaignId),
+        ids => repo.familyFeedbackCampaigns.forSchool!(actor.schoolId).findByIds(ids),
+      ),
+      loadInBatches(
+        targets.map(target => familyFeedbackSnapshotId(target.id)),
+        ids => repo.familyFeedbackSnapshots.forSchool!(actor.schoolId).findByIds(ids),
+      ),
+    ])
+    const publishedCampaigns = new Map(
+      campaigns
+        .filter(c =>
+          c.status === FamilyFeedbackCampaignStatus.Published
+          && (!input.academicYearId || c.academicYearId === input.academicYearId),
+        )
+        .map(c => [c.id, c]),
+    )
+    const snapshotByTarget = new Map(snapshots.map(snap => [snap.targetId, snap]))
+    return targets
+      .flatMap((target) => {
+        const campaign = publishedCampaigns.get(target.campaignId)
+        const snapshot = snapshotByTarget.get(target.id)
+        if (!campaign || !snapshot)
+          return []
+        return [{
+          ...snapshot.payload,
+          targetId: target.id,
+          campaignId: campaign.id,
+          campaignTitle: campaign.title,
+          academicYearId: campaign.academicYearId,
+          academicPeriodId: campaign.academicPeriodId,
+          classGroupId: target.classGroupId,
+          classSubjectId: target.classSubjectId,
+          className: target.classNameSnapshot,
+          subjectName: target.subjectNameSnapshot,
+          publishedAt: snapshot.publishedAt.toISOString(),
+        }]
+      })
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.targetId.localeCompare(b.targetId))
   }, { readSnapshot: true })
 }
 
@@ -113,55 +227,72 @@ export function readTeacherFeedbackSummaries(base: BaseSchoolService, selection:
   return base.repositories.teacherFeedbackSummaries.list(base.actor.schoolId, base.actor.teacherId, selection)
 }
 
-async function optionalLabels<T>(read: Promise<T[]>): Promise<T[]> {
-  try {
-    return await read
-  }
-  catch (error) {
-    if (error instanceof AuthorizationError)
+export async function readStaffFeedbackTeacherTargets(
+  base: BaseSchoolService,
+  input: { teacherId: string, academicYearId?: string },
+) {
+  return base.atomicExecution.execute(async () => {
+    await assertFamilyFeedbackRead(base)
+    const schoolId = base.actor.schoolId
+    const repo = base.repositories
+    const targets = await repo.familyFeedbackTargets.forSchool!(schoolId).list({
+      teacherId: input.teacherId,
+    })
+    if (!targets.length)
       return []
-    throw error
-  }
-}
+    const [campaigns, slots, snapshots] = await Promise.all([
+      loadInBatches(
+        targets.map(target => target.campaignId),
+        ids => repo.familyFeedbackCampaigns.forSchool!(schoolId).findByIds(ids),
+      ),
+      loadInBatches(
+        targets.map(target => target.id),
+        ids => repo.familyFeedbackSlots.forSchool!(schoolId).list({ targetId: { $in: ids } }),
+      ),
+      loadInBatches(
+        targets.map(target => familyFeedbackSnapshotId(target.id)),
+        ids => repo.familyFeedbackSnapshots.forSchool!(schoolId).findByIds(ids),
+      ),
+    ])
+    const campaignById = new Map(
+      campaigns
+        .filter(c => !input.academicYearId || c.academicYearId === input.academicYearId)
+        .map(c => [c.id, c]),
+    )
+    const slotsByTarget = groupByKey(slots, s => s.targetId)
+    const snapshotByTarget = new Map(snapshots.map(s => [s.targetId, s]))
 
-// Each label uses the same entity permission as the corresponding staff picker.
-export async function decorateStaffFeedbackCampaigns(base: BaseSchoolService, rows: FamilyFeedbackCampaignProjection[], year?: string) {
-  if (!rows.length || !year)
-    return rows
-  const access = base.access.forOperation()
-  const entities = base.entities
-  const [assignments, staff] = await Promise.all([
-    optionalLabels(loadInBatches(rows.map(r => r.teacherAssignmentId), ids => entities.teacherAssignments.list({
-      id: { $in: ids },
-      academicYearId: year,
-      kind: TeacherAssignmentKind.Subject,
-      status: TeacherAssignmentStatus.Active,
-    }, access))),
-    optionalLabels(loadInBatches(rows.flatMap(r => r.moderatorStaffId ? [r.moderatorStaffId] : []), ids => entities.staffMembers.list({ id: { $in: ids }, accountKind: 'human' }, access))),
-  ])
-  const active = assignments.filter(a => a.classSubjectId)
-  const [teachers, offerings] = await Promise.all([
-    optionalLabels(loadInBatches(active.map(a => a.teacherId), ids => entities.teachers.findByIds(ids, access))),
-    optionalLabels(loadInBatches(active.map(a => a.classSubjectId!), ids => entities.classSubjects.findByIds(ids, access))),
-  ])
-  const subjects = await optionalLabels(loadInBatches(offerings.map(o => o.subjectId), ids => entities.subjects.findByIds(ids, access)))
-  const subjectNames = new Map(subjects.map(s => [s.id, s.name]))
-  const teacherNames = new Map(teachers.map(t => [t.id, formatPersonName(t.firstName, t.lastName)]))
-  const moderatorNames = new Map(staff.map(s => [s.id, `${s.firstName} ${s.lastName}`]))
-  const offeringById = new Map(offerings.map(o => [o.id, o]))
-  const assignmentsById = new Map(active.map((a) => {
-    const offering = offeringById.get(a.classSubjectId!)
-    return [a.id, {
-      teacherName: teacherNames.get(a.teacherId),
-      subjectName: offering && subjectNames.get(offering.subjectId),
-      classGroupId: a.classGroupId ?? offering?.classGroupId,
-    }]
-  }))
-  return rows.map(row => ({
-    ...row,
-    assignment: assignmentsById.get(row.teacherAssignmentId),
-    moderatorName: row.moderatorStaffId ? moderatorNames.get(row.moderatorStaffId) : undefined,
-  }))
+    return targets
+      .flatMap((target) => {
+        const campaign = campaignById.get(target.campaignId)
+        if (!campaign)
+          return []
+        const targetSlots = slotsByTarget.get(target.id) ?? []
+        const snapshot = snapshotByTarget.get(target.id)
+        return [{
+          targetId: target.id,
+          campaignId: campaign.id,
+          campaignTitle: campaign.title,
+          campaignStatus: campaign.status,
+          academicYearId: campaign.academicYearId,
+          academicPeriodId: campaign.academicPeriodId,
+          classGroupId: target.classGroupId,
+          classSubjectId: target.classSubjectId,
+          className: target.classNameSnapshot,
+          subjectName: target.subjectNameSnapshot,
+          teacherName: target.teacherNameSnapshot,
+          eligibleSlotCount: snapshot?.payload.eligibleSlotCount ?? targetSlots.length,
+          completedSlotCount: snapshot?.payload.completedSlotCount ?? targetSlots.filter(s => s.isCompleted).length,
+          responseRate: snapshot ? snapshot.payload.responseRate : null,
+          overallSuppressed: snapshot ? snapshot.payload.overallSuppressed : null,
+          themes: snapshot && !snapshot.payload.overallSuppressed ? snapshot.payload.themes : undefined,
+          opensAt: campaign.opensAt?.toISOString(),
+          closesAt: campaign.closesAt?.toISOString(),
+          publishedAt: (snapshot?.publishedAt ?? campaign.publishedAt)?.toISOString(),
+        }]
+      })
+      .sort((a, b) => (b.publishedAt ?? b.closesAt ?? '').localeCompare(a.publishedAt ?? a.closesAt ?? '') || a.targetId.localeCompare(b.targetId))
+  }, { readSnapshot: true })
 }
 
 export async function feedbackLabelScopes(base: BaseSchoolService, resources: (keyof StaffFeedbackOptionScopes)[]) {
@@ -182,15 +313,7 @@ export async function feedbackLabelScopes(base: BaseSchoolService, resources: (k
 export async function readStaffFeedbackOptions(base: BaseSchoolService, input: StaffFeedbackOptionsInput) {
   return base.atomicExecution.execute(async () => {
     await assertFamilyFeedbackManage(base)
-    const resources: (keyof StaffFeedbackOptionScopes)[] = []
-    if (input.picker !== 'moderators') {
-      resources.push('teacherAssignments', 'teachers', 'classSubjects', 'subjects')
-      if (input.q)
-        resources.push('classGroups')
-    }
-    if (input.picker !== 'assignments')
-      resources.push('staffMembers')
-    const scopes = await feedbackLabelScopes(base, resources)
+    const scopes = await feedbackLabelScopes(base, ['classGroups'])
     return base.repositories.staffFeedbackOptions.page(base.actor.schoolId, input, scopes)
   }, { readSnapshot: true })
 }

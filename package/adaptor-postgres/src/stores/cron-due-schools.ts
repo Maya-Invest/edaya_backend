@@ -1,7 +1,7 @@
 import type { CronJobKey } from '@edaya/service'
 import type { SQL } from 'drizzle-orm'
 import { FAMILY_FEEDBACK_FINAL_REMINDER_MS, FAMILY_FEEDBACK_PURGE_WARN_MS, FAMILY_FEEDBACK_RETENTION_MS, Permission, STUDENT_PHOTO_ABANDONED_MS } from '@edaya/core'
-import { ACTIVITY_REMINDER_EVENT_KEY, ACTIVITY_REMINDER_LEAD_HOURS, ASSESSMENT_DUE_SOON_EVENT_KEY, ASSESSMENT_DUE_SOON_LEAD_DAYS, CALENDAR_EVENT_REMINDER_EVENT_KEY, CALENDAR_EVENT_REMINDER_LEAD_HOURS } from '@edaya/service'
+import { ASSESSMENT_DUE_SOON_EVENT_KEY, ASSESSMENT_DUE_SOON_LEAD_DAYS, CALENDAR_EVENT_REMINDER_EVENT_KEY, CALENDAR_EVENT_REMINDER_LEAD_HOURS } from '@edaya/service'
 import { sql } from 'drizzle-orm'
 import { abandonedPortraitCandidate } from './private-file-cleanup-queries'
 
@@ -13,10 +13,7 @@ const missingDelivery = sql`NOT EXISTS (
 )`
 
 function notificationWindows(): SQL {
-  return sql`WITH due_activities AS (
-    SELECT id, school_id, start_date - ${ACTIVITY_REMINDER_LEAD_HOURS} * interval '1 hour' AS starts,
-      least(start_date,end_date) AS ends FROM activities
-  ), sources AS (
+  return sql`WITH sources AS (
     SELECT c.school_id, ${ASSESSMENT_DUE_SOON_EVENT_KEY} || ':' || a.id AS source_key,
            e.student_id, false AS include_guardians, a.due_at - ${ASSESSMENT_DUE_SOON_LEAD_DAYS} * interval '1 day' AS starts, a.due_at AS ends
     FROM assessments a
@@ -24,18 +21,6 @@ function notificationWindows(): SQL {
     JOIN student_class_enrollments e ON e.class_group_id = c.id AND e.status = 'active'
     WHERE a.kind = 'homework' AND a.completed_at IS NULL
       AND a.due_at IS NOT NULL
-    UNION ALL
-    SELECT a.school_id, ${ACTIVITY_REMINDER_EVENT_KEY} || ':' || a.id, e.student_id, true, a.starts, a.ends
-    FROM due_activities a JOIN activity_enrollments e ON e.activity_id = a.id AND e.status = 'approved'
-    JOIN students t ON t.id = e.student_id AND t.school_id = a.school_id AND t.status = 'active'
-    UNION ALL
-    SELECT a.school_id, ${ACTIVITY_REMINDER_EVENT_KEY} || ':' || a.id, e.student_id, true, a.starts, a.ends
-    FROM due_activities a
-    JOIN class_activity_enrollments p ON p.activity_id = a.id
-    JOIN class_groups c ON c.id = p.class_group_id AND c.school_id = a.school_id
-    JOIN academic_years y ON y.id = c.academic_year_id AND y.school_id = a.school_id AND y.status = 'published'
-    JOIN student_class_enrollments e ON e.class_group_id = c.id AND e.academic_year_id = y.id AND e.status = 'active'
-    JOIN students t ON t.id = e.student_id AND t.school_id = a.school_id AND t.status = 'active'
     UNION ALL
     SELECT c.school_id, ${CALENDAR_EVENT_REMINDER_EVENT_KEY} || ':' || v.id, e.student_id, true, v.start_date - ${CALENDAR_EVENT_REMINDER_LEAD_HOURS} * interval '1 hour', least(v.start_date,v.end_date)
     FROM calendar_events v JOIN class_groups c ON c.school_id = v.school_id AND (
@@ -65,7 +50,7 @@ function feedbackWindows(): SQL {
            c.closes_at - ${FAMILY_FEEDBACK_FINAL_REMINDER_MS} * interval '1 millisecond' AS final_at
     FROM family_feedback_campaigns c WHERE c.status = 'open'
   ), recipients AS (
-    SELECT c.school_id, 'family_feedback.reminder:' || c.id || ':' || s.student_id || ':' || reminder.kind AS source_key,
+    SELECT DISTINCT c.school_id, 'family_feedback.reminder:' || c.id || ':' || reminder.kind AS source_key,
            g.subject_id, 'guardian' AS recipient_kind, g.id AS recipient_id, reminder.due_at AS starts, c.closes_at - interval '1 millisecond' AS ends
     FROM reminder_times c
     CROSS JOIN LATERAL (VALUES ('mid', c.mid_at), ('final', c.final_at)) AS reminder(kind, due_at)

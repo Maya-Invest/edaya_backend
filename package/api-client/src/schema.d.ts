@@ -207,6 +207,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/edaya/identifiers/messaging-primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.selectMessagingPrimary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/edaya/identifiers/unlink": {
         parameters: {
             query?: never;
@@ -1183,6 +1199,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/me/messaging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["authorization.getBusinessPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/me/messaging/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["authorization.updateBusinessPreferences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/me/messaging/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["authorization.startBusinessContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/me/messaging/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["authorization.confirmBusinessContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-school-messaging-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["queries.getSchoolMessagingMethods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-invitation-phone-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["queries.getInvitationPhoneOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/me/invitations": {
         parameters: {
             query?: never;
@@ -1217,24 +1329,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/invitations/{token}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Preview an account invitation */
-        get: operations["public.previewInvitation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/public/invitations/{token}/accept": {
+    "/public/invitation-claims/verify": {
         parameters: {
             query?: never;
             header?: never;
@@ -1243,8 +1338,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an account invitation for the signed-in user */
-        post: operations["public.acceptInvitation"];
+        post: operations["public.verifyInvitationClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/invitation-claims/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["public.completeInvitationClaim"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1840,46 +1950,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/staff/activities": {
+    "/core/staff/feedback/teacher-targets": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["queries.getStaffActivityList"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/staff/activities/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["queries.getStaffActivityListExport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/staff/activities/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["queries.getStaffActivityProfile"];
+        get: operations["queries.getStaffFeedbackTeacherTargets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1928,38 +2006,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["queries.getClassReportRoster"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/staff/activities/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["queries.getStaffActivityMembers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/staff/activities/pupil-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["queries.getStaffActivityPupilOptions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2218,40 +2264,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/commands/configure-activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** configure-activity */
-        post: operations["commands.configureActivity"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/enroll-student-in-activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** enroll-student-in-activity */
-        post: operations["commands.enrollStudentInActivity"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/core/commands/create-class-group": {
         parameters: {
             query?: never;
@@ -2484,23 +2496,6 @@ export interface paths {
         put?: never;
         /** revoke-account-invitation */
         post: operations["commands.revokeAccountInvitation"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/accept-account-invitation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** accept-account-invitation */
-        post: operations["commands.acceptAccountInvitation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4870,6 +4865,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/commands/create-family-feedback-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** create-family-feedback-template */
+        post: operations["commands.createFamilyFeedbackTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/commands/update-family-feedback-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** update-family-feedback-template */
+        post: operations["commands.updateFamilyFeedbackTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/commands/archive-family-feedback-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** archive-family-feedback-template */
+        post: operations["commands.archiveFamilyFeedbackTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/commands/create-family-feedback-campaign": {
         parameters: {
             query?: never;
@@ -4898,23 +4944,6 @@ export interface paths {
         put?: never;
         /** update-family-feedback-campaign */
         post: operations["commands.updateFamilyFeedbackCampaign"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/assign-family-feedback-moderator": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** assign-family-feedback-moderator */
-        post: operations["commands.assignFamilyFeedbackModerator"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5136,23 +5165,6 @@ export interface paths {
         put?: never;
         /** cancel-lesson-session */
         post: operations["commands.cancelLessonSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/cancel-activity-session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** cancel-activity-session */
-        post: operations["commands.cancelActivitySession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5714,23 +5726,6 @@ export interface paths {
         put?: never;
         /** get-teacher-correction */
         post: operations["queries.getTeacherCorrection"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/queries/get-activity-roster": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** get-activity-roster */
-        post: operations["queries.getActivityRoster"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6349,6 +6344,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/queries/list-family-feedback-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** list-family-feedback-templates */
+        post: operations["queries.listFamilyFeedbackTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-family-feedback-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** get-family-feedback-template */
+        post: operations["queries.getFamilyFeedbackTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/queries/list-family-feedback-campaigns": {
         parameters: {
             query?: never;
@@ -6394,23 +6423,6 @@ export interface paths {
         put?: never;
         /** preview-family-feedback-audience */
         post: operations["queries.previewFamilyFeedbackAudience"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/queries/get-family-feedback-instrument": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** get-family-feedback-instrument */
-        post: operations["queries.getFamilyFeedbackInstrument"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9613,142 +9625,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/activity-sessions/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** List Activity Sessions */
-        post: operations["entities.activitySessions.list"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Find one Activity Sessions */
-        post: operations["entities.activitySessions.one"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Count Activity Sessions */
-        post: operations["entities.activitySessions.count"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Activity Sessions */
-        get: operations["entities.activitySessions.get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Activity Sessions */
-        post: operations["entities.activitySessions.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Activity Sessions */
-        post: operations["entities.activitySessions.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Activity Sessions */
-        post: operations["entities.activitySessions.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-sessions/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Activity Sessions */
-        post: operations["entities.activitySessions.batchDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/core/entities/attendances/list": {
         parameters: {
             query?: never;
@@ -11313,414 +11189,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/activities/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** List Activities */
-        post: operations["entities.activities.list"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Find one Activities */
-        post: operations["entities.activities.one"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Count Activities */
-        post: operations["entities.activities.count"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Activities */
-        get: operations["entities.activities.get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Activities */
-        post: operations["entities.activities.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Activities */
-        post: operations["entities.activities.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Activities */
-        post: operations["entities.activities.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activities/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Activities */
-        post: operations["entities.activities.batchDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** List Activity Enrollments */
-        post: operations["entities.activityEnrollments.list"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Find one Activity Enrollments */
-        post: operations["entities.activityEnrollments.one"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Count Activity Enrollments */
-        post: operations["entities.activityEnrollments.count"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Activity Enrollments */
-        get: operations["entities.activityEnrollments.get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Activity Enrollments */
-        post: operations["entities.activityEnrollments.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Activity Enrollments */
-        post: operations["entities.activityEnrollments.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Activity Enrollments */
-        post: operations["entities.activityEnrollments.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/activity-enrollments/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Activity Enrollments */
-        post: operations["entities.activityEnrollments.batchDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** List Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.list"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Find one Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.one"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Count Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.count"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Class Activity Enrollments */
-        get: operations["entities.classActivityEnrollments.get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/class-activity-enrollments/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Class Activity Enrollments */
-        post: operations["entities.classActivityEnrollments.batchDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/core/entities/assessments/list": {
         parameters: {
             query?: never;
@@ -12945,74 +12413,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/student-health-profiles/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Student Health Profiles */
-        post: operations["entities.studentHealthProfiles.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/student-health-profiles/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Student Health Profiles */
-        post: operations["entities.studentHealthProfiles.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/student-health-profiles/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Student Health Profiles */
-        post: operations["entities.studentHealthProfiles.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/student-health-profiles/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Student Health Profiles */
-        post: operations["entities.studentHealthProfiles.batchDelete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/core/entities/student-disciplinary-actions/list": {
         parameters: {
             query?: never;
@@ -13635,6 +13035,7 @@ export interface components {
             kind: "email" | "phone";
             value: string;
             verifiedAt: number;
+            messagingPrimary?: boolean;
             recoveryEligible: boolean;
         };
         AuthAccount: {
@@ -13685,6 +13086,10 @@ export interface components {
                 kind: "email" | "phone";
                 available?: boolean;
                 channels?: string[];
+                defaultChannel?: string;
+                methodPrefixes?: {
+                    [key: string]: string[];
+                };
                 countries?: string[];
                 prefixes?: string[];
             }[];
@@ -13710,6 +13115,7 @@ export interface components {
             expiresAt: number;
             nextResendAt: number;
             serverNow: number;
+            alternatives?: ("whatsapp" | "sms" | "email")[];
             actions: {
                 resend: boolean;
                 sms: boolean;
@@ -13759,7 +13165,7 @@ export interface components {
         };
         AuthResend: components["schemas"]["AuthChallengeInput"] & {
             /** @enum {string} */
-            action: "resend" | "sms";
+            action: "resend" | "sms" | "whatsapp";
             /** Format: uuid */
             requestId: string;
         };
@@ -13779,13 +13185,12 @@ export interface components {
             accepted: true;
         };
         AuthStart: {
-            invitationToken?: string;
             termsAcceptance?: components["schemas"]["AuthTermsAcceptance"];
             /** @enum {string} */
             kind: "email" | "phone";
             value: string;
             /** @enum {string} */
-            channel?: "email" | "telegram" | "whatsapp";
+            channel?: "email" | "telegram" | "whatsapp" | "sms";
             /** @enum {string} */
             locale?: "fr" | "en";
             /** Format: uuid */
@@ -13882,7 +13287,7 @@ export interface components {
             academicYearId: string;
             occurrenceId: string;
             /** @enum {string} */
-            kind?: "lesson" | "activity" | "assessment";
+            kind?: "lesson" | "assessment";
         };
         TeacherLogbookQuery: {
             classGroupId: string;
@@ -13941,42 +13346,27 @@ export interface components {
             focusMarkId?: string;
         };
         GuardianFeedbackCampaignsQuery: {
-            studentId: string;
+            studentId?: string;
         };
         TeacherFeedbackSummariesQuery: {
+            academicYearId?: string;
             classGroupId?: string;
             classSubjectId?: string;
         };
         StaffFeedbackCampaignsQuery: {
             academicYearId?: string;
             campaignId?: string;
+            /** @enum {string} */
+            status?: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
+            teacherId?: string;
         };
         StaffFeedbackOptionsQuery: {
             academicYearId: string;
-            /** @enum {string} */
-            picker: "both" | "assignments" | "moderators";
             q?: string;
-            after?: string;
         };
-        StaffActivityListQuery: {
-            category?: string;
-            q?: string;
-            /** @enum {string} */
-            sort?: "roster" | "name" | "category" | "coach" | "period" | "enrolled";
-            /** @enum {string} */
-            sortDir?: "asc" | "desc";
-            cursor?: string;
-        };
-        StaffActivityListExportQuery: {
-            category?: string;
-            q?: string;
-            /** @enum {string} */
-            sort?: "roster" | "name" | "category" | "coach" | "period" | "enrolled";
-            /** @enum {string} */
-            sortDir?: "asc" | "desc";
-        };
-        StaffActivityProfileQuery: {
-            activityId: string;
+        StaffFeedbackTeacherTargetsQuery: {
+            teacherId: string;
+            academicYearId?: string;
         };
         GuardianChildPhotoQuery: {
             studentId: string;
@@ -13997,18 +13387,6 @@ export interface components {
             view?: "roster" | "summary";
             cursor?: string;
         };
-        StaffActivityMembersQuery: {
-            activityId: string;
-            cursor?: string;
-            selectedId?: string;
-        };
-        StaffActivityPupilOptionsQuery: {
-            activityId: string;
-            cursor?: string;
-            q?: string;
-            classGroupId?: string;
-            classCursor?: string;
-        };
         IncidentLessonOptionsQuery: {
             classGroupId: string;
             q?: string;
@@ -14017,7 +13395,10 @@ export interface components {
         };
         StaffFeedbackHistoryQuery: {
             academicYearId?: string;
-            /** @enum {string} */
+            /**
+             * @default fr
+             * @enum {string}
+             */
             lang: "fr" | "en";
             q?: string;
             /** @enum {string} */
@@ -14026,7 +13407,10 @@ export interface components {
         };
         StaffFeedbackHistoryExportQuery: {
             academicYearId?: string;
-            /** @enum {string} */
+            /**
+             * @default fr
+             * @enum {string}
+             */
             lang: "fr" | "en";
             q?: string;
             /** @enum {string} */
@@ -14304,7 +13688,7 @@ export interface components {
             assuranceLevel: "standard" | "verified" | "strong" | "service";
             grants: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 scopes: (({
                     /** @enum {string} */
                     kind: "school";
@@ -14312,7 +13696,7 @@ export interface components {
                     /** @enum {string} */
                     kind: "all";
                     /** @enum {string} */
-                    grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                    grain: "grade_level" | "subject" | "class_group" | "student";
                 } | {
                     /** @enum {string} */
                     kind: "grade_level";
@@ -14329,11 +13713,6 @@ export interface components {
                     classGroupId: string;
                 } | {
                     /** @enum {string} */
-                    kind: "activity";
-                    activityId?: string;
-                    classGroupId?: string;
-                } | {
-                    /** @enum {string} */
                     kind: "student";
                     studentId: string;
                 }) | {
@@ -14342,12 +13721,6 @@ export interface components {
                     lessonSessionId: string;
                     classGroupId: string;
                     classSubjectId: string;
-                } | {
-                    /** @enum {string} */
-                    kind: "activity_session";
-                    activitySessionId: string;
-                    classGroupId: string;
-                    activityId: string;
                 } | {
                     /** @enum {string} */
                     kind: "assessment";
@@ -14378,14 +13751,14 @@ export interface components {
         };
         PermissionCatalogEntry: {
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
             scopePolicy: {
                 /** @enum {string} */
                 mode: "none";
             } | {
                 /** @enum {string} */
                 mode: "resources";
-                allowedKinds: ("grade_level" | "subject" | "class_group" | "activity" | "student")[];
+                allowedKinds: ("grade_level" | "subject" | "class_group" | "student")[];
                 /** @enum {boolean} */
                 allowAll: true;
                 subjectClassRequired?: boolean;
@@ -14400,7 +13773,7 @@ export interface components {
             serviceAccountAssignable: boolean;
             /** @enum {string} */
             s2sAccess: "none" | "read" | "write";
-            assignmentTargets: ("class_group" | "class_subject" | "lesson_session" | "activity_session" | "assessment")[];
+            assignmentTargets: ("class_group" | "class_subject" | "lesson_session" | "assessment")[];
             humanOnly: boolean;
             /** @enum {string} */
             minimumAssurance: "standard" | "verified" | "strong";
@@ -14411,7 +13784,7 @@ export interface components {
         ScopeRenderResponse: {
             items: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 scopes: {
                     scope: {
                         /** @enum {string} */
@@ -14420,7 +13793,7 @@ export interface components {
                         /** @enum {string} */
                         kind: "all";
                         /** @enum {string} */
-                        grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                        grain: "grade_level" | "subject" | "class_group" | "student";
                     } | {
                         /** @enum {string} */
                         kind: "grade_level";
@@ -14437,11 +13810,6 @@ export interface components {
                         classGroupId: string;
                     } | {
                         /** @enum {string} */
-                        kind: "activity";
-                        activityId?: string;
-                        classGroupId?: string;
-                    } | {
-                        /** @enum {string} */
                         kind: "student";
                         studentId: string;
                     };
@@ -14454,7 +13822,7 @@ export interface components {
             academicYearId: string;
             items: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 scopes: ({
                     /** @enum {string} */
                     kind: "school";
@@ -14462,7 +13830,7 @@ export interface components {
                     /** @enum {string} */
                     kind: "all";
                     /** @enum {string} */
-                    grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                    grain: "grade_level" | "subject" | "class_group" | "student";
                 } | {
                     /** @enum {string} */
                     kind: "grade_level";
@@ -14477,11 +13845,6 @@ export interface components {
                     /** @enum {string} */
                     kind: "class_group";
                     classGroupId: string;
-                } | {
-                    /** @enum {string} */
-                    kind: "activity";
-                    activityId?: string;
-                    classGroupId?: string;
                 } | {
                     /** @enum {string} */
                     kind: "student";
@@ -14495,7 +13858,7 @@ export interface components {
                     /** @enum {string} */
                     kind: "all";
                     /** @enum {string} */
-                    grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                    grain: "grade_level" | "subject" | "class_group" | "student";
                 } | {
                     /** @enum {string} */
                     kind: "grade_level";
@@ -14510,11 +13873,6 @@ export interface components {
                     /** @enum {string} */
                     kind: "class_group";
                     classGroupId: string;
-                } | {
-                    /** @enum {string} */
-                    kind: "activity";
-                    activityId?: string;
-                    classGroupId?: string;
                 } | {
                     /** @enum {string} */
                     kind: "student";
@@ -14531,7 +13889,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -14546,11 +13904,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -14604,7 +13957,6 @@ export interface components {
             timeZone: string;
             financeCurrency?: string;
             ownerSubjectId?: string | null;
-            consortiumId?: string | null;
             pendingOwnerStaffId?: string | null;
             country?: string | null;
             city?: string | null;
@@ -14793,7 +14145,6 @@ export interface components {
                     minScore: number;
                     maxScore: number;
                     label: string;
-                    points?: number;
                 }[];
             }[];
             calendarProfiles: {
@@ -14850,9 +14201,6 @@ export interface components {
                     }[];
                     gradingPolicy: {
                         gradeScaleCode: string;
-                        /** @enum {string} */
-                        mode: "numeric-first" | "mention-first";
-                        aggregateLabel: string;
                         passThreshold: number;
                     };
                 }[];
@@ -14987,13 +14335,13 @@ export interface components {
         };
         ServiceAccountPermissionAssignmentRequest: {
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
             /** @default [] */
             scopes: ({
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -15008,11 +14356,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -15102,12 +14445,76 @@ export interface components {
         RotateS2sClientKeyRequest: {
             apiKey?: string;
         };
+        BusinessPreferences: {
+            /** @enum {string} */
+            locale?: "fr" | "en";
+            /** @enum {string} */
+            phoneSource: "custom" | "use_sign_in";
+            /** @enum {string} */
+            emailSource: "custom" | "use_sign_in";
+            /** @enum {string} */
+            phoneMethod: "sms" | "whatsapp" | "school_default";
+            phoneEnabled: boolean;
+            emailEnabled: boolean;
+            pushEnabled: boolean;
+            customEmail: string | null;
+            customPhone: string | null;
+            primaryEmail: string | null;
+            primaryPhone: string | null;
+            methods: ("sms" | "whatsapp")[];
+            /** @enum {string|null} */
+            defaultMethod: "sms" | "whatsapp" | null;
+        };
+        UpdateBusinessPreferences: {
+            /** @enum {string} */
+            locale?: "en" | "fr";
+            /** @enum {string} */
+            phoneSource?: "custom" | "use_sign_in";
+            /** @enum {string} */
+            emailSource?: "custom" | "use_sign_in";
+            /** @enum {string} */
+            phoneMethod?: "sms" | "whatsapp" | "school_default";
+            phoneEnabled?: boolean;
+            emailEnabled?: boolean;
+            pushEnabled?: boolean;
+        };
+        BusinessContactChallenge: {
+            /** Format: uuid */
+            challenge: string;
+        };
+        StartBusinessContact: {
+            /** @enum {string} */
+            kind: "email" | "phone";
+            value: string;
+            /**
+             * @default fr
+             * @enum {string}
+             */
+            locale: "fr" | "en";
+        };
+        ConfirmBusinessContact: {
+            /** Format: uuid */
+            challenge: string;
+            code: string;
+        };
+        SchoolMessagingMethods: {
+            business: ("sms" | "whatsapp")[];
+            invitation: ("sms" | "whatsapp")[];
+        };
+        SchoolMessagingMethodsQuery: Record<string, never>;
+        InvitationPhoneOptions: {
+            email: boolean;
+            methods: ("sms" | "whatsapp")[];
+        };
+        InvitationPhoneOptionsQuery: {
+            destination?: string;
+        };
         SessionInvitation: {
             id: string;
             /** @enum {string} */
             kind: "guardian";
             /** @enum {string} */
-            status: "pending" | "accepted" | "revoked" | "expired";
+            status: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
             expiresAt: string | null;
             schoolName: string;
             inviteeName: string;
@@ -15118,37 +14525,41 @@ export interface components {
         };
         AcceptInvitationResponse: {
             /** @enum {string} */
-            kind: "staff";
-            entity: {
-                [key: string]: unknown;
-            };
-        } | {
-            /** @enum {string} */
             kind: "guardian";
             entity: {
                 [key: string]: unknown;
             };
-        } | {
-            /** @enum {string} */
-            kind: "student";
-            entity: {
-                [key: string]: unknown;
-            };
         };
-        InvitationPreviewResponse: {
-            /** @enum {string} */
-            status: "pending" | "accepted" | "revoked" | "expired";
-            /** @enum {string} */
-            kind: "staff" | "guardian" | "student" | "teacher";
-            targetId: string;
-            expiresAt: string | null;
+        InvitationClaimReview: {
+            claim: string;
+            expiresAt: number;
             schoolName: string;
-            inviteeName: string;
-            contactChannel: string;
-            /** Format: email */
-            contactEmail?: string;
-            contactPhone?: string;
-            authAccountExists?: boolean;
+            /** @enum {string} */
+            kind: "staff" | "guardian" | "teacher";
+            maskedContact: string;
+            /** @enum {string} */
+            action: "register" | "sign_in" | "switch_account" | "accept";
+            currentAccountMaskedContact?: string;
+        };
+        VerifyInvitationClaim: {
+            token: string;
+        };
+        InvitationClaimResult: {
+            /** @enum {string} */
+            state: "accepted" | "enrollment_required";
+            secret?: string;
+            token?: string;
+            recoveryCodes?: string[];
+            /** @enum {string} */
+            kind: "staff" | "guardian" | "teacher";
+            schoolId: string;
+        };
+        CompleteInvitationClaim: {
+            claim: string;
+            /** Format: uuid */
+            requestId: string;
+            termsAcceptance?: components["schemas"]["AuthTermsAcceptance"];
+            authenticatorCode?: string;
         };
         CreateFileUploadIntentResponse: {
             attachmentId: string;
@@ -15164,7 +14575,7 @@ export interface components {
         };
         CreateFileUploadIntentRequest: {
             /** @enum {string} */
-            ownerKind: "student_health_profile" | "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
+            ownerKind: "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
             ownerId: string;
             fileName: string;
             mimeType: string;
@@ -15565,7 +14976,7 @@ export interface components {
             occurrence: {
                 id: string;
                 /** @enum {string} */
-                kind: "lesson" | "activity" | "assessment";
+                kind: "lesson" | "assessment";
                 title: string;
                 /** Format: date-time */
                 startsAt: string;
@@ -15581,7 +14992,6 @@ export interface components {
                     justificationStatus: string;
                     reason: string | null;
                     lessonSessionId?: string;
-                    activitySessionId?: string;
                     assessmentId?: string;
                 } | null;
                 logbook: {
@@ -15611,7 +15021,6 @@ export interface components {
                         } | null;
                     } | null;
                 } | null;
-                activityNotes: string | null;
             } | null;
         };
         GuardianPaymentDetail: {
@@ -15711,7 +15120,7 @@ export interface components {
                 time: string | null;
                 label: string | null;
                 /** @enum {string} */
-                eventKind: "daily" | "lesson" | "activity" | "assessment";
+                eventKind: "daily" | "lesson" | "assessment";
                 /** @enum {string} */
                 status: "present" | "absent" | "late";
             }[];
@@ -15815,34 +15224,44 @@ export interface components {
             } | null;
             nextCursor: string | null;
         };
-        FamilyFeedbackContext: {
-            studentName: string;
-            teacherName: string;
-            subjectName: string;
-            className: string;
-            periodName: string;
-        };
         GuardianFamilyFeedbackCampaignList: {
             campaignId: string;
-            studentId: string;
-            slotState: string;
+            title: string;
+            status: string;
             closesAt?: string;
-            context: components["schemas"]["FamilyFeedbackContext"];
+            allowComment: boolean;
+            totalTargets: number;
+            completedTargets: number;
+            pendingTargets: number;
+            targets: {
+                targetId: string;
+                studentId: string;
+                studentName: string;
+                teacherName: string;
+                subjectName: string;
+                className: string;
+                slotId: string;
+                slotState: string;
+                completedAt?: string;
+            }[];
         }[];
         GuardianFeedbackCampaignsPage: {
             items: components["schemas"]["GuardianFamilyFeedbackCampaignList"];
         };
         FamilyFeedbackCampaignProjection: {
             id: string;
+            title: string;
             status: string;
             academicYearId: string;
-            academicPeriodId: string;
-            classGroupId: string;
-            classSubjectId: string;
-            teacherAssignmentId: string;
-            teacherId: string;
-            subjectId: string;
-            questionVersion: string;
+            academicPeriodId?: string;
+            templateId: string;
+            templateTitle: string;
+            allowComment: boolean;
+            classGroupIds: string[];
+            classCount: number;
+            targetCount: number;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
             opensAt?: string;
             closesAt?: string;
             openedAt?: string;
@@ -15851,79 +15270,52 @@ export interface components {
             publishedAt?: string;
             archivedAt?: string;
             answersPurgedAt?: string;
-            moderatorStaffId?: string;
-            themeDraft?: string;
+            createdAt: string;
+            updatedAt: string;
         };
         StaffFeedbackCampaigns: {
-            items: (components["schemas"]["FamilyFeedbackCampaignProjection"] & {
-                assignment?: {
-                    teacherName?: string;
-                    subjectName?: string;
-                    classGroupId?: string | null;
-                };
-                moderatorName?: string;
-            })[];
+            items: components["schemas"]["FamilyFeedbackCampaignProjection"][];
         };
         StaffFeedbackOptionsPage: {
-            assignments: {
+            templates: {
                 id: string;
-                teacherName: string | null;
-                subjectName: string | null;
-                classGroupId: string | null;
+                title: string;
+                description: string | null;
+                questionCount: number;
+                allowComment: boolean;
+                isDefault: boolean;
             }[];
-            moderators: {
+            classGroups: {
                 id: string;
                 name: string;
-            }[];
-            nextAssignment: string | null;
-            nextModerator: string | null;
-        };
-        StaffActivityListResponse: {
-            items: {
-                id: string;
-                name: string;
-                /** @enum {string} */
-                category: "Sport" | "Arts" | "Science" | "Language" | "Wellbeing";
-                coach: string;
-                schedule: string;
-                capacity: number;
-                description: string;
-                startDate: string;
-                endDate: string;
-                enrollmentCount: number;
-            }[];
-            nextCursor: string | null;
-            total: number;
-        };
-        StaffActivityListExportResponse: {
-            items: {
-                id: string;
-                name: string;
-                /** @enum {string} */
-                category: "Sport" | "Arts" | "Science" | "Language" | "Wellbeing";
-                coach: string;
-                schedule: string;
-                capacity: number;
-                description: string;
-                startDate: string;
-                endDate: string;
-                enrollmentCount: number;
+                gradeLevelId: string | null;
+                subjectTeacherCount: number;
+                activeStudentCount: number;
             }[];
         };
-        StaffActivityProfileResponse: {
-            activity: {
-                id: string;
-                name: string;
-                /** @enum {string} */
-                category: "Sport" | "Arts" | "Science" | "Language" | "Wellbeing";
-                coach: string;
-                schedule: string;
-                capacity: number;
-                description: string;
-                startDate: string;
-                endDate: string;
-                enrollmentCount: number;
-            } | null;
+        StaffFeedbackTeacherTarget: {
+            targetId: string;
+            campaignId: string;
+            campaignTitle: string;
+            campaignStatus: string;
+            academicYearId: string;
+            academicPeriodId?: string;
+            classGroupId: string;
+            classSubjectId: string;
+            className: string;
+            subjectName: string;
+            teacherName: string;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
+            responseRate: number | null;
+            overallSuppressed: boolean | null;
+            themes?: string;
+            opensAt?: string;
+            closesAt?: string;
+            publishedAt?: string;
+        };
+        StaffFeedbackTeacherTargets: {
+            items: components["schemas"]["StaffFeedbackTeacherTarget"][];
         };
         GuardianChildPhotoResponse: {
             student: {
@@ -15981,8 +15373,6 @@ export interface components {
                         policyRevision: number;
                         scaleId: string;
                         scaleRevision: number;
-                        /** @enum {string} */
-                        mode: "numeric-first" | "mention-first";
                         maximum: number;
                         /** @default 2 */
                         decimalPlaces: number;
@@ -15991,8 +15381,6 @@ export interface components {
                          * @enum {string}
                          */
                         roundingMode: "nearest" | "truncate";
-                        /** @enum {string} */
-                        units: "numeric" | "points";
                         value: number;
                         reportedValue: number;
                         mention: {
@@ -16000,10 +15388,7 @@ export interface components {
                             code: string;
                             label: string;
                         };
-                        /** @enum {string} */
-                        provenance: "numeric-normalization" | "mention-points" | "explicit-equivalent";
                     } | null;
-                    aggregateLabel: string | null;
                     rank: number | null;
                     classSize: number | null;
                 } | null;
@@ -16018,49 +15403,6 @@ export interface components {
             missingValues: boolean;
             missingGrading: boolean;
             nextCursor: string | null;
-        };
-        StaffActivityMembersResponse: {
-            items: {
-                id: string;
-                studentId: string;
-                /** @enum {string} */
-                status: "approved" | "pending" | "denied";
-                student: {
-                    id: string;
-                    firstName: string;
-                    lastName: string;
-                    identifier: string | null;
-                    classGroupId: string | null;
-                } | null;
-            }[];
-            selected: {
-                id: string;
-                studentId: string;
-                /** @enum {string} */
-                status: "approved" | "pending" | "denied";
-                student: {
-                    id: string;
-                    firstName: string;
-                    lastName: string;
-                    identifier: string | null;
-                    classGroupId: string | null;
-                } | null;
-            } | null;
-            total: number;
-            canAdd: boolean;
-            nextCursor: string | null;
-        };
-        StaffActivityPupilOptionsResponse: {
-            items: {
-                id: string;
-                firstName: string;
-                lastName: string;
-                identifier: string | null;
-                classGroupId: string | null;
-            }[];
-            nextCursor: string | null;
-            classGroupIds: string[];
-            nextClassCursor: string | null;
         };
         IncidentLessonOptionsResponse: {
             items: {
@@ -16079,13 +15421,22 @@ export interface components {
             items: {
                 id: string;
                 title: string;
+                templateTitle: string;
+                allowComment: boolean;
                 /** @enum {string} */
                 status: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
-                academicPeriodId: string;
+                academicYearId: string;
+                academicPeriodId: string | null;
+                classCount: number;
+                targetCount: number;
+                eligibleSlotCount: number;
+                completedSlotCount: number;
                 /** Format: date-time */
                 opensAt: string | null;
                 /** Format: date-time */
                 closesAt: string | null;
+                /** Format: date-time */
+                publishedAt: string | null;
             }[];
             total: number;
             nextCursor: string | null;
@@ -16094,13 +15445,22 @@ export interface components {
             items: {
                 id: string;
                 title: string;
+                templateTitle: string;
+                allowComment: boolean;
                 /** @enum {string} */
                 status: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
-                academicPeriodId: string;
+                academicYearId: string;
+                academicPeriodId: string | null;
+                classCount: number;
+                targetCount: number;
+                eligibleSlotCount: number;
+                completedSlotCount: number;
                 /** Format: date-time */
                 opensAt: string | null;
                 /** Format: date-time */
                 closesAt: string | null;
+                /** Format: date-time */
+                publishedAt: string | null;
             }[];
         };
         TeacherFeedbackSummaries: {
@@ -16110,11 +15470,17 @@ export interface components {
                 responseRate: number;
                 overallSuppressed: boolean;
                 themes?: string | null;
+                targetId: string;
                 campaignId: string;
+                campaignTitle: string;
                 academicYearId: string;
-                academicPeriodId: string;
+                academicPeriodId: string | null;
                 classGroupId: string;
                 classSubjectId: string;
+                className: string;
+                subjectName: string;
+                /** Format: date-time */
+                publishedAt: string;
             }[];
         };
         StudentPortraitGrants: {
@@ -16141,7 +15507,6 @@ export interface components {
             timeZone: string;
             financeCurrency?: string;
             ownerSubjectId?: string | null;
-            consortiumId?: string | null;
             pendingOwnerStaffId?: string | null;
             country?: string | null;
             city?: string | null;
@@ -16189,7 +15554,6 @@ export interface components {
             timeZone?: string;
             financeCurrency?: string;
             ownerSubjectId?: string | null;
-            consortiumId?: string | null;
             pendingOwnerStaffId?: string | null;
             country?: string | null;
             city?: string | null;
@@ -16284,9 +15648,6 @@ export interface components {
             gradingPolicies: {
                 academicYearId: string;
                 revision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
-                aggregateLabel: string;
                 scale: {
                     id: string;
                     schoolId: string;
@@ -16317,13 +15678,8 @@ export interface components {
                         letter: string;
                         minScore: number;
                         maxScore: number;
-                        gpaValue?: number | null;
                         interpretation?: string | null;
                     }[];
-                };
-                /** @default {} */
-                numericEquivalents: {
-                    [key: string]: number;
                 };
                 /**
                  * @default updating
@@ -16411,53 +15767,6 @@ export interface components {
             /** @enum {string} */
             kind: "location" | "equipment" | "vehicle" | "other";
             capacity?: number | null;
-            createdAt?: unknown;
-        };
-        Activity: {
-            id: string;
-            schoolId: string;
-            name: string;
-            shortName?: string;
-            /** @enum {string} */
-            category: "Sport" | "Arts" | "Science" | "Language" | "Wellbeing";
-            coach: string;
-            schedule: string;
-            participants: number;
-            capacity: number;
-            description: string;
-            startDate: unknown;
-            endDate: unknown;
-            createdAt?: unknown;
-        };
-        ActivityConfigCommand: {
-            id: string;
-            name: string;
-            shortName?: string;
-            /** @enum {string} */
-            category: "Sport" | "Arts" | "Science" | "Language" | "Wellbeing";
-            coach: string;
-            schedule: string;
-            participants: number;
-            capacity: number;
-            description: string;
-            startDate: unknown;
-            endDate: unknown;
-            createdAt?: unknown;
-        };
-        ActivityEnrollment: {
-            id: string;
-            activityId: string;
-            studentId: string;
-            /** @enum {string} */
-            status: "approved" | "pending" | "denied";
-            createdAt?: unknown;
-        };
-        ActivityEnrollmentConfigCommand: {
-            id: string;
-            activityId: string;
-            studentId: string;
-            /** @enum {string} */
-            status: "approved" | "pending" | "denied";
             createdAt?: unknown;
         };
         ClassGroup: {
@@ -16763,17 +16072,23 @@ export interface components {
         AccountInvitation: {
             id: string;
             schoolId: string;
-            /** @enum {string} */
-            kind: "staff" | "guardian" | "student" | "teacher";
+            kind: ("staff" | "guardian" | "teacher") | "student";
             targetId: string;
+            /** @enum {string} */
+            phoneMethod?: "sms" | "whatsapp";
             /** @enum {string} */
             contactChannel: "email" | "phone";
             contactValue: string;
             /**
+             * @default queued
+             * @enum {string}
+             */
+            deliveryStatus: "queued" | "submitted" | "failed" | "uncertain" | "skipped";
+            /**
              * @default pending
              * @enum {string}
              */
-            status: "pending" | "accepted" | "revoked" | "expired";
+            status: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
             expiresAt: unknown;
             acceptedAt?: unknown;
             acceptedSubjectId?: string | null;
@@ -16783,47 +16098,34 @@ export interface components {
         };
         SendAccountInvitationResponse: {
             invitation: components["schemas"]["AccountInvitation"];
-            token: string;
         };
         SendAccountInvitationCommand: {
             /** @enum {string} */
-            kind: "staff" | "guardian" | "student" | "teacher";
+            kind: "staff" | "guardian" | "teacher";
             targetId: string;
             /** @enum {string} */
+            locale?: "fr" | "en";
+            /** @enum {string} */
+            phoneMethod?: "sms" | "whatsapp";
+            /** @enum {string} */
             contactChannel?: "email" | "phone";
-            contactValue?: string;
+            contactValue: string;
         };
         ResendAccountInvitationResponse: {
             invitation: components["schemas"]["AccountInvitation"];
-            token: string;
         };
         ResendAccountInvitationCommand: {
+            /** @enum {string} */
+            locale?: "fr" | "en";
+            /** @enum {string} */
+            phoneMethod?: "sms" | "whatsapp";
+            /** @enum {string} */
+            contactChannel?: "email" | "phone";
+            contactValue?: string;
             invitationId: string;
         };
         RevokeAccountInvitationCommand: {
             invitationId: string;
-        };
-        AcceptAccountInvitationResponse: {
-            /** @enum {string} */
-            kind: "staff";
-            entity: components["schemas"]["StaffMember"];
-        } | {
-            /** @enum {string} */
-            kind: "guardian";
-            entity: components["schemas"]["Guardian"];
-        } | {
-            /** @enum {string} */
-            kind: "student";
-            entity: components["schemas"]["Student"];
-        } | {
-            /** @enum {string} */
-            kind: "teacher";
-            entity: components["schemas"]["Teacher"];
-        };
-        AcceptAccountInvitationCommand: {
-            token: string;
-            subjectId: string;
-            contactValue: string;
         };
         StaffAssignment: {
             id: string;
@@ -16831,11 +16133,10 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
             classGroupId?: string | null;
             classSubjectId?: string | null;
             lessonSessionId?: string | null;
-            activitySessionId?: string | null;
             assessmentId?: string | null;
             createdAt?: unknown;
         };
@@ -16845,7 +16146,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
             classGroupId: string;
             createdAt?: unknown;
         };
@@ -16855,7 +16156,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
             classSubjectId: string;
             createdAt?: unknown;
         };
@@ -16865,7 +16166,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
             lessonSessionId: string;
             createdAt?: unknown;
         };
@@ -16879,7 +16180,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -16896,11 +16197,6 @@ export interface components {
                 classGroupId: string;
             } | {
                 /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
-            } | {
-                /** @enum {string} */
                 kind: "student";
                 studentId: string;
             })[];
@@ -16913,7 +16209,7 @@ export interface components {
                 staffName: string;
                 academicYearId: string;
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 /** @enum {string} */
                 change: "added" | "changed" | "removed";
                 beforeScopes: ({
@@ -16923,7 +16219,7 @@ export interface components {
                     /** @enum {string} */
                     kind: "all";
                     /** @enum {string} */
-                    grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                    grain: "grade_level" | "subject" | "class_group" | "student";
                 } | {
                     /** @enum {string} */
                     kind: "grade_level";
@@ -16938,11 +16234,6 @@ export interface components {
                     /** @enum {string} */
                     kind: "class_group";
                     classGroupId: string;
-                } | {
-                    /** @enum {string} */
-                    kind: "activity";
-                    activityId?: string;
-                    classGroupId?: string;
                 } | {
                     /** @enum {string} */
                     kind: "student";
@@ -16955,7 +16246,7 @@ export interface components {
                     /** @enum {string} */
                     kind: "all";
                     /** @enum {string} */
-                    grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                    grain: "grade_level" | "subject" | "class_group" | "student";
                 } | {
                     /** @enum {string} */
                     kind: "grade_level";
@@ -16972,18 +16263,13 @@ export interface components {
                     classGroupId: string;
                 } | {
                     /** @enum {string} */
-                    kind: "activity";
-                    activityId?: string;
-                    classGroupId?: string;
-                } | {
-                    /** @enum {string} */
                     kind: "student";
                     studentId: string;
                 })[];
             }[];
             warnings: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 /** @enum {string} */
                 reason: "missing_scope" | "invalid_scope" | "shadowed";
                 ownerProfileId?: string;
@@ -17004,7 +16290,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -17019,11 +16305,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -17044,13 +16325,13 @@ export interface components {
             staffId: string;
             academicYearId: string;
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
             /** @default [] */
             customScopes: ({
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -17065,11 +16346,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -17087,7 +16363,7 @@ export interface components {
             /** @default [] */
             warnings: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 /** @enum {string} */
                 reason: "missing_scope" | "invalid_scope" | "shadowed";
                 ownerProfileId?: string;
@@ -17104,13 +16380,13 @@ export interface components {
             staffId: string;
             academicYearId: string;
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
             /** @default [] */
             customScopes: ({
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -17125,11 +16401,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -17153,7 +16424,7 @@ export interface components {
             shortName?: string;
             description?: string | null;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
             sourceKey?: string | null;
             createdAt?: unknown;
             updatedAt?: unknown;
@@ -17168,7 +16439,7 @@ export interface components {
             shortName?: string;
             description?: string | null;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
             previewOnly?: boolean;
         };
         StaffPermissionProfileBinding: {
@@ -17182,7 +16453,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -17199,11 +16470,6 @@ export interface components {
                 classGroupId: string;
             } | {
                 /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
-            } | {
-                /** @enum {string} */
                 kind: "student";
                 studentId: string;
             })[];
@@ -17212,7 +16478,7 @@ export interface components {
             /** @default [] */
             warnings: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
                 /** @enum {string} */
                 reason: "missing_scope" | "invalid_scope" | "shadowed";
                 ownerProfileId?: string;
@@ -17233,7 +16499,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -17248,11 +16514,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -17284,7 +16545,6 @@ export interface components {
             id: string;
             resourceId: string;
             lessonSessionId?: string | null;
-            activitySessionId?: string | null;
             assessmentId?: string | null;
             classGroupId?: string | null;
             createdAt?: unknown;
@@ -17311,7 +16571,7 @@ export interface components {
             id: string;
             schoolId: string;
             /** @enum {string} */
-            ownerKind: "student_health_profile" | "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
+            ownerKind: "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
             ownerId: string;
             /** @default general */
             purpose: string;
@@ -17333,7 +16593,7 @@ export interface components {
             id: string;
             schoolId: string;
             /** @enum {string} */
-            ownerKind: "student_health_profile" | "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
+            ownerKind: "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
             ownerId: string;
             purpose?: string;
             fileName: string;
@@ -17368,8 +16628,6 @@ export interface components {
             enrollmentDate?: unknown;
             createdAt?: unknown;
             requestId: string;
-            sendAccountInvitation?: boolean;
-            inviteEmail?: string;
         };
         StudentClassEnrollment: {
             id: string;
@@ -17528,26 +16786,18 @@ export interface components {
             id: string;
             schoolId: string;
             studentId: string;
-            allergies?: string | null;
-            medicalConditions?: string | null;
-            medications?: string | null;
-            clinicalNotes?: string | null;
-            lastVisit?: unknown;
-            emergencyProtocols?: string | null;
             bloodType?: string | null;
+            allergies?: string | null;
+            emergencyProtocols?: string | null;
             createdAt?: unknown;
             updatedAt?: unknown;
         };
         UpsertStudentHealthProfileCommand: {
-            id: string;
+            id?: string;
             studentId: string;
-            allergies?: string | null;
-            medicalConditions?: string | null;
-            medications?: string | null;
-            clinicalNotes?: string | null;
-            lastVisit?: unknown;
-            emergencyProtocols?: string | null;
             bloodType?: string | null;
+            allergies?: string | null;
+            emergencyProtocols?: string | null;
             createdAt?: unknown;
             updatedAt?: unknown;
         };
@@ -17987,12 +17237,6 @@ export interface components {
             academicYearId: string;
             expectedScaleRevision?: number;
             scaleId: string;
-            /** @enum {string} */
-            mode: "numeric-first" | "mention-first";
-            aggregateLabel: string;
-            numericEquivalents?: {
-                [key: string]: number;
-            };
             expectedRevision: number;
             confirmed: boolean;
         };
@@ -18032,7 +17276,6 @@ export interface components {
                 letter: string;
                 minScore: number;
                 maxScore: number;
-                gpaValue?: number | null;
                 interpretation?: string | null;
             }[];
         };
@@ -18060,7 +17303,6 @@ export interface components {
                 id: string;
                 letter: string;
                 minScore: number;
-                gpaValue?: number | null;
                 interpretation?: string | null;
             };
             intervalId?: string;
@@ -18070,7 +17312,6 @@ export interface components {
             letter: string;
             minScore: number;
             maxScore: number;
-            gpaValue?: number | null;
             interpretation?: string | null;
         };
         CreateGradeScaleCommand: {
@@ -18277,7 +17518,6 @@ export interface components {
                 studentId: string;
                 revision: number;
                 before: {
-                    mentionId?: string | null;
                     score: number | null;
                     /** @enum {string} */
                     designation: "scored" | "absent" | "exempt";
@@ -18286,7 +17526,6 @@ export interface components {
                     status?: "met" | "late" | "missed" | "excused" | null;
                 };
                 proposed: {
-                    mentionId?: string | null;
                     score: number | null;
                     /** @enum {string} */
                     designation: "scored" | "absent" | "exempt";
@@ -18303,7 +17542,6 @@ export interface components {
                     studentId: string;
                     revision: number;
                     before: {
-                        mentionId?: string | null;
                         score: number | null;
                         /** @enum {string} */
                         designation: "scored" | "absent" | "exempt";
@@ -18312,7 +17550,6 @@ export interface components {
                         status?: "met" | "late" | "missed" | "excused" | null;
                     };
                     proposed: {
-                        mentionId?: string | null;
                         score: number | null;
                         /** @enum {string} */
                         designation: "scored" | "absent" | "exempt";
@@ -18338,7 +17575,6 @@ export interface components {
             changes: {
                 resultId: string;
                 proposed: {
-                    mentionId?: string | null;
                     score: number | null;
                     /** @enum {string} */
                     designation: "scored" | "absent" | "exempt";
@@ -18611,7 +17847,6 @@ export interface components {
             changes: {
                 resultId: string;
                 proposed: {
-                    mentionId?: string | null;
                     score: number | null;
                     /** @enum {string} */
                     designation: "scored" | "absent" | "exempt";
@@ -18645,27 +17880,16 @@ export interface components {
             id: string;
             /** @default 0 */
             revision: number;
-            mentionId?: string | null;
             originalEntry?: {
                 /** @enum {string} */
                 kind: "numeric";
                 value: number;
                 maximum: number;
-            } | {
-                /** @enum {string} */
-                kind: "mention";
-                intervalId: string;
-                code: string;
-                label: string;
-                policyRevision: number;
-                points: number;
             };
             calculation?: {
                 policyRevision: number;
                 scaleId: string;
                 scaleRevision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
                 maximum: number;
                 /** @default 2 */
                 decimalPlaces: number;
@@ -18674,8 +17898,6 @@ export interface components {
                  * @enum {string}
                  */
                 roundingMode: "nearest" | "truncate";
-                /** @enum {string} */
-                units: "numeric" | "points";
                 value: number;
                 reportedValue: number;
                 mention: {
@@ -18683,8 +17905,6 @@ export interface components {
                     code: string;
                     label: string;
                 };
-                /** @enum {string} */
-                provenance: "numeric-normalization" | "mention-points" | "explicit-equivalent";
             };
             studentId: string;
             assessmentId: string;
@@ -18705,7 +17925,6 @@ export interface components {
             expectedGradingRevision?: number;
             results: {
                 id: string;
-                mentionId?: string | null;
                 studentId: string;
                 score?: number | null;
                 /** @enum {string} */
@@ -18717,7 +17936,6 @@ export interface components {
         };
         RecordAssessmentResultCommand: {
             id: string;
-            mentionId?: string | null;
             studentId: string;
             assessmentId: string;
             score?: number | null;
@@ -18760,8 +17978,6 @@ export interface components {
                 policyRevision: number;
                 scaleId: string;
                 scaleRevision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
                 maximum: number;
                 /** @default 2 */
                 decimalPlaces: number;
@@ -18770,8 +17986,6 @@ export interface components {
                  * @enum {string}
                  */
                 roundingMode: "nearest" | "truncate";
-                /** @enum {string} */
-                units: "numeric" | "points";
                 value: number;
                 reportedValue: number;
                 mention: {
@@ -18779,8 +17993,6 @@ export interface components {
                     code: string;
                     label: string;
                 };
-                /** @enum {string} */
-                provenance: "numeric-normalization" | "mention-points" | "explicit-equivalent";
             };
             average?: number;
             weight: number;
@@ -18810,8 +18022,6 @@ export interface components {
                 policyRevision: number;
                 scaleId: string;
                 scaleRevision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
                 maximum: number;
                 /** @default 2 */
                 decimalPlaces: number;
@@ -18820,8 +18030,6 @@ export interface components {
                  * @enum {string}
                  */
                 roundingMode: "nearest" | "truncate";
-                /** @enum {string} */
-                units: "numeric" | "points";
                 value: number;
                 reportedValue: number;
                 mention: {
@@ -18829,8 +18037,6 @@ export interface components {
                     code: string;
                     label: string;
                 };
-                /** @enum {string} */
-                provenance: "numeric-normalization" | "mention-points" | "explicit-equivalent";
             };
             average?: number;
             weight: number;
@@ -18867,8 +18073,6 @@ export interface components {
                 policyRevision: number;
                 scaleId: string;
                 scaleRevision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
                 maximum: number;
                 /** @default 2 */
                 decimalPlaces: number;
@@ -18877,8 +18081,6 @@ export interface components {
                  * @enum {string}
                  */
                 roundingMode: "nearest" | "truncate";
-                /** @enum {string} */
-                units: "numeric" | "points";
                 value: number;
                 reportedValue: number;
                 mention: {
@@ -18886,10 +18088,7 @@ export interface components {
                     code: string;
                     label: string;
                 };
-                /** @enum {string} */
-                provenance: "numeric-normalization" | "mention-points" | "explicit-equivalent";
             };
-            aggregateLabel?: string;
             gradingPolicyRevision?: number;
             gradeLevelId: string;
             academicYearId: string;
@@ -18959,8 +18158,6 @@ export interface components {
                 policyRevision: number;
                 scaleId: string;
                 scaleRevision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
                 maximum: number;
                 /** @default 2 */
                 decimalPlaces: number;
@@ -18969,8 +18166,6 @@ export interface components {
                  * @enum {string}
                  */
                 roundingMode: "nearest" | "truncate";
-                /** @enum {string} */
-                units: "numeric" | "points";
                 value: number;
                 reportedValue: number;
                 mention: {
@@ -18978,10 +18173,7 @@ export interface components {
                     code: string;
                     label: string;
                 };
-                /** @enum {string} */
-                provenance: "numeric-normalization" | "mention-points" | "explicit-equivalent";
             };
-            aggregateLabel?: string;
             gradingPolicyRevision?: number;
             gradeLevelId: string;
             academicYearId: string;
@@ -19219,7 +18411,7 @@ export interface components {
             id: string;
             schoolId: string;
             /** @enum {string} */
-            ownerKind: "student_health_profile" | "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
+            ownerKind: "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
             ownerId: string;
             /** @enum {string} */
             purpose: "school.logo" | "school.crest" | "school.stamp" | "school.signature";
@@ -19828,7 +19020,7 @@ export interface components {
         };
         CreateProfilePhotoUploadCommand: {
             /** @enum {string} */
-            ownerKind: "student_health_profile" | "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
+            ownerKind: "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
             ownerId: string;
             fileName: string;
             mimeType: string;
@@ -19839,7 +19031,7 @@ export interface components {
             id: string;
             schoolId: string;
             /** @enum {string} */
-            ownerKind: "student_health_profile" | "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
+            ownerKind: "incident" | "student" | "guardian" | "report_card" | "payment" | "attendance_record" | "assessment_result" | "student_enrollment" | "applied_disciplinary_action" | "staff" | "teacher" | "school" | "document_issuance" | "other";
             ownerId: string;
             purpose?: string;
             fileName: string;
@@ -19893,17 +19085,68 @@ export interface components {
             studentId: string;
             attachmentId: string;
         };
+        FamilyFeedbackTemplateCommandResponse: {
+            id: string;
+            title: string;
+            description?: string;
+            questions: {
+                id: string;
+                label: string;
+                description?: string;
+                order: number;
+            }[];
+            allowComment: boolean;
+            isDefault: boolean;
+            archivedAt?: string;
+            createdAt: string;
+            updatedAt: string;
+        };
+        CreateFamilyFeedbackTemplateCommand: {
+            requestId: string;
+            id?: string;
+            title: string;
+            description?: string;
+            questions: {
+                id: string;
+                label: string;
+                description?: string;
+                order: number;
+            }[];
+            allowComment?: boolean;
+            isDefault?: boolean;
+        };
+        UpdateFamilyFeedbackTemplateCommand: {
+            requestId: string;
+            id: string;
+            title?: string;
+            description?: string | null;
+            questions?: {
+                id: string;
+                label: string;
+                description?: string;
+                order: number;
+            }[];
+            allowComment?: boolean;
+            isDefault?: boolean;
+        };
+        ArchiveFamilyFeedbackTemplateCommand: {
+            requestId: string;
+            id: string;
+        };
         FamilyFeedbackCampaignCommandResponse: {
             id: string;
+            title: string;
             status: string;
             academicYearId: string;
-            academicPeriodId: string;
-            classGroupId: string;
-            classSubjectId: string;
-            teacherAssignmentId: string;
-            teacherId: string;
-            subjectId: string;
-            questionVersion: string;
+            academicPeriodId?: string;
+            templateId: string;
+            templateTitle: string;
+            allowComment: boolean;
+            classGroupIds: string[];
+            classCount: number;
+            targetCount: number;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
             opensAt?: string;
             closesAt?: string;
             openedAt?: string;
@@ -19912,29 +19155,29 @@ export interface components {
             publishedAt?: string;
             archivedAt?: string;
             answersPurgedAt?: string;
-            moderatorStaffId?: string;
-            themeDraft?: string;
+            createdAt: string;
+            updatedAt: string;
         };
         CreateFamilyFeedbackCampaignCommand: {
             requestId: string;
             id?: string;
+            title: string;
             academicYearId: string;
-            academicPeriodId: string;
-            teacherAssignmentId: string;
+            academicPeriodId?: string;
+            templateId: string;
+            classGroupIds: string[];
             opensAt?: string | null;
             closesAt?: string | null;
-            moderatorStaffId?: string;
         };
         UpdateFamilyFeedbackCampaignCommand: {
             requestId: string;
             id: string;
+            title?: string;
+            academicPeriodId?: string | null;
+            templateId?: string;
+            classGroupIds?: string[];
             opensAt?: string | null;
             closesAt?: string | null;
-        };
-        AssignFamilyFeedbackModeratorCommand: {
-            requestId: string;
-            id: string;
-            moderatorStaffId: string;
         };
         FamilyFeedbackCampaignIdCommand: {
             requestId: string;
@@ -19942,6 +19185,7 @@ export interface components {
         };
         FamilyFeedbackSubmitReceipt: {
             campaignId: string;
+            targetId: string;
             slotId: string;
             studentId: string;
             /** @enum {string} */
@@ -19951,19 +19195,36 @@ export interface components {
         SubmitFamilyFeedbackResponseCommand: {
             requestId: string;
             campaignId: string;
+            targetId: string;
             studentId: string;
             answers: {
-                communication: 1 | 2 | 3 | 4 | 5 | "cannot_assess";
-                clarity: 1 | 2 | 3 | 4 | 5 | "cannot_assess";
-                support: 1 | 2 | 3 | 4 | 5 | "cannot_assess";
-                student_experience: 1 | 2 | 3 | 4 | 5 | "cannot_assess";
+                [key: string]: 1 | 2 | 3 | 4 | 5 | "cannot_assess";
             };
             comment?: string;
         };
+        FamilyFeedbackTargetCommandResponse: {
+            id: string;
+            campaignId: string;
+            classGroupId: string;
+            classSubjectId: string;
+            teacherAssignmentId: string;
+            teacherId: string;
+            subjectId: string;
+            classNameSnapshot: string;
+            subjectNameSnapshot: string;
+            teacherNameSnapshot: string;
+            themeDraft?: string;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
+            commentCount: number;
+            hasSnapshot: boolean;
+            canModerate: boolean;
+        };
         SaveFamilyFeedbackThemeDraftCommand: {
             requestId: string;
-            id: string;
-            themes: string;
+            campaignId: string;
+            targetId: string;
+            themeDraft: string;
         };
         Schedule: {
             id: string;
@@ -19973,9 +19234,8 @@ export interface components {
              * @default lesson
              * @enum {string}
              */
-            scheduleKind: "lesson" | "activity";
+            scheduleKind: "lesson";
             classSubjectId?: string | null;
-            activityId?: string | null;
             title: string;
             isRecurring: boolean;
             /** @enum {string|null} */
@@ -19993,9 +19253,8 @@ export interface components {
              * @default lesson
              * @enum {string}
              */
-            scheduleKind: "lesson" | "activity";
+            scheduleKind: "lesson";
             classSubjectId?: string | null;
-            activityId?: string | null;
             title: string;
             isRecurring: boolean;
             /** @enum {string|null} */
@@ -20014,9 +19273,8 @@ export interface components {
                  * @default lesson
                  * @enum {string}
                  */
-                scheduleKind: "lesson" | "activity";
+                scheduleKind: "lesson";
                 classSubjectId?: string | null;
-                activityId?: string | null;
                 title: string;
                 isRecurring: boolean;
                 /** @enum {string|null} */
@@ -20028,7 +19286,7 @@ export interface components {
             };
             materialize?: boolean;
         };
-        LessonSession: {
+        MaterializedOccurrenceCommandResponse: {
             id: string;
             schoolId: string;
             classGroupId: string;
@@ -20051,26 +19309,6 @@ export interface components {
             sessionNote?: string | null;
             createdAt?: unknown;
         };
-        ActivitySession: {
-            id: string;
-            schoolId: string;
-            classGroupId: string;
-            scheduleId: string;
-            activityId: string;
-            /**
-             * @default pending
-             * @enum {string}
-             */
-            status: "pending" | "completed" | "cancelled";
-            /** @default false */
-            isException: boolean;
-            startsAt: unknown;
-            endsAt: unknown;
-            displayLabel: string;
-            notes?: string | null;
-            createdAt?: unknown;
-        };
-        MaterializedOccurrenceCommandResponse: components["schemas"]["LessonSession"] | components["schemas"]["ActivitySession"];
         MaterializedOccurrenceCommandListResponse: components["schemas"]["MaterializedOccurrenceCommandResponse"][];
         MaterializeScheduleCommand: {
             scheduleId: string;
@@ -20115,15 +19353,34 @@ export interface components {
             scopeId?: string | null;
             createdAt?: unknown;
         };
+        LessonSession: {
+            id: string;
+            schoolId: string;
+            classGroupId: string;
+            scheduleId?: string | null;
+            /** @default false */
+            timetableGenerated: boolean;
+            /** @default [] */
+            timetableTeacherIds: string[];
+            classSubjectId: string;
+            /**
+             * @default pending
+             * @enum {string}
+             */
+            status: "pending" | "completed" | "cancelled";
+            /** @default false */
+            isException: boolean;
+            startsAt: unknown;
+            endsAt: unknown;
+            displayLabel: string;
+            sessionNote?: string | null;
+            createdAt?: unknown;
+        };
         CancelLessonSessionCommand: {
             lessonSessionId: string;
         };
-        CancelActivitySessionCommand: {
-            activitySessionId: string;
-        };
         RescheduleOccurrenceCommand: {
             lessonSessionId?: string;
-            activitySessionId?: string;
             startsAt: string | null;
             endsAt: string | null;
         };
@@ -20132,7 +19389,6 @@ export interface components {
             studentId: string;
             attendanceId?: string | null;
             lessonSessionId?: string | null;
-            activitySessionId?: string | null;
             assessmentId?: string | null;
             date: unknown;
             /** @enum {string} */
@@ -20157,7 +19413,6 @@ export interface components {
             studentId: string;
             attendanceId?: string | null;
             lessonSessionId?: string | null;
-            activitySessionId?: string | null;
             assessmentId?: string | null;
             /** @enum {string} */
             status: "present" | "absent" | "late";
@@ -20192,7 +19447,6 @@ export interface components {
             studentId: string;
             attendanceId?: string;
             lessonSessionId?: string;
-            activitySessionId?: string;
             assessmentId?: string;
             decision: "excused" | "rejected";
             reason: string;
@@ -20417,6 +19671,18 @@ export interface components {
             provider: "fcm" | "apns";
         };
         SchoolNotificationTemplates: {
+            phonePolicy?: {
+                business: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+                invitation: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+            };
             /** @default false */
             invitationSmsEnabled: boolean;
             announcementPublished: {
@@ -20515,25 +19781,6 @@ export interface components {
                 };
             };
             assessmentDueSoon: {
-                /** @default true */
-                enable_email: boolean;
-                /** @default true */
-                enable_push: boolean;
-                /** @default false */
-                enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
-            };
-            activityReminder: {
                 /** @default true */
                 enable_email: boolean;
                 /** @default true */
@@ -20703,6 +19950,18 @@ export interface components {
         };
         UpdateSchoolNotificationTemplatesCommand: {
             schoolId: string;
+            phonePolicy?: {
+                business: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+                invitation: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+            };
             invitationSmsEnabled?: boolean;
             templates?: components["schemas"]["SchoolNotificationTemplateDocumentPatch"];
             expectedUpdatedAt?: string | null;
@@ -20710,7 +19969,7 @@ export interface components {
         ResetSchoolNotificationTemplatesCommand: {
             schoolId: string;
             /** @enum {string} */
-            templateKey?: "announcement.published" | "report_card.published" | "attendance.recorded" | "assessment.result_recorded" | "incident.recorded" | "assessment.due_soon" | "activity.reminder" | "calendar.event_reminder" | "student_photo.approved" | "student_photo.rejected" | "family_feedback.opened" | "family_feedback.reminder" | "family_feedback.published" | "family_feedback.purge_reminder" | "account_invitation";
+            templateKey?: "announcement.published" | "report_card.published" | "attendance.recorded" | "assessment.result_recorded" | "incident.recorded" | "assessment.due_soon" | "calendar.event_reminder" | "student_photo.approved" | "student_photo.rejected" | "family_feedback.opened" | "family_feedback.reminder" | "family_feedback.published" | "family_feedback.purge_reminder" | "account_invitation";
         };
         StudentSubjectEnrollment: {
             id: string;
@@ -20831,11 +20090,10 @@ export interface components {
         };
         TimetableEvent: {
             /** @enum {string} */
-            kind: "lesson" | "activity" | "assessment";
+            kind: "lesson" | "assessment";
             id: string;
             classGroupId: string;
             classSubjectId?: string;
-            activityId?: string;
             title: string;
             subjectLabel?: string;
             teacherName?: string;
@@ -20845,7 +20103,6 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
             lessonSessionId?: string;
-            activitySessionId?: string;
             assessmentId?: string;
             /** @enum {string} */
             status?: "pending" | "completed" | "cancelled";
@@ -21175,33 +20432,6 @@ export interface components {
         GetTeacherCorrectionQuery: {
             correctionId: string;
         };
-        ActivityRosterResponse: {
-            membership?: {
-                enrollments: {
-                    id: string;
-                    studentId: string;
-                    /** @enum {string} */
-                    status: "approved" | "denied" | "pending";
-                }[];
-                linkedClassIds: string[];
-            };
-            students: {
-                id: string;
-                firstName: string;
-                lastName: string;
-                identifier?: string;
-                classGroupId?: string;
-            }[];
-            eligibleStudentIds: string[];
-            classes: {
-                id: string;
-                name: string;
-            }[];
-        };
-        GetActivityRosterQuery: {
-            activityId: string;
-            includeMemberships?: boolean;
-        };
         GuardianAssessmentResultResponse: {
             mark: {
                 rank?: number;
@@ -21336,9 +20566,6 @@ export interface components {
             gradingPolicy?: {
                 academicYearId: string;
                 revision: number;
-                /** @enum {string} */
-                mode: "numeric-first" | "mention-first";
-                aggregateLabel: string;
                 scale: {
                     id: string;
                     schoolId: string;
@@ -21369,13 +20596,8 @@ export interface components {
                         letter: string;
                         minScore: number;
                         maxScore: number;
-                        gpaValue?: number | null;
                         interpretation?: string | null;
                     }[];
-                };
-                /** @default {} */
-                numericEquivalents: {
-                    [key: string]: number;
                 };
                 /**
                  * @default updating
@@ -21502,7 +20724,6 @@ export interface components {
         DashboardAreaHealthSchoolLife: {
             openIncidentCount: number;
             highSeverityIncidentCount: number;
-            activeActivityCount: number;
             unresolvedDisciplineCount: number;
         };
         DashboardAreaHealth: {
@@ -21582,7 +20803,6 @@ export interface components {
             entries: {
                 id: string;
                 classSubjectId?: string;
-                activityId?: string;
                 subjectLabel?: string;
                 teacherName?: string;
                 timetableTeacherIds?: string[];
@@ -21591,12 +20811,11 @@ export interface components {
                 /** Format: date-time */
                 endsAt: string;
                 lessonSessionId?: string;
-                activitySessionId?: string;
                 assessmentId?: string;
                 /** @enum {string} */
                 status?: "pending" | "completed" | "cancelled";
                 /** @enum {string} */
-                kind: "lesson" | "activity" | "assessment" | "daily";
+                kind: "lesson" | "assessment" | "daily";
                 classGroupId?: string;
                 title: string;
                 attendance: {
@@ -22161,50 +21380,132 @@ export interface components {
         GrantDocumentBundleDownloadQuery: {
             issuanceIds: string[];
         };
+        FamilyFeedbackTemplateProjection: {
+            id: string;
+            title: string;
+            description?: string;
+            questions: {
+                id: string;
+                label: string;
+                description?: string;
+                order: number;
+            }[];
+            allowComment: boolean;
+            isDefault: boolean;
+            archivedAt?: string;
+            createdAt: string;
+            updatedAt: string;
+        };
+        FamilyFeedbackTemplateProjectionList: components["schemas"]["FamilyFeedbackTemplateProjection"][];
+        ListFamilyFeedbackTemplatesQuery: {
+            includeArchived?: boolean;
+        };
+        GetFamilyFeedbackTemplateQuery: {
+            id: string;
+        };
         FamilyFeedbackCampaignProjectionList: components["schemas"]["FamilyFeedbackCampaignProjection"][];
-        ListFamilyFeedbackCampaignsQuery: Record<string, never>;
+        ListFamilyFeedbackCampaignsQuery: {
+            academicYearId?: string;
+            /** @enum {string} */
+            status?: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
+            teacherId?: string;
+        };
+        FamilyFeedbackTemplateSnapshot: {
+            templateId: string;
+            title: string;
+            description?: string;
+            allowComment: boolean;
+            questions: {
+                id: string;
+                label: string;
+                description?: string;
+                order: number;
+            }[];
+        };
+        FamilyFeedbackTargetProjection: {
+            id: string;
+            campaignId: string;
+            classGroupId: string;
+            classSubjectId: string;
+            teacherAssignmentId: string;
+            teacherId: string;
+            subjectId: string;
+            classNameSnapshot: string;
+            subjectNameSnapshot: string;
+            teacherNameSnapshot: string;
+            themeDraft?: string;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
+            commentCount: number;
+            hasSnapshot: boolean;
+            canModerate: boolean;
+        };
+        FamilyFeedbackCampaignDetail: components["schemas"]["FamilyFeedbackCampaignProjection"] & {
+            templateSnapshot?: components["schemas"]["FamilyFeedbackTemplateSnapshot"];
+            template?: components["schemas"]["FamilyFeedbackTemplateProjection"];
+            targets: components["schemas"]["FamilyFeedbackTargetProjection"][];
+        };
         GetFamilyFeedbackCampaignQuery: {
             id: string;
         };
         FamilyFeedbackAudiencePreview: {
             campaignId: string;
-            eligibleCount: number;
-            completedCount: number;
+            classCount: number;
+            targetCount: number;
+            eligibleStudentCount: number;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
+            warnings: {
+                /** @enum {string} */
+                code: "UNASSIGNED_CLASS_SUBJECT";
+                classGroupId: string;
+                className: string;
+                classSubjectId: string;
+                subjectName: string;
+            }[];
             blockers: string[];
         };
         PreviewFamilyFeedbackAudienceQuery: {
-            id?: string;
-            academicYearId: string;
-            academicPeriodId: string;
-            teacherAssignmentId: string;
+            campaignId?: string;
+            academicYearId?: string;
+            academicPeriodId?: string;
+            templateId?: string;
+            classGroupIds?: string[];
         };
-        FamilyFeedbackInstrument: {
-            version: string;
-            intro: string;
-            confidentialityNotice: string;
-            scaleHelper: string;
-            scaleLabels: {
-                [key: string]: string;
-            };
-            commentPrompt: string;
-            items: {
-                id: string;
-                stem: string;
-            }[];
+        ListGuardianFamilyFeedbackCampaignsQuery: {
+            studentId?: string;
         };
-        GetFamilyFeedbackInstrumentQuery: {
-            /** @enum {string} */
-            locale: "fr" | "en";
-        };
-        ListGuardianFamilyFeedbackCampaignsQuery: Record<string, never>;
         GuardianFamilyFeedbackQuestionnaire: {
             campaignId: string;
+            targetId: string;
             studentId: string;
             slotId: string;
             slotState: string;
             closesAt?: string;
-            context: components["schemas"]["FamilyFeedbackContext"];
-            instrument?: components["schemas"]["FamilyFeedbackInstrument"];
+            allowComment: boolean;
+            templateTitle: string;
+            templateDescription?: string;
+            context: {
+                campaignTitle: string;
+                studentName: string;
+                teacherName: string;
+                subjectName: string;
+                className: string;
+            };
+            copy: {
+                confidentialityNotice: string;
+                scaleHelper: string;
+                scaleLabels: {
+                    [key: string]: string;
+                };
+                commentPrompt: string;
+            };
+            questions?: {
+                id: string;
+                label: string;
+                description?: string;
+                order: number;
+            }[];
             receipt?: {
                 /** @enum {string} */
                 status: "completed";
@@ -22213,52 +21514,80 @@ export interface components {
         };
         GetGuardianFamilyFeedbackQuestionnaireQuery: {
             campaignId: string;
+            targetId: string;
             studentId: string;
             /** @enum {string} */
             locale: "fr" | "en";
         };
         FamilyFeedbackComments: {
+            campaignId: string;
+            targetId: string;
             comments: {
                 id: string;
                 comment: string;
+                createdAt: string;
             }[];
         };
         ListFamilyFeedbackCommentsQuery: {
-            id: string;
+            campaignId: string;
+            targetId: string;
+        };
+        FamilyFeedbackTargetAggregate: {
+            targetId: string;
+            classGroupId: string;
+            classSubjectId: string;
+            teacherId: string;
+            subjectId: string;
+            className: string;
+            subjectName: string;
+            teacherName: string;
+            eligibleSlotCount: number;
+            completedSlotCount: number;
+            responseRate: number;
+            overallSuppressed: boolean;
+            questions: {
+                questionId: string;
+                questionLabel: string;
+                suppressed: boolean;
+                nScored: number;
+                nCannotAssess: number;
+                distribution: {
+                    1: number;
+                    2: number;
+                    3: number;
+                    4: number;
+                    5: number;
+                };
+            }[];
+            themes?: string;
         };
         FamilyFeedbackAggregate: {
             campaignId: string;
             status: string;
-            eligibleSlotCount: number;
-            completedSlotCount: number;
-            responseRate: number;
-            overallSuppressed: boolean;
-            questions: {
-                questionId: string;
-                suppressed: boolean;
-                nScored: number;
-                nCannotAssess: number;
-                distribution: {
-                    1: number;
-                    2: number;
-                    3: number;
-                    4: number;
-                    5: number;
-                };
-            }[];
-            themes?: string;
+            allowComment: boolean;
+            targets: components["schemas"]["FamilyFeedbackTargetAggregate"][];
         };
         GetFamilyFeedbackAggregateReviewQuery: {
-            id: string;
+            campaignId: string;
+            targetId?: string;
         };
         TeacherFamilyFeedbackResult: {
+            targetId: string;
             campaignId: string;
+            campaignTitle: string;
+            academicYearId: string;
+            academicPeriodId?: string;
+            classGroupId: string;
+            classSubjectId: string;
+            className: string;
+            subjectName: string;
             eligibleSlotCount: number;
             completedSlotCount: number;
             responseRate: number;
             overallSuppressed: boolean;
             questions: {
                 questionId: string;
+                questionLabel: string;
                 suppressed: boolean;
                 nScored: number;
                 nCannotAssess: number;
@@ -22271,26 +21600,25 @@ export interface components {
                 };
             }[];
             themes?: string;
-            academicYearId?: string;
-            academicPeriodId?: string;
-            classGroupId?: string;
-            classSubjectId?: string;
+            publishedAt: string;
         };
         TeacherFamilyFeedbackResultList: components["schemas"]["TeacherFamilyFeedbackResult"][];
-        ListTeacherFamilyFeedbackResultsQuery: Record<string, never>;
-        GetTeacherFamilyFeedbackResultQuery: {
-            id: string;
+        ListTeacherFamilyFeedbackResultsQuery: {
+            academicYearId?: string;
         };
-        Filter_62: Record<string, never>;
+        GetTeacherFamilyFeedbackResultQuery: {
+            targetId: string;
+        };
+        Filter_58: Record<string, never>;
         CoreEntityDelete: {
             id: string;
         };
         CoreEntityBatchDelete: {
             ids: string[];
         };
-        Filter_63: Record<string, never>;
-        Filter_64: Record<string, never>;
-        Filter_65: Record<string, never>;
+        Filter_59: Record<string, never>;
+        Filter_60: Record<string, never>;
+        Filter_61: Record<string, never>;
         Filter_1: Record<string, never>;
         SchoolsBatchSave: {
             entities: components["schemas"]["School"][];
@@ -22377,7 +21705,7 @@ export interface components {
             schoolId: string;
             academicYearId: string;
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "ACTIVITY_CREATE" | "ACTIVITY_ENROLLMENT_MANAGE" | "ACTIVITY_MANAGE" | "ACTIVITY_READ" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
             scopes: ({
                 /** @enum {string} */
                 kind: "school";
@@ -22385,7 +21713,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "all";
                 /** @enum {string} */
-                grain: "grade_level" | "subject" | "class_group" | "activity" | "student";
+                grain: "grade_level" | "subject" | "class_group" | "student";
             } | {
                 /** @enum {string} */
                 kind: "grade_level";
@@ -22400,11 +21728,6 @@ export interface components {
                 /** @enum {string} */
                 kind: "class_group";
                 classGroupId: string;
-            } | {
-                /** @enum {string} */
-                kind: "activity";
-                activityId?: string;
-                classGroupId?: string;
             } | {
                 /** @enum {string} */
                 kind: "student";
@@ -22426,8 +21749,8 @@ export interface components {
         Filter_12: Record<string, never>;
         Filter_13: Record<string, never>;
         Filter_14: Record<string, never>;
-        Filter_61: Record<string, never>;
-        Filter_60: Record<string, never>;
+        Filter_57: Record<string, never>;
+        Filter_56: Record<string, never>;
         Filter_15: Record<string, never>;
         Filter_16: Record<string, never>;
         ResourcesBatchSave: {
@@ -22461,10 +21784,6 @@ export interface components {
         LessonSessionsBatchSave: {
             entities: components["schemas"]["LessonSession"][];
         };
-        Filter_25: Record<string, never>;
-        ActivitySessionsBatchSave: {
-            entities: components["schemas"]["ActivitySession"][];
-        };
         AttendanceOccurrence: {
             id: string;
             schoolId: string;
@@ -22474,42 +21793,42 @@ export interface components {
             displayLabel: string;
             createdAt?: unknown;
         };
-        Filter_26: Record<string, never>;
+        Filter_25: Record<string, never>;
         AttendancesBatchSave: {
             entities: components["schemas"]["AttendanceOccurrence"][];
         };
-        Filter_27: Record<string, never>;
+        Filter_26: Record<string, never>;
         CalendarEventsBatchSave: {
             entities: components["schemas"]["CalendarEvent"][];
         };
-        Filter_28: Record<string, never>;
+        Filter_27: Record<string, never>;
         AttendanceRecordsBatchSave: {
             entities: components["schemas"]["Attendance"][];
         };
-        Filter_29: Record<string, never>;
+        Filter_28: Record<string, never>;
         AnnouncementsBatchSave: {
             entities: components["schemas"]["Announcement"][];
         };
-        Filter_30: Record<string, never>;
+        Filter_29: Record<string, never>;
         AnnouncementTargetsBatchSave: {
             entities: components["schemas"]["AnnouncementTarget"][];
         };
-        Filter_31: Record<string, never>;
+        Filter_30: Record<string, never>;
         MessageDeliveriesBatchSave: {
             entities: components["schemas"]["MessageDelivery"][];
         };
+        Filter_31: Record<string, never>;
         Filter_32: Record<string, never>;
         Filter_33: Record<string, never>;
-        Filter_34: Record<string, never>;
         SubjectCategoriesBatchSave: {
             entities: components["schemas"]["SubjectCategory"][];
         };
+        Filter_34: Record<string, never>;
         Filter_35: Record<string, never>;
-        Filter_36: Record<string, never>;
         ClassGroupsBatchSave: {
             entities: components["schemas"]["ClassGroup"][];
         };
-        Filter_37: Record<string, never>;
+        Filter_36: Record<string, never>;
         ClassSubjectMatter: {
             id: string;
             classSubjectId: string;
@@ -22523,70 +21842,49 @@ export interface components {
             notes?: string | null;
             updatedAt?: unknown;
         };
+        Filter_37: Record<string, never>;
         Filter_38: Record<string, never>;
         Filter_39: Record<string, never>;
-        Filter_40: Record<string, never>;
-        ActivitiesBatchSave: {
-            entities: components["schemas"]["Activity"][];
-        };
-        Filter_41: Record<string, never>;
-        ActivityEnrollmentsBatchSave: {
-            entities: components["schemas"]["ActivityEnrollment"][];
-        };
-        ClassActivityEnrollment: {
-            id: string;
-            activityId: string;
-            classGroupId: string;
-            createdAt?: unknown;
-        };
-        Filter_42: Record<string, never>;
-        ClassActivityEnrollmentsBatchSave: {
-            entities: components["schemas"]["ClassActivityEnrollment"][];
-        };
-        Filter_43: Record<string, never>;
         AssessmentsBatchSave: {
             entities: components["schemas"]["Assessment"][];
         };
-        Filter_44: Record<string, never>;
-        Filter_45: Record<string, never>;
+        Filter_40: Record<string, never>;
+        Filter_41: Record<string, never>;
         GradeScalesBatchSave: {
             entities: components["schemas"]["GradeScale"][];
         };
+        Filter_42: Record<string, never>;
+        Filter_43: Record<string, never>;
+        Filter_44: Record<string, never>;
+        Filter_62: Record<string, never>;
+        Filter_45: Record<string, never>;
         Filter_46: Record<string, never>;
-        Filter_47: Record<string, never>;
-        Filter_48: Record<string, never>;
-        Filter_66: Record<string, never>;
-        Filter_49: Record<string, never>;
-        Filter_50: Record<string, never>;
         GuardiansBatchSave: {
             entities: components["schemas"]["Guardian"][];
         };
-        Filter_51: Record<string, never>;
+        Filter_47: Record<string, never>;
         GuardianStudentLinksBatchSave: {
             entities: components["schemas"]["GuardianStudentLink"][];
         };
-        Filter_53: Record<string, never>;
+        Filter_49: Record<string, never>;
         StudentNotesBatchSave: {
             entities: components["schemas"]["StudentNote"][];
         };
-        Filter_52: Record<string, never>;
-        Filter_54: Record<string, never>;
-        StudentHealthProfilesBatchSave: {
-            entities: components["schemas"]["StudentHealthProfile"][];
-        };
-        Filter_55: Record<string, never>;
+        Filter_48: Record<string, never>;
+        Filter_50: Record<string, never>;
+        Filter_51: Record<string, never>;
         StudentDisciplinaryActionsBatchSave: {
             entities: components["schemas"]["StudentDisciplinaryAction"][];
         };
-        Filter_56: Record<string, never>;
+        Filter_52: Record<string, never>;
         DisciplinaryActionsBatchSave: {
             entities: components["schemas"]["DisciplinaryAction"][];
         };
-        Filter_57: Record<string, never>;
+        Filter_53: Record<string, never>;
         StudentIncidentInvolvementsBatchSave: {
             entities: components["schemas"]["StudentIncidentInvolvement"][];
         };
-        Filter_58: Record<string, never>;
+        Filter_54: Record<string, never>;
         IncidentsBatchSave: {
             entities: components["schemas"]["Incident"][];
         };
@@ -22660,7 +21958,7 @@ export interface components {
             createdAt?: unknown;
             updatedAt?: unknown;
         };
-        Filter_59: Record<string, never>;
+        Filter_55: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -23608,6 +22906,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthPrimaryStatus"];
+                };
+            };
+            /** @description Invalid input or challenge */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthFailure"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Origin or security policy rejected */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Terms version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthFailure"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "auth.selectMessagingPrimary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AuthUnlink"];
+            };
+        };
+        responses: {
+            /** @description Account operation result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSuccess"];
                 };
             };
             /** @description Invalid input or challenge */
@@ -27451,6 +26826,469 @@ export interface operations {
             };
         };
     };
+    "authorization.getBusinessPreferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My school messaging preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPreferences"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "authorization.updateBusinessPreferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Changed preferences */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessPreferences"];
+            };
+        };
+        responses: {
+            /** @description Saved preferences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPreferences"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "authorization.startBusinessContact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description New contact */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartBusinessContact"];
+            };
+        };
+        responses: {
+            /** @description Verification challenge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessContactChallenge"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "authorization.confirmBusinessContact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Contact verification proof */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBusinessContact"];
+            };
+        };
+        responses: {
+            /** @description Saved contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessPreferences"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getSchoolMessagingMethods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description School scope */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SchoolMessagingMethodsQuery"];
+            };
+        };
+        responses: {
+            /** @description Enabled delivery methods by purpose */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolMessagingMethods"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getInvitationPhoneOptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Invitation destination */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["InvitationPhoneOptionsQuery"];
+            };
+        };
+        responses: {
+            /** @description Available phone delivery methods, default first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationPhoneOptions"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "public.listMyInvitations": {
         parameters: {
             query?: never;
@@ -27610,24 +27448,27 @@ export interface operations {
             };
         };
     };
-    "public.previewInvitation": {
+    "public.verifyInvitationClaim": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                token: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Invitation link token */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VerifyInvitationClaim"];
+            };
+        };
         responses: {
-            /** @description Invitation preview */
+            /** @description Invitation ready for review */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InvitationPreviewResponse"];
+                    "application/json": components["schemas"]["InvitationClaimReview"];
                 };
             };
             /** @description Invalid request payload */
@@ -27654,17 +27495,6 @@ export interface operations {
             };
             /** @description Access denied due to authorization policies */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invitation not found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27696,24 +27526,27 @@ export interface operations {
             };
         };
     };
-    "public.acceptInvitation": {
+    "public.completeInvitationClaim": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                token: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Confirmed invitation */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteInvitationClaim"];
+            };
+        };
         responses: {
-            /** @description Linked actor */
+            /** @description Acceptance or required enrollment */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AcceptInvitationResponse"];
+                    "application/json": components["schemas"]["InvitationClaimResult"];
                 };
             };
             /** @description Invalid request payload */
@@ -27740,17 +27573,6 @@ export interface operations {
             };
             /** @description Access denied due to authorization policies */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invitation not found */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28734,7 +28556,7 @@ export interface operations {
                 studentId: string;
                 academicYearId: string;
                 occurrenceId: string;
-                kind?: "lesson" | "activity" | "assessment";
+                kind?: "lesson" | "assessment";
             };
             header?: never;
             path?: never;
@@ -29499,8 +29321,8 @@ export interface operations {
     };
     "queries.getGuardianFeedbackCampaigns": {
         parameters: {
-            query: {
-                studentId: string;
+            query?: {
+                studentId?: string;
             };
             header?: never;
             path?: never;
@@ -29508,7 +29330,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Campaigns visible for this pupil */
+            /** @description Campaigns with per-target progress visible for this guardian */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -29577,6 +29399,8 @@ export interface operations {
             query?: {
                 academicYearId?: string;
                 campaignId?: string;
+                status?: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
+                teacherId?: string;
             };
             header?: never;
             path?: never;
@@ -29584,7 +29408,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Staff campaigns with the visible assignment and moderator names */
+            /** @description Staff campaigns with class, target, and slot summaries */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -29652,9 +29476,7 @@ export interface operations {
         parameters: {
             query: {
                 academicYearId: string;
-                picker: "both" | "assignments" | "moderators";
                 q?: string;
-                after?: string;
             };
             header?: never;
             path?: never;
@@ -29662,7 +29484,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description A page of permitted campaign editor choices */
+            /** @description Active feedback templates and class groups for campaign setup */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -29726,167 +29548,11 @@ export interface operations {
             };
         };
     };
-    "queries.getStaffActivityList": {
-        parameters: {
-            query?: {
-                category?: string;
-                q?: string;
-                sort?: "roster" | "name" | "category" | "coach" | "period" | "enrolled";
-                sortDir?: "asc" | "desc";
-                cursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description A page of matching activities and the complete filtered count */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffActivityListResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "queries.getStaffActivityListExport": {
-        parameters: {
-            query?: {
-                category?: string;
-                q?: string;
-                sort?: "roster" | "name" | "category" | "coach" | "period" | "enrolled";
-                sortDir?: "asc" | "desc";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description All matching activity summaries for export */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffActivityListExportResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "queries.getStaffActivityProfile": {
+    "queries.getStaffFeedbackTeacherTargets": {
         parameters: {
             query: {
-                activityId: string;
+                teacherId: string;
+                academicYearId?: string;
             };
             header?: never;
             path?: never;
@@ -29894,13 +29560,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The selected activity with its visible enrolment count */
+            /** @description Feedback targets associated with a specific teacher */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StaffActivityProfileResponse"];
+                    "application/json": components["schemas"]["StaffFeedbackTeacherTargets"];
                 };
             };
             /** @description Invalid request payload */
@@ -30191,162 +29857,6 @@ export interface operations {
             };
         };
     };
-    "queries.getStaffActivityMembers": {
-        parameters: {
-            query: {
-                activityId: string;
-                cursor?: string;
-                selectedId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Visible memberships, total and selected membership */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffActivityMembersResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "queries.getStaffActivityPupilOptions": {
-        parameters: {
-            query: {
-                activityId: string;
-                cursor?: string;
-                q?: string;
-                classGroupId?: string;
-                classCursor?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Eligible pupils and linked class filters */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffActivityPupilOptionsResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "queries.getIncidentLessonOptions": {
         parameters: {
             query: {
@@ -30427,9 +29937,9 @@ export interface operations {
     };
     "queries.getStaffFeedbackHistory": {
         parameters: {
-            query: {
+            query?: {
                 academicYearId?: string;
-                lang: "fr" | "en";
+                lang?: "fr" | "en";
                 q?: string;
                 status?: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
                 cursor?: string;
@@ -30506,9 +30016,9 @@ export interface operations {
     };
     "queries.getStaffFeedbackHistoryExport": {
         parameters: {
-            query: {
+            query?: {
                 academicYearId?: string;
-                lang: "fr" | "en";
+                lang?: "fr" | "en";
                 q?: string;
                 status?: "draft" | "scheduled" | "open" | "closed" | "published" | "archived" | "cancelled";
             };
@@ -30585,6 +30095,7 @@ export interface operations {
     "queries.getTeacherFeedbackSummaries": {
         parameters: {
             query?: {
+                academicYearId?: string;
                 classGroupId?: string;
                 classSubjectId?: string;
             };
@@ -31459,162 +30970,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Resource"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.configureActivity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description configure-activity payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivityConfigCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed configure-activity */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activity"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.enrollStudentInActivity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description enroll-student-in-activity payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivityEnrollmentConfigCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed enroll-student-in-activity */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityEnrollment"];
                 };
             };
             /** @description Invalid request payload */
@@ -32707,84 +32062,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountInvitation"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.acceptAccountInvitation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description accept-account-invitation payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AcceptAccountInvitationCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed accept-account-invitation */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AcceptAccountInvitationResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -43684,6 +42961,240 @@ export interface operations {
             };
         };
     };
+    "commands.createFamilyFeedbackTemplate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description create-family-feedback-template payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateFamilyFeedbackTemplateCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed create-family-feedback-template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyFeedbackTemplateCommandResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "commands.updateFamilyFeedbackTemplate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description update-family-feedback-template payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateFamilyFeedbackTemplateCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed update-family-feedback-template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyFeedbackTemplateCommandResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "commands.archiveFamilyFeedbackTemplate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description archive-family-feedback-template payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ArchiveFamilyFeedbackTemplateCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed archive-family-feedback-template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyFeedbackTemplateCommandResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "commands.createFamilyFeedbackCampaign": {
         parameters: {
             query?: never;
@@ -43777,84 +43288,6 @@ export interface operations {
         };
         responses: {
             /** @description Executed update-family-feedback-campaign */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FamilyFeedbackCampaignCommandResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.assignFamilyFeedbackModerator": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description assign-family-feedback-moderator payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AssignFamilyFeedbackModeratorCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed assign-family-feedback-moderator */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -44328,7 +43761,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FamilyFeedbackCampaignCommandResponse"];
+                    "application/json": components["schemas"]["FamilyFeedbackTargetCommandResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -44875,84 +44308,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonSession"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.cancelActivitySession": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description cancel-activity-session payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CancelActivitySessionCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed cancel-activity-session */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivitySession"];
                 };
             };
             /** @description Invalid request payload */
@@ -47527,84 +46882,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeacherCorrectionDetailResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "queries.getActivityRoster": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description get-activity-roster payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["GetActivityRosterQuery"];
-            };
-        };
-        responses: {
-            /** @description Resolved get-activity-roster */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityRosterResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -50470,6 +49747,162 @@ export interface operations {
             };
         };
     };
+    "queries.listFamilyFeedbackTemplates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description list-family-feedback-templates payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ListFamilyFeedbackTemplatesQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved list-family-feedback-templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyFeedbackTemplateProjectionList"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getFamilyFeedbackTemplate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description get-family-feedback-template payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetFamilyFeedbackTemplateQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved get-family-feedback-template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyFeedbackTemplateProjection"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "queries.listFamilyFeedbackCampaigns": {
         parameters: {
             query?: never;
@@ -50568,7 +50001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FamilyFeedbackCampaignProjection"];
+                    "application/json": components["schemas"]["FamilyFeedbackCampaignDetail"];
                 };
             };
             /** @description Invalid request payload */
@@ -50647,84 +50080,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FamilyFeedbackAudiencePreview"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "queries.getFamilyFeedbackInstrument": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description get-family-feedback-instrument payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["GetFamilyFeedbackInstrumentQuery"];
-            };
-        };
-        responses: {
-            /** @description Resolved get-family-feedback-instrument */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FamilyFeedbackInstrument"];
                 };
             };
             /** @description Invalid request payload */
@@ -51260,7 +50615,7 @@ export interface operations {
         /** @description AcademicDiscipline query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62"] & {
+                "application/json": components["schemas"]["Filter_58"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -51346,7 +50701,7 @@ export interface operations {
         /** @description AcademicDiscipline query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62"] & {
+                "application/json": components["schemas"]["Filter_58"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -51443,7 +50798,7 @@ export interface operations {
         /** @description AcademicDiscipline query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62"] & {
+                "application/json": components["schemas"]["Filter_58"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -51777,7 +51132,7 @@ export interface operations {
         /** @description PlacementStatus query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_63"] & {
+                "application/json": components["schemas"]["Filter_59"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -51863,7 +51218,7 @@ export interface operations {
         /** @description PlacementStatus query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_63"] & {
+                "application/json": components["schemas"]["Filter_59"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -51960,7 +51315,7 @@ export interface operations {
         /** @description PlacementStatus query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_63"] & {
+                "application/json": components["schemas"]["Filter_59"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -52294,7 +51649,7 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_64"] & {
+                "application/json": components["schemas"]["Filter_60"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -52380,7 +51735,7 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_64"] & {
+                "application/json": components["schemas"]["Filter_60"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -52477,7 +51832,7 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_64"] & {
+                "application/json": components["schemas"]["Filter_60"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -52651,7 +52006,7 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_65"] & {
+                "application/json": components["schemas"]["Filter_61"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -52737,7 +52092,7 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_65"] & {
+                "application/json": components["schemas"]["Filter_61"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -52834,7 +52189,7 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_65"] & {
+                "application/json": components["schemas"]["Filter_61"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61566,7 +60921,7 @@ export interface operations {
         /** @description StaffManualPermissionAssignment query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61"] & {
+                "application/json": components["schemas"]["Filter_57"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61652,7 +61007,7 @@ export interface operations {
         /** @description StaffManualPermissionAssignment query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61"] & {
+                "application/json": components["schemas"]["Filter_57"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61749,7 +61104,7 @@ export interface operations {
         /** @description StaffManualPermissionAssignment query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61"] & {
+                "application/json": components["schemas"]["Filter_57"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61923,7 +61278,7 @@ export interface operations {
         /** @description StaffPermissionScopeDefaults query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60"] & {
+                "application/json": components["schemas"]["Filter_56"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62009,7 +61364,7 @@ export interface operations {
         /** @description StaffPermissionScopeDefaults query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60"] & {
+                "application/json": components["schemas"]["Filter_56"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62106,7 +61461,7 @@ export interface operations {
         /** @description StaffPermissionScopeDefaults query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60"] & {
+                "application/json": components["schemas"]["Filter_56"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67200,703 +66555,6 @@ export interface operations {
             };
         };
     };
-    "entities.activitySessions.list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_25"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Listed Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivitySession"][];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_25"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Found Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivitySession"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Activity Sessions not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_25"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Counted Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.get": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Fetched Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivitySession"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Activity Sessions not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivitySession"];
-            };
-        };
-        responses: {
-            /** @description Saved Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivitySession"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivitySessionsBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activitySessions.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Sessions batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Activity Sessions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "entities.attendances.list": {
         parameters: {
             query?: never;
@@ -67907,7 +66565,7 @@ export interface operations {
         /** @description Attendances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_26"] & {
+                "application/json": components["schemas"]["Filter_25"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67993,7 +66651,7 @@ export interface operations {
         /** @description Attendances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_26"] & {
+                "application/json": components["schemas"]["Filter_25"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68090,7 +66748,7 @@ export interface operations {
         /** @description Attendances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_26"] & {
+                "application/json": components["schemas"]["Filter_25"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68604,7 +67262,7 @@ export interface operations {
         /** @description Calendar Events query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_27"] & {
+                "application/json": components["schemas"]["Filter_26"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68690,7 +67348,7 @@ export interface operations {
         /** @description Calendar Events query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_27"] & {
+                "application/json": components["schemas"]["Filter_26"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68787,7 +67445,7 @@ export interface operations {
         /** @description Calendar Events query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_27"] & {
+                "application/json": components["schemas"]["Filter_26"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69301,7 +67959,7 @@ export interface operations {
         /** @description Attendance Records query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_28"] & {
+                "application/json": components["schemas"]["Filter_27"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69387,7 +68045,7 @@ export interface operations {
         /** @description Attendance Records query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_28"] & {
+                "application/json": components["schemas"]["Filter_27"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69484,7 +68142,7 @@ export interface operations {
         /** @description Attendance Records query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_28"] & {
+                "application/json": components["schemas"]["Filter_27"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69998,7 +68656,7 @@ export interface operations {
         /** @description Announcements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_29"] & {
+                "application/json": components["schemas"]["Filter_28"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70084,7 +68742,7 @@ export interface operations {
         /** @description Announcements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_29"] & {
+                "application/json": components["schemas"]["Filter_28"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70181,7 +68839,7 @@ export interface operations {
         /** @description Announcements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_29"] & {
+                "application/json": components["schemas"]["Filter_28"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70695,7 +69353,7 @@ export interface operations {
         /** @description Announcement Targets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_30"] & {
+                "application/json": components["schemas"]["Filter_29"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70781,7 +69439,7 @@ export interface operations {
         /** @description Announcement Targets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_30"] & {
+                "application/json": components["schemas"]["Filter_29"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70878,7 +69536,7 @@ export interface operations {
         /** @description Announcement Targets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_30"] & {
+                "application/json": components["schemas"]["Filter_29"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71392,7 +70050,7 @@ export interface operations {
         /** @description Message Deliveries query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_31"] & {
+                "application/json": components["schemas"]["Filter_30"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71478,7 +70136,7 @@ export interface operations {
         /** @description Message Deliveries query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_31"] & {
+                "application/json": components["schemas"]["Filter_30"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71575,7 +70233,7 @@ export interface operations {
         /** @description Message Deliveries query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_31"] & {
+                "application/json": components["schemas"]["Filter_30"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72089,7 +70747,7 @@ export interface operations {
         /** @description School Notification Templates query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_32"] & {
+                "application/json": components["schemas"]["Filter_31"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72175,7 +70833,7 @@ export interface operations {
         /** @description School Notification Templates query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_32"] & {
+                "application/json": components["schemas"]["Filter_31"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72272,7 +70930,7 @@ export interface operations {
         /** @description School Notification Templates query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_32"] & {
+                "application/json": components["schemas"]["Filter_31"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72446,7 +71104,7 @@ export interface operations {
         /** @description Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_33"] & {
+                "application/json": components["schemas"]["Filter_32"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72532,7 +71190,7 @@ export interface operations {
         /** @description Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_33"] & {
+                "application/json": components["schemas"]["Filter_32"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72629,7 +71287,7 @@ export interface operations {
         /** @description Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_33"] & {
+                "application/json": components["schemas"]["Filter_32"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72803,7 +71461,7 @@ export interface operations {
         /** @description Subject Categories query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_34"] & {
+                "application/json": components["schemas"]["Filter_33"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72889,7 +71547,7 @@ export interface operations {
         /** @description Subject Categories query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_34"] & {
+                "application/json": components["schemas"]["Filter_33"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72986,7 +71644,7 @@ export interface operations {
         /** @description Subject Categories query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_34"] & {
+                "application/json": components["schemas"]["Filter_33"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73500,7 +72158,7 @@ export interface operations {
         /** @description Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_35"] & {
+                "application/json": components["schemas"]["Filter_34"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73586,7 +72244,7 @@ export interface operations {
         /** @description Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_35"] & {
+                "application/json": components["schemas"]["Filter_34"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73683,7 +72341,7 @@ export interface operations {
         /** @description Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_35"] & {
+                "application/json": components["schemas"]["Filter_34"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73857,7 +72515,7 @@ export interface operations {
         /** @description Class Groups query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_36"] & {
+                "application/json": components["schemas"]["Filter_35"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73943,7 +72601,7 @@ export interface operations {
         /** @description Class Groups query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_36"] & {
+                "application/json": components["schemas"]["Filter_35"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74040,7 +72698,7 @@ export interface operations {
         /** @description Class Groups query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_36"] & {
+                "application/json": components["schemas"]["Filter_35"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74554,7 +73212,7 @@ export interface operations {
         /** @description Class Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_37"] & {
+                "application/json": components["schemas"]["Filter_36"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74640,7 +73298,7 @@ export interface operations {
         /** @description Class Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_37"] & {
+                "application/json": components["schemas"]["Filter_36"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74737,7 +73395,7 @@ export interface operations {
         /** @description Class Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_37"] & {
+                "application/json": components["schemas"]["Filter_36"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75071,7 +73729,7 @@ export interface operations {
         /** @description Class Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_38"] & {
+                "application/json": components["schemas"]["Filter_37"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75157,7 +73815,7 @@ export interface operations {
         /** @description Class Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_38"] & {
+                "application/json": components["schemas"]["Filter_37"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75254,7 +73912,7 @@ export interface operations {
         /** @description Class Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_38"] & {
+                "application/json": components["schemas"]["Filter_37"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75588,7 +74246,7 @@ export interface operations {
         /** @description Class Subject Progress query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_39"] & {
+                "application/json": components["schemas"]["Filter_38"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75674,7 +74332,7 @@ export interface operations {
         /** @description Class Subject Progress query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_39"] & {
+                "application/json": components["schemas"]["Filter_38"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75771,7 +74429,7 @@ export interface operations {
         /** @description Class Subject Progress query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_39"] & {
+                "application/json": components["schemas"]["Filter_38"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75935,2097 +74593,6 @@ export interface operations {
             };
         };
     };
-    "entities.activities.list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_40"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Listed Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activity"][];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_40"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Found Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activity"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Activities not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_40"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Counted Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.get": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Fetched Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activity"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Activities not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Activity"];
-            };
-        };
-        responses: {
-            /** @description Saved Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Activity"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivitiesBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activities.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activities batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Activities */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_41"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Listed Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityEnrollment"][];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_41"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Found Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityEnrollment"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Activity Enrollments not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_41"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Counted Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.get": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Fetched Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityEnrollment"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Activity Enrollments not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivityEnrollment"];
-            };
-        };
-        responses: {
-            /** @description Saved Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityEnrollment"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ActivityEnrollmentsBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.activityEnrollments.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Activity Enrollments batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_42"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Listed Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassActivityEnrollment"][];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.one": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_42"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Found Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassActivityEnrollment"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Class Activity Enrollments not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments query */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Filter_42"] & {
-                    $orderBy?: {
-                        field: string;
-                        /** @enum {string} */
-                        direction: "asc" | "desc";
-                    }[];
-                    $limit?: number;
-                    $offset?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Counted Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        count: number;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.get": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Fetched Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassActivityEnrollment"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Class Activity Enrollments not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ClassActivityEnrollment"];
-            };
-        };
-        responses: {
-            /** @description Saved Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClassActivityEnrollment"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ClassActivityEnrollmentsBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.classActivityEnrollments.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Class Activity Enrollments batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Class Activity Enrollments */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "entities.assessments.list": {
         parameters: {
             query?: never;
@@ -78036,7 +74603,7 @@ export interface operations {
         /** @description Assessments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_43"] & {
+                "application/json": components["schemas"]["Filter_39"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78122,7 +74689,7 @@ export interface operations {
         /** @description Assessments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_43"] & {
+                "application/json": components["schemas"]["Filter_39"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78219,7 +74786,7 @@ export interface operations {
         /** @description Assessments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_43"] & {
+                "application/json": components["schemas"]["Filter_39"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78733,7 +75300,7 @@ export interface operations {
         /** @description Assessment Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_44"] & {
+                "application/json": components["schemas"]["Filter_40"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78819,7 +75386,7 @@ export interface operations {
         /** @description Assessment Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_44"] & {
+                "application/json": components["schemas"]["Filter_40"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78916,7 +75483,7 @@ export interface operations {
         /** @description Assessment Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_44"] & {
+                "application/json": components["schemas"]["Filter_40"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79090,7 +75657,7 @@ export interface operations {
         /** @description Grade Scales query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_45"] & {
+                "application/json": components["schemas"]["Filter_41"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79176,7 +75743,7 @@ export interface operations {
         /** @description Grade Scales query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_45"] & {
+                "application/json": components["schemas"]["Filter_41"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79273,7 +75840,7 @@ export interface operations {
         /** @description Grade Scales query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_45"] & {
+                "application/json": components["schemas"]["Filter_41"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79787,7 +76354,7 @@ export interface operations {
         /** @description Report Modules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_46"] & {
+                "application/json": components["schemas"]["Filter_42"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79873,7 +76440,7 @@ export interface operations {
         /** @description Report Modules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_46"] & {
+                "application/json": components["schemas"]["Filter_42"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79970,7 +76537,7 @@ export interface operations {
         /** @description Report Modules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_46"] & {
+                "application/json": components["schemas"]["Filter_42"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80144,7 +76711,7 @@ export interface operations {
         /** @description Report Card Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_47"] & {
+                "application/json": components["schemas"]["Filter_43"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80230,7 +76797,7 @@ export interface operations {
         /** @description Report Card Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_47"] & {
+                "application/json": components["schemas"]["Filter_43"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80327,7 +76894,7 @@ export interface operations {
         /** @description Report Card Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_47"] & {
+                "application/json": components["schemas"]["Filter_43"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80501,7 +77068,7 @@ export interface operations {
         /** @description Students query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_48"] & {
+                "application/json": components["schemas"]["Filter_44"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80587,7 +77154,7 @@ export interface operations {
         /** @description Students query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_48"] & {
+                "application/json": components["schemas"]["Filter_44"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80684,7 +77251,7 @@ export interface operations {
         /** @description Students query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_48"] & {
+                "application/json": components["schemas"]["Filter_44"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80858,7 +77425,7 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_66"] & {
+                "application/json": components["schemas"]["Filter_62"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -80944,7 +77511,7 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_66"] & {
+                "application/json": components["schemas"]["Filter_62"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81041,7 +77608,7 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_66"] & {
+                "application/json": components["schemas"]["Filter_62"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81215,7 +77782,7 @@ export interface operations {
         /** @description Student Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_49"] & {
+                "application/json": components["schemas"]["Filter_45"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81301,7 +77868,7 @@ export interface operations {
         /** @description Student Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_49"] & {
+                "application/json": components["schemas"]["Filter_45"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81398,7 +77965,7 @@ export interface operations {
         /** @description Student Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_49"] & {
+                "application/json": components["schemas"]["Filter_45"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81572,7 +78139,7 @@ export interface operations {
         /** @description Guardians query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_50"] & {
+                "application/json": components["schemas"]["Filter_46"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81658,7 +78225,7 @@ export interface operations {
         /** @description Guardians query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_50"] & {
+                "application/json": components["schemas"]["Filter_46"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -81755,7 +78322,7 @@ export interface operations {
         /** @description Guardians query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_50"] & {
+                "application/json": components["schemas"]["Filter_46"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -82269,7 +78836,7 @@ export interface operations {
         /** @description Guardian Student Links query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_51"] & {
+                "application/json": components["schemas"]["Filter_47"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -82355,7 +78922,7 @@ export interface operations {
         /** @description Guardian Student Links query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_51"] & {
+                "application/json": components["schemas"]["Filter_47"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -82452,7 +79019,7 @@ export interface operations {
         /** @description Guardian Student Links query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_51"] & {
+                "application/json": components["schemas"]["Filter_47"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -82966,7 +79533,7 @@ export interface operations {
         /** @description Student Notes query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_53"] & {
+                "application/json": components["schemas"]["Filter_49"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -83052,7 +79619,7 @@ export interface operations {
         /** @description Student Notes query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_53"] & {
+                "application/json": components["schemas"]["Filter_49"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -83149,7 +79716,7 @@ export interface operations {
         /** @description Student Notes query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_53"] & {
+                "application/json": components["schemas"]["Filter_49"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -83663,7 +80230,7 @@ export interface operations {
         /** @description Student Photo Submissions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_52"] & {
+                "application/json": components["schemas"]["Filter_48"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -83749,7 +80316,7 @@ export interface operations {
         /** @description Student Photo Submissions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_52"] & {
+                "application/json": components["schemas"]["Filter_48"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -83846,7 +80413,7 @@ export interface operations {
         /** @description Student Photo Submissions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_52"] & {
+                "application/json": components["schemas"]["Filter_48"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -84020,7 +80587,7 @@ export interface operations {
         /** @description Student Health Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_54"] & {
+                "application/json": components["schemas"]["Filter_50"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -84106,7 +80673,7 @@ export interface operations {
         /** @description Student Health Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_54"] & {
+                "application/json": components["schemas"]["Filter_50"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -84203,7 +80770,7 @@ export interface operations {
         /** @description Student Health Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_54"] & {
+                "application/json": components["schemas"]["Filter_50"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -84367,346 +80934,6 @@ export interface operations {
             };
         };
     };
-    "entities.studentHealthProfiles.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Student Health Profiles entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["StudentHealthProfile"];
-            };
-        };
-        responses: {
-            /** @description Saved Student Health Profiles */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StudentHealthProfile"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.studentHealthProfiles.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Student Health Profiles delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Student Health Profiles */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.studentHealthProfiles.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Student Health Profiles batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["StudentHealthProfilesBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Student Health Profiles */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.studentHealthProfiles.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Student Health Profiles batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Student Health Profiles */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "entities.studentDisciplinaryActions.list": {
         parameters: {
             query?: never;
@@ -84717,7 +80944,7 @@ export interface operations {
         /** @description Student Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_55"] & {
+                "application/json": components["schemas"]["Filter_51"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -84803,7 +81030,7 @@ export interface operations {
         /** @description Student Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_55"] & {
+                "application/json": components["schemas"]["Filter_51"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -84900,7 +81127,7 @@ export interface operations {
         /** @description Student Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_55"] & {
+                "application/json": components["schemas"]["Filter_51"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -85414,7 +81641,7 @@ export interface operations {
         /** @description Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_56"] & {
+                "application/json": components["schemas"]["Filter_52"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -85500,7 +81727,7 @@ export interface operations {
         /** @description Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_56"] & {
+                "application/json": components["schemas"]["Filter_52"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -85597,7 +81824,7 @@ export interface operations {
         /** @description Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_56"] & {
+                "application/json": components["schemas"]["Filter_52"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -86111,7 +82338,7 @@ export interface operations {
         /** @description Student Incident Involvements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_57"] & {
+                "application/json": components["schemas"]["Filter_53"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -86197,7 +82424,7 @@ export interface operations {
         /** @description Student Incident Involvements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_57"] & {
+                "application/json": components["schemas"]["Filter_53"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -86294,7 +82521,7 @@ export interface operations {
         /** @description Student Incident Involvements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_57"] & {
+                "application/json": components["schemas"]["Filter_53"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -86808,7 +83035,7 @@ export interface operations {
         /** @description Incidents query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_58"] & {
+                "application/json": components["schemas"]["Filter_54"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -86894,7 +83121,7 @@ export interface operations {
         /** @description Incidents query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_58"] & {
+                "application/json": components["schemas"]["Filter_54"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -86991,7 +83218,7 @@ export interface operations {
         /** @description Incidents query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_58"] & {
+                "application/json": components["schemas"]["Filter_54"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -87505,7 +83732,7 @@ export interface operations {
         /** @description Document Issuances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_59"] & {
+                "application/json": components["schemas"]["Filter_55"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -87591,7 +83818,7 @@ export interface operations {
         /** @description Document Issuances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_59"] & {
+                "application/json": components["schemas"]["Filter_55"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -87688,7 +83915,7 @@ export interface operations {
         /** @description Document Issuances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_59"] & {
+                "application/json": components["schemas"]["Filter_55"] & {
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */

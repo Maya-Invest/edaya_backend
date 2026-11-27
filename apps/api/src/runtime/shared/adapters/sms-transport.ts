@@ -1,6 +1,7 @@
 import { smsMessageReference } from "@edaya/core";
 import { resolveSmsRouter } from "./sms-router";
-import type { SmsRouterPort, SmsTransportPort } from "@edaya/core";
+import type { SmsTransportPort } from "@edaya/core";
+import type { SmsRouterPort } from "@edaya/adaptor-sms";
 import { createLogSmsTransport, createUnimplementedSmsTransport } from "@edaya/adaptor-notify";
 import type { Environment } from "@/runtime/shared/env/schema";
 
@@ -19,7 +20,7 @@ export function resolveSmsTransport(
   if (env.SMS_TRANSPORT && env.SMS_TRANSPORT !== "log" && env.SMS_TRANSPORT !== "unimplemented") {
     throw new Error("SMS transport is not implemented yet — set SMS_TRANSPORT=log or omit it");
   }
-  if (env.RUNTIME === "worker" && env.SMS_TRANSPORT !== "log") {
+  if (env.SMS_TRANSPORT === "unimplemented" || (env.RUNTIME === "worker" && env.SMS_TRANSPORT !== "log")) {
     return createUnimplementedSmsTransport();
   }
   return createLogSmsTransport(log);

@@ -3,21 +3,19 @@ import { permitsPublicSave } from "@/lib/school-api/public-operations";
 import { coreCommands, coreEntities, coreQueries } from "@/lib/school-api/registry";
 import { getOpenApiSchemaName } from "@/lib/school-api/schemas/schema-name";
 import { X_EDAYA_QUERY_KEY, X_EDAYA_QUERY_PUBLIC_NAME, X_EDAYA_REQUEST_SCHEMA, X_EDAYA_RESPONSE_SCHEMA } from "@/lib/school-api/openapi/client-extensions";
+import { invitationPhoneOptionsRoute, schoolMessagingMethodsRoute } from "@/routes/invitation.routes";
 import { conversationCountRoute } from "@/routes/conversation-count.route";
 import { teacherIncidentDetailRoute, teacherIncidentsRoute } from "@/routes/teacher-incidents.route";
 import { teacherLogbookRoute } from "@/routes/teacher-logbook.route";
 import { guardianChildPhotoRoute, guardianPapersRoute } from "@/routes/guardian-child-profile.route";
 import { classReportRosterRoute } from "@/routes/class-report-roster.route";
-import { staffActivityMembersRoute } from "@/routes/staff-activity-members.route";
-import { staffActivityPupilOptionsRoute } from "@/routes/staff-activity-pupil-options.route";
 import { incidentLessonOptionsRoute } from "@/routes/incident-lesson-options.route";
-import { activityListExportRoute, activityListRoute, activityProfileRoute } from "@/routes/staff-activity-list.route";
 import { historyExportRoute, historyRoute } from "@/routes/staff-feedback-history.route";
 import { guardianOccurrenceRoute } from "@/routes/guardian-occurrence.route";
 import { guardianFeesRoute, guardianPaymentRoute, guardianSettlementsRoute } from "@/routes/guardian-payment.route";
 import { attendanceRoute, gradeRoute } from "@/routes/student-history.route";
 import { deliveryRoute, unreadRoute } from "@/routes/delivery-inbox.route";
-import { guardianFeedbackRoute, staffFeedbackRoute, staffOptionsRoute, teacherFeedbackRoute } from "@/routes/family-feedback-lists.route";
+import { guardianFeedbackRoute, staffFeedbackRoute, staffOptionsRoute, staffTeacherTargetsRoute, teacherFeedbackRoute } from "@/routes/family-feedback-lists.route";
 import { choicesRoute, highlightsRoute } from "@/routes/guardian-home.routes";
 import { overviewRoute, subjectRoute } from "@/routes/guardian-period-reads.route";
 import { classRosterMembersRoute, studentDirectoryRoute } from "@/routes/student-directory.route";
@@ -34,6 +32,10 @@ const manualClientRoutes: Pick<
 > = {
   imports: importClientBindings,
   authorization: {
+    getBusinessPreferences: { method: "GET", path: "me/messaging", responseSchemaName: "BusinessPreferences" },
+    updateBusinessPreferences: { method: "POST", path: "me/messaging/preferences", requestSchemaName: "UpdateBusinessPreferences", responseSchemaName: "BusinessPreferences" },
+    startBusinessContact: { method: "POST", path: "me/messaging/verify", requestSchemaName: "StartBusinessContact", responseSchemaName: "BusinessContactChallenge" },
+    confirmBusinessContact: { method: "POST", path: "me/messaging/confirm", requestSchemaName: "ConfirmBusinessContact", responseSchemaName: "BusinessPreferences" },
     teacherQuickCodeOptions: {
       method: "GET",
       path: "teachers/{teacherId}/quick-login-code",
@@ -224,19 +226,19 @@ const manualClientRoutes: Pick<
     },
   },
   public: {
-    previewInvitation: {
-      method: "GET",
-      path: "public/invitations/{token}",
-      pathParams: ["token"],
-      basePath: "root",
-      responseSchemaName: "InvitationPreviewResponse",
-    },
-    acceptInvitation: {
+    verifyInvitationClaim: {
       method: "POST",
-      path: "public/invitations/{token}/accept",
-      pathParams: ["token"],
+      path: "public/invitation-claims/verify",
       basePath: "root",
-      responseSchemaName: "AcceptInvitationResponse",
+      requestSchemaName: "VerifyInvitationClaim",
+      responseSchemaName: "InvitationClaimReview",
+    },
+    completeInvitationClaim: {
+      method: "POST",
+      path: "public/invitation-claims/complete",
+      basePath: "root",
+      requestSchemaName: "CompleteInvitationClaim",
+      responseSchemaName: "InvitationClaimResult",
     },
     listMyInvitations: {
       method: "GET",
@@ -255,6 +257,8 @@ const manualClientRoutes: Pick<
 };
 
 const dedicatedQueryRoutes = [
+  invitationPhoneOptionsRoute,
+  schoolMessagingMethodsRoute,
   teacherLogbookRoute,
   teacherIncidentsRoute,
   teacherIncidentDetailRoute,
@@ -269,18 +273,14 @@ const dedicatedQueryRoutes = [
   unreadRoute,
   guardianFeedbackRoute,
   staffFeedbackRoute,
-  activityListRoute,
-  activityListExportRoute,
-  activityProfileRoute,
   guardianChildPhotoRoute,
   guardianPapersRoute,
   classReportRosterRoute,
-  staffActivityMembersRoute,
-  staffActivityPupilOptionsRoute,
   incidentLessonOptionsRoute,
   historyRoute,
   historyExportRoute,
   staffOptionsRoute,
+  staffTeacherTargetsRoute,
   teacherFeedbackRoute,
   choicesRoute,
   highlightsRoute,

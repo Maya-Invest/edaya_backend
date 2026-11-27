@@ -39,6 +39,8 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'schools',
   ],
   student: [
+    'students',
+    'studentHealthProfiles',
     'enrollments',
     'subjectEnrollments',
     'guardianLinks',
@@ -60,13 +62,11 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'students',
     'enrollments',
     'subjectEnrollments',
-    'activitySessions',
     'classGroups',
     'academicYears',
     'schools',
     'classSubjects',
     'subjects',
-    'activities',
   ],
   communications: [
     'announcementTargets',
@@ -134,7 +134,10 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'guardianLinks',
   ],
   familyFeedback: [
+    'familyFeedbackTemplates',
     'familyFeedbackCampaigns',
+    'familyFeedbackCampaignClasses',
+    'familyFeedbackTargets',
     'familyFeedbackSlots',
     'familyFeedbackResponses',
     'familyFeedbackSnapshots',

@@ -23,7 +23,7 @@ function resourceAssignmentTenant(): EntityTenantResolver<ResourceAssignment> {
 }
 
 interface ResourcePlacement {
-  kind: 'class' | 'lesson' | 'activity' | 'assessment'
+  kind: 'class' | 'lesson' | 'assessment'
   id: string
   classGroupId: string
   startsAt?: Date
@@ -40,12 +40,6 @@ async function placement(assignment: ResourceAssignment, schoolId: string, repos
     if (!lesson)
       return denyResourceAccess()
     target = { kind: 'lesson', id: lesson.id, classGroupId: lesson.classGroupId, startsAt: lesson.startsAt, endsAt: lesson.endsAt }
-  }
-  else if (assignment.activitySessionId) {
-    const activity = await repositories.activitySessions.findById(assignment.activitySessionId)
-    if (!activity)
-      return denyResourceAccess()
-    target = { kind: 'activity', id: activity.id, classGroupId: activity.classGroupId, startsAt: activity.startsAt, endsAt: activity.endsAt }
   }
   else {
     const assessment = assignment.assessmentId ? await repositories.assessments.findById(assignment.assessmentId) : undefined
@@ -79,7 +73,7 @@ async function validateResourceAssignmentSave(
     if ((proposed.kind === 'class' || other.kind === 'class') && proposed.classGroupId !== other.classGroupId)
       throw new BusinessRuleViolationError('RESOURCE_ALREADY_ASSIGNED_TO_CLASS', `Resource ${resource.id} is reserved for another class`)
     if (proposed.kind === other.kind && proposed.id === other.id) {
-      const code = { class: 'CLASS', lesson: 'LESSON_SESSION', activity: 'ACTIVITY_SESSION', assessment: 'ASSESSMENT' }[proposed.kind]
+      const code = { class: 'CLASS', lesson: 'LESSON_SESSION', assessment: 'ASSESSMENT' }[proposed.kind]
       throw new BusinessRuleViolationError(`RESOURCE_ALREADY_ASSIGNED_TO_${code}`, `Resource ${resource.id} is already assigned to ${proposed.id}`)
     }
     if (proposed.startsAt && proposed.endsAt && other.startsAt && other.endsAt

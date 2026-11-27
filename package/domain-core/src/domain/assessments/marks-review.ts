@@ -21,7 +21,6 @@ export const marksReviewSchema = z.object({
 })
 
 export const markCorrectionValuesSchema = z.object({
-  mentionId: z.string().min(1).nullable().optional(),
   score: z.number().finite().nonnegative().nullable(),
   designation: z.enum(['scored', 'absent', 'exempt']),
   notes: z.string().trim().min(1).nullable(),

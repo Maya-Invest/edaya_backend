@@ -59,6 +59,7 @@ export function mergeSchoolNotificationTemplateDocument(
   patch: SchoolNotificationTemplateDocumentPatch,
 ): SchoolNotificationTemplateCatalog {
   const overlay: Partial<SchoolNotificationTemplateCatalog> = {
+    phonePolicy: patch.phonePolicy,
     invitationSmsEnabled: patch.invitationSmsEnabled,
   }
 
@@ -85,6 +86,7 @@ export function mergeNotificationTemplateCatalogs(
 ): SchoolNotificationTemplateCatalog {
   const merged: SchoolNotificationTemplateCatalog = {
     ...base,
+    phonePolicy: overlay.phonePolicy ?? base.phonePolicy,
     invitationSmsEnabled: overlay.invitationSmsEnabled ?? base.invitationSmsEnabled,
   }
 

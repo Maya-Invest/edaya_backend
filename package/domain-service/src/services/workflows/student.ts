@@ -10,6 +10,7 @@ import type {
 } from '../../capabilities/files/student-photos'
 import type { BaseSchoolService } from '../base-school-service'
 import type { StudentWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import { randomUUID } from 'node:crypto'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, EnrollmentEndReason, Guardian, GuardianStudentLink, ProgressionDecision, Student, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentHealthProfile as StudentHealthProfileEntity, StudentNote as StudentNoteEntity, StudentStatus } from '@edaya/core'
 import {
@@ -21,7 +22,8 @@ import {
   withdrawStudentPhotoSubmission,
 } from '../../capabilities/files'
 import { assertImmediatePortraitPhotoUrl } from '../../capabilities/files/profile-photo-access'
-import { resolveStudentInvitationEmail, scheduleAccountInvitationIfEligible } from '../../capabilities/invitations'
+import { scheduleAccountInvitationIfEligible } from '../../capabilities/invitations'
+import { initialBusinessPreferences } from '../../capabilities/notifications/delivery/business-preferences'
 import { carrySubjectChoices, subjectTransferImpact } from '../../capabilities/subject-enrollment/transfer'
 import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
 import { BaseServiceWorkflow } from './base-service-workflow'
@@ -79,8 +81,6 @@ export interface GraduateStudentInput {
 export type RegisterStudentInput = Omit<StudentInput, 'id'> & {
   requestId?: string
   id?: string
-  sendAccountInvitation?: boolean
-  inviteEmail?: string
 }
 export type RegisterGuardianInput = Omit<GuardianInput, 'id'> & {
   requestId?: string
@@ -110,7 +110,8 @@ export interface UpdateStudentStatusInput {
   status: StudentStatus
 }
 
-export type UpsertStudentHealthProfileInput = Omit<StudentHealthProfileInput, 'schoolId'> & {
+export type UpsertStudentHealthProfileInput = Omit<StudentHealthProfileInput, 'id' | 'schoolId'> & {
+  id?: string
   schoolId?: string
 }
 
@@ -154,35 +155,14 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
 
   async registerStudent(input: RegisterStudentInput): Promise<Student> {
     return this.createHuman('students', input, async (input) => {
-      const { sendAccountInvitation, inviteEmail, ...entityInput } = input
-      const autoInviteEnabled = sendAccountInvitation !== false
-        && this.baseService.accountInvitationsEnabled !== false
-        && Boolean(this.baseService.inviteBaseUrl)
-      if (autoInviteEnabled && !resolveStudentInvitationEmail(inviteEmail)) {
-        throw new BusinessRuleViolationError(
-          'INVITATION_CONTACT_REQUIRED',
-          'inviteEmail is required when auto-invite is enabled for student registration',
-        )
-      }
-
       const id = await this.allocateNewEntityId(
         candidate => this.baseService.repositories.students.findById(candidate),
-        entityInput.id,
+        input.id,
         'STUDENT_ID_ALREADY_EXISTS',
         'Student',
       )
-      const student = new Student({ ...entityInput, id })
+      const student = new Student({ ...input, id })
       await this.baseService.entities.students.save(student)
-      await scheduleAccountInvitationIfEligible(
-        this.baseService,
-        {
-          kind: AccountInvitationKind.Student,
-          targetId: student.id,
-          sendAccountInvitation,
-          inviteEmail,
-        },
-        student,
-      )
       return student
     })
   }
@@ -204,6 +184,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
           kind: AccountInvitationKind.Guardian,
           targetId: guardian.id,
           sendAccountInvitation,
+          inviteEmail: guardian.email,
         },
         guardian,
       )
@@ -478,10 +459,29 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
 
   async upsertStudentHealthProfile(input: UpsertStudentHealthProfileInput): Promise<StudentHealthProfile> {
     return this.baseService.atomicExecution.execute(async () => {
-      const student = await this.requireEntity(this.baseService.entities.students, input.studentId)
+      const student = await this.repositories.students.findById(input.studentId)
+      if (!student) {
+        denyResourceAccess()
+      }
+      this.checkActorSchool(student.schoolId)
+      if (input.schoolId !== undefined && input.schoolId !== student.schoolId) {
+        denyResourceAccess()
+      }
+      const existing = input.id
+        ? undefined
+        : await this.repositories.studentHealthProfiles.findOne({
+            schoolId: student.schoolId,
+            studentId: student.id,
+          })
       const healthProfile = new StudentHealthProfileEntity({
-        ...input,
-        schoolId: input.schoolId ?? student.schoolId,
+        id: input.id ?? existing?.id ?? randomUUID(),
+        schoolId: student.schoolId,
+        studentId: input.studentId,
+        bloodType: input.bloodType,
+        allergies: input.allergies,
+        emergencyProtocols: input.emergencyProtocols,
+        createdAt: input.createdAt ?? existing?.createdAt,
+        updatedAt: input.updatedAt,
       })
       await this.baseService.entities.studentHealthProfiles.save(healthProfile)
       return healthProfile
@@ -537,6 +537,21 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
         createdAt: existing.createdAt,
       })
       await this.baseService.entities.guardians.save(guardian)
+      const store = this.baseService.repositories.businessPreferences
+      if (store && guardian.subjectId && (
+        guardian.emailNotificationsEnabled !== existing.emailNotificationsEnabled
+        || guardian.smsNotificationsEnabled !== existing.smsNotificationsEnabled
+        || guardian.pushNotificationsEnabled !== existing.pushNotificationsEnabled
+      )) {
+        const scope = { schoolId: guardian.schoolId, subjectId: guardian.subjectId, kind: 'guardian' as const, profileId: guardian.id }
+        const current = await store.get(scope) ?? initialBusinessPreferences
+        const change = {
+          ...(guardian.emailNotificationsEnabled !== existing.emailNotificationsEnabled ? { emailEnabled: guardian.emailNotificationsEnabled } : {}),
+          ...(guardian.smsNotificationsEnabled !== existing.smsNotificationsEnabled ? { phoneEnabled: guardian.smsNotificationsEnabled, phoneMethod: 'sms' as const } : {}),
+          ...(guardian.pushNotificationsEnabled !== existing.pushNotificationsEnabled ? { pushEnabled: guardian.pushNotificationsEnabled } : {}),
+        }
+        await store.save(scope, { ...current, ...change }, change)
+      }
       const seen = new Set<string>()
       for (const preference of studentNotificationPreferences ?? []) {
         if (seen.has(preference.studentId))

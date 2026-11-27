@@ -22,8 +22,6 @@ export type SchoolCommandKey
     | 'configureGradeLevel'
     | 'configurePeriodDefinition'
     | 'configureResource'
-    | 'configureActivity'
-    | 'enrollStudentInActivity'
     | 'createClassGroup'
     | 'updateClassGroupConfiguration'
     | 'registerStaffMember'
@@ -52,7 +50,6 @@ export type SchoolCommandKey
     | 'sendAccountInvitation'
     | 'resendAccountInvitation'
     | 'revokeAccountInvitation'
-    | 'acceptAccountInvitation'
     | 'configureSubject'
     | 'configureSubjectCategory'
     | 'configureSubjectMatter'
@@ -131,7 +128,6 @@ export type SchoolCommandKey
     | 'materializeSchedule'
     | 'createCalendarEvent'
     | 'cancelLessonSession'
-    | 'cancelActivitySession'
     | 'rescheduleOccurrence'
     | 'recordAttendance'
     | 'recordDailyAttendance'
@@ -193,9 +189,11 @@ export type SchoolCommandKey
     | 'withdrawStudentPhotoSubmission'
     | 'reviewStudentPhoto'
     | 'publishStudentPhoto'
+    | 'createFamilyFeedbackTemplate'
+    | 'updateFamilyFeedbackTemplate'
+    | 'archiveFamilyFeedbackTemplate'
     | 'createFamilyFeedbackCampaign'
     | 'updateFamilyFeedbackCampaign'
-    | 'assignFamilyFeedbackModerator'
     | 'scheduleFamilyFeedbackCampaign'
     | 'openFamilyFeedbackCampaign'
     | 'closeFamilyFeedbackCampaign'
@@ -239,8 +237,6 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'configureGradeLevel',
   'configurePeriodDefinition',
   'configureResource',
-  'configureActivity',
-  'enrollStudentInActivity',
   'createClassGroup',
   'updateClassGroupConfiguration',
   'registerStaffMember',
@@ -269,7 +265,6 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'sendAccountInvitation',
   'resendAccountInvitation',
   'revokeAccountInvitation',
-  'acceptAccountInvitation',
   'configureSubject',
   'configureSubjectCategory',
   'configureSubjectMatter',
@@ -348,7 +343,6 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'materializeSchedule',
   'createCalendarEvent',
   'cancelLessonSession',
-  'cancelActivitySession',
   'rescheduleOccurrence',
   'recordAttendance',
   'recordDailyAttendance',
@@ -410,9 +404,11 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'withdrawStudentPhotoSubmission',
   'reviewStudentPhoto',
   'publishStudentPhoto',
+  'createFamilyFeedbackTemplate',
+  'updateFamilyFeedbackTemplate',
+  'archiveFamilyFeedbackTemplate',
   'createFamilyFeedbackCampaign',
   'updateFamilyFeedbackCampaign',
-  'assignFamilyFeedbackModerator',
   'scheduleFamilyFeedbackCampaign',
   'openFamilyFeedbackCampaign',
   'closeFamilyFeedbackCampaign',

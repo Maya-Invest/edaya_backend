@@ -32,7 +32,6 @@ export async function seedDevReportCardConfiguration(
       isDefault: scale.isDefault ?? false,
       ranges: rangesFromThresholds((scale.ranges ?? []).map(range => ({
         id: range.id ?? `${scale.id}-${range.letter}`,
-        gpaValue: range.gpaValue ?? undefined,
         letter: range.letter,
         minScore: range.minScore,
 
@@ -44,7 +43,7 @@ export async function seedDevReportCardConfiguration(
   let moduleCount = 0
   let assignmentCount = 0
   for (const fixture of definitionFixtures) {
-    await port.configureGrading({ gradeLevelId: fixture.gradeLevelId, academicYearId: fixture.academicYearId, scaleId: fixture.gradeScaleId, mode: 'numeric-first', aggregateLabel: 'Moyenne générale' })
+    await port.configureGrading({ gradeLevelId: fixture.gradeLevelId, academicYearId: fixture.academicYearId, scaleId: fixture.gradeScaleId })
     await port.configureReport(fixture)
     moduleCount += fixture.modules.length
     assignmentCount += fixture.modules.reduce((sum, module) => sum + module.subjectIds.length, 0)

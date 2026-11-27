@@ -75,7 +75,7 @@ export class ConfigurationEditorsWorkflow {
         if (data.minScore >= data.maxScore)
           throw new BusinessRuleViolationError('INVALID_SCALE_BOUNDS', 'Scale minimum must be less than its maximum')
         if (data.intervalConvention === 'continuous')
-          data.ranges = rangesFromThresholds(data.ranges.map(row => ({ ...row, gpaValue: row.gpaValue ?? undefined, interpretation: row.interpretation ?? undefined })), data.maxScore)
+          data.ranges = rangesFromThresholds(data.ranges.map(row => ({ ...row, interpretation: row.interpretation ?? undefined })), data.maxScore)
         await this.base.entities.gradeScales.save(new GradeScale(withShortName(data)))
         return (await this.base.repositories.gradeScales.findById(input.id))!
       },

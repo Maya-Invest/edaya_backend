@@ -54,10 +54,6 @@ export async function buildDefaultNotificationTemplateDocument(): Promise<School
       '{{assessmentTitle}} due {{dueDateLabel}}',
       '{{subjectName}} · {{classGroupName}} — due {{dueDateLabel}}',
     ),
-    activityReminder: eventFromPlain(
-      'Reminder: {{activityName}}',
-      '{{startDate}} · {{activitySchedule}} ({{coachName}})',
-    ),
     calendarEventReminder: eventFromPlain(
       'Reminder: {{eventTitle}}',
       '{{dateRange}} · {{scopeLabel}}',
@@ -71,20 +67,20 @@ export async function buildDefaultNotificationTemplateDocument(): Promise<School
       '{{rejectionReason}}',
     ),
     familyFeedbackOpened: eventFromPlain(
-      'Family feedback — {{studentName}}',
-      '{{teacherName}} · {{subjectName}} · closes {{closesAtLabel}}',
+      '{{schoolName}} — {{campaignTitle}}',
+      'Your family feedback is requested for {{targetCount}} subject(s) before {{closesAtLabel}}.',
     ),
     familyFeedbackReminder: eventFromPlain(
-      'Reminder: family feedback — {{studentName}}',
-      '{{teacherName}} · {{subjectName}} · closes {{closesAtLabel}}',
+      'Reminder: {{campaignTitle}}',
+      '{{pendingCount}} pending feedback form(s) remaining before {{closesAtLabel}}.',
     ),
     familyFeedbackPublished: eventFromPlain(
-      'Family feedback published — {{subjectName}}',
-      'Aggregated results for {{classGroupName}} are available.',
+      'Family feedback published — {{campaignTitle}}',
+      'Aggregated results across {{targetCount}} class/subject evaluation(s) are available.',
     ),
     familyFeedbackPurgeReminder: eventFromPlain(
       'Family feedback comments will be deleted',
-      'Raw answers for this campaign will be deleted on {{purgeAtLabel}}.',
+      'Raw answers for {{campaignTitle}} will be deleted on {{purgeAtLabel}}.',
     ),
     accountInvitation: {
       rich_message: {

@@ -141,8 +141,8 @@ export class AssessmentsServiceWorkflow extends BaseServiceWorkflow {
         if (input.expectedGradingRevision !== undefined && input.expectedGradingRevision !== (policy?.revision ?? 0))
           throw new BusinessRuleViolationError('GRADING_REVISION_CONFLICT', 'Reload the grading configuration before entering marks')
         const fields = mode === 'marks'
-          ? { score: input.score, mentionId: input.mentionId, designation: input.designation ?? (input.score != null || input.mentionId ? 'scored' : undefined), status: existing?.status ?? input.status, notes: existing?.notes ?? input.notes }
-          : { score: existing?.score, mentionId: existing?.mentionId, designation: existing?.designation, status: input.status, notes: input.notes }
+          ? { score: input.score, designation: input.designation ?? (input.score != null ? 'scored' : undefined), status: existing?.status ?? input.status, notes: existing?.notes ?? input.notes }
+          : { score: existing?.score, designation: existing?.designation, status: input.status, notes: input.notes }
         const result = captureGradeEntry(new AssessmentResultEntity({ ...input, ...fields, ...(policy && fields.score != null ? { originalEntry: { kind: 'numeric' as const, value: fields.score, maximum: assessment.maxScore } } : {}), revision: existing?.revision ?? 0, createdAt: existing?.createdAt }), assessment, policy, existing)
         await this.baseService.entities.assessmentResults.save(result)
         return result
@@ -172,7 +172,7 @@ export class AssessmentsServiceWorkflow extends BaseServiceWorkflow {
           throw new BusinessRuleViolationError('GRADING_REVISION_CONFLICT', 'Reload the grading configuration before entering marks')
         const results = input.results.map((row) => {
           const before = byId.get(row.id)
-          return captureGradeEntry(new AssessmentResultEntity({ ...row, ...(policy && row.score != null ? { originalEntry: { kind: 'numeric' as const, value: row.score, maximum: assessment.maxScore } } : {}), revision: before?.revision ?? 0, assessmentId: input.assessmentId, designation: row.designation ?? (row.score !== undefined || row.mentionId ? 'scored' : undefined), status: before?.status ?? row.status, notes: before?.notes ?? row.notes, createdAt: before?.createdAt }), assessment, policy, before)
+          return captureGradeEntry(new AssessmentResultEntity({ ...row, ...(policy && row.score != null ? { originalEntry: { kind: 'numeric' as const, value: row.score, maximum: assessment.maxScore } } : {}), revision: before?.revision ?? 0, assessmentId: input.assessmentId, designation: row.designation ?? (row.score !== undefined ? 'scored' : undefined), status: before?.status ?? row.status, notes: before?.notes ?? row.notes, createdAt: before?.createdAt }), assessment, policy, before)
         })
         await this.baseService.entities.assessmentResults.batchSave(results)
         return results
@@ -445,7 +445,6 @@ export class AssessmentsServiceWorkflow extends BaseServiceWorkflow {
       overallAverage: policy && overallAverage !== undefined ? describeGrade(overallAverage, policy).reportedValue : overallAverage,
       grading: policy && overallAverage !== undefined ? describeGrade(overallAverage, policy) : undefined,
       gradingPolicyRevision: policy?.revision,
-      aggregateLabel: policy?.aggregateLabel,
       publicationHistory: existing?.publicationHistory,
       rank: existing?.status === ReportCardResultStatus.Published && !publishing ? undefined : existing?.rank,
       classSize: existing?.classSize,

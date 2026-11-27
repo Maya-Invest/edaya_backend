@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { publishSchoolChanges } from "@/cron/scheduler/runtime";
 import { getApiRuntime } from "@/runtime/local/registry";
-import { drainRequestNotifications } from "@/runtime/shared/drain-request-notifications";
+import { drainRequestNotifications } from "@/runtime/shared/request-school-work";
 import type { AppBindings } from "@/http/bindings";
 import type { ApiRuntime } from "@/runtime/types";
 
@@ -18,7 +18,7 @@ export async function resolveApiRuntime(c: Context<AppBindings>): Promise<ApiRun
 
 export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<void> {
   const runtime = c.var.apiRuntime;
-  if (!runtime || ["GET", "HEAD", "OPTIONS"].includes(c.req.method))
+  if (!runtime || !c.var.schoolWorkCommitted)
     return;
   if (c.env?.SCHEDULER_MODE !== "active")
     await drainRequestNotifications(runtime, c);

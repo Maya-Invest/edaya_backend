@@ -574,7 +574,7 @@ export async function executeImportRow(ctx: ImportBusinessContext, row: ImportRo
         await service.studentWorkflow.updateStudentProfile({ ...fields, studentId: id } as Parameters<typeof service.studentWorkflow.updateStudentProfile>[0])
       }
       else {
-        await service.studentWorkflow.registerStudent({ ...new Student({ ...data, id, schoolId } as ConstructorParameters<typeof Student>[0]).data, sendAccountInvitation: false, requestId: row.operationId })
+        await service.studentWorkflow.registerStudent({ ...new Student({ ...data, id, schoolId } as ConstructorParameters<typeof Student>[0]).data, requestId: row.operationId })
         result['studentsRegistered'] = 1
       }
       if (annualStudent.some(field => field in data)) {

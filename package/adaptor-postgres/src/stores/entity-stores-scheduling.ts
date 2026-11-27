@@ -1,8 +1,7 @@
-import type { ActivitySession, AttendanceRecord, CalendarEvent, LessonSession } from '@edaya/core'
+import type { AttendanceRecord, CalendarEvent, LessonSession } from '@edaya/core'
 import type { StoreDatabase } from '../postgres-store'
 import type { EntityStores } from './entity-stores-types'
 import {
-  ActivitySession as ActivitySessionCtor,
   Attendance as AttendanceCtor,
   AttendanceJustificationStatus,
   AttendanceRecord as AttendanceRecordCtor,
@@ -20,7 +19,7 @@ import {
   enumValue,
 } from './entity-store-helpers'
 
-export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStores, 'schedules' | 'lessonSessions' | 'activitySessions' | 'attendances' | 'calendarEvents' | 'attendance'> {
+export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStores, 'schedules' | 'lessonSessions' | 'attendances' | 'calendarEvents' | 'attendance'> {
   return {
     schedules: defaultStore(db, schema.schedules, ScheduleCtor),
 
@@ -62,44 +61,6 @@ export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStor
         endsAt: row.endsAt,
         displayLabel: row.displayLabel,
         sessionNote: row.sessionNote ?? undefined,
-        createdAt: row.createdAt,
-      }),
-    ),
-
-    activitySessions: customStore(
-      db,
-      schema.activitySessions,
-      (entity: ActivitySession) => ({
-        id: entity.id,
-        schoolId: entity.schoolId,
-        classGroupId: entity.classGroupId,
-        scheduleId: entity.scheduleId,
-        activityId: entity.activityId,
-        status: entity.status,
-        isException: entity.isException,
-        startsAt: entity.startsAt,
-        endsAt: entity.endsAt,
-        calendarDate: new Date(Date.UTC(
-          entity.startsAt.getUTCFullYear(),
-          entity.startsAt.getUTCMonth(),
-          entity.startsAt.getUTCDate(),
-        )),
-        displayLabel: entity.displayLabel,
-        notes: entity.notes ?? null,
-        createdAt: entity.createdAt,
-      }),
-      row => new ActivitySessionCtor({
-        id: row.id,
-        schoolId: row.schoolId,
-        classGroupId: row.classGroupId,
-        scheduleId: row.scheduleId,
-        activityId: row.activityId,
-        status: enumValue(OccurrenceStatus, row.status, 'activitySessions.status'),
-        isException: row.isException,
-        startsAt: row.startsAt,
-        endsAt: row.endsAt,
-        displayLabel: row.displayLabel,
-        notes: row.notes ?? undefined,
         createdAt: row.createdAt,
       }),
     ),
@@ -147,7 +108,6 @@ export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStor
         studentId: entity.studentId,
         attendanceId: entity.attendanceId ?? null,
         lessonSessionId: entity.lessonSessionId ?? null,
-        activitySessionId: entity.activitySessionId ?? null,
         assessmentId: entity.assessmentId ?? null,
         date: entity.date,
         status: entity.status,
@@ -167,7 +127,6 @@ export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStor
         studentId: row.studentId,
         attendanceId: row.attendanceId ?? undefined,
         lessonSessionId: row.lessonSessionId ?? undefined,
-        activitySessionId: row.activitySessionId ?? undefined,
         assessmentId: row.assessmentId ?? undefined,
         date: row.date,
         status: enumValue(AttendanceStatus, row.status, 'attendanceRecords.status'),

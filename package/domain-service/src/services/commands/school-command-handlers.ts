@@ -16,7 +16,6 @@ import type {
 } from '../workflows/academics'
 import type { AccessControlServiceWorkflow, ApplyStaffPermissionProfileInput, ConfigurePermissionProfileInput, LinkActorSubjectInput, RemoveStaffPermissionProfileInput, ReorderStaffPermissionProfilesInput } from '../workflows/access-control'
 import type {
-  AcceptAccountInvitationInput,
   AccountInvitationServiceWorkflow,
   ResendAccountInvitationInput,
   RevokeAccountInvitationInput,
@@ -68,13 +67,15 @@ import type {
   VoidDocumentIssuanceInput,
 } from '../workflows/documents'
 import type {
-  AssignFamilyFeedbackModeratorInput,
+  ArchiveFamilyFeedbackTemplateInput,
   CreateFamilyFeedbackCampaignInput,
+  CreateFamilyFeedbackTemplateInput,
   FamilyFeedbackCampaignIdInput,
   FamilyFeedbackServiceWorkflow,
   SaveFamilyFeedbackThemeDraftInput,
   SubmitFamilyFeedbackResponseInput,
   UpdateFamilyFeedbackCampaignInput,
+  UpdateFamilyFeedbackTemplateInput,
 } from '../workflows/family-feedback'
 import type {
   AdjustStudentChargeInput,
@@ -100,7 +101,6 @@ import type {
   UpdateSchoolNotificationTemplatesInput,
 } from '../workflows/notification-templates'
 import type {
-  CancelActivitySessionInput,
   CancelLessonSessionInput,
   CreateCalendarEventInput,
   CreateScheduleInput,
@@ -119,14 +119,12 @@ import type {
   ArchiveAcademicYearInput,
   AssignResourceInput,
   AssignStaffInput,
-  ConfigureActivityInput,
   ConfigureGradeLevelInput,
   ConfigurePeriodDefinitionInput,
   ConfigureResourceInput,
   CreateAcademicPeriodInput,
   CreateAcademicYearInput,
   CreateClassGroupInput,
-  EnrollStudentInActivityInput,
   PublishAcademicPeriodInput,
   PublishAcademicYearInput,
   RegisterAttachmentInput,
@@ -229,8 +227,6 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     configureGradeLevel: payload => workflows.setup.configureGradeLevel(payload as ConfigureGradeLevelInput),
     configurePeriodDefinition: payload => workflows.setup.configurePeriodDefinition(payload as ConfigurePeriodDefinitionInput),
     configureResource: payload => workflows.setup.configureResource(payload as ConfigureResourceInput),
-    configureActivity: payload => workflows.setup.configureActivity(payload as ConfigureActivityInput),
-    enrollStudentInActivity: payload => workflows.setup.enrollStudentInActivity(payload as EnrollStudentInActivityInput),
     createClassGroup: payload => workflows.setup.createClassGroup(payload as CreateClassGroupInput),
     updateClassGroupConfiguration: payload => workflows.setup.updateClassGroupConfiguration(payload as UpdateClassGroupConfigurationInput),
     registerStaffMember: payload => workflows.setup.registerStaffMember(payload as RegisterStaffMemberInput),
@@ -260,7 +256,6 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     sendAccountInvitation: payload => workflows.accountInvitation.sendAccountInvitation(payload as SendAccountInvitationInput),
     resendAccountInvitation: payload => workflows.accountInvitation.resendAccountInvitation(payload as ResendAccountInvitationInput),
     revokeAccountInvitation: payload => workflows.accountInvitation.revokeAccountInvitation(payload as RevokeAccountInvitationInput),
-    acceptAccountInvitation: payload => workflows.accountInvitation.acceptAccountInvitation(payload as AcceptAccountInvitationInput),
     // academics
     configureSubject: payload => workflows.academics.configureSubject(payload as ConfigureSubjectInput),
     configureAcademicDiscipline: payload => workflows.academics.configureAcademicDiscipline(payload as Parameters<typeof intake.configureAcademicDiscipline>[1]),
@@ -345,9 +340,11 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     withdrawStudentPhotoSubmission: payload => workflows.student.withdrawStudentPhotoSubmission(payload as WithdrawStudentPhotoSubmissionInput),
     reviewStudentPhoto: payload => workflows.student.reviewStudentPhoto(payload as ReviewStudentPhotoInput),
     publishStudentPhoto: payload => workflows.student.publishStudentPhoto(payload as PublishStudentPhotoInput),
+    createFamilyFeedbackTemplate: payload => workflows.familyFeedback.createFamilyFeedbackTemplate(payload as CreateFamilyFeedbackTemplateInput),
+    updateFamilyFeedbackTemplate: payload => workflows.familyFeedback.updateFamilyFeedbackTemplate(payload as UpdateFamilyFeedbackTemplateInput),
+    archiveFamilyFeedbackTemplate: payload => workflows.familyFeedback.archiveFamilyFeedbackTemplate(payload as ArchiveFamilyFeedbackTemplateInput),
     createFamilyFeedbackCampaign: payload => workflows.familyFeedback.createFamilyFeedbackCampaign(payload as CreateFamilyFeedbackCampaignInput),
     updateFamilyFeedbackCampaign: payload => workflows.familyFeedback.updateFamilyFeedbackCampaign(payload as UpdateFamilyFeedbackCampaignInput),
-    assignFamilyFeedbackModerator: payload => workflows.familyFeedback.assignFamilyFeedbackModerator(payload as AssignFamilyFeedbackModeratorInput),
     scheduleFamilyFeedbackCampaign: payload => workflows.familyFeedback.scheduleFamilyFeedbackCampaign(payload as FamilyFeedbackCampaignIdInput),
     openFamilyFeedbackCampaign: payload => workflows.familyFeedback.openFamilyFeedbackCampaign(payload as FamilyFeedbackCampaignIdInput),
     closeFamilyFeedbackCampaign: payload => workflows.familyFeedback.closeFamilyFeedbackCampaign(payload as FamilyFeedbackCampaignIdInput),
@@ -362,7 +359,6 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     materializeSchedule: payload => workflows.scheduling.materializeSchedule(payload as MaterializeScheduleInput),
     createCalendarEvent: payload => workflows.scheduling.createCalendarEvent(payload as CreateCalendarEventInput),
     cancelLessonSession: payload => workflows.scheduling.cancelLessonSession(payload as CancelLessonSessionInput),
-    cancelActivitySession: payload => workflows.scheduling.cancelActivitySession(payload as CancelActivitySessionInput),
     rescheduleOccurrence: payload => workflows.scheduling.rescheduleOccurrence(payload as RescheduleOccurrenceInput),
     recordAttendance: payload => workflows.scheduling.recordAttendance(payload as RecordAttendanceInput),
     recordDailyAttendance: payload => workflows.scheduling.recordDailyAttendance(payload as RecordDailyAttendanceInput),

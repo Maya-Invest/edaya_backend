@@ -265,4 +265,4 @@ Seeding uses per-school `seedingApiKey` values from `@edaya/fixtures` — no API
 
 Webapp env vars live in the **edaya_frontend** repo (`apps/webapp/.env` there).
 
-SMS routing is provided by `@edaya/messaging` with provider implementations in `@edaya/adaptor-sms`. OTP and school notifications share environment-specific `sms_routes`; see [phone verification operations](docs/reference/phone-verification.md).
+The SMS router and provider implementations live in `@edaya/adaptor-sms`. OTP and school notifications share environment-specific `sms_routes`; see [phone verification operations](docs/reference/phone-verification.md).

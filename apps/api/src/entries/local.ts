@@ -6,9 +6,7 @@ import app from "@/app";
 import { parseEnv } from "@/identity/env";
 import { createCapturedIdentity } from "@/identity/local/capture";
 import { createOtpDelivery } from "@/identity/otp-delivery";
-import { invitedEmailPolicy } from "@/identity/registration-policy";
 import { attachIdentityRuntime } from "@/identity/runtime";
-import { accountRequiresPrivilegedTotp } from "@/lib/account-security-policy";
 import { maintenanceResponse } from "@/operational-controls";
 import { mountLocalTeacherReveal } from "@/routes/teacher-quick-code.routes";
 import { loadLocalProcessEnv } from "@/runtime";
@@ -47,9 +45,8 @@ async function main(): Promise<void> {
           const teacher = await (await (await getApiRuntime(env)).getSchoolApplication()).repositories.teachers.findById(scope.teacherId);
           return !!teacher?.isActive && teacher.schoolId === scope.schoolId && teacher.subjectId === id;
         },
-        invitedEmail: env.ACCOUNT_INVITATIONS_ENABLED === false ? undefined : invitedEmailPolicy(async () => (await getApiRuntime(env)).getSchoolApplication()),
         privilegedPolicy: { async requiresTotp(accountId) {
-          return env.REQUIRE_PRIVILEGED_TOTP === true && accountRequiresPrivilegedTotp((await (await getApiRuntime(env)).getSchoolApplication()).repositories, accountId);
+          return env.REQUIRE_PRIVILEGED_TOTP === true && (await (await getApiRuntime(env)).getSchoolApplication()).accountRequiresPrivilegedTotp(accountId);
         } },
       })
     : undefined;

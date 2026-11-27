@@ -5,9 +5,39 @@ import { drainPendingSchoolNotifications } from "../src/jobs/drain-jobs";
 import { createNotifyInvitationDeliveryPort } from "../src/invitation-delivery";
 import { createTestNotifyRuntime, unimplementedTestSms } from "./harness";
 
+async function invitationHarness(options: Parameters<typeof createTestNotifyRuntime>[0] = {}) {
+  const harness = await createTestNotifyRuntime(options);
+  const { runtime } = harness;
+  runtime.openInvitationToken = (_id, encrypted) => {
+    expect(encrypted).toBe("sealed-test-token");
+    return "test-invitation-token-1234567890";
+  };
+  runtime.webappOrigin = "https://app.edayaplus.com";
+  runtime.adapters = {
+    invitationEmail: { async sendInvitationEmail(input) {
+      try {
+        const result = await runtime.email.send({ to: input.destination, from: { email: "test@example.test" }, subject: input.subject, html: input.body, idempotencyKey: input.attemptId });
+        return { status: "accepted", providerMessageId: result.providerMessageId };
+      }
+      catch {
+        return { status: "rejected", retryable: true, reason: "test_temporarily_rejected" };
+      }
+    } },
+    businessPhone: {},
+    invitationPhone: runtime.sms.implemented
+      ? {
+          sms: { supports: () => true, async sendInvitationPhone(input) {
+            return runtime.sms.send({ to: input.destination, body: `${input.body} ${input.inviteUrl}`, idempotencyKey: input.attemptId });
+          } },
+        }
+      : {},
+  };
+  return harness;
+}
+
 describe("in-process invitation delivery", () => {
   test("rejects phone invitations when SMS transport is unimplemented", async () => {
-    const harness = await createTestNotifyRuntime({ sms: unimplementedTestSms });
+    const harness = await invitationHarness({ sms: unimplementedTestSms });
     try {
       const port = createNotifyInvitationDeliveryPort(harness.runtime);
       await expect(port.deliver({
@@ -17,7 +47,7 @@ describe("in-process invitation delivery", () => {
         contactValue: "+15145550123",
         displayName: "Invitee",
         actorKind: AccountInvitationKind.Staff,
-        inviteUrl: "https://app.test/invite/inv_phone",
+        encryptedToken: "sealed-test-token",
         expiresAt: new Date(),
         smsBody: "Join EDaya",
       })).rejects.toBeInstanceOf(NotifySendError);
@@ -28,7 +58,7 @@ describe("in-process invitation delivery", () => {
   });
 
   test("sends invitation SMS through the log transport after drain", async () => {
-    const harness = await createTestNotifyRuntime();
+    const harness = await invitationHarness();
     try {
       const port = createNotifyInvitationDeliveryPort(harness.runtime);
       harness.runtime.resolveInvitationRecipient = async request => ({
@@ -43,14 +73,14 @@ describe("in-process invitation delivery", () => {
         contactValue: "+15145550123",
         displayName: "Invitee",
         actorKind: AccountInvitationKind.Staff,
-        inviteUrl: "https://app.test/invite/inv_sms",
+        encryptedToken: "sealed-test-token",
         expiresAt: new Date(),
         smsBody: "Join EDaya",
       });
       expect(harness.sentSms).toHaveLength(0);
       await drainPendingSchoolNotifications(harness.runtime);
       expect(harness.sent).toHaveLength(0);
-      expect(harness.sentSms).toEqual([{ to: "+15145550123", body: "Join EDaya" }]);
+      expect(harness.sentSms).toEqual([{ to: "+15145550123", body: "Join EDaya https://app.edayaplus.com/invite/staff/test-invitation-token-1234567890" }]);
     }
     finally { await harness.close(); }
   });
@@ -58,7 +88,7 @@ describe("in-process invitation delivery", () => {
   test("commits invitation intent before sending and retries a failed provider outside the caller", async () => {
     let sends = 0;
     let fail = true;
-    const harness = await createTestNotifyRuntime({
+    const harness = await invitationHarness({
       email: {
         async send() {
           sends++;
@@ -81,7 +111,7 @@ describe("in-process invitation delivery", () => {
       contactValue: "invitee@school.edu",
       displayName: "Invitee",
       actorKind: AccountInvitationKind.Staff,
-      inviteUrl: "https://app.test/invite/inv_fail",
+      encryptedToken: "sealed-test-token",
       expiresAt: new Date(),
       emailSubject: "Invite",
       emailBody: "<p>Join</p>",
@@ -101,7 +131,7 @@ describe("in-process invitation delivery", () => {
 });
 
 test("invitation destinations and revocation remain in their school namespace", async () => {
-  const harness = await createTestNotifyRuntime();
+  const harness = await invitationHarness();
   try {
     const port = createNotifyInvitationDeliveryPort(harness.runtime);
     for (const schoolId of ["a", "b"]) {
@@ -112,7 +142,7 @@ test("invitation destinations and revocation remain in their school namespace", 
         contactValue: `${schoolId}@example.test`,
         displayName: "Invitee",
         actorKind: AccountInvitationKind.Guardian,
-        inviteUrl: "https://example.test/invite",
+        encryptedToken: "sealed-test-token",
         expiresAt: new Date(),
         emailSubject: "Invite",
         emailBody: "Join",
@@ -133,11 +163,11 @@ test("invitation destinations and revocation remain in their school namespace", 
 });
 
 test("queued invitation dispatch fails closed without matching authoritative school, credential and contact", async () => {
-  const harness = await createTestNotifyRuntime();
+  const harness = await invitationHarness();
   try {
     const port = createNotifyInvitationDeliveryPort(harness.runtime);
     for (const mode of ["missing", "school", "invitation", "email"] as const) {
-      await port.deliver({ invitationId: mode, schoolId: "school", contactChannel: "email", contactValue: "invited@example.test", displayName: "Fixture", actorKind: AccountInvitationKind.Guardian, inviteUrl: "https://example.test/invite", expiresAt: new Date(Date.now() + 60000), emailSubject: "Invite", emailBody: "Synthetic" });
+      await port.deliver({ invitationId: mode, schoolId: "school", contactChannel: "email", contactValue: "invited@example.test", displayName: "Fixture", actorKind: AccountInvitationKind.Guardian, encryptedToken: "sealed-test-token", expiresAt: new Date(Date.now() + 60000), emailSubject: "Invite", emailBody: "Synthetic" });
       harness.runtime.resolveInvitationRecipient = mode === "missing"
         ? undefined
         : async request => ({

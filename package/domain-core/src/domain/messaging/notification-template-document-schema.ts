@@ -6,6 +6,14 @@ import {
   NOTIFICATION_TEMPLATE_FIELDS,
 } from './notification-template-keys'
 
+const phoneMethods = z.array(z.enum(['sms', 'whatsapp'])).max(2).refine(methods => new Set(methods).size === methods.length)
+const phoneDeliveryPolicySchema = z.object({
+  allowed: phoneMethods,
+  default: z.enum(['sms', 'whatsapp']).nullable(),
+}).refine(policy => policy.default === null ? policy.allowed.length === 0 : policy.allowed.includes(policy.default))
+export const schoolPhonePolicySchema = z.object({ business: phoneDeliveryPolicySchema, invitation: phoneDeliveryPolicySchema })
+export type SchoolPhonePolicy = z.infer<typeof schoolPhonePolicySchema>
+
 export const baseMessageTemplateSchema = z.object({
   title: z.string().min(1, 'title must not be blank'),
   body: z.string().min(1, 'body must not be blank'),
@@ -29,9 +37,14 @@ export const eventNotificationTemplateEntrySchema = z.object({
   simple_message: simpleMessageTemplateSchema,
 })
 
+const invitationCopy = z.string().min(1).refine(
+  text => !/<a(?:\s|>)|https?:\/\//i.test(text),
+  'Invitation messages must not contain raw links or HTML anchors; use {{inviteUrl}} or let EDaya append the invitation link.',
+)
+
 export const invitationNotificationTemplateEntrySchema = z.object({
-  rich_message: richMessageTemplateSchema,
-  simple_message: simpleMessageTemplateSchema,
+  rich_message: z.object({ subject: invitationCopy, body: invitationCopy }),
+  simple_message: z.object({ body: invitationCopy }),
 })
 
 export type BaseMessageTemplate = z.infer<typeof baseMessageTemplateSchema>
@@ -41,6 +54,7 @@ export type EventNotificationTemplateEntry = z.infer<typeof eventNotificationTem
 export type InvitationNotificationTemplateEntry = z.infer<typeof invitationNotificationTemplateEntrySchema>
 
 export const schoolNotificationTemplateCatalogSchema = z.object({
+  phonePolicy: schoolPhonePolicySchema.optional(),
   invitationSmsEnabled: z.boolean().default(false),
   announcementPublished: eventNotificationTemplateEntrySchema,
   reportCardPublished: eventNotificationTemplateEntrySchema,
@@ -48,7 +62,6 @@ export const schoolNotificationTemplateCatalogSchema = z.object({
   assessmentResultRecorded: eventNotificationTemplateEntrySchema,
   incidentRecorded: eventNotificationTemplateEntrySchema,
   assessmentDueSoon: eventNotificationTemplateEntrySchema,
-  activityReminder: eventNotificationTemplateEntrySchema,
   calendarEventReminder: eventNotificationTemplateEntrySchema,
   studentPhotoApproved: eventNotificationTemplateEntrySchema,
   studentPhotoRejected: eventNotificationTemplateEntrySchema,
@@ -86,7 +99,7 @@ export function readInvitationNotificationTemplate(
 }
 
 export function isEventNotificationTemplateKey(
-  key: NotificationTemplateKey,
+  key: string,
 ): key is EventNotificationTemplateKey {
   return (EVENT_NOTIFICATION_TEMPLATE_KEYS as readonly string[]).includes(key)
 }

@@ -3,7 +3,7 @@ import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory, EntityTenantResolver } from '../../entity-config'
 import { denyResourceAccess, resolveStaffAssignmentTarget, validateStaffAssignmentPermissionSelection } from '@edaya/authorization'
 import { config } from '../../entity-config'
-import { indirectTenant, resolveActivitySessionSchoolId, resolveClassSubjectSchoolId, resolveLessonSessionSchoolId } from '../../entity-config/tenant'
+import { indirectTenant, resolveClassSubjectSchoolId, resolveLessonSessionSchoolId } from '../../entity-config/tenant'
 
 // Extracted from domain/school/staff-assignment.ts (PR3)
 export const staffAssignmentConfig: EntityConfigFactory<StaffAssignment> = ({ repositories, atomicExecution }) =>
@@ -27,8 +27,6 @@ function staffAssignmentTenant(): EntityTenantResolver<StaffAssignment> {
       return resolveClassSubjectSchoolId(repositories, entity.classSubjectId)
     if (entity.lessonSessionId)
       return resolveLessonSessionSchoolId(repositories, entity.lessonSessionId)
-    if (entity.activitySessionId)
-      return resolveActivitySessionSchoolId(repositories, entity.activitySessionId)
     if (entity.assessmentId) {
       const assessment = await repositories.assessments.findById(entity.assessmentId)
       if (!assessment) {
@@ -80,9 +78,6 @@ async function resolveStaffAssignmentTargetSchoolId(
   }
   if (assignment.lessonSessionId) {
     return resolveLessonSessionSchoolId(repositories, assignment.lessonSessionId)
-  }
-  if (assignment.activitySessionId) {
-    return resolveActivitySessionSchoolId(repositories, assignment.activitySessionId)
   }
   if (assignment.assessmentId) {
     const assessment = await repositories.assessments.findById(assignment.assessmentId)

@@ -4,7 +4,6 @@ import type { IdentityClient } from "../../src/identity/server/index";
 import { admitIdentityOnlyEntry } from "@/lib/school-api/identity-only-entry";
 import { createGuardianActorMetadata, createStaffActorMetadata } from "@edaya/authorization";
 import { AccountInvitationContactChannel, AccountInvitationKind } from "@edaya/core";
-import { hashInvitationToken } from "@edaya/service";
 import { verifyIdentityToken } from "../../src/identity/server/index";
 import { createTestIdentityKeys, signTestIdentityToken } from "../../src/identity/server/testing";
 import { describe, expect, it, mock } from "bun:test";
@@ -36,7 +35,7 @@ function fixture() {
     contactChannel: AccountInvitationContactChannel.Email,
     contactValue: "guardian@example.test",
   };
-  const find = mock(async (hash: string) => hash === hashInvitationToken("valid-credential") ? invitation : undefined);
+  const find = mock(async (hash: string) => hash === "valid-credential" ? invitation : undefined);
   const findById = mock(async (id: string) => id === invitation.id ? invitation : undefined);
   const findPendingByContact = mock(async () => [invitation]);
   return {
@@ -60,15 +59,15 @@ describe("identity-only admitted entry", () => {
   it("admits an unlinked identity with only the named operation and credential-derived school", async () => {
     const f = fixture();
     const entry = await admitIdentityOnlyEntry({ headers: await headers(), identityClient, schoolApp: f.schoolApp, selectedActor: null });
-    expect(Object.keys(entry!)).toEqual(["acceptInvitation", "listMyInvitations", "acceptInvitationById"]);
+    expect(Object.keys(entry!)).toEqual(["listMyInvitations", "acceptInvitationById"]);
     expect(Object.isFrozen(entry)).toBe(true);
     expect(f.find).not.toHaveBeenCalled();
     expect(f.forActor).not.toHaveBeenCalled();
-    expect(await entry!.acceptInvitation("unknown")).toBeNull();
+    expect(await entry!.acceptInvitationById("unknown")).toBeNull();
     expect(f.forActor).not.toHaveBeenCalled();
-    expect(await entry!.acceptInvitation("valid-credential")).toMatchObject({ kind: "guardian" });
+    expect(await entry!.acceptInvitationById("inv-guardian")).toMatchObject({ kind: "guardian" });
     expect(f.forActor.mock.calls[0]![0]).toMatchObject({ kind: "system", schoolId: "credential-school", systemId: "account-invitation-public" });
-    expect(f.accept.mock.calls[0]![0]).toEqual({ token: "valid-credential", subjectId: "verified-subject", contactValue: "guardian@example.test" });
+    expect(f.acceptById.mock.calls[0]![0]).toEqual({ invitationId: "inv-guardian", subjectId: "verified-subject", contactValue: "guardian@example.test" });
   });
 
   it("rejects anonymous, service-key and wrongly addressed identities before credential lookup", async () => {
@@ -84,7 +83,7 @@ describe("identity-only admitted entry", () => {
     const f = fixture();
     const selectedActor = createStaffActorMetadata({ schoolId: "other-school", staffMemberId: "staff-home", subjectId: "verified-subject", requestId: "test", authenticatedAt: new Date() });
     const entry = await admitIdentityOnlyEntry({ headers: await headers(), identityClient, schoolApp: f.schoolApp, selectedActor });
-    expect(await entry!.acceptInvitation("valid-credential")).toMatchObject({ kind: "guardian" });
+    expect(await entry!.acceptInvitationById("inv-guardian")).toMatchObject({ kind: "guardian" });
     expect(f.forActor.mock.calls[0]![0]).toMatchObject({ kind: "system", schoolId: "credential-school" });
   });
 
@@ -92,7 +91,7 @@ describe("identity-only admitted entry", () => {
     const f = fixture();
     const selectedActor = createGuardianActorMetadata({ schoolId: "credential-school", guardianId: "other-guardian", subjectId: "verified-subject", requestId: "test", authenticatedAt: new Date() });
     const entry = await admitIdentityOnlyEntry({ headers: await headers(), identityClient, schoolApp: f.schoolApp, selectedActor });
-    await expect(entry!.acceptInvitation("valid-credential")).rejects.toMatchObject({ code: "SUBJECT_ALREADY_LINKED" });
+    await expect(entry!.acceptInvitationById("inv-guardian")).rejects.toMatchObject({ code: "SUBJECT_ALREADY_LINKED" });
     expect(f.forActor).not.toHaveBeenCalled();
   });
 
@@ -126,7 +125,7 @@ describe("identity-only admitted entry", () => {
     expect(await entry!.listMyInvitations()).toEqual([]);
     expect(f.findPendingByContact).not.toHaveBeenCalled();
     expect(await entry!.acceptInvitationById("inv-guardian")).toBeNull();
-    await expect(entry!.acceptInvitation("valid-credential")).rejects.toMatchObject({ code: "INVITATION_CONTACT_MISMATCH" });
+    expect(await entry!.acceptInvitationById("inv-guardian")).toBeNull();
     expect(f.forActor).not.toHaveBeenCalled();
   });
 });

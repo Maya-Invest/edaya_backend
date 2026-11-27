@@ -1,7 +1,6 @@
 import type {
   AcademicPeriod,
   AcademicYear,
-  Activity,
   ClassSubject,
   ClassSubjectMatter,
   ClassSubjectProgress,
@@ -12,9 +11,6 @@ import type { EntityStores } from './entity-stores-types'
 import {
   AcademicPeriod as AcademicPeriodCtor,
   AcademicYear as AcademicYearCtor,
-  Activity as ActivityCtor,
-  ActivityEnrollment as ActivityEnrollmentCtor,
-  ClassActivityEnrollment as ClassActivityEnrollmentCtor,
   ClassGroup as ClassGroupCtor,
   ClassSubject as ClassSubjectCtor,
   ClassSubjectMatter as ClassSubjectMatterCtor,
@@ -32,7 +28,7 @@ import {
   enumValue,
 } from './entity-store-helpers'
 
-export function createAcademicsEntityStores(db: StoreDatabase): Pick<EntityStores, 'academicYears' | 'academicPeriods' | 'periodDefinitions' | 'gradeLevels' | 'subjects' | 'subjectCategories' | 'subjectMatters' | 'classGroups' | 'classSubjects' | 'classSubjectMatters' | 'classSubjectProgress' | 'activities' | 'activityEnrollments' | 'classActivityEnrollments'> {
+export function createAcademicsEntityStores(db: StoreDatabase): Pick<EntityStores, 'academicYears' | 'academicPeriods' | 'periodDefinitions' | 'gradeLevels' | 'subjects' | 'subjectCategories' | 'subjectMatters' | 'classGroups' | 'classSubjects' | 'classSubjectMatters' | 'classSubjectProgress'> {
   return {
     academicYears: customStore(
       db,
@@ -206,44 +202,5 @@ export function createAcademicsEntityStores(db: StoreDatabase): Pick<EntityStore
         recordedAt: row.recordedAt,
       }),
     ),
-
-    activities: customStore(
-      db,
-      schema.activities,
-      (entity: Activity) => ({
-        id: entity.id,
-        schoolId: entity.schoolId,
-        name: entity.name,
-        shortName: entity.shortName,
-        category: entity.category,
-        coach: entity.coach,
-        schedule: entity.schedule,
-        participants: entity.participants,
-        capacity: entity.capacity,
-        description: entity.description,
-        startDate: entity.startDate,
-        endDate: entity.endDate,
-        createdAt: entity.createdAt,
-      }),
-      row => new ActivityCtor({
-        id: row.id,
-        schoolId: row.schoolId,
-        name: row.name,
-        shortName: row.shortName ?? undefined,
-        category: row.category as Activity['category'],
-        coach: row.coach,
-        schedule: row.schedule,
-        participants: row.participants,
-        capacity: row.capacity,
-        description: row.description,
-        startDate: row.startDate,
-        endDate: row.endDate,
-        createdAt: row.createdAt,
-      }),
-    ),
-
-    activityEnrollments: defaultStore(db, schema.activityEnrollments, ActivityEnrollmentCtor),
-
-    classActivityEnrollments: defaultStore(db, schema.classActivityEnrollments, ClassActivityEnrollmentCtor),
   }
 }

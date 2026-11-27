@@ -1,15 +1,17 @@
-import type { AcademicDiscipline, AcademicPeriod, AcademicYear, Activity, ActivityEnrollment, ActivitySession, Allocation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, AttendanceRecord, CalendarEvent, CatalogService, ClassActivityEnrollment, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, DisciplinaryAction, DocumentIssuance, DocumentNumberSeries, FamilyFeedbackCampaign, FamilyFeedbackCommentReadAudit, FamilyFeedbackResponse, FamilyFeedbackSlot, FamilyFeedbackSnapshot, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentAccountEntry, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
+import type { AcademicDiscipline, AcademicPeriod, AcademicYear, Allocation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, AttendanceRecord, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, DisciplinaryAction, DocumentIssuance, DocumentNumberSeries, FamilyFeedbackCampaign, FamilyFeedbackCampaignClass, FamilyFeedbackCommentReadAudit, FamilyFeedbackResponse, FamilyFeedbackSlot, FamilyFeedbackSnapshot, FamilyFeedbackTarget, FamilyFeedbackTemplate, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentAccountEntry, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
 import type { SchoolRepositories } from '@edaya/service'
 import type { MigrationDriver } from './lib/migrate'
 import type { RepositoryStore as PostgresStore, StoreDatabase } from './postgres-store'
+import { sql } from 'drizzle-orm'
 import { runMigrations } from './lib/migrate'
 import { clearAllTables } from './lib/schema-init'
+import { PostgresAtomicExecution, transactionContext } from './lib/transaction'
 import { asStoreDatabase } from './postgres-store'
 import { PostgresAccountInvitationStore } from './stores/account-invitation-store'
-import { PostgresActivityMembershipCounts } from './stores/activity-membership-counts'
 import { PostgresAssessmentDependencies } from './stores/assessment-dependencies-store'
 import { PostgresAttachmentUploadStore } from './stores/attachment-upload-store'
 import { PostgresAutoBilling } from './stores/auto-billing-store'
+import { PostgresBusinessPreferences } from './stores/business-preferences'
 import { PostgresClassReportRoster } from './stores/class-report-roster'
 import { PostgresConversations } from './stores/conversations-store'
 import { PostgresCronJobScheduleStore } from './stores/cron-job-schedule-store'
@@ -29,7 +31,6 @@ import { PostgresPrivateFileLifecycleStore } from './stores/private-file-lifecyc
 import { PostgresS2sClientStore } from './stores/s2s-client-store'
 import { PostgresSchoolNotificationTemplatesStore } from './stores/school-notification-templates-store'
 import { PostgresServiceApiKeyStore } from './stores/service-api-key-store'
-import { PostgresStaffActivityPupils } from './stores/staff-activity-pupils'
 import { PostgresStaffFeedbackHistory } from './stores/staff-feedback-history'
 import { PostgresStaffFeedbackOptions } from './stores/staff-feedback-options'
 import { PostgresStaffPermissionAssignmentStore } from './stores/staff-permission-assignment-store'
@@ -49,6 +50,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
 
   public readonly financeProjections: PostgresFinanceProjections
   public readonly studentHistory: PostgresStudentHistory
+  public readonly businessPreferences: PostgresBusinessPreferences
   public readonly deliveryInbox: PostgresDeliveryInbox
   public readonly guardianHome: PostgresGuardianHome
   public readonly teacherIncidents: PostgresTeacherIncidents
@@ -56,9 +58,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
   public readonly staffFeedbackOptions: PostgresStaffFeedbackOptions
   public readonly guardianChildProfile: PostgresGuardianChildProfile
   public readonly classReportRoster: PostgresClassReportRoster
-  public readonly staffActivityPupils: PostgresStaffActivityPupils
   public readonly incidentLessonOptions: PostgresIncidentLessonOptions
-  public readonly activityMembershipCounts: PostgresActivityMembershipCounts
   public readonly staffFeedbackHistory: PostgresStaffFeedbackHistory
   public readonly teacherFeedbackSummaries: PostgresTeacherFeedbackSummaries
   public readonly studentDirectory: PostgresStudentDirectory
@@ -103,7 +103,6 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
   public readonly schedules: PostgresStore<Schedule>
   public readonly attendances: PostgresStore<Attendance>
   public readonly lessonSessions: PostgresStore<LessonSession>
-  public readonly activitySessions: PostgresStore<ActivitySession>
   public readonly calendarEvents: PostgresStore<CalendarEvent>
   public readonly attendance: PostgresStore<AttendanceRecord>
   public readonly announcements: PostgresStore<Announcement>
@@ -116,9 +115,6 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
   public readonly classSubjects: PostgresStore<ClassSubject>
   public readonly classSubjectMatters: PostgresStore<ClassSubjectMatter>
   public readonly classSubjectProgress: PostgresStore<ClassSubjectProgress>
-  public readonly activities: PostgresStore<Activity>
-  public readonly activityEnrollments: PostgresStore<ActivityEnrollment>
-  public readonly classActivityEnrollments: PostgresStore<ClassActivityEnrollment>
   public readonly assessments: PostgresStore<Assessment>
   public readonly assessmentResults: PostgresStore<AssessmentResult>
   public readonly gradeScales: PostgresStore<GradeScale>
@@ -138,12 +134,27 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
   public readonly incidents: PostgresStore<Incident>
   public readonly documentIssuances: PostgresStore<DocumentIssuance>
   public readonly documentNumberSeries: PostgresStore<DocumentNumberSeries>
+  public readonly familyFeedbackTemplates: PostgresStore<FamilyFeedbackTemplate>
   public readonly familyFeedbackCampaigns: PostgresStore<FamilyFeedbackCampaign>
+  public readonly familyFeedbackCampaignClasses: PostgresStore<FamilyFeedbackCampaignClass>
+  public readonly familyFeedbackTargets: PostgresStore<FamilyFeedbackTarget>
   public readonly familyFeedbackSlots: PostgresStore<FamilyFeedbackSlot>
   public readonly familyFeedbackResponses: PostgresStore<FamilyFeedbackResponse>
   public readonly familyFeedbackSnapshots: PostgresStore<FamilyFeedbackSnapshot>
   public readonly familyFeedbackCommentReadAudit: PostgresStore<FamilyFeedbackCommentReadAudit>
   public readonly schools: SchoolRepositories['schools']
+
+  async advanceOnboardingProgress(schoolId: string, staffId: string, step?: number, completedAt?: Date): Promise<boolean> {
+    // A partial update also preserves concurrent changes to the staff profile.
+    return new PostgresAtomicExecution(this.db).execute(async () => {
+      const tx = transactionContext.getStore() as StoreDatabase
+      const result = await tx.execute(sql`UPDATE staff_members
+        SET onboarding_max_reached_step = greatest(onboarding_max_reached_step, ${step ?? null}::int),
+            onboarding_wizard_completed_at = coalesce(onboarding_wizard_completed_at, ${completedAt?.toISOString() ?? null}::timestamp)
+        WHERE school_id = ${schoolId} AND id = ${staffId} RETURNING id`)
+      return (Array.isArray(result) ? result : result.rows).length === 1
+    })
+  }
 
   private readonly db: StoreDatabase
   constructor(database: unknown) {
@@ -152,6 +163,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.autoBilling = new PostgresAutoBilling(db)
     this.financeProjections = new PostgresFinanceProjections(db)
     this.studentHistory = new PostgresStudentHistory(db)
+    this.businessPreferences = new PostgresBusinessPreferences(db)
     this.deliveryInbox = new PostgresDeliveryInbox(db)
     this.guardianHome = new PostgresGuardianHome(db)
     this.teacherIncidents = new PostgresTeacherIncidents(db)
@@ -159,9 +171,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.staffFeedbackOptions = new PostgresStaffFeedbackOptions(db)
     this.guardianChildProfile = new PostgresGuardianChildProfile(db)
     this.classReportRoster = new PostgresClassReportRoster(db)
-    this.staffActivityPupils = new PostgresStaffActivityPupils(db)
     this.incidentLessonOptions = new PostgresIncidentLessonOptions(db)
-    this.activityMembershipCounts = new PostgresActivityMembershipCounts(db)
     this.staffFeedbackHistory = new PostgresStaffFeedbackHistory(db)
     this.teacherFeedbackSummaries = new PostgresTeacherFeedbackSummaries(db)
     this.studentDirectory = new PostgresStudentDirectory(db)
@@ -178,7 +188,6 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.studentAcademicYearProfiles = stores.studentAcademicYearProfiles
     this.teacherAcademicYearProfiles = stores.teacherAcademicYearProfiles
 
-    // consortiums store remains registered in createEntityStores for schema init / legacy rows
     this.schoolsStore = stores.schoolsStore
     this.academicYears = stores.academicYears
     this.academicPeriods = stores.academicPeriods
@@ -213,7 +222,6 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.schedules = stores.schedules
     this.attendances = stores.attendances
     this.lessonSessions = stores.lessonSessions
-    this.activitySessions = stores.activitySessions
     this.calendarEvents = stores.calendarEvents
     this.attendance = stores.attendance
     this.announcements = stores.announcements
@@ -226,9 +234,6 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.classSubjects = stores.classSubjects
     this.classSubjectMatters = stores.classSubjectMatters
     this.classSubjectProgress = stores.classSubjectProgress
-    this.activities = stores.activities
-    this.activityEnrollments = stores.activityEnrollments
-    this.classActivityEnrollments = stores.classActivityEnrollments
     this.assessments = stores.assessments
     this.assessmentResults = stores.assessmentResults
     this.gradeScales = stores.gradeScales
@@ -249,7 +254,10 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.documentIssuances = stores.documentIssuances
     this.documentNumberSeries = createDocumentNumberSeriesStore(db)
     const familyFeedback = createFamilyFeedbackStores(db)
+    this.familyFeedbackTemplates = familyFeedback.familyFeedbackTemplates
     this.familyFeedbackCampaigns = familyFeedback.familyFeedbackCampaigns
+    this.familyFeedbackCampaignClasses = familyFeedback.familyFeedbackCampaignClasses
+    this.familyFeedbackTargets = familyFeedback.familyFeedbackTargets
     this.familyFeedbackSlots = familyFeedback.familyFeedbackSlots
     this.familyFeedbackResponses = familyFeedback.familyFeedbackResponses
     this.familyFeedbackSnapshots = familyFeedback.familyFeedbackSnapshots

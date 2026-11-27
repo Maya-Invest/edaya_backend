@@ -31,7 +31,6 @@ export {
   seedScopeUsesProfilePhotos,
 } from '../diagnostics'
 export { createHttpAccessSeedPort } from '../domains/access/adapters/http'
-export { createHttpActivitiesSeedPort } from '../domains/activities/adapters/http'
 export { createHttpAssessmentsSeedPort } from '../domains/assessments/adapters/http'
 export { createHttpAttachmentsSeedPort } from '../domains/attachments/adapters/http'
 export { createHttpAttendanceSeedPort } from '../domains/attendance/adapters/http'

@@ -1,6 +1,5 @@
-import type { AcademicDiscipline, AcademicPeriod, AcademicYear, Activity, ActivityEnrollment, ActivitySession, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, AttendanceRecord, CalendarEvent, CatalogService, ClassActivityEnrollment, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
+import type { AcademicDiscipline, AcademicPeriod, AcademicYear, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, AttendanceRecord, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
 import type { RepositoryStore as PostgresStore } from '../postgres-store'
-import type { ConsortiumRow } from './consortium-row'
 
 export interface EntityStores {
   academicDisciplines: PostgresStore<AcademicDiscipline>
@@ -8,8 +7,6 @@ export interface EntityStores {
   studentAcademicYearProfiles: PostgresStore<StudentAcademicYearProfile>
   teacherAcademicYearProfiles: PostgresStore<TeacherAcademicYearProfile>
 
-  /** Kept for schema init / legacy row mapping; not exposed on SchoolRepositories. */
-  consortiums: PostgresStore<ConsortiumRow>
   schoolsStore: PostgresStore<School>
   academicYears: PostgresStore<AcademicYear>
   academicPeriods: PostgresStore<AcademicPeriod>
@@ -34,7 +31,6 @@ export interface EntityStores {
   payments: PostgresStore<Payment>
   schedules: PostgresStore<Schedule>
   lessonSessions: PostgresStore<LessonSession>
-  activitySessions: PostgresStore<ActivitySession>
   attendances: PostgresStore<Attendance>
   calendarEvents: PostgresStore<CalendarEvent>
   attendance: PostgresStore<AttendanceRecord>
@@ -48,9 +44,6 @@ export interface EntityStores {
   classSubjects: PostgresStore<ClassSubject>
   classSubjectMatters: PostgresStore<ClassSubjectMatter>
   classSubjectProgress: PostgresStore<ClassSubjectProgress>
-  activities: PostgresStore<Activity>
-  activityEnrollments: PostgresStore<ActivityEnrollment>
-  classActivityEnrollments: PostgresStore<ClassActivityEnrollment>
   assessments: PostgresStore<Assessment>
   assessmentResults: PostgresStore<AssessmentResult>
   gradeScales: PostgresStore<GradeScale>

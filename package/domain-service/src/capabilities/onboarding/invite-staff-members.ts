@@ -19,7 +19,7 @@ export interface InviteStaffMembersInput {
 
 export interface InviteStaffMembersOptions {
   registrationActor?: ActorMetadata
-  inviteBaseUrl?: string
+
 }
 
 export interface InviteStaffMembersResult {
@@ -162,13 +162,6 @@ export async function inviteStaffMembers(
   await assertCanManageOnboardingInvites(application, actor)
   await rejectOwnerEmailInvites(application, actor.schoolId, invites, actor)
 
-  if (!options.inviteBaseUrl) {
-    throw new BusinessRuleViolationError(
-      'INVITE_BASE_URL_MISSING',
-      'Invitation links are not configured for this environment',
-    )
-  }
-
   const schoolId = actor.schoolId
   const service = application.forActor(actor)
 
@@ -237,7 +230,7 @@ export async function inviteStaffMembers(
         kind: AccountInvitationKind.Staff,
         targetId: staffId,
         contactChannel: AccountInvitationContactChannel.Email,
-        inviteBaseUrl: options.inviteBaseUrl!,
+        contactValue: invite.email,
       })
 
       invitedCount += 1

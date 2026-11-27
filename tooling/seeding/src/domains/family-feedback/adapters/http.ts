@@ -31,30 +31,22 @@ export function createHttpFamilyFeedbackSeedPort(
   }
 
   return {
-    listSubjectAssignments: academicYearId => withSeedPortError('familyFeedback.listSubjectAssignments', async () => {
-      const rows = await postEntityList(requestOptions, 'teacherAssignments', {
-        academicYearId,
-        kind: 'subject',
-        status: 'active',
-      })
+    listClassGroups: academicYearId => withSeedPortError('familyFeedback.listClassGroups', async () => {
+      const rows = await postEntityList(requestOptions, 'classGroups', { academicYearId })
       return asRecordList(rows).flatMap((row) => {
         const id = recordString(row, 'id')
-        const teacherId = recordString(row, 'teacherId')
-        if (!id || !teacherId) {
-          return []
-        }
-        return [{ id, teacherId }]
+        return id ? [{ id }] : []
       })
     }),
-    listStaffMembers: () => withSeedPortError('familyFeedback.listStaffMembers', async () => {
-      const rows = await postEntityList(requestOptions, 'staffMembers', { accountKind: 'human' })
+    listTemplates: () => withSeedPortError('familyFeedback.listTemplates', async () => {
+      const rows = await postCoreQuery(requestOptions, 'listFamilyFeedbackTemplates', {})
       return asRecordList(rows).flatMap((row) => {
         const id = recordString(row, 'id')
-        if (!id) {
-          return []
-        }
-        return [{ id }]
+        return id ? [{ id, isDefault: Boolean((row as { isDefault?: unknown }).isDefault) }] : []
       })
+    }),
+    createTemplate: record => withSeedPortError('familyFeedback.createTemplate', async () => {
+      await postCoreCommand(requestOptions, 'createFamilyFeedbackTemplate', record)
     }),
     listCampaigns: () => withSeedPortError('familyFeedback.listCampaigns', async () => {
       const rows = await postCoreQuery(requestOptions, 'listFamilyFeedbackCampaigns', {})
@@ -68,9 +60,6 @@ export function createHttpFamilyFeedbackSeedPort(
     }),
     createCampaign: record => withSeedPortError('familyFeedback.createCampaign', async () => {
       await postCoreCommand(requestOptions, 'createFamilyFeedbackCampaign', record)
-    }),
-    assignModerator: record => withSeedPortError('familyFeedback.assignModerator', async () => {
-      await postCoreCommand(requestOptions, 'assignFamilyFeedbackModerator', record)
     }),
   }
 }

@@ -46,12 +46,19 @@ export function createAccountRepository(database: unknown, clock: () => number =
       kind: IdentifierKind
       value: string
       verified_at: number
+      messaging_primary: boolean
       recovery_eligible: boolean
     }>(sql`SELECT * FROM identity.identifier WHERE account_id=${id} AND revoked_at IS NULL ORDER BY verified_at, id`)
-    return { id: record.id, status: record.status, name: record.name, securityVersion: record.security_version, createdAt: Number(record.created_at), identifiers: identifiers.map(i => ({ id: i.id, kind: i.kind, value: i.value, verifiedAt: Number(i.verified_at), recoveryEligible: i.recovery_eligible })),
+    return { id: record.id, status: record.status, name: record.name, securityVersion: record.security_version, createdAt: Number(record.created_at), identifiers: identifiers.map(i => ({ id: i.id, kind: i.kind, value: i.value, verifiedAt: Number(i.verified_at), messagingPrimary: i.messaging_primary || identifiers.filter(other => other.kind === i.kind).length === 1, recoveryEligible: i.recovery_eligible })),
     }
   }
   const repository: AccountRepositoryPort = {
+    async invitationRegistration(id) {
+      return (await query<{ data: import('@edaya/account').InvitationRegistration }>(sql`SELECT data FROM identity.invitation_redemption WHERE id=${id}`))[0]?.data ?? null
+    },
+    async saveInvitationRegistration(id, record) {
+      await db.execute(sql`INSERT INTO identity.invitation_redemption (id,expires_at,data) VALUES (${id},${record.expiresAt},${JSON.stringify(record)}::jsonb) ON CONFLICT (id) DO UPDATE SET data=excluded.data`)
+    },
     async saveTermsAcceptance(acceptance) {
       await db.execute(sql`INSERT INTO identity.terms_acceptance (account_id,version,locale,document_hash,accepted_at) VALUES (${acceptance.accountId},${acceptance.version},${acceptance.locale},${acceptance.documentHash},${acceptance.acceptedAt}) ON CONFLICT (account_id,version) DO NOTHING`)
     },
@@ -78,8 +85,9 @@ export function createAccountRepository(database: unknown, clock: () => number =
         await db.execute(sql`UPDATE identity.identifier SET revoked_at=${Date.now()} WHERE account_id=${account.id} AND revoked_at IS NULL AND id NOT IN (${sql.join(ids.map(id => sql`${id}`), sql`,`)})`)
       else
         await db.execute(sql`UPDATE identity.identifier SET revoked_at=${Date.now()} WHERE account_id=${account.id} AND revoked_at IS NULL`)
+      await db.execute(sql`UPDATE identity.identifier SET messaging_primary=false WHERE account_id=${account.id} AND revoked_at IS NULL AND messaging_primary`)
       for (const i of account.identifiers)
-        await db.execute(sql`INSERT INTO identity.identifier (id,account_id,kind,value,verified_at,recovery_eligible) VALUES (${i.id},${account.id},${i.kind},${i.value},${i.verifiedAt},${i.recoveryEligible}) ON CONFLICT (id) DO UPDATE SET recovery_eligible=excluded.recovery_eligible`)
+        await db.execute(sql`INSERT INTO identity.identifier (id,account_id,kind,value,verified_at,recovery_eligible,messaging_primary) VALUES (${i.id},${account.id},${i.kind},${i.value},${i.verifiedAt},${i.recoveryEligible},${i.messagingPrimary === true || account.identifiers.filter(other => other.kind === i.kind).length === 1}) ON CONFLICT (id) DO UPDATE SET recovery_eligible=excluded.recovery_eligible,messaging_primary=excluded.messaging_primary`)
     },
     async security(id) {
       return (await query<{

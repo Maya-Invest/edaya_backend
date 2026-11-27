@@ -161,9 +161,9 @@ test("unlink preserves a recovery contact and revokes sessions", async () => {
 
 test("registration requires an unconsumed, unexpired proof and current eligibility", async () => {
   let eligible = true;
-  const accounts = new AccountService(repository, adapter, security, { requiresTotp: async () => false }, () => now, true, undefined, undefined, async (_email, hash) => ({ eligible: eligible && hash === "matching" }));
+  const accounts = new AccountService(repository, adapter, security, { requiresTotp: async () => false }, () => now, true, undefined, undefined, async () => ({ eligible }));
   const value = "registration@example.com";
-  const start = () => accounts.begin({ kind: "email", value, ip: "fixture", invitationHash: "matching" });
+  const start = () => accounts.begin({ kind: "email", value, ip: "fixture" });
   const offer = async () => {
     const challenge = await start();
     const result = await accounts.verify(challenge.challenge, delivered.get(value)!);
@@ -249,4 +249,64 @@ test("an expired session is rejected while its row awaits the daily purge", asyn
   finally {
     now = savedTime;
   }
+});
+
+test("an invitation verifies exactly one contact and future sign-in uses the normal factors", async () => {
+  for (const kind of ["email", "phone"] as const) {
+    const value = kind === "email" ? "invited-privileged@example.test" : "+2250712486578";
+    const evidence = { invitationId: crypto.randomUUID(), redemptionId: crypto.randomUUID(), requestId: crypto.randomUUID(), kind, value, expiresAt: now + 900000, requiresMfa: kind === "email" };
+    let prepared = await service.prepareInvitation(evidence);
+    let secret: string | undefined;
+    if (kind === "email") {
+      if (prepared.state !== "enrollment_required")
+        throw new Error("Enrollment is required before membership");
+      secret = prepared.secret;
+      expect(await repository.find(kind, value)).toBeNull();
+      prepared = await service.prepareInvitation(evidence, undefined, totpCode(secret, Math.floor(now / 30000)));
+    }
+    if (prepared.state !== "prepared")
+      throw new Error("Registration was not prepared");
+    expect(delivered.has(value)).toBe(false);
+    await expect(service.finishInvitation({ ...evidence, invitationId: "unrelated" }, prepared.accountId)).rejects.toMatchObject({ code: "invalid_invitation" });
+    const joined = await service.finishInvitation(evidence, prepared.accountId);
+    expect(joined.account.identifiers.map(i => i.value)).toEqual([value]);
+    expect(joined.recoveryCodes?.length ?? 0).toBe(secret ? 10 : 0);
+    expect(await service.invitationRecoveryCodesForSession(evidence.redemptionId, evidence.requestId, joined.session)).toEqual(joined.recoveryCodes);
+    expect(await service.invitationRecoveryCodesForSession(evidence.redemptionId, evidence.requestId, { ...joined.session, digest: "different-session" })).toBeUndefined();
+    now += 61000;
+    const ordinary = await service.begin({ kind, value, ip: "invited-login" });
+    const verified = await service.verify(ordinary.challenge, delivered.get(value)!);
+    if (secret) {
+      if (verified.state !== "totp_required")
+        throw new Error("Ordinary sign-in must still require the authenticator");
+      const second = await service.verifySecondFactor(verified.challenge, totpCode(secret, Math.floor(now / 30000)));
+      expect(second.state === "complete" && second.account.id).toBe(joined.account.id);
+    }
+    else {
+      if (verified.state !== "complete")
+        throw new Error("Expected an existing account");
+      expect(verified.account.id).toBe(joined.account.id);
+    }
+  }
+});
+
+test("a provisional subject can register independently only under the ordinary email policy", async () => {
+  const email = "provisional-registration@example.test";
+  const evidence = { invitationId: "school-invitation", redemptionId: crypto.randomUUID(), requestId: crypto.randomUUID(), kind: "email" as const, value: email, expiresAt: now + 900000, requiresMfa: false };
+  const prepared = await service.prepareInvitation(evidence);
+  if (prepared.state !== "prepared")
+    throw new Error("Expected a provisional subject");
+  await expect(service.prepareInvitation({ ...evidence, invitationId: "other-invitation" })).rejects.toMatchObject({ code: "idempotency_conflict" });
+  const closed = new AccountService(repository, adapter, security, { requiresTotp: async () => false }, () => now);
+  const challenge = await closed.begin({ kind: "email", value: email, ip: "registration-race" });
+  const offer = await closed.verify(challenge.challenge, delivered.get(email)!);
+  if (offer.state !== "registration_required")
+    throw new Error("Ordinary email registration must review eligibility");
+  expect(offer.eligible).toBe(false);
+  await expect(closed.completeRegistration(offer)).rejects.toMatchObject({ code: "registration_unavailable" });
+  expect((await repository.get(prepared.accountId))?.status).toBe("pending_invitation");
+  // An operator opens public registration before the ordinary proof expires.
+  const joined = await service.completeRegistration(offer);
+  expect(joined).toMatchObject({ state: "complete", account: { id: prepared.accountId } });
+  await expect(service.finishInvitation(evidence, prepared.accountId)).rejects.toMatchObject({ code: "sign_in_required" });
 });

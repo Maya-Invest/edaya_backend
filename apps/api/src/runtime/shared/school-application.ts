@@ -1,5 +1,6 @@
+import { invitationSecurity } from "./invitation-security";
 import { ImportFormatAdapter } from "@edaya/adaptor-import-format";
-import type { NotifyRuntime } from "@edaya/adaptor-notify";
+import type { NotifyWriter } from "@edaya/adaptor-notify";
 import type { PostgresTransactionalDb } from "@edaya/adaptor-postgres";
 import type { FileStoragePort, InvitationDeliveryPort, NotificationGatewayPort } from "@edaya/core";
 import type { DirectoryClient } from "../../identity/server/index";
@@ -13,7 +14,7 @@ import { resolveFileStorage } from "@/runtime/shared/adapters/file-storage";
 import { resolveInvitationDelivery } from "@/runtime/shared/adapters/invitation-delivery";
 import { resolveNotificationGateway } from "@/runtime/shared/adapters/notification-gateway";
 import { createAppLogger } from "@/runtime/shared/adapters/pino-logger";
-import { resolveAccountInvitationsEnabled, resolveInviteBaseUrl, resolveProfilePhotoMaxBytes } from "@/runtime/shared/env/derived";
+import { resolveAccountInvitationsEnabled, resolveProfilePhotoMaxBytes } from "@/runtime/shared/env/derived";
 
 export interface BuildSchoolApplicationOptions {
   databaseUrl?: string;
@@ -21,7 +22,7 @@ export interface BuildSchoolApplicationOptions {
   notificationGateway?: NotificationGatewayPort;
   fileStorage?: FileStoragePort;
   invitationDelivery?: InvitationDeliveryPort;
-  notifyRuntime?: NotifyRuntime;
+  notifyWriter?: NotifyWriter;
   identityDirectory?: DirectoryClient;
   runMigrations?: boolean;
 }
@@ -46,11 +47,11 @@ export async function buildSchoolApplication(
     ? createAppLogger(options.env)
     : undefined;
   const notificationGateway = options.notificationGateway
-    ?? resolveNotificationGateway(options.env, logger, { runtime: options.notifyRuntime });
+    ?? resolveNotificationGateway(options.env, logger, { runtime: options.notifyWriter });
   const fileStorage = options.fileStorage
     ?? resolveFileStorage(options.env, logger);
   const invitationDelivery = options.invitationDelivery
-    ?? resolveInvitationDelivery(options.env, { runtime: options.notifyRuntime });
+    ?? resolveInvitationDelivery(options.env, { runtime: options.notifyWriter });
 
   return new ApiSchoolApplication({
     atomicExecution,
@@ -63,7 +64,7 @@ export async function buildSchoolApplication(
     notificationGateway,
     fileStorage,
     invitationDelivery,
-    inviteBaseUrl: resolveInviteBaseUrl(options.env),
+    invitationSecurity: invitationSecurity(options.env),
     accountInvitationsEnabled: resolveAccountInvitationsEnabled(options.env),
     profilePhotoMaxBytes: resolveProfilePhotoMaxBytes(options.env),
     authContactResolver: options.identityDirectory

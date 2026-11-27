@@ -1,4 +1,4 @@
-import type { AccountInvitationRepository, Guardian, StaffMember, Student, Teacher } from '@edaya/core'
+import type { AccountInvitationRepository, Guardian, StaffMember, Teacher } from '@edaya/core'
 import type { LinkSubjectToActorResult } from '../account-linking/link-subject-to-actor'
 import type { BaseSchoolService } from '../base-school-service'
 import type { InvitationWorkflowRepositories } from '../runtime/workflow-repository-catalog'
@@ -7,8 +7,7 @@ import { denyResourceAccess } from '@edaya/authorization'
 import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, BusinessRuleViolationError, School as SchoolEntity, withShortName } from '@edaya/core'
 import { ACCOUNT_INVITATION_TTL_MS } from '../../capabilities/invitations/constants'
 import { invitationLifecycleLockKey } from '../../capabilities/invitations/invitation-lifecycle'
-import { buildInvitationUrl, generateInvitationToken, hashInvitationToken } from '../../capabilities/invitations/invitation-token'
-import { normalizeInvitationEmail, normalizeInvitationPhone, resolveInvitationContact, resolveInviteeDisplayName, resolveStudentInvitationContact } from '../../capabilities/invitations/resolve-invitation-contact'
+import { normalizeInvitationEmail, normalizeInvitationPhone, resolveInviteeDisplayName } from '../../capabilities/invitations/resolve-invitation-contact'
 import { renderInvitationContent } from '../../capabilities/notifications/templates/render-enqueue-content'
 import { resolveSchoolName } from '../../capabilities/notifications/templates/resolve-school-name'
 import { linkSubjectToActor } from '../account-linking/link-subject-to-actor'
@@ -19,29 +18,24 @@ import { BaseServiceWorkflow } from './base-service-workflow'
 export interface SendAccountInvitationInput {
   kind: AccountInvitationKind
   targetId: string
+  locale?: 'fr' | 'en'
+  phoneMethod?: 'sms' | 'whatsapp'
   contactChannel?: AccountInvitationContactChannel
-  contactValue?: string
-  inviteBaseUrl: string
+  contactValue: string
+
 }
 
 export interface SendAccountInvitationResult {
   invitation: AccountInvitation
-  token: string
 }
 
-export interface ResendAccountInvitationInput {
+export interface ResendAccountInvitationInput extends Partial<Pick<SendAccountInvitationInput, 'contactChannel' | 'contactValue' | 'phoneMethod' | 'locale'>> {
   invitationId: string
-  inviteBaseUrl: string
+
 }
 
 export interface RevokeAccountInvitationInput {
   invitationId: string
-}
-
-export interface AcceptAccountInvitationInput {
-  token: string
-  subjectId: string
-  contactValue?: string
 }
 
 export interface AcceptAccountInvitationByIdInput {
@@ -50,7 +44,13 @@ export interface AcceptAccountInvitationByIdInput {
   contactValue?: string
 }
 
-export type AcceptAccountInvitationResult = LinkSubjectToActorResult
+export type AcceptAccountInvitationResult = Exclude<LinkSubjectToActorResult, { kind: 'student' }>
+type ActiveInvitation = AccountInvitation & { readonly kind: AccountInvitationKind }
+
+function assertSupportedInvitation(invitation: AccountInvitation): asserts invitation is ActiveInvitation {
+  if (invitation.kind === 'student')
+    throw new BusinessRuleViolationError('INVITATION_KIND_RETIRED', 'Student invitations are retired')
+}
 
 export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
   private readonly repositories: InvitationWorkflowRepositories
@@ -72,25 +72,40 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     return this.baseService.atomicExecution.execute(async () => {
       await this.baseService.access.staffPermissions.assertAssign()
       const current = await this.requireInvitationInSchool(input.invitationId)
+      assertSupportedInvitation(current)
       if (current.status === AccountInvitationStatus.Accepted) {
         throw new BusinessRuleViolationError(
           'INVITATION_ALREADY_ACCEPTED',
           'This invitation has already been accepted',
         )
       }
-      await this.revokeInvitationDelivery(current)
-      if (current.status !== AccountInvitationStatus.Revoked) {
-        await this.transitionInvitation(current, current.copyWith({
-          status: AccountInvitationStatus.Revoked,
-        }))
+      if (current.status !== AccountInvitationStatus.Pending) {
+        // A legacy or expired invitation is still reissuable until a newer one exists.
+        const stale = current.status === AccountInvitationStatus.Revoked
+          || await this.repositories.accountInvitations.findOne({
+            schoolId: current.schoolId,
+            kind: current.kind,
+            targetId: current.targetId,
+            id: { $ne: current.id },
+            $or: [{ status: AccountInvitationStatus.Pending }, { createdAt: { $gte: current.createdAt } }],
+          })
+        if (stale)
+          throw new BusinessRuleViolationError('INVITATION_STALE_TRANSITION', 'Refresh the latest invitation before reissuing it')
       }
-      return this.createAndDeliverInvitation({
+      const channel = input.contactChannel ?? current.contactChannel
+      if (channel !== current.contactChannel && !input.contactValue)
+        throw new BusinessRuleViolationError('INVITATION_CONTACT_REQUIRED', 'Select a destination for the new channel')
+      const replacement = await this.createAndDeliverInvitation({
         kind: current.kind,
         targetId: current.targetId,
-        contactChannel: current.contactChannel,
-        contactValue: current.contactValue,
-        inviteBaseUrl: input.inviteBaseUrl,
+        locale: input.locale,
+        contactChannel: channel,
+        phoneMethod: input.phoneMethod ?? (input.contactChannel === AccountInvitationContactChannel.Email ? undefined : current.phoneMethod),
+        contactValue: input.contactValue ?? current.contactValue,
       })
+      if (current.status === AccountInvitationStatus.ReissueRequired)
+        await this.transitionInvitation(current, current.copyWith({ status: AccountInvitationStatus.Revoked }))
+      return replacement
     }, { lockKeys: [this.invitationLockKey(existing.kind, existing.targetId)] })
   }
 
@@ -115,18 +130,6 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     }, { lockKeys: [this.invitationLockKey(existing.kind, existing.targetId)] })
   }
 
-  async acceptAccountInvitation(input: AcceptAccountInvitationInput): Promise<AcceptAccountInvitationResult> {
-    const preview = await this.repositories.accountInvitations.findByTokenHash(hashInvitationToken(input.token))
-    if (!preview) {
-      throw new BusinessRuleViolationError('INVITATION_NOT_FOUND', 'Invitation not found or invalid')
-    }
-    return this.baseService.atomicExecution.execute(async () => {
-      await this.baseService.access.invitations.assertAccept()
-      const invitation = await this.requireValidInvitationToken(input.token)
-      return this.completeAccept(invitation, input.subjectId, input.contactValue)
-    }, { lockKeys: [invitationLifecycleLockKey(preview.schoolId, preview.kind, preview.targetId)] })
-  }
-
   async acceptAccountInvitationById(
     input: AcceptAccountInvitationByIdInput,
   ): Promise<AcceptAccountInvitationResult> {
@@ -141,11 +144,26 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     }, { lockKeys: [invitationLifecycleLockKey(preview.schoolId, preview.kind, preview.targetId)] })
   }
 
-  async getInvitationPreviewByToken(token: string): Promise<AccountInvitation> {
-    return this.requireValidInvitationToken(token)
+  async redeemClaim(invitation: AccountInvitation, prepare: (current: AccountInvitation) => Promise<string | undefined>) {
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.baseService.access.invitations.assertAccept()
+      const current = await this.requireValidInvitationId(invitation.id)
+      if (current.schoolId !== this.baseService.actor.schoolId || !current.tokenHash.startsWith('l1:'))
+        throw new BusinessRuleViolationError('INVITATION_NOT_FOUND', 'Invalid invitation')
+      if (current.status === AccountInvitationStatus.Pending) {
+        const { entity } = await this.loadLinkedEntity(current)
+        if (entity.schoolId !== current.schoolId || entity.subjectId)
+          throw new BusinessRuleViolationError('INVITATION_TARGET_UNAVAILABLE', 'The invited profile is unavailable')
+      }
+      const subjectId = await prepare(current)
+      if (!subjectId)
+        return undefined
+      await this.completeAccept(current, subjectId, current.contactValue)
+      return subjectId
+    }, { lockKeys: [invitationLifecycleLockKey(invitation.schoolId, invitation.kind, invitation.targetId)] })
   }
 
-  private invitationLockKey(kind: AccountInvitationKind, targetId: string): string {
+  private invitationLockKey(kind: AccountInvitation['kind'], targetId: string): string {
     return invitationLifecycleLockKey(this.baseService.actor.schoolId, kind, targetId)
   }
 
@@ -174,14 +192,29 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
   private async createAndDeliverInvitation(
     input: SendAccountInvitationInput,
   ): Promise<SendAccountInvitationResult> {
+    if (!this.baseService.accountInvitationsEnabled)
+      throw new BusinessRuleViolationError('method_unavailable', 'Invitations are disabled')
     const channel = input.contactChannel ?? AccountInvitationContactChannel.Email
+    const target = await this.requireUnlinkedTarget(input.kind, input.targetId)
+    const displayName = resolveInviteeDisplayName(target)
+    const contactValue = channel === AccountInvitationContactChannel.Phone
+      ? normalizeInvitationPhone(input.contactValue)
+      : normalizeInvitationEmail(input.contactValue)
+    if (!contactValue)
+      throw new BusinessRuleViolationError('INVITATION_CONTACT_REQUIRED', 'Select a deliverable invitation contact')
+    const signInEligible = this.baseService.authContactResolver?.canSignInWithContact
+    if (signInEligible && !await signInEligible(channel, contactValue))
+      throw new BusinessRuleViolationError('method_unavailable', 'Sign-in is unavailable for this contact')
+    let phoneMethod: 'sms' | 'whatsapp' | undefined
     if (channel === AccountInvitationContactChannel.Phone) {
-      throw new BusinessRuleViolationError(
-        'INVITATION_PHONE_UNSUPPORTED',
-        'Phone invitations are not available until phone authentication ships',
-      )
+      const methods = await this.invitationPhoneOptions(contactValue)
+      phoneMethod = input.phoneMethod ?? methods[0]
+      if (!phoneMethod || !methods.includes(phoneMethod))
+        throw new BusinessRuleViolationError('method_unavailable', 'Selected invitation delivery method is unavailable')
     }
-    const { displayName, contactValue } = await this.resolveTargetContact(input, channel)
+    else if (this.baseService.invitationDelivery.emailEnabled === false || input.phoneMethod) {
+      throw new BusinessRuleViolationError('method_unavailable', 'Select phone to use this delivery method')
+    }
 
     const pending = await this.repositories.accountInvitations.findPendingByTarget(
       this.baseService.actor.schoolId,
@@ -195,8 +228,11 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       }))
     }
 
-    const token = generateInvitationToken()
-    const tokenHash = hashInvitationToken(token)
+    const security = this.baseService.invitationSecurity
+    let token = security.generate()
+    while (await this.repositories.accountInvitations.findByTokenHash(security.digest(token)))
+      token = security.generate()
+    const tokenHash = security.digest(token)
     const now = new Date()
     const invitation = new AccountInvitation({
       id: randomUUID(),
@@ -204,6 +240,7 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       kind: input.kind,
       targetId: input.targetId,
       contactChannel: channel,
+      phoneMethod,
       contactValue,
       tokenHash,
       status: AccountInvitationStatus.Pending,
@@ -216,17 +253,16 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     await this.saveInvitation(invitation)
 
     const schoolName = await resolveSchoolName(this.repositories, invitation.schoolId)
-    const inviteUrl = buildInvitationUrl(input.inviteBaseUrl, token)
-    const { emailSubject, emailBody } = await renderInvitationContent(
+    const { emailSubject, emailBody, smsBody } = await renderInvitationContent(
       this.baseService.templateService,
       {
         schoolId: invitation.schoolId,
         variables: {
           schoolName,
           inviteeName: displayName,
-          inviteUrl,
+          inviteUrl: '{{inviteUrl}}',
           expiresAt: invitation.expiresAt.toISOString(),
-          actorKind: invitation.kind,
+          actorKind: input.kind,
         },
       },
     )
@@ -237,77 +273,40 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       contactChannel: invitation.contactChannel,
       contactValue: invitation.contactValue,
       displayName,
-      actorKind: invitation.kind,
-      inviteUrl,
+      actorKind: input.kind,
+      encryptedToken: security.seal(invitation.id, token),
       expiresAt: invitation.expiresAt,
+      locale: input.locale,
       emailSubject,
       emailBody,
+      smsBody,
+      schoolName,
+      phoneMethod,
     })
 
-    return { invitation, token }
+    return { invitation }
   }
 
-  private async resolveTargetContact(
-    input: SendAccountInvitationInput,
-    channel: AccountInvitationContactChannel,
-  ): Promise<{ displayName: string, contactValue: string }> {
-    if (input.kind === AccountInvitationKind.Staff) {
-      const staff = await this.requireUnlinkedStaff(input.targetId)
-      return this.requireEmailOrRejectPhone(
-        resolveInvitationContact(channel, input.contactValue, staff),
-        resolveInvitationContact(AccountInvitationContactChannel.Phone, input.contactValue, staff),
-        displayNameFor(staff),
-      )
-    }
-
-    if (input.kind === AccountInvitationKind.Guardian) {
-      const guardian = await this.requireUnlinkedGuardian(input.targetId)
-      return this.requireEmailOrRejectPhone(
-        resolveInvitationContact(channel, input.contactValue, undefined, guardian),
-        resolveInvitationContact(AccountInvitationContactChannel.Phone, input.contactValue, undefined, guardian),
-        displayNameFor(guardian),
-      )
-    }
-
-    if (input.kind === AccountInvitationKind.Teacher) {
-      const teacher = await this.requireUnlinkedTeacher(input.targetId)
-      return this.requireEmailOrRejectPhone(
-        resolveInvitationContact(channel, input.contactValue, undefined, undefined, teacher),
-        resolveInvitationContact(AccountInvitationContactChannel.Phone, input.contactValue, undefined, undefined, teacher),
-        displayNameFor(teacher),
-      )
-    }
-
-    const student = await this.requireUnlinkedStudent(input.targetId)
-    return this.requireEmailOrRejectPhone(
-      resolveStudentInvitationContact(channel, input.contactValue),
-      resolveStudentInvitationContact(AccountInvitationContactChannel.Phone, input.contactValue),
-      displayNameFor(student),
-    )
+  async invitationPhoneOptions(destination?: string): Promise<('sms' | 'whatsapp')[]> {
+    await this.baseService.access.staffPermissions.assertAssign()
+    const catalog = await this.baseService.templateService.resolveTemplateDocument(this.baseService.actor.schoolId)
+    const policy = catalog.phonePolicy?.invitation
+    const allowed = policy?.allowed ?? (catalog.invitationSmsEnabled ? ['sms'] : [])
+    const enabled = this.baseService.invitationDelivery.phoneMethods?.(destination) ?? []
+    return [...enabled].filter(method => allowed.includes(method)).sort((a, b) => Number(b === policy?.default) - Number(a === policy?.default))
   }
 
-  private requireEmailOrRejectPhone(
-    email: string | undefined,
-    phone: string | undefined,
-    displayName: string,
-  ): { displayName: string, contactValue: string } {
-    if (email) {
-      return { displayName, contactValue: email }
+  private requireUnlinkedTarget(kind: AccountInvitationKind, targetId: string) {
+    switch (kind) {
+      case AccountInvitationKind.Staff: return this.requireUnlinkedStaff(targetId)
+      case AccountInvitationKind.Guardian: return this.requireUnlinkedGuardian(targetId)
+      case AccountInvitationKind.Teacher: return this.requireUnlinkedTeacher(targetId)
+      default: throw new BusinessRuleViolationError('INVITATION_KIND_UNSUPPORTED', 'Unsupported invitation kind')
     }
-    if (phone) {
-      throw new BusinessRuleViolationError(
-        'INVITATION_PHONE_UNSUPPORTED',
-        'Phone invitations are not available until phone authentication ships',
-      )
-    }
-    throw new BusinessRuleViolationError(
-      'INVITATION_CONTACT_REQUIRED',
-      'A deliverable contact is required to send an invitation',
-    )
   }
 
   private async completeAccept(
-    invitation: AccountInvitation,
+    invitation: ActiveInvitation,
     subjectId: string,
     contactValue: string | undefined,
   ): Promise<AcceptAccountInvitationResult> {
@@ -332,6 +331,9 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       this.buildLinkInput(invitation, subjectId),
     )
 
+    if (result.kind !== invitation.kind)
+      throw new BusinessRuleViolationError('INVITATION_TARGET_UNAVAILABLE', 'The linked profile must match the invitation role')
+
     await this.assignPendingOwnerIfNeeded(invitation, subjectId)
 
     await this.baseService.invitationDelivery.revoke(invitation.id, invitation.schoolId)
@@ -345,15 +347,7 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     return result
   }
 
-  private async requireValidInvitationToken(token: string): Promise<AccountInvitation> {
-    const invitation = await this.repositories.accountInvitations.findByTokenHash(hashInvitationToken(token))
-    if (!invitation) {
-      throw new BusinessRuleViolationError('INVITATION_NOT_FOUND', 'Invitation not found or invalid')
-    }
-    return this.requireUsableInvitation(invitation)
-  }
-
-  private async requireValidInvitationId(invitationId: string): Promise<AccountInvitation> {
+  private async requireValidInvitationId(invitationId: string): Promise<ActiveInvitation> {
     const invitation = await this.repositories.accountInvitations.findById(invitationId)
     if (!invitation) {
       throw new BusinessRuleViolationError('INVITATION_NOT_FOUND', 'Invitation not found or invalid')
@@ -361,9 +355,10 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     return this.requireUsableInvitation(invitation)
   }
 
-  private async requireUsableInvitation(invitation: AccountInvitation): Promise<AccountInvitation> {
+  private async requireUsableInvitation(invitation: AccountInvitation): Promise<ActiveInvitation> {
     await this.baseService.access.invitations.assertUse(invitation.id)
-    if (invitation.status === AccountInvitationStatus.Revoked) {
+    assertSupportedInvitation(invitation)
+    if (invitation.status === AccountInvitationStatus.Revoked || invitation.status === AccountInvitationStatus.ReissueRequired) {
       throw new BusinessRuleViolationError('INVITATION_REVOKED', 'This invitation has been revoked')
     }
     if (invitation.status === AccountInvitationStatus.Expired
@@ -389,20 +384,17 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     }
   }
 
-  private buildLinkInput(invitation: AccountInvitation, subjectId: string) {
+  private buildLinkInput(invitation: ActiveInvitation, subjectId: string) {
     if (invitation.kind === AccountInvitationKind.Staff) {
       return { subjectId, staffMemberId: invitation.targetId }
     }
     if (invitation.kind === AccountInvitationKind.Guardian) {
       return { subjectId, guardianId: invitation.targetId }
     }
-    if (invitation.kind === AccountInvitationKind.Teacher) {
-      return { subjectId, teacherId: invitation.targetId }
-    }
-    return { subjectId, studentId: invitation.targetId }
+    return { subjectId, teacherId: invitation.targetId }
   }
 
-  private async loadLinkedEntity(invitation: AccountInvitation): Promise<AcceptAccountInvitationResult> {
+  private async loadLinkedEntity(invitation: ActiveInvitation): Promise<AcceptAccountInvitationResult> {
     if (invitation.kind === AccountInvitationKind.Staff) {
       const staff = await this.repositories.staffMembers.findById(invitation.targetId)
       if (!staff) {
@@ -417,18 +409,10 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       }
       return { kind: 'guardian', entity: guardian }
     }
-    if (invitation.kind === AccountInvitationKind.Teacher) {
-      const teacher = await this.repositories.teachers.findById(invitation.targetId)
-      if (!teacher) {
-        throw new BusinessRuleViolationError('INVITATION_TARGET_NOT_FOUND', 'Teacher not found')
-      }
-      return { kind: 'teacher', entity: teacher }
-    }
-    const student = await this.repositories.students.findById(invitation.targetId)
-    if (!student) {
-      throw new BusinessRuleViolationError('INVITATION_TARGET_NOT_FOUND', 'Student not found')
-    }
-    return { kind: 'student', entity: student }
+    const teacher = await this.repositories.teachers.findById(invitation.targetId)
+    if (!teacher)
+      throw new BusinessRuleViolationError('INVITATION_TARGET_NOT_FOUND', 'Teacher not found')
+    return { kind: 'teacher', entity: teacher }
   }
 
   private async revokeInvitationDelivery(invitation: AccountInvitation): Promise<void> {
@@ -448,9 +432,6 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     }
     else if (invitation.kind === AccountInvitationKind.Teacher) {
       existingSubjectId = (await this.repositories.teachers.findById(invitation.targetId))?.subjectId
-    }
-    else {
-      existingSubjectId = (await this.repositories.students.findById(invitation.targetId))?.subjectId
     }
 
     if (existingSubjectId && existingSubjectId !== subjectId) {
@@ -518,17 +499,6 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     return guardian
   }
 
-  private async requireUnlinkedStudent(studentId: string): Promise<Student> {
-    const student = await this.requireStudentInSchool(studentId)
-    if (student.subjectId) {
-      throw new BusinessRuleViolationError(
-        'ACTOR_ALREADY_LINKED',
-        'This student is already linked to an auth account',
-      )
-    }
-    return student
-  }
-
   private async requireUnlinkedTeacher(teacherId: string): Promise<Teacher> {
     const teacher = await this.requireTeacherInSchool(teacherId)
     if (teacher.subjectId) {
@@ -556,14 +526,6 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     return guardian
   }
 
-  private async requireStudentInSchool(studentId: string): Promise<Student> {
-    const student = await this.repositories.students.findById(studentId)
-    if (!student || student.schoolId !== this.baseService.actor.schoolId) {
-      denyResourceAccess()
-    }
-    return student
-  }
-
   private async requireTeacherInSchool(teacherId: string): Promise<Teacher> {
     const teacher = await this.repositories.teachers.findById(teacherId)
     if (!teacher || teacher.schoolId !== this.baseService.actor.schoolId) {
@@ -571,8 +533,4 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     }
     return teacher
   }
-}
-
-function displayNameFor(entity: StaffMember | Guardian | Student | Teacher): string {
-  return resolveInviteeDisplayName(entity)
 }

@@ -23,6 +23,7 @@ export interface DeliverNotificationInput {
   emailSubject?: string
   emailBody?: string
   smsBody?: string
+  variables?: Readonly<Record<string, string>>
   enableEmail?: boolean
   enablePush?: boolean
   enableSms?: boolean
@@ -88,6 +89,7 @@ export async function deliverNotification(
       emailSubject: input.emailSubject,
       emailBody: input.emailBody,
       smsBody: input.smsBody,
+      variables: input.variables,
       enableEmail: input.enableEmail,
       enablePush: input.enablePush,
       enableSms: input.enableSms,
@@ -122,6 +124,7 @@ export async function deliverNotificationFromEnqueueInput(
     emailSubject: input.emailSubject,
     emailBody: input.emailBody,
     smsBody: input.smsBody,
+    variables: input.variables,
     enableEmail: input.enableEmail,
     enablePush: input.enablePush,
     enableSms: input.enableSms,

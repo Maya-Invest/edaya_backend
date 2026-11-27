@@ -41,7 +41,6 @@ function reportSummaries(scopes: ClassReportRosterScopes, input: ClassReportRost
       case when legacy then saved->>'status' else status end as status,
       case when legacy then (saved->>'overallAverage')::numeric else overall_average end as average,
       case when legacy then saved->'grading' else grading end as grading,
-      case when legacy then saved->>'aggregateLabel' else aggregate_label end as label,
       case when legacy then (saved->>'rank')::int else rank end as rank,
       case when legacy then (saved->>'classSize')::int else class_size end as class_size,
       coalesce((case when saved is not null then saved->>'teacherComment' else teacher_comment end) ~ '[^[:space:]]',false) as has_comment,
@@ -49,7 +48,7 @@ function reportSummaries(scopes: ClassReportRosterScopes, input: ClassReportRost
       case when not legacy then saved->'sectionResults' end as corrected_sections
     from revisions
   ), summaries as (
-    select id, student_id, status, average, grading, label, rank, class_size, has_comment,
+    select id, student_id, status, average, grading, rank, class_size, has_comment,
       (${needsHomeroom} and not has_comment)::int + metrics.missing_comments as remaining,
       (rank is null or rank < 1 or class_size is null or class_size < rank or (grading is null and average is null)
         or coalesce(metrics.missing_values,false)) as missing_values,
@@ -101,7 +100,7 @@ export class PostgresClassReportRoster implements ClassReportRosterPort {
     ), pupil_reports as (
       select distinct on (student_id) * from summaries order by student_id, id ${scopes.isTeacher ? sql`desc` : sql`asc`}
     ), matching as (
-      select pupils.*, report.id as report_id, report.status, has_comment, average, grading, label, rank, class_size
+      select pupils.*, report.id as report_id, report.status, has_comment, average, grading, rank, class_size
       from pupils left join pupil_reports report on report.student_id=pupils.id
       where ${status} ${input.q ? sql`and strpos(lower(pupils.name),lower(${input.q}))>0` : sql``}
     ), page as (
@@ -114,7 +113,7 @@ export class PostgresClassReportRoster implements ClassReportRosterPort {
       coalesce((select jsonb_agg(jsonb_build_object('studentId',id,'studentName',name,'photoUrl',photo_url,
         'report',case when report_id is not null then jsonb_build_object('id',report_id,'status',status,
           'hasComment',has_comment,'overallAverage',case when grading is null then round(average,2) else average end,
-          'grading',grading,'aggregateLabel',label,'rank',rank,'classSize',class_size) end) order by name,id) from page),'[]'::jsonb) as items`)
+          'grading',grading,'rank',rank,'classSize',class_size) end) order by name,id) from page),'[]'::jsonb) as items`)
     return projection.parse(rows[0])
   }
 }

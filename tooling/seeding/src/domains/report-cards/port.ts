@@ -1,6 +1,5 @@
 export interface GradeScaleRangeSeedRecord {
   id: string
-  gpaValue?: number
   letter: string
   minScore: number
   maxScore: number
@@ -46,8 +45,6 @@ export interface GradingPolicySeedRecord {
   gradeLevelId: string
   academicYearId: string
   scaleId: string
-  mode: 'numeric-first'
-  aggregateLabel: string
 }
 
 export interface ReportCardsSeedPort {

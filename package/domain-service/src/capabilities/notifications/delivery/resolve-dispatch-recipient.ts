@@ -1,9 +1,11 @@
 import type { NotificationDispatchRequest, NotificationRecipientProfile } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createGuardianActorMetadata, createStaffActorMetadata, createTeacherActorMetadata, denyResourceAccess } from '@edaya/authorization'
+import { isEventNotificationTemplateKey, readEventNotificationTemplate } from '@edaya/core'
 import { assessmentDate } from '../../academics/marks-state'
 import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 import { buildGuardianRecipientProfile, buildStaffRecipientProfile, buildStudentRecipientProfile, buildTeacherRecipientProfile } from './build-recipient-profile'
+import { effectiveBusinessContacts, initialBusinessPreferences } from './business-preferences'
 import { enrichRecipientProfile } from './resolve-notification-contact'
 
 /** Re-evaluate on every channel attempt; revoked access cancels, infrastructure failures retry. */
@@ -45,6 +47,36 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
   }
   if (!profile)
     return undefined
-  const contact = profile.recipient.kind === 'guardian' ? undefined : await base.authContactResolver?.resolveBySubjectId(request.subjectId)
-  return enrichRecipientProfile(profile, contact)
+  const kind = profile.recipient.kind
+  const prefsStore = base.repositories.businessPreferences
+  const managed = prefsStore && (kind === 'guardian' || kind === 'teacher')
+  const settings = managed ? await prefsStore.get({ schoolId: request.schoolId, profileId: profile.recipient.id, subjectId: request.subjectId, kind }) ?? initialBusinessPreferences : undefined
+  const needsSignIn = settings ? settings.emailSource === 'use_sign_in' || settings.phoneSource === 'use_sign_in' : kind !== 'guardian'
+  const contact = needsSignIn ? await base.authContactResolver?.resolveBySubjectId(request.subjectId) : undefined
+  const enriched = enrichRecipientProfile(profile, contact)
+  const channels = enriched.preferences.channels ?? {}
+  let selection: 'sms' | 'whatsapp' | 'school_default' = 'sms'
+  if (settings) {
+    Object.assign(enriched, effectiveBusinessContacts(settings, contact))
+    Object.assign(channels, { email: settings.emailEnabled, sms: settings.phoneEnabled, push: settings.pushEnabled })
+    enriched.locale = settings.locale ?? enriched.locale
+    selection = settings.phoneMethod
+  }
+  const catalog = await base.templateService.resolveTemplateDocument(request.schoolId)
+  const policy = catalog.phonePolicy?.business
+  const method = selection === 'school_default' ? policy?.default ?? (policy ? undefined : 'sms') : selection
+  // Old jobs carry rendered SMS text only and retain their original method.
+  const { templateVariables } = request.metadata
+  enriched.phoneMethod = templateVariables ? method : 'sms'
+  enriched.phoneMethodUnavailable = !enriched.phoneMethod || (!!policy && !policy.allowed.includes(enriched.phoneMethod))
+  if (enriched.phoneMethodUnavailable)
+    channels.sms = false
+  if (isEventNotificationTemplateKey(request.eventKey)) {
+    const entry = readEventNotificationTemplate(catalog, request.eventKey)
+    channels.email = channels.email && entry.enable_email
+    channels.push = channels.push && entry.enable_push
+    channels.sms = channels.sms && entry.enable_sms
+  }
+  enriched.preferences.channels = channels
+  return enriched
 }

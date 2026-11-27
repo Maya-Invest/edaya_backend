@@ -262,36 +262,14 @@ describe('SchoolService student workflows', () => {
     })).rejects.toBeInstanceOf(BusinessRuleViolationError)
   })
 
-  test('registerStudent skips auto-invite when explicitly disabled', async () => {
-    const { students, service } = await createStudentAdminContext({
-      inviteBaseUrl: 'https://app.edaya.test/invite',
-    })
-
-    const student = await humanFixture({
-      id: 'stu-new',
-      schoolId: 'sch1',
-      firstName: 'New',
-      lastName: 'Student',
-      birthDate: new Date('2011-01-01'),
-      sendAccountInvitation: false,
-    }).then(prepared => service.studentWorkflow.registerStudent(prepared))
-
-    expect(student.id).toBe('stu-new')
-    expect((await students.findById('stu-new'))).toBeDefined()
-  })
-
-  test('registerStudent rejects missing inviteEmail when auto-invite is enabled', async () => {
-    const { service } = await createStudentAdminContext({
-      inviteBaseUrl: 'https://app.edaya.test/invite',
-    })
-
-    await expect(humanFixture({
-      id: 'stu-new',
-      schoolId: 'sch1',
-      firstName: 'New',
-      lastName: 'Student',
-      birthDate: new Date('2011-01-01'),
-    }).then(prepared => service.studentWorkflow.registerStudent(prepared))).rejects.toBeInstanceOf(BusinessRuleViolationError)
+  test('registerStudent saves students with or without a contact without issuing invitations', async () => {
+    const { students, accountInvitations, service } = await createStudentAdminContext()
+    for (const [id, email] of [['stu-email', 'student@example.test'], ['stu-no-email', undefined]] as const) {
+      const prepared = await humanFixture({ id, schoolId: 'sch1', firstName: 'New', lastName: 'Student', email })
+      await service.studentWorkflow.registerStudent(prepared)
+      expect(await students.findById(id)).toMatchObject({ id })
+      expect(await accountInvitations.count({ targetId: id })).toBe(0)
+    }
   })
 
   test('registerGuardian persists guardian records', async () => {
@@ -342,7 +320,7 @@ describe('SchoolService student workflows', () => {
 
   test('registerStudent rejects an existing id', async () => {
     const { students, service } = await createStudentAdminContext({
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+
     })
 
     await humanFixture({

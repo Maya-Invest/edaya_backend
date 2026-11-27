@@ -45,8 +45,8 @@ export class PostgresStudentHistory implements StudentHistoryPort {
     const { rows } = await db.execute(sql`
       select id, to_char(date,'YYYY-MM-DD') as date, status,
         case when attendance_id is not null then 'daily' when lesson_session_id is not null then 'lesson'
-          when activity_session_id is not null then 'activity' else 'assessment' end as "eventKind",
-        coalesce(attendance_id,lesson_session_id,activity_session_id,assessment_id) as anchor
+          else 'assessment' end as "eventKind",
+        coalesce(attendance_id,lesson_session_id,assessment_id) as anchor
       from ${s.attendanceRecords}
       where student_id = ${studentId} and ${compileResourceAccess(s.attendanceRecords, scopes.attendance)}
       order by id collate "C" desc`)
@@ -55,7 +55,6 @@ export class PostgresStudentHistory implements StudentHistoryPort {
     const sources = [
       ['daily', s.attendances, scopes.attendances, s.attendances.displayLabel],
       ['lesson', s.lessonSessions, scopes.lessonSessions, s.lessonSessions.displayLabel],
-      ['activity', s.activitySessions, scopes.activitySessions, s.activitySessions.displayLabel],
       ['assessment', s.assessments, scopes.assessments, s.assessments.title],
     ] as const
     for (const [kind, table, scope, label] of sources) {
@@ -85,19 +84,18 @@ export class PostgresStudentHistory implements StudentHistoryPort {
     const limit = input.limit ?? 30
     const { rows } = await db.execute(sql`
       with records as (
-        select id, date, status, attendance_id, lesson_session_id, activity_session_id, assessment_id
+        select id, date, status, attendance_id, lesson_session_id, assessment_id
         from ${s.attendanceRecords}
         where student_id = ${input.studentId} and ${compileResourceAccess(s.attendanceRecords, scopes.attendance)}
       ), events as (
         select r.id, r.date as record_date, r.status,
           case when r.attendance_id is not null then 'daily' when r.lesson_session_id is not null then 'lesson'
-            when r.activity_session_id is not null then 'activity' else 'assessment' end as "eventKind",
-          coalesce(d.starts_at, l.starts_at, a.starts_at, e.starts_at) as starts_at,
-          coalesce(d.display_label, l.display_label, a.display_label, e.title) as label
+            else 'assessment' end as "eventKind",
+          coalesce(d.starts_at, l.starts_at, e.starts_at) as starts_at,
+          coalesce(d.display_label, l.display_label, e.title) as label
         from records r
         left join ${visible(s.attendances, scopes.attendances)} d on d.id = r.attendance_id
         left join ${visible(s.lessonSessions, scopes.lessonSessions)} l on l.id = r.lesson_session_id
-        left join ${visible(s.activitySessions, scopes.activitySessions)} a on a.id = r.activity_session_id
         left join ${visible(s.assessments, scopes.assessments)} e on e.id = r.assessment_id
       ), dated as (
         select id, status, "eventKind", label, to_char(coalesce(starts_at, record_date), 'YYYY-MM-DD') as date,

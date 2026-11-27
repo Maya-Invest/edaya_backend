@@ -16,7 +16,8 @@
     "test": "bun test tests --path-ignore-patterns '**/*.integration.test.ts' --preload ../../tooling/test-support/unit-preload.ts"
   },
   "dependencies": {
-    "@edaya/core": "workspace:*"
+    "@edaya/core": "workspace:*",
+    "@edaya/account": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.14"

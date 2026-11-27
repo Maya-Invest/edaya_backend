@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { Hono } from "hono";
+import type { AppBindings } from "@/http/bindings";
+import { createApiRuntime } from "@/runtime/shared/create-api-runtime";
+import { closeRequestApiRuntime } from "@/runtime/worker/resolve-api-runtime";
+import { createPgliteTestEnv } from "../support/pglite-env";
 import { createDependenciesInjection } from "@/http/dependency-injection";
 import {
   parseEnv,
@@ -83,6 +87,47 @@ describe("runtime profiles migrations", () => {
 });
 
 describe("createDependenciesInjection", () => {
+  it.each([true, false])("disposes the Worker database after initialization fails (waitUntil %s)", async (hasContext) => {
+    const env = createPgliteTestEnv({ RUNTIME: "worker" });
+    let disposed = 0;
+    const runtime = await createApiRuntime({
+      env,
+      resolveSchoolHandle: async () => ({
+        db: {},
+        sqlClient: null,
+        dispose: async () => {
+          disposed++;
+        },
+      }),
+      initSchoolApplication: async () => {
+        throw new Error("school initialization failed");
+      },
+    });
+    const app = new Hono<AppBindings>();
+    app.onError((err, c) => c.text(err.message, 503));
+    app.use(createDependenciesInjection<AppBindings>([{
+      name: "school",
+      async resolve(c) {
+        c.set("apiRuntime", runtime);
+        c.set("schoolApp", await runtime.getSchoolApplication());
+      },
+    }], { onRequestComplete: closeRequestApiRuntime }));
+    app.get("/", c => c.text("ok"));
+    const pending: Promise<unknown>[] = [];
+    const response = await app.request("/", {}, env, hasContext
+      ? {
+          waitUntil: task => pending.push(task),
+          passThroughOnException() {},
+          props: {},
+        }
+      : undefined);
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe("school initialization failed");
+    expect(pending).toHaveLength(hasContext ? 1 : 0);
+    await Promise.all(pending);
+    expect(disposed).toBe(1);
+  });
+
   it("runs dependencies in order and teardown after the handler", async () => {
     const events: string[] = [];
 

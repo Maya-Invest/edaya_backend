@@ -1,13 +1,13 @@
+import { methodEnabled } from "@/lib/sms-config";
 import type { Account, AccountService, AuthOutcome, AuthSession, RegistrationOffer } from "@edaya/account";
 import type { Environment } from "./env";
 import type { IdentitySigningKeys } from "./jwt-keys";
 import { AuthError } from "@edaya/account";
-import { hashInvitationToken } from "@edaya/service";
 import { z } from "zod";
 import { AuthUnlink, AuthEnrollmentInput as enrollmentSchema, RegistrationInput, AuthResend as resendSchema, AuthStart as startSchema, AuthChallengeInput as statusSchema, TeacherCodeLogin, AuthResource as tokenSchema, AuthProof as verifySchema } from "./contracts";
 import { resolveAllowlistedApiOrigin } from "./env";
 import { signIdentityAccessToken } from "./jwt-keys";
-import { phoneSmsPrefixes } from "./phone-config";
+import { phoneMethods } from "./phone-config";
 import { assertAuthRequest, authCookieName, authCredential } from "./request-policy";
 import { createWhatsAppWebhook } from "./whatsapp-webhook";
 
@@ -24,6 +24,7 @@ const authPostPaths = new Set([
   "totp/confirm",
   "recovery",
   "identifiers/unlink",
+  "identifiers/messaging-primary",
   "security",
   "totp/disable",
   "session",
@@ -48,10 +49,10 @@ export function accountUser(account: Account) {
 function sessionDto(session: AuthSession) {
   return { id: session.id, userId: session.accountId, accountId: session.accountId, createdAt: new Date(session.primaryAt).toISOString(), expiresAt: new Date(session.expiresAt).toISOString(), secondFactorAt: session.secondAt ? new Date(session.secondAt).toISOString() : null };
 }
-export function createAccountAuthHandler(service: AccountService, env: Environment, keys: IdentitySigningKeys) {
+export function createAccountAuthHandler(service: AccountService, env: Environment, keys: IdentitySigningKeys, schoolReceipt?: Parameters<typeof createWhatsAppWebhook>[2]) {
   const secure = new URL(env.BETTER_AUTH_URL).protocol === "https:";
   const cookieName = authCookieName(env);
-  const webhook = createWhatsAppWebhook(service, env);
+  const webhook = createWhatsAppWebhook(service, env, schoolReceipt);
   const cookie = (value: string, maxAge: number) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
   function json(value: unknown, status = 200, extra: Record<string, string> = {}) {
     return Response.json(value, { status, headers: { "cache-control": "no-store", ...extra } });
@@ -77,8 +78,8 @@ export function createAccountAuthHandler(service: AccountService, env: Environme
       }
       if (request.method === "GET" && path === "/auth/edaya/methods") {
         return json({ publicAccountRegistration: env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true, methods: [
-          { key: "email_otp", kind: "email", channels: ["email"] },
-          { key: "phone_otp", kind: "phone", available: env.PHONE_AUTH_MODE !== "disabled" && phoneSmsPrefixes(env.SMS_ROUTES).length > 0, countries: env.PHONE_AUTH_MODE !== "disabled" && phoneSmsPrefixes(env.SMS_ROUTES).length > 0 ? ["CI"] : [], prefixes: env.PHONE_AUTH_MODE !== "disabled" ? phoneSmsPrefixes(env.SMS_ROUTES) : [] },
+          { key: "email_otp", kind: "email", available: methodEnabled(env, "otp", "email"), channels: methodEnabled(env, "otp", "email") ? ["email"] : [] },
+          phoneMethods(env),
         ] });
       }
       if (request.method !== "POST" || !authPostPaths.has(path))
@@ -93,8 +94,8 @@ export function createAccountAuthHandler(service: AccountService, env: Environme
           return outcome(await service.teacherSignIn(input.code, ip, input.termsAcceptance), request);
         }
         case "/auth/edaya/otp/start": {
-          const { invitationToken, ...input } = startSchema.parse(body);
-          return json(await service.begin({ ...input, ip, invitationHash: invitationToken ? hashInvitationToken(invitationToken) : undefined }));
+          const input = startSchema.parse(body);
+          return json(await service.begin({ ...input, ip }));
         }
         case "/auth/edaya/registration/complete": return outcome(await service.completeRegistration(RegistrationInput.parse(body)), request);
         case "/auth/edaya/identifiers/start": return json(await service.begin({ ...startSchema.parse(body), ip, credential: renewal || "invalid" }));
@@ -116,6 +117,10 @@ export function createAccountAuthHandler(service: AccountService, env: Environme
         case "/auth/edaya/recovery": {
           const input = verifySchema.parse(body);
           return json(await service.recover(input.challenge, input.code));
+        }
+        case "/auth/edaya/identifiers/messaging-primary": {
+          await service.selectMessagingPrimary(renewal, AuthUnlink.parse(body).identifierId);
+          return json({ success: true });
         }
         case "/auth/edaya/identifiers/unlink": {
           const input = AuthUnlink.parse(body);

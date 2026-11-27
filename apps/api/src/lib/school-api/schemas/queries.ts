@@ -79,7 +79,6 @@ export const dashboardAreaHealthFinanceSchema = z.object({
 export const dashboardAreaHealthSchoolLifeSchema = z.object({
   openIncidentCount: z.number().int().nonnegative(),
   highSeverityIncidentCount: z.number().int().nonnegative(),
-  activeActivityCount: z.number().int().nonnegative(),
   unresolvedDisciplineCount: z.number().int().nonnegative(),
 }).openapi("DashboardAreaHealthSchoolLife");
 
@@ -106,11 +105,10 @@ export const schoolOverviewKpisSchema = z.object({
 }).openapi("SchoolOverviewKpis");
 
 export const timetableEventSchema = z.object({
-  kind: z.enum(["lesson", "activity", "assessment"]),
+  kind: z.enum(["lesson", "assessment"]),
   id: z.string().min(1),
   classGroupId: z.string().min(1),
   classSubjectId: z.string().min(1).optional(),
-  activityId: z.string().min(1).optional(),
   title: z.string().min(1),
   subjectLabel: z.string().min(1).optional(),
   teacherName: z.string().min(1).optional(),
@@ -118,7 +116,6 @@ export const timetableEventSchema = z.object({
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime(),
   lessonSessionId: z.string().min(1).optional(),
-  activitySessionId: z.string().min(1).optional(),
   assessmentId: z.string().min(1).optional(),
   status: z.enum(["pending", "completed", "cancelled"]).optional(),
 }).openapi("TimetableEvent");
@@ -479,17 +476,59 @@ export const documentDownloadBundleResponseSchema = z.object({
 
 export const familyFeedbackLocaleQuerySchema = z.enum(["fr", "en"]);
 
+export const familyFeedbackTemplateQuestionResponseSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  description: z.string().optional(),
+  order: z.number().int().nonnegative(),
+});
+
+export const familyFeedbackTemplateSnapshotResponseSchema = z.object({
+  templateId: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  allowComment: z.boolean(),
+  questions: z.array(familyFeedbackTemplateQuestionResponseSchema),
+}).openapi("FamilyFeedbackTemplateSnapshot");
+
+export const familyFeedbackTemplateProjectionResponseSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  questions: z.array(familyFeedbackTemplateQuestionResponseSchema),
+  allowComment: z.boolean(),
+  isDefault: z.boolean(),
+  archivedAt: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).openapi("FamilyFeedbackTemplateProjection");
+
+export const familyFeedbackTemplateProjectionListResponseSchema = z
+  .array(familyFeedbackTemplateProjectionResponseSchema)
+  .openapi("FamilyFeedbackTemplateProjectionList");
+
+export const listFamilyFeedbackTemplatesQuerySchema = z.object({
+  includeArchived: z.boolean().optional(),
+}).openapi("ListFamilyFeedbackTemplatesQuery");
+
+export const getFamilyFeedbackTemplateQuerySchema = z.object({
+  id: z.string().min(1),
+}).openapi("GetFamilyFeedbackTemplateQuery");
+
 export const familyFeedbackCampaignProjectionQueryResponseSchema = z.object({
   id: z.string().min(1),
+  title: z.string().min(1),
   status: z.string().min(1),
   academicYearId: z.string().min(1),
-  academicPeriodId: z.string().min(1),
-  classGroupId: z.string().min(1),
-  classSubjectId: z.string().min(1),
-  teacherAssignmentId: z.string().min(1),
-  teacherId: z.string().min(1),
-  subjectId: z.string().min(1),
-  questionVersion: z.string().min(1),
+  academicPeriodId: z.string().optional(),
+  templateId: z.string().min(1),
+  templateTitle: z.string(),
+  allowComment: z.boolean(),
+  classGroupIds: z.array(z.string().min(1)),
+  classCount: z.number().int().nonnegative(),
+  targetCount: z.number().int().nonnegative(),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
   opensAt: z.string().optional(),
   closesAt: z.string().optional(),
   openedAt: z.string().optional(),
@@ -498,103 +537,250 @@ export const familyFeedbackCampaignProjectionQueryResponseSchema = z.object({
   publishedAt: z.string().optional(),
   archivedAt: z.string().optional(),
   answersPurgedAt: z.string().optional(),
-  moderatorStaffId: z.string().optional(),
-  themeDraft: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 }).openapi("FamilyFeedbackCampaignProjection");
+
+export const familyFeedbackTargetProjectionResponseSchema = z.object({
+  id: z.string().min(1),
+  campaignId: z.string().min(1),
+  classGroupId: z.string().min(1),
+  classSubjectId: z.string().min(1),
+  teacherAssignmentId: z.string().min(1),
+  teacherId: z.string().min(1),
+  subjectId: z.string().min(1),
+  classNameSnapshot: z.string().min(1),
+  subjectNameSnapshot: z.string().min(1),
+  teacherNameSnapshot: z.string().min(1),
+  themeDraft: z.string().optional(),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
+  commentCount: z.number().int().nonnegative(),
+  hasSnapshot: z.boolean(),
+  canModerate: z.boolean(),
+}).openapi("FamilyFeedbackTargetProjection");
+
+export const familyFeedbackCampaignDetailQueryResponseSchema = familyFeedbackCampaignProjectionQueryResponseSchema.extend({
+  templateSnapshot: familyFeedbackTemplateSnapshotResponseSchema.optional(),
+  template: familyFeedbackTemplateProjectionResponseSchema.optional(),
+  targets: z.array(familyFeedbackTargetProjectionResponseSchema),
+}).openapi("FamilyFeedbackCampaignDetail");
+
 export const familyFeedbackCampaignProjectionListQueryResponseSchema = z
   .array(familyFeedbackCampaignProjectionQueryResponseSchema)
   .openapi("FamilyFeedbackCampaignProjectionList");
 
-export const listFamilyFeedbackCampaignsQuerySchema = z.object({}).openapi("ListFamilyFeedbackCampaignsQuery");
-export const getFamilyFeedbackCampaignQuerySchema = z.object({ id: z.string().min(1) }).openapi("GetFamilyFeedbackCampaignQuery");
+export const listFamilyFeedbackCampaignsQuerySchema = z.object({
+  academicYearId: z.string().min(1).optional(),
+  status: z.enum(["draft", "scheduled", "open", "closed", "published", "archived", "cancelled"]).optional(),
+  teacherId: z.string().min(1).optional(),
+}).openapi("ListFamilyFeedbackCampaignsQuery");
+
+export const getFamilyFeedbackCampaignQuerySchema = z.object({
+  id: z.string().min(1),
+}).openapi("GetFamilyFeedbackCampaignQuery");
+
 export const previewFamilyFeedbackAudienceQuerySchema = z.object({
-  id: z.string().min(1).optional(),
-  academicYearId: z.string().min(1),
-  academicPeriodId: z.string().min(1),
-  teacherAssignmentId: z.string().min(1),
+  campaignId: z.string().min(1).optional(),
+  academicYearId: z.string().min(1).optional(),
+  academicPeriodId: z.string().min(1).optional(),
+  templateId: z.string().min(1).optional(),
+  classGroupIds: z.array(z.string().min(1)).optional(),
 }).openapi("PreviewFamilyFeedbackAudienceQuery");
+
 export const familyFeedbackAudiencePreviewResponseSchema = z.object({
   campaignId: z.string(),
-  eligibleCount: z.number().int().nonnegative(),
-  completedCount: z.number().int().nonnegative(),
+  classCount: z.number().int().nonnegative(),
+  targetCount: z.number().int().nonnegative(),
+  eligibleStudentCount: z.number().int().nonnegative(),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
+  warnings: z.array(z.object({
+    code: z.literal("UNASSIGNED_CLASS_SUBJECT"),
+    classGroupId: z.string().min(1),
+    className: z.string().min(1),
+    classSubjectId: z.string().min(1),
+    subjectName: z.string().min(1),
+  })),
   blockers: z.array(z.string()),
 }).openapi("FamilyFeedbackAudiencePreview");
-export const getFamilyFeedbackInstrumentQuerySchema = z.object({
-  locale: familyFeedbackLocaleQuerySchema,
-}).openapi("GetFamilyFeedbackInstrumentQuery");
-export const familyFeedbackInstrumentResponseSchema = z.object({
-  version: z.string().min(1),
-  intro: z.string().min(1),
-  confidentialityNotice: z.string().min(1),
-  scaleHelper: z.string().min(1),
-  scaleLabels: z.record(z.string(), z.string()),
-  commentPrompt: z.string().min(1),
-  items: z.array(z.object({ id: z.string().min(1), stem: z.string().min(1) })),
-}).openapi("FamilyFeedbackInstrument");
-export const listGuardianFamilyFeedbackCampaignsQuerySchema = z.object({}).openapi("ListGuardianFamilyFeedbackCampaignsQuery");
-export const familyFeedbackContextSchema = z.object({
+
+export const listGuardianFamilyFeedbackCampaignsQuerySchema = z.object({
+  studentId: z.string().min(1).optional(),
+}).openapi("ListGuardianFamilyFeedbackCampaignsQuery");
+
+export const guardianFamilyFeedbackTargetItemSchema = z.object({
+  targetId: z.string().min(1),
+  studentId: z.string().min(1),
   studentName: z.string().min(1),
   teacherName: z.string().min(1),
   subjectName: z.string().min(1),
   className: z.string().min(1),
-  periodName: z.string().min(1),
-}).openapi("FamilyFeedbackContext");
+  slotId: z.string().min(1),
+  slotState: z.string().min(1),
+  completedAt: z.string().optional(),
+});
+
 export const guardianFamilyFeedbackCampaignListResponseSchema = z.array(z.object({
   campaignId: z.string().min(1),
-  studentId: z.string().min(1),
-  slotState: z.string().min(1),
+  title: z.string().min(1),
+  status: z.string().min(1),
   closesAt: z.string().optional(),
-  context: familyFeedbackContextSchema,
+  allowComment: z.boolean(),
+  totalTargets: z.number().int().nonnegative(),
+  completedTargets: z.number().int().nonnegative(),
+  pendingTargets: z.number().int().nonnegative(),
+  targets: z.array(guardianFamilyFeedbackTargetItemSchema),
 })).openapi("GuardianFamilyFeedbackCampaignList");
+
 export const getGuardianFamilyFeedbackQuestionnaireQuerySchema = z.object({
   campaignId: z.string().min(1),
+  targetId: z.string().min(1),
   studentId: z.string().min(1),
   locale: familyFeedbackLocaleQuerySchema,
 }).openapi("GetGuardianFamilyFeedbackQuestionnaireQuery");
+
 export const guardianFamilyFeedbackQuestionnaireResponseSchema = z.object({
   campaignId: z.string().min(1),
+  targetId: z.string().min(1),
   studentId: z.string().min(1),
   slotId: z.string().min(1),
   slotState: z.string().min(1),
   closesAt: z.string().optional(),
-  context: familyFeedbackContextSchema,
-  instrument: familyFeedbackInstrumentResponseSchema.optional(),
+  allowComment: z.boolean(),
+  templateTitle: z.string().min(1),
+  templateDescription: z.string().optional(),
+  context: z.object({
+    campaignTitle: z.string().min(1),
+    studentName: z.string().min(1),
+    teacherName: z.string().min(1),
+    subjectName: z.string().min(1),
+    className: z.string().min(1),
+  }),
+  copy: z.object({
+    confidentialityNotice: z.string().min(1),
+    scaleHelper: z.string().min(1),
+    scaleLabels: z.record(z.string(), z.string()),
+    commentPrompt: z.string().min(1),
+  }),
+  questions: z.array(familyFeedbackTemplateQuestionResponseSchema).optional(),
   receipt: z.object({
     status: z.literal("completed"),
     completedAt: z.string().optional(),
   }).optional(),
 }).openapi("GuardianFamilyFeedbackQuestionnaire");
-export const listFamilyFeedbackCommentsQuerySchema = z.object({ id: z.string().min(1) }).openapi("ListFamilyFeedbackCommentsQuery");
-export const familyFeedbackCommentsResponseSchema = z.object({
-  comments: z.array(z.object({ id: z.string().min(1), comment: z.string().min(1) })),
-}).openapi("FamilyFeedbackComments");
-export const getFamilyFeedbackAggregateReviewQuerySchema = z.object({ id: z.string().min(1) }).openapi("GetFamilyFeedbackAggregateReviewQuery");
-export const familyFeedbackAggregateResponseSchema = z.object({
+
+export const listFamilyFeedbackCommentsQuerySchema = z.object({
   campaignId: z.string().min(1),
-  status: z.string().min(1),
+  targetId: z.string().min(1),
+}).openapi("ListFamilyFeedbackCommentsQuery");
+
+export const familyFeedbackCommentsResponseSchema = z.object({
+  campaignId: z.string().min(1),
+  targetId: z.string().min(1),
+  comments: z.array(z.object({
+    id: z.string().min(1),
+    comment: z.string().min(1),
+    createdAt: z.string(),
+  })),
+}).openapi("FamilyFeedbackComments");
+
+export const getFamilyFeedbackAggregateReviewQuerySchema = z.object({
+  campaignId: z.string().min(1),
+  targetId: z.string().min(1).optional(),
+}).openapi("GetFamilyFeedbackAggregateReviewQuery");
+
+export const familyFeedbackQuestionAggregateResponseSchema = z.object({
+  questionId: z.string().min(1),
+  questionLabel: z.string().min(1),
+  suppressed: z.boolean(),
+  nScored: z.number().int().nonnegative(),
+  nCannotAssess: z.number().int().nonnegative(),
+  distribution: z.object({
+    1: z.number().int().nonnegative(),
+    2: z.number().int().nonnegative(),
+    3: z.number().int().nonnegative(),
+    4: z.number().int().nonnegative(),
+    5: z.number().int().nonnegative(),
+  }),
+});
+
+export const familyFeedbackTargetAggregateResponseSchema = z.object({
+  targetId: z.string().min(1),
+  classGroupId: z.string().min(1),
+  classSubjectId: z.string().min(1),
+  teacherId: z.string().min(1),
+  subjectId: z.string().min(1),
+  className: z.string().min(1),
+  subjectName: z.string().min(1),
+  teacherName: z.string().min(1),
   eligibleSlotCount: z.number().int().nonnegative(),
   completedSlotCount: z.number().int().nonnegative(),
   responseRate: z.number(),
   overallSuppressed: z.boolean(),
-  questions: z.array(z.object({
-    questionId: z.string().min(1),
-    suppressed: z.boolean(),
-    nScored: z.number().int().nonnegative(),
-    nCannotAssess: z.number().int().nonnegative(),
-    distribution: z.object({
-      1: z.number().int().nonnegative(),
-      2: z.number().int().nonnegative(),
-      3: z.number().int().nonnegative(),
-      4: z.number().int().nonnegative(),
-      5: z.number().int().nonnegative(),
-    }),
-  })),
+  questions: z.array(familyFeedbackQuestionAggregateResponseSchema),
   themes: z.string().optional(),
+}).openapi("FamilyFeedbackTargetAggregate");
+
+export const familyFeedbackAggregateResponseSchema = z.object({
+  campaignId: z.string().min(1),
+  status: z.string().min(1),
+  allowComment: z.boolean(),
+  targets: z.array(familyFeedbackTargetAggregateResponseSchema),
 }).openapi("FamilyFeedbackAggregate");
-export const listTeacherFamilyFeedbackResultsQuerySchema = z.object({}).openapi("ListTeacherFamilyFeedbackResultsQuery");
-export const getTeacherFamilyFeedbackResultQuerySchema = z.object({ id: z.string().min(1) }).openapi("GetTeacherFamilyFeedbackResultQuery");
-export const teacherFamilyFeedbackResultResponseSchema = familyFeedbackAggregateResponseSchema.omit({ status: true }).extend({ academicYearId: z.string().optional(), academicPeriodId: z.string().optional(), classGroupId: z.string().optional(), classSubjectId: z.string().optional() }).openapi("TeacherFamilyFeedbackResult");
-export const teacherFamilyFeedbackResultListResponseSchema = z.array(teacherFamilyFeedbackResultResponseSchema).openapi("TeacherFamilyFeedbackResultList");
+
+export const listTeacherFamilyFeedbackResultsQuerySchema = z.object({
+  academicYearId: z.string().min(1).optional(),
+}).openapi("ListTeacherFamilyFeedbackResultsQuery");
+
+export const getTeacherFamilyFeedbackResultQuerySchema = z.object({
+  targetId: z.string().min(1),
+}).openapi("GetTeacherFamilyFeedbackResultQuery");
+
+export const teacherFamilyFeedbackResultResponseSchema = z.object({
+  targetId: z.string().min(1),
+  campaignId: z.string().min(1),
+  campaignTitle: z.string().min(1),
+  academicYearId: z.string().min(1),
+  academicPeriodId: z.string().optional(),
+  classGroupId: z.string().min(1),
+  classSubjectId: z.string().min(1),
+  className: z.string().min(1),
+  subjectName: z.string().min(1),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
+  responseRate: z.number(),
+  overallSuppressed: z.boolean(),
+  questions: z.array(familyFeedbackQuestionAggregateResponseSchema),
+  themes: z.string().optional(),
+  publishedAt: z.string(),
+}).openapi("TeacherFamilyFeedbackResult");
+
+export const teacherFamilyFeedbackResultListResponseSchema = z
+  .array(teacherFamilyFeedbackResultResponseSchema)
+  .openapi("TeacherFamilyFeedbackResultList");
+
+export const staffFeedbackTeacherTargetSchema = z.object({
+  targetId: z.string().min(1),
+  campaignId: z.string().min(1),
+  campaignTitle: z.string().min(1),
+  campaignStatus: z.string().min(1),
+  academicYearId: z.string().min(1),
+  academicPeriodId: z.string().optional(),
+  classGroupId: z.string().min(1),
+  classSubjectId: z.string().min(1),
+  className: z.string().min(1),
+  subjectName: z.string().min(1),
+  teacherName: z.string().min(1),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
+  responseRate: z.number().nullable(),
+  overallSuppressed: z.boolean().nullable(),
+  themes: z.string().optional(),
+  opensAt: z.string().optional(),
+  closesAt: z.string().optional(),
+  publishedAt: z.string().optional(),
+}).openapi("StaffFeedbackTeacherTarget");
 
 export const getAssessmentMarksReviewQuerySchema = z.object({ assessmentId: z.string().min(1) }).openapi("GetAssessmentMarksReviewQuery");
 export const listAssessmentMarksReviewsQuerySchema = z.object({
@@ -631,17 +817,6 @@ export const assessmentMarksReviewsResponseSchema = z.object({
 
 export const getAssessmentEditorContextQuerySchema = z.object({ classGroupId: z.string().min(1), periodId: z.string().min(1) }).openapi("GetAssessmentEditorContextQuery");
 export const assessmentEditorContextResponseSchema = z.object({ assessmentsRaw: z.array(assessmentResponseSchema), classSubjectsRaw: z.array(classSubjectResponseSchema), subjectsRaw: z.array(subjectResponseSchema), classSize: z.number().int().nonnegative(), markResults: z.array(z.object({ assessmentId: z.string(), rosterCount: z.number().int().nonnegative(), results: z.array(assessmentResultResponseSchema) })) }).openapi("AssessmentEditorContextResponse");
-
-export const getActivityRosterQuerySchema = z.object({ activityId: z.string().min(1), includeMemberships: z.boolean().optional() }).openapi("GetActivityRosterQuery");
-export const activityRosterResponseSchema = z.object({
-  membership: z.object({
-    enrollments: z.array(z.object({ id: z.string(), studentId: z.string(), status: z.enum(["approved", "denied", "pending"]) })),
-    linkedClassIds: z.array(z.string()),
-  }).optional(),
-  students: z.array(z.object({ id: z.string(), firstName: z.string(), lastName: z.string(), identifier: z.string().optional(), classGroupId: z.string().optional() })),
-  eligibleStudentIds: z.array(z.string()),
-  classes: z.array(z.object({ id: z.string(), name: z.string() })),
-}).openapi("ActivityRosterResponse");
 
 const financeScopeSchema = z.object({ schoolId: z.string().min(1), academicYearId: z.string().min(1) });
 export const getFinanceOverviewQuerySchema = financeScopeSchema.openapi("GetFinanceOverviewQuery");
@@ -781,7 +956,7 @@ export const sessionHistoryResponseSchema = z.object({
   timeZone: z.string(),
   hasMore: z.boolean(),
   entries: z.array(timetableEventSchema.omit({ kind: true, classGroupId: true, title: true }).extend({
-    kind: z.enum(["lesson", "activity", "assessment", "daily"]),
+    kind: z.enum(["lesson", "assessment", "daily"]),
     classGroupId: z.string().optional(),
     title: z.string(),
     attendance: z.object({ status: z.enum(["present", "absent", "late"]), justificationStatus: z.enum(["none", "pending", "excused", "rejected"]), reason: z.string().nullable() }).nullable(),

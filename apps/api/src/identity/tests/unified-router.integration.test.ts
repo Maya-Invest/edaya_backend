@@ -125,12 +125,34 @@ test("both scheduled jobs run and either failure is reported after both settle",
   await expect(runIndependentJobs([async () => {}, async () => {}])).resolves.toBeUndefined();
 });
 
-test("privileged MFA policy uses school repositories directly and remains lazy", async () => {
+test("a pending School invitation cannot open ordinary email OTP registration", async () => {
+  let reads = 0;
+  let otp = "";
+  const email = "invited-only@example.test";
+  const runtime = composeIdentity({ ...env, ALLOW_PUBLIC_ACCOUNT_REGISTRATION: false, ACCOUNT_INVITATIONS_ENABLED: true }, async () => {
+    reads++;
+    return { repositories: { accountInvitations: { findPendingByContact: async () => [{ kind: "teacher", contactChannel: "email", contactValue: email, expiresAt: new Date(Date.now() + 60000), status: "pending", tokenHash: "test" }] } } } as never;
+  }, { delivery: { async send(message) { otp = message.code; } } });
+  try {
+    const { accounts } = await runtime.resolve();
+    const start = await accounts.begin({ kind: "email", value: email, ip: "local" });
+    const offer = await accounts.verify(start.challenge, otp);
+    expect(offer).toMatchObject({ state: "registration_required", eligible: false });
+    if (offer.state !== "registration_required")
+      throw new Error("Missing registration offer");
+    await expect(accounts.completeRegistration(offer)).rejects.toMatchObject({ code: "registration_unavailable" });
+    expect(await accounts.invitationAccountExists("email", email)).toBe(false);
+    expect(reads).toBe(0);
+  }
+  finally { await runtime.close(); }
+});
+
+test("privileged MFA policy consults the School application only after primary verification", async () => {
   let policies = 0;
   let code = "";
   const combined = composeIdentity({ ...env, REQUIRE_PRIVILEGED_TOTP: true }, async () => {
     policies++;
-    return { repositories: { platformUsers: { findBySubjectId: async () => ({ isActive: true }) } } } as never;
+    return { accountRequiresPrivilegedTotp: async () => true } as never;
   }, { delivery: { async send(message) { code = message.code; } } });
   try {
     const accountRuntime = await combined.resolve();

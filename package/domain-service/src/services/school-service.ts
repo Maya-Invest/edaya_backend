@@ -1,4 +1,4 @@
-import type { StaffActivityListFilter, StaffActivityListInput, StaffFeedbackHistoryFilter, StaffFeedbackHistoryInput, StaffFeedbackOptionsInput, TeacherIncidentDetailInput, TeacherIncidentsInput, TeacherLogbookInput } from '@edaya/core'
+import type { StaffFeedbackHistoryFilter, StaffFeedbackHistoryInput, StaffFeedbackOptionsInput, TeacherIncidentDetailInput, TeacherIncidentsInput, TeacherLogbookInput } from '@edaya/core'
 import type { SchoolCommandHandlerMap } from './commands/school-command-handlers'
 import type { AppShellCounts, GetAppShellCountsInput } from './queries/app-shell-counts'
 import type { MarksQueueInput } from './queries/marks-review'
@@ -12,7 +12,6 @@ import { ReportCardResultStatus, StudentPhotoSubmissionStatus } from '@edaya/cor
 import { SchoolImportService } from '../capabilities/imports/import-service'
 import { BaseSchoolService } from './base-school-service'
 import { createSchoolCommandHandlers } from './commands/school-command-handlers'
-import { getActivityRoster } from './queries/activity-roster'
 import { getAssessmentEditorContext } from './queries/assessment-editor-context'
 import { readClassReportRoster } from './queries/class-report-roster'
 import { getDeliveryInbox } from './queries/delivery-inbox'
@@ -26,8 +25,6 @@ import { readIncidentLessonOptions } from './queries/incident-lesson-options'
 import { getAssessmentMarksReview, listAssessmentMarksReviews } from './queries/marks-review'
 import { buildSchoolOverview } from './queries/school-overview'
 import { getStudentSessionHistory, getTeacherSessionHistory } from './queries/session-history'
-import { exportStaffActivityList, readStaffActivityList, readStaffActivityProfile } from './queries/staff-activity-list'
-import { readStaffActivityMembers, readStaffActivityPupilOptions } from './queries/staff-activity-pupils'
 import { exportStaffFeedbackHistory, readStaffFeedbackHistory } from './queries/staff-feedback-history'
 import { readClassRosterMemberIds, readStudentDirectory, revalidateStudentDirectory } from './queries/student-directory'
 import { getStudentAttendanceHistory, getStudentGradeHistory } from './queries/student-history'
@@ -143,10 +140,6 @@ export class SchoolService {
   async listTeacherCorrections(input: Parameters<TeacherCorrectionsWorkflow['list']>[0]) { return this.teacherCorrectionsWorkflow.list(input) }
   async getTeacherCorrection(input: { correctionId: string }) { return this.teacherCorrectionsWorkflow.detail(input) }
 
-  async getActivityRoster(input: { activityId: string, includeMemberships?: boolean }) {
-    return this.baseService.atomicExecution.execute(() => getActivityRoster(this.baseService, input), { readSnapshot: true })
-  }
-
   async getGuardianAssessmentResult(input: { studentId: string, assessmentId: string }) { return getGuardianAssessmentResult(this.baseService, input) }
   getGuardianPeriodOverview(input: Parameters<typeof getGuardianPeriodOverview>[1]) { return getGuardianPeriodOverview(this.baseService, input) }
   getGuardianSubjectMarks(input: Parameters<typeof getGuardianSubjectMarks>[1]) { return getGuardianSubjectMarks(this.baseService, input) }
@@ -258,28 +251,8 @@ export class SchoolService {
     return readClassReportRoster(this.baseService, input)
   }
 
-  getStaffActivityMembers(input: Parameters<typeof readStaffActivityMembers>[1]) {
-    return readStaffActivityMembers(this.baseService, input)
-  }
-
-  getStaffActivityPupilOptions(input: Parameters<typeof readStaffActivityPupilOptions>[1]) {
-    return readStaffActivityPupilOptions(this.baseService, input)
-  }
-
   getIncidentLessonOptions(input: Parameters<typeof readIncidentLessonOptions>[1]) {
     return readIncidentLessonOptions(this.baseService, input)
-  }
-
-  getStaffActivityProfile(input: { activityId: string }) {
-    return readStaffActivityProfile(this.baseService, input.activityId)
-  }
-
-  getStaffActivityList(input: StaffActivityListInput) {
-    return readStaffActivityList(this.baseService, input)
-  }
-
-  getStaffActivityListExport(input: StaffActivityListFilter) {
-    return exportStaffActivityList(this.baseService, input)
   }
 
   getStaffFeedbackHistory(input: StaffFeedbackHistoryInput) {
@@ -294,12 +267,24 @@ export class SchoolService {
     return readStaffFeedbackOptions(this.baseService, input)
   }
 
-  getStaffFeedbackCampaigns(input: { academicYearId?: string, campaignId?: string }) {
+  getStaffFeedbackCampaigns(input: Parameters<FamilyFeedbackServiceWorkflow['getStaffFeedbackCampaigns']>[0]) {
     return this.familyFeedbackWorkflow.getStaffFeedbackCampaigns(input)
   }
 
-  listFamilyFeedbackCampaigns() {
-    return this.familyFeedbackWorkflow.listFamilyFeedbackCampaigns()
+  getStaffFeedbackTeacherTargets(input: { teacherId: string, academicYearId?: string }) {
+    return this.familyFeedbackWorkflow.getStaffFeedbackTeacherTargets(input)
+  }
+
+  listFamilyFeedbackTemplates(input: { includeArchived?: boolean } = {}) {
+    return this.familyFeedbackWorkflow.listFamilyFeedbackTemplates(input)
+  }
+
+  getFamilyFeedbackTemplate(input: { id: string }) {
+    return this.familyFeedbackWorkflow.getFamilyFeedbackTemplate(input)
+  }
+
+  listFamilyFeedbackCampaigns(input: Parameters<FamilyFeedbackServiceWorkflow['listFamilyFeedbackCampaigns']>[0] = {}) {
+    return this.familyFeedbackWorkflow.listFamilyFeedbackCampaigns(input)
   }
 
   getFamilyFeedbackCampaign(input: { id: string }) {
@@ -310,10 +295,6 @@ export class SchoolService {
     return this.familyFeedbackWorkflow.previewFamilyFeedbackAudience(input)
   }
 
-  getFamilyFeedbackInstrument(input: Parameters<FamilyFeedbackServiceWorkflow['getFamilyFeedbackInstrument']>[0]) {
-    return this.familyFeedbackWorkflow.getFamilyFeedbackInstrument(input)
-  }
-
   listGuardianFamilyFeedbackCampaigns(input: { studentId?: string } = {}) {
     return this.familyFeedbackWorkflow.listGuardianFamilyFeedbackCampaigns(input)
   }
@@ -322,19 +303,19 @@ export class SchoolService {
     return this.familyFeedbackWorkflow.getGuardianFamilyFeedbackQuestionnaire(input)
   }
 
-  listFamilyFeedbackComments(input: { id: string }) {
+  listFamilyFeedbackComments(input: { campaignId: string, targetId: string }) {
     return this.familyFeedbackWorkflow.listFamilyFeedbackComments(input)
   }
 
-  getFamilyFeedbackAggregateReview(input: { id: string }) {
+  getFamilyFeedbackAggregateReview(input: { campaignId: string, targetId?: string }) {
     return this.familyFeedbackWorkflow.getFamilyFeedbackAggregateReview(input)
   }
 
-  listTeacherFamilyFeedbackResults() {
-    return this.familyFeedbackWorkflow.listTeacherFamilyFeedbackResults()
+  listTeacherFamilyFeedbackResults(input: { academicYearId?: string } = {}) {
+    return this.familyFeedbackWorkflow.listTeacherFamilyFeedbackResults(input)
   }
 
-  getTeacherFamilyFeedbackResult(input: { id: string }) {
+  getTeacherFamilyFeedbackResult(input: { targetId: string }) {
     return this.familyFeedbackWorkflow.getTeacherFamilyFeedbackResult(input)
   }
 

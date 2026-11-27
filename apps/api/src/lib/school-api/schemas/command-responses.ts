@@ -6,9 +6,6 @@ import {
   academicPeriodResponseSchema,
   academicYearResponseSchema,
   accountInvitationResponseSchema,
-  activityEnrollmentResponseSchema,
-  activityResponseSchema,
-  activitySessionResponseSchema,
   announcementResponseSchema,
   announcementTargetResponseSchema,
   assessmentResponseSchema,
@@ -64,17 +61,37 @@ import { reportConfigurationResponseSchema } from "./report-modules";
 import { manageSubjectEnrollmentsResponseSchema } from "./subject-enrollment";
 import { teacherCorrectionResponseSchema, teacherWorkflowStateListResponseSchema, teacherWorkflowStateResponseSchema } from "./teacher-corrections";
 
+const familyFeedbackTemplateCommandResponseSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  questions: z.array(z.object({
+    id: z.string().min(1),
+    label: z.string().min(1),
+    description: z.string().optional(),
+    order: z.number().int().nonnegative(),
+  })),
+  allowComment: z.boolean(),
+  isDefault: z.boolean(),
+  archivedAt: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).openapi("FamilyFeedbackTemplateCommandResponse");
+
 const familyFeedbackCampaignCommandResponseSchema = z.object({
   id: z.string().min(1),
+  title: z.string().min(1),
   status: z.string().min(1),
   academicYearId: z.string().min(1),
-  academicPeriodId: z.string().min(1),
-  classGroupId: z.string().min(1),
-  classSubjectId: z.string().min(1),
-  teacherAssignmentId: z.string().min(1),
-  teacherId: z.string().min(1),
-  subjectId: z.string().min(1),
-  questionVersion: z.string().min(1),
+  academicPeriodId: z.string().optional(),
+  templateId: z.string().min(1),
+  templateTitle: z.string(),
+  allowComment: z.boolean(),
+  classGroupIds: z.array(z.string().min(1)),
+  classCount: z.number().int().nonnegative(),
+  targetCount: z.number().int().nonnegative(),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
   opensAt: z.string().optional(),
   closesAt: z.string().optional(),
   openedAt: z.string().optional(),
@@ -83,9 +100,28 @@ const familyFeedbackCampaignCommandResponseSchema = z.object({
   publishedAt: z.string().optional(),
   archivedAt: z.string().optional(),
   answersPurgedAt: z.string().optional(),
-  moderatorStaffId: z.string().optional(),
-  themeDraft: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
 }).openapi("FamilyFeedbackCampaignCommandResponse");
+
+const familyFeedbackTargetCommandResponseSchema = z.object({
+  id: z.string().min(1),
+  campaignId: z.string().min(1),
+  classGroupId: z.string().min(1),
+  classSubjectId: z.string().min(1),
+  teacherAssignmentId: z.string().min(1),
+  teacherId: z.string().min(1),
+  subjectId: z.string().min(1),
+  classNameSnapshot: z.string().min(1),
+  subjectNameSnapshot: z.string().min(1),
+  teacherNameSnapshot: z.string().min(1),
+  themeDraft: z.string().optional(),
+  eligibleSlotCount: z.number().int().nonnegative(),
+  completedSlotCount: z.number().int().nonnegative(),
+  commentCount: z.number().int().nonnegative(),
+  hasSnapshot: z.boolean(),
+  canModerate: z.boolean(),
+}).openapi("FamilyFeedbackTargetCommandResponse");
 
 const permissionResolutionReportSchema = z.object({
   changes: z.array(z.object({ staffId: z.string(), staffName: z.string(), academicYearId: z.string(), permission: z.nativeEnum(Permission), change: z.enum(["added", "changed", "removed"]), beforeScopes: z.array(grantScopeSchema), afterScopes: z.array(grantScopeSchema) })),
@@ -103,10 +139,7 @@ export const commandMessageResponseSchema = z.object({
 }).openapi("CommandMessageResponse");
 
 export const lessonSessionCommandListResponseSchema = z.array(lessonSessionResponseSchema).openapi("LessonSessionCommandListResponse");
-export const materializedOccurrenceCommandResponseSchema = z.union([
-  lessonSessionResponseSchema,
-  activitySessionResponseSchema,
-]).openapi("MaterializedOccurrenceCommandResponse");
+export const materializedOccurrenceCommandResponseSchema = lessonSessionResponseSchema.openapi("MaterializedOccurrenceCommandResponse");
 export const materializedOccurrenceCommandListResponseSchema = z.array(
   materializedOccurrenceCommandResponseSchema,
 ).openapi("MaterializedOccurrenceCommandListResponse");
@@ -235,8 +268,6 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   configureGradeLevel: gradeLevelResponseSchema,
   configurePeriodDefinition: periodDefinitionResponseSchema,
   configureResource: resourceResponseSchema,
-  configureActivity: activityResponseSchema,
-  enrollStudentInActivity: activityEnrollmentResponseSchema,
   createClassGroup: classGroupResponseSchema,
   updateClassGroupConfiguration: classGroupResponseSchema,
   correctHumanIdentifier: z.object({ id: z.string(), identifier: z.string().nullable() }).openapi("CorrectedHumanIdentifier"),
@@ -325,31 +356,11 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   generateSchoolTimetable: generateSchoolTimetableResponseSchema,
   sendAccountInvitation: z.object({
     invitation: accountInvitationResponseSchema,
-    token: z.string(),
   }).openapi("SendAccountInvitationResponse"),
   resendAccountInvitation: z.object({
     invitation: accountInvitationResponseSchema,
-    token: z.string(),
   }).openapi("ResendAccountInvitationResponse"),
   revokeAccountInvitation: accountInvitationResponseSchema,
-  acceptAccountInvitation: z.discriminatedUnion("kind", [
-    z.object({
-      kind: z.literal("staff"),
-      entity: staffMemberResponseSchema,
-    }),
-    z.object({
-      kind: z.literal("guardian"),
-      entity: guardianResponseSchema,
-    }),
-    z.object({
-      kind: z.literal("student"),
-      entity: studentResponseSchema,
-    }),
-    z.object({
-      kind: z.literal("teacher"),
-      entity: teacherResponseSchema,
-    }),
-  ]).openapi("AcceptAccountInvitationResponse"),
   assignStaffToClass: staffAssignmentResponseSchema,
   assignStaffToClassSubject: staffAssignmentResponseSchema,
   assignStaffToLessonSession: staffAssignmentResponseSchema,
@@ -493,21 +504,24 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   withdrawStudentPhotoSubmission: studentPhotoSubmissionResponseSchema,
   reviewStudentPhoto: studentPhotoSubmissionResponseSchema,
   publishStudentPhoto: studentResponseSchema,
+  createFamilyFeedbackTemplate: familyFeedbackTemplateCommandResponseSchema,
+  updateFamilyFeedbackTemplate: familyFeedbackTemplateCommandResponseSchema,
+  archiveFamilyFeedbackTemplate: familyFeedbackTemplateCommandResponseSchema,
   createFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   updateFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
-  assignFamilyFeedbackModerator: familyFeedbackCampaignCommandResponseSchema,
   scheduleFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   openFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   closeFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   cancelFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   submitFamilyFeedbackResponse: z.object({
     campaignId: z.string().min(1),
+    targetId: z.string().min(1),
     slotId: z.string().min(1),
     studentId: z.string().min(1),
     status: z.literal("completed"),
     alreadyCompleted: z.boolean(),
   }).openapi("FamilyFeedbackSubmitReceipt"),
-  saveFamilyFeedbackThemeDraft: familyFeedbackCampaignCommandResponseSchema,
+  saveFamilyFeedbackThemeDraft: familyFeedbackTargetCommandResponseSchema,
   publishFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   archiveFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   createSchedule: scheduleResponseSchema,
@@ -515,7 +529,6 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   materializeSchedule: materializedOccurrenceCommandListResponseSchema,
   createCalendarEvent: calendarEventResponseSchema,
   cancelLessonSession: lessonSessionResponseSchema,
-  cancelActivitySession: activitySessionResponseSchema,
   rescheduleOccurrence: materializedOccurrenceCommandResponseSchema,
   recordAttendance: attendanceResponseSchema,
   recordDailyAttendance: attendanceResponseSchema,

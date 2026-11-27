@@ -248,7 +248,7 @@ export async function createCoreRouteTestApp(
           databaseUrl: nativeDatabase!.url,
           env,
           identityDirectory: extras.identityClient.directory,
-          notifyRuntime: extras.notifyRuntime,
+          notifyWriter: extras.notifyWriter,
           runMigrations: false,
         }),
       })

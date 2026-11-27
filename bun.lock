@@ -24,16 +24,18 @@
         "@edaya/adaptor-account": "workspace:*",
         "@edaya/adaptor-auth": "workspace:*",
         "@edaya/adaptor-auth-better-auth": "workspace:*",
+        "@edaya/adaptor-cloudflare-email": "workspace:*",
         "@edaya/adaptor-docs": "workspace:*",
+        "@edaya/adaptor-fcm": "workspace:*",
         "@edaya/adaptor-import-format": "workspace:*",
         "@edaya/adaptor-local-fs": "workspace:*",
         "@edaya/adaptor-notify": "workspace:*",
         "@edaya/adaptor-postgres": "workspace:*",
         "@edaya/adaptor-r2": "workspace:*",
         "@edaya/adaptor-sms": "workspace:*",
+        "@edaya/adaptor-whatsapp": "workspace:*",
         "@edaya/authorization": "workspace:*",
         "@edaya/core": "workspace:*",
-        "@edaya/messaging": "workspace:*",
         "@edaya/service": "workspace:*",
         "@electric-sql/pglite": "^0.4.6",
         "@hono/node-server": "^1.14.1",
@@ -106,6 +108,18 @@
         "typescript": "^6.0.2",
       },
     },
+    "package/adaptor-cloudflare-email": {
+      "name": "@edaya/adaptor-cloudflare-email",
+      "version": "0.0.1",
+      "dependencies": {
+        "@edaya/account": "workspace:*",
+        "@edaya/core": "workspace:*",
+        "zod": "^3.24.4",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.3.14",
+      },
+    },
     "package/adaptor-docs": {
       "name": "@edaya/adaptor-docs",
       "version": "0.0.1",
@@ -114,6 +128,16 @@
         "ajv": "8.17.1",
         "handlebars": "4.7.8",
         "pdf-lib": "1.17.1",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.3.14",
+      },
+    },
+    "package/adaptor-fcm": {
+      "name": "@edaya/adaptor-fcm",
+      "version": "0.0.1",
+      "dependencies": {
+        "@edaya/core": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.3.14",
@@ -145,6 +169,8 @@
       "name": "@edaya/adaptor-notify",
       "version": "0.0.1",
       "dependencies": {
+        "@edaya/adaptor-cloudflare-email": "workspace:*",
+        "@edaya/adaptor-fcm": "workspace:*",
         "@edaya/adaptor-sms": "workspace:*",
         "@edaya/core": "workspace:*",
         "drizzle-orm": "^0.39.0",
@@ -185,6 +211,18 @@
       "name": "@edaya/adaptor-sms",
       "version": "0.0.1",
       "dependencies": {
+        "@edaya/account": "workspace:*",
+        "@edaya/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.3.14",
+      },
+    },
+    "package/adaptor-whatsapp": {
+      "name": "@edaya/adaptor-whatsapp",
+      "version": "0.0.1",
+      "dependencies": {
+        "@edaya/account": "workspace:*",
         "@edaya/core": "workspace:*",
       },
       "devDependencies": {
@@ -219,16 +257,6 @@
       "dependencies": {
         "cron-parser": "^5.6.1",
         "zod": "^3.24.4",
-      },
-      "devDependencies": {
-        "@types/bun": "^1.3.14",
-      },
-    },
-    "package/domain-messaging": {
-      "name": "@edaya/messaging",
-      "version": "0.0.1",
-      "dependencies": {
-        "@edaya/core": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.3.14",
@@ -432,7 +460,11 @@
 
     "@edaya/adaptor-auth-better-auth": ["@edaya/adaptor-auth-better-auth@workspace:package/adaptor-auth-better-auth"],
 
+    "@edaya/adaptor-cloudflare-email": ["@edaya/adaptor-cloudflare-email@workspace:package/adaptor-cloudflare-email"],
+
     "@edaya/adaptor-docs": ["@edaya/adaptor-docs@workspace:package/adaptor-docs"],
+
+    "@edaya/adaptor-fcm": ["@edaya/adaptor-fcm@workspace:package/adaptor-fcm"],
 
     "@edaya/adaptor-import-format": ["@edaya/adaptor-import-format@workspace:package/adaptor-import-format"],
 
@@ -446,6 +478,8 @@
 
     "@edaya/adaptor-sms": ["@edaya/adaptor-sms@workspace:package/adaptor-sms"],
 
+    "@edaya/adaptor-whatsapp": ["@edaya/adaptor-whatsapp@workspace:package/adaptor-whatsapp"],
+
     "@edaya/api": ["@edaya/api@workspace:apps/api"],
 
     "@edaya/authorization": ["@edaya/authorization@workspace:package/domain-authorization"],
@@ -455,8 +489,6 @@
     "@edaya/fixtures": ["@edaya/fixtures@workspace:tooling/fixtures"],
 
     "@edaya/integration-tests": ["@edaya/integration-tests@workspace:tooling/integration-tests"],
-
-    "@edaya/messaging": ["@edaya/messaging@workspace:package/domain-messaging"],
 
     "@edaya/repo": ["@edaya/repo@workspace:tooling/repo"],
 

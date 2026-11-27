@@ -1,5 +1,7 @@
-import { recoverInterruptedSms } from "./recover-sms";
-import type { EmailTransportPort, NormalizedDeliveryEvent, ResolveInvitationDispatchRecipient, ResolveNotificationDispatchRecipient, SmsTransportPort } from "@edaya/core";
+import type { DeliveryMetadata } from "./dispatch-message";
+import type { EmailTransportPort, NormalizedDeliveryEvent, ResolveInvitationDispatchRecipient, ResolveNotificationDispatchRecipient, SchoolDeliveryAdapters, SmsTransportPort } from "@edaya/core";
+import { businessMessage, invitationMessage } from "./dispatch-message";
+import { recoverInterruptedSubmissions } from "./recover-submissions";
 import type { FcmTransport } from "../push/fcm";
 import type { NotifySql } from "../store/types";
 import { randomUUID } from "node:crypto";
@@ -13,8 +15,12 @@ import {
 } from "../store/queries";
 import type { NotifySendChannel } from "./route-channels";
 import { resolveSendChannels } from "./route-channels";
+import { reportPendingDeliveryEvents } from "./delivery-events";
 
 export interface SendJobDependencies {
+  openInvitationToken?: (id: string, envelope: string) => string;
+  webappOrigin?: string;
+  adapters?: SchoolDeliveryAdapters;
   sql: NotifySql;
   email: EmailTransportPort;
   sms: SmsTransportPort;
@@ -30,7 +36,7 @@ function shouldReportDelivery(jobKind: string): boolean {
   return jobKind === "school";
 }
 
-function parseStringMetadata(raw: string | null): Record<string, string> | undefined {
+function parseStringMetadata(raw: string | null): DeliveryMetadata | undefined {
   let parsed: unknown;
   try {
     parsed = raw === null ? {} : JSON.parse(raw);
@@ -80,7 +86,7 @@ async function bounded<T>(request: Promise<T>): Promise<T> {
 }
 
 export async function sendJob(idempotencyKey: string, deps: SendJobDependencies): Promise<void> {
-  await recoverInterruptedSms(deps.sql, idempotencyKey);
+  await recoverInterruptedSubmissions(deps.sql, idempotencyKey);
   await deps.sql.execute(`UPDATE notify.jobs SET status = 'dead', lease_id = NULL, lease_expires_at = NULL,
     failure_reason = CASE WHEN payload_version <> 1 THEN 'NOTIFY_VERSION_UNSUPPORTED' ELSE 'NOTIFY_ATTEMPTS_EXHAUSTED' END,
     updated_at = clock_timestamp()
@@ -95,8 +101,10 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
       AND (lease_expires_at IS NULL OR lease_expires_at < clock_timestamp())
       AND (next_attempt_at IS NULL OR next_attempt_at <= clock_timestamp()) AND attempts < 5 AND payload_version = 1
     RETURNING *`, [idempotencyKey, leaseId]);
-  if (!job)
+  if (!job) {
+    await reportPendingDeliveryEvents(idempotencyKey, deps);
     return;
+  }
 
   const recipientRows = await listJobRecipients(deps.sql, idempotencyKey);
   const subjectIds = [...new Set(recipientRows.map(row => row.subject_id))];
@@ -116,8 +124,10 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
     let subjectTerminal = false;
     for (const channel of candidateChannels) {
       const previous = recipientRows.find(row => row.subject_id === subjectId && row.channel === channel);
-      if (channel === "sms" && previous && ["sending", "uncertain", "rejected"].includes(previous.status)) {
-        const reason = previous.status === "rejected" ? previous.failure_reason ?? "SMS_REJECTED" : "SMS_DELIVERY_UNCERTAIN";
+      if (previous?.status === "cancelled")
+        continue;
+      if (previous && ["sending", "uncertain", "rejected"].includes(previous.status)) {
+        const reason = previous.failure_reason ?? "DELIVERY_UNCERTAIN";
         terminalFailure = reason;
         subjectTerminal = true;
         events.push({ deliveryId: job.delivery_id, subjectId, channel, status: "failed", failureReason: reason, occurredAt: new Date() });
@@ -131,7 +141,8 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
         RETURNING idempotency_key`, [idempotencyKey, leaseId]);
       if (!renewed.length)
         return;
-      let smsAttemptStarted = false;
+      let submissionStarted = false;
+      let uncertainReason = "EMAIL_DELIVERY_UNCERTAIN";
       try {
         const recipient = job.job_kind === "school"
           ? (metadata
@@ -147,14 +158,44 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
             channel,
             status: "cancelled",
             provider_message_id: null,
-            failure_reason: "recipient or channel no longer eligible",
+            failure_reason: !recipient
+              ? (job.job_kind === "invitation" ? Date.parse(metadata?.expiresAt ?? "") <= Date.now() ? "invitation_expired" : "invitation_ineligible" : "access_revoked")
+              : (channel === "email" && !recipient.email) || (channel === "sms" && !recipient.phone) ? "missing_destination" : channel === "sms" && recipient.phone_method_unavailable ? "method_unavailable" : "channel_disabled",
           }, leaseId)) {
             return;
           }
           continue;
         }
         if (channel === "email" && recipient?.email) {
-          const sent = await bounded(deps.email.send({
+          const attemptId = `school:${randomUUID()}`;
+          const invitation = job.job_kind === "invitation";
+          const enabled = invitation ? deps.adapters?.invitationEmail : deps.adapters?.businessEmail;
+          if ((invitation || deps.adapters) && !enabled) {
+            if (!await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel, status: "cancelled", provider_message_id: null, failure_reason: "method_unavailable" }, leaseId))
+              return;
+            continue;
+          }
+          if (!await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel, status: "sending", attempt_id: attemptId, destination: recipient.email, method: "email", provider_message_id: null, failure_reason: "EMAIL_DELIVERY_UNCERTAIN" }, leaseId))
+            return;
+          submissionStarted = true;
+          const mail = { plainText: job.body, correlation: { deliveryId: job.delivery_id, subjectId, schoolId: job.tenant }, ...businessMessage(job, metadata, recipient.email, attemptId, recipient.locale === "en" ? "en" : "fr"), subject: job.email_subject ?? job.title, body: job.email_body ?? job.body };
+          const submission = invitation ? await bounded(deps.adapters?.invitationEmail?.sendInvitationEmail(invitationMessage(deps.openInvitationToken, deps.webappOrigin, job, metadata, recipient.email, attemptId)) ?? Promise.resolve(undefined)) : await bounded(deps.adapters?.businessEmail?.sendBusinessEmail(mail) ?? Promise.resolve(undefined));
+          if (submission?.status === "rejected") {
+            if (!await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel, status: submission.retryable ? "failed" : "rejected", provider_message_id: null, failure_reason: submission.reason }, leaseId))
+              return;
+            if (submission.retryable) {
+              lastFailure = submission.reason;
+            }
+            else {
+              terminalFailure = submission.reason;
+              subjectTerminal = true;
+            }
+            events.push({ deliveryId: job.delivery_id, subjectId, channel, status: "failed", failureReason: submission.reason, occurredAt: new Date() });
+            continue;
+          }
+          if (submission?.status === "uncertain")
+            throw new Error("EMAIL_DELIVERY_UNCERTAIN");
+          const sent = submission ?? await bounded(deps.email.send({
             to: recipient.email,
             correlation: job.job_kind === "school" ? { deliveryId: job.delivery_id, subjectId, schoolId: job.tenant } : undefined,
             from: deps.from,
@@ -188,15 +229,42 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
         else if (channel === "push") {
           const devices = (await listDevices(deps.sql, subjectId, job.tenant)).filter(device =>
             device.provider === "fcm" && device.profile_kind === recipient?.recipient_kind && device.profile_id === recipient?.recipient_id);
+          if (!devices.length && !await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel, status: "cancelled", provider_message_id: null, failure_reason: "missing_destination" }, leaseId))
+            return;
           for (const device of devices) {
             const deviceChannel = `push:${encodeURIComponent(device.app_id)}:${encodeURIComponent(device.installation_id)}`;
-            if (recipientRows.some(row => row.subject_id === subjectId && row.channel === deviceChannel && ["sent", "read", "cancelled"].includes(row.status)))
+            if (recipientRows.some(row => row.subject_id === subjectId && row.channel === deviceChannel && ["sent", "read", "cancelled", "uncertain", "sending", "rejected"].includes(row.status)))
               continue;
+            const attemptId = `school:${randomUUID()}`;
+            const deviceRow = { idempotency_key: idempotencyKey, subject_id: subjectId, channel: deviceChannel, provider_message_id: null };
+            if (deps.adapters && !deps.adapters.businessPush) {
+              if (!await upsertJobRecipient(deps.sql, { ...deviceRow, status: "cancelled", failure_reason: "method_unavailable" }, leaseId))
+                return;
+              continue;
+            }
+            if (!await upsertJobRecipient(deps.sql, { ...deviceRow, status: "sending", attempt_id: attemptId, method: "push", destination: device.installation_id, failure_reason: "PUSH_DELIVERY_UNCERTAIN" }, leaseId))
+              return;
             let status = "sent";
             let providerMessageId: string | undefined;
             let failure: string | undefined;
             try {
-              const sent = await bounded(deps.fcm.send({ token: device.token, title: job.title, body: job.body, data: { deliveryId: job.delivery_id, eventKey: job.event_key, title: job.title, body: job.body } }));
+              const submission = await bounded(deps.adapters?.businessPush?.sendBusinessPush(businessMessage(job, metadata, device.token, attemptId, recipient?.locale === "en" ? "en" : "fr")) ?? Promise.resolve(undefined));
+              if (submission?.status === "rejected" && submission.reason !== "FCM_TOKEN_UNREGISTERED") {
+                if (!await upsertJobRecipient(deps.sql, { ...deviceRow, status: submission.retryable ? "failed" : "rejected", failure_reason: submission.reason }, leaseId))
+                  return;
+                if (submission.retryable) {
+                  lastFailure = submission.reason;
+                }
+                else {
+                  terminalFailure = submission.reason;
+                  subjectTerminal = true;
+                }
+                events.push({ deliveryId: job.delivery_id, subjectId, channel, status: "failed", failureReason: submission.reason, occurredAt: new Date() });
+                continue;
+              }
+              if (submission && submission.status !== "accepted")
+                throw new Error(submission.status === "rejected" ? submission.reason : "PUSH_DELIVERY_UNCERTAIN");
+              const sent = submission ?? await bounded(deps.fcm.send({ token: device.token, title: job.title, body: job.body, data: { deliveryId: job.delivery_id, eventKey: job.event_key, title: job.title, body: job.body } }));
               providerMessageId = sent.providerMessageId;
               lastProviderId = providerMessageId;
               anySent = true;
@@ -209,9 +277,15 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
                 failure = "FCM_TOKEN_UNREGISTERED";
               }
               else {
-                status = "failed";
-                failure = "NOTIFY_DELIVERY_FAILED";
-                lastFailure = failure;
+                status = deps.adapters ? "uncertain" : "failed";
+                failure = deps.adapters ? "PUSH_DELIVERY_UNCERTAIN" : "NOTIFY_DELIVERY_FAILED";
+                if (deps.adapters) {
+                  terminalFailure = failure;
+                  subjectTerminal = true;
+                }
+                else {
+                  lastFailure = failure;
+                }
               }
             }
             if (!await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel: deviceChannel, status, provider_message_id: providerMessageId ?? null, failure_reason: failure ?? null }, leaseId)) {
@@ -222,14 +296,18 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
           }
         }
         else if (channel === "sms") {
-          if (!deps.sms.implemented) {
+          const invitation = job.job_kind === "invitation";
+          const method = invitation ? (metadata?.phoneMethod === "whatsapp" ? "whatsapp" : "sms") : recipient?.phone_method ?? "sms";
+          uncertainReason = method === "sms" ? "SMS_DELIVERY_UNCERTAIN" : "WHATSAPP_DELIVERY_UNCERTAIN";
+          const adapter = invitation ? deps.adapters?.invitationPhone[method] : deps.adapters?.businessPhone[method];
+          if (invitation || deps.adapters ? !adapter?.supports(recipient?.phone ?? "") : !deps.sms.implemented) {
             if (!await upsertJobRecipient(deps.sql, {
               idempotency_key: idempotencyKey,
               subject_id: subjectId,
               channel,
               status: "cancelled",
               provider_message_id: null,
-              failure_reason: "sms transport unimplemented",
+              failure_reason: deps.adapters ? "method_unavailable" : "sms transport unimplemented",
             }, leaseId)) {
               return;
             }
@@ -248,32 +326,41 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
             }
             continue;
           }
+          const attemptId = `school:${randomUUID()}`;
           // The marker is committed on the delivery executor before the external side effect.
           if (!await upsertJobRecipient(deps.sql, {
             idempotency_key: idempotencyKey,
             subject_id: subjectId,
             channel,
             status: "sending",
+            method,
+            attempt_id: attemptId,
+            destination: recipient.phone,
             provider_message_id: null,
-            failure_reason: "SMS_DELIVERY_UNCERTAIN",
+            failure_reason: uncertainReason,
           }, leaseId)) {
             return;
           }
-          smsAttemptStarted = true;
-          const result = await bounded(deps.sms.send({
+          submissionStarted = true;
+          const invitationPort = deps.adapters?.invitationPhone[method];
+          const businessPort = deps.adapters?.businessPhone[method];
+          const submission = invitation && invitationPort
+            ? invitationPort.sendInvitationPhone({ ...invitationMessage(deps.openInvitationToken, deps.webappOrigin, job, metadata, recipient.phone, attemptId), body: job.sms_body ?? job.body })
+            : !invitation && businessPort ? businessPort.sendBusinessPhone({ ...businessMessage(job, metadata, recipient.phone, attemptId, recipient.locale === "en" ? "en" : "fr"), body: job.sms_body ?? job.body }) : undefined;
+          const result = await bounded(submission ?? deps.sms.send({
             to: recipient.phone,
             body: job.sms_body ?? job.body,
             idempotencyKey: buildNotifyChannelId(idempotencyKey, subjectId, "sms"),
           }));
           const accepted = result.status === "accepted";
           const retryable = result.status === "rejected" && result.retryable;
-          const reason = result.status === "uncertain" ? "SMS_DELIVERY_UNCERTAIN" : result.status === "rejected" ? result.reason : null;
+          const reason = result.status === "uncertain" ? uncertainReason : result.status === "rejected" ? result.reason : null;
           if (!await upsertJobRecipient(deps.sql, {
             idempotency_key: idempotencyKey,
             subject_id: subjectId,
             channel,
             status: accepted ? "sent" : result.status === "uncertain" ? "uncertain" : retryable ? "failed" : "rejected",
-            provider_message_id: accepted ? result.providerMessageId : null,
+            provider_message_id: accepted ? result.providerMessageId ?? null : null,
             failure_reason: reason,
           }, leaseId)) {
             return;
@@ -290,12 +377,12 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
             terminalFailure = reason!;
             subjectTerminal = true;
           }
-          events.push({ deliveryId: job.delivery_id, status: accepted ? "sent" : "failed", providerMessageId: accepted ? result.providerMessageId : undefined, channel, failureReason: reason ?? undefined, occurredAt: new Date(), subjectId });
+          events.push({ deliveryId: job.delivery_id, status: accepted ? "sent" : "failed", providerMessageId: accepted ? result.providerMessageId : undefined, channel: method, failureReason: reason ?? undefined, occurredAt: new Date(), subjectId });
         }
       }
       catch {
-        const failureReason = smsAttemptStarted ? "SMS_DELIVERY_UNCERTAIN" : "NOTIFY_DELIVERY_FAILED";
-        if (smsAttemptStarted) {
+        const failureReason = submissionStarted ? uncertainReason : "NOTIFY_DELIVERY_FAILED";
+        if (submissionStarted) {
           terminalFailure = failureReason;
           subjectTerminal = true;
         }
@@ -307,7 +394,7 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
           idempotency_key: idempotencyKey,
           subject_id: subjectId,
           channel,
-          status: smsAttemptStarted ? "uncertain" : "failed",
+          status: submissionStarted ? "uncertain" : "failed",
           provider_message_id: null,
           failure_reason: failureReason,
         }, leaseId)) {
@@ -328,28 +415,21 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
   }
 
   const failed = lastFailure !== undefined;
+  const report = shouldReportDelivery(job.job_kind) && deps.onDeliveryEvent && events.length > 0
+    ? JSON.stringify([{ id: leaseId, events }])
+    : null;
   const completed = await deps.sql.query<{ idempotency_key: string }>(`UPDATE notify.jobs SET status = $3, provider_message_id = COALESCE($4, provider_message_id),
+    delivery_events = delivery_events || coalesce($6::jsonb, '[]'::jsonb),
+    delivery_events_due_at = CASE WHEN $6::jsonb IS NULL THEN delivery_events_due_at ELSE coalesce(delivery_events_due_at, clock_timestamp()) END,
     failure_reason = $5, lease_id = NULL, lease_expires_at = NULL,
     next_attempt_at = CASE WHEN $3 = 'failed' THEN clock_timestamp() + INTERVAL '1 minute' ELSE NULL END, updated_at = clock_timestamp()
-    WHERE idempotency_key = $1 AND lease_id = $2 AND status = 'sending' AND lease_expires_at > clock_timestamp() RETURNING idempotency_key`, [idempotencyKey, leaseId, failed ? (Number(job.attempts) >= 5 ? "dead" : "failed") : terminalFailure ? "dead" : anySent ? "sent" : "cancelled", lastProviderId ?? null, failed ? lastFailure ?? "no channels delivered" : terminalFailure ?? null]);
+    WHERE idempotency_key = $1 AND lease_id = $2 AND status = 'sending' AND lease_expires_at > clock_timestamp() RETURNING idempotency_key`, [idempotencyKey, leaseId, failed ? (Number(job.attempts) >= 5 ? "dead" : "failed") : terminalFailure ? "dead" : anySent ? "sent" : "cancelled", lastProviderId ?? null, failed ? lastFailure ?? "no channels delivered" : terminalFailure ?? null, report]);
 
   if (!completed.length)
     return;
 
-  if (shouldReportDelivery(job.job_kind) && events.length > 0 && deps.onDeliveryEvent) {
-    for (const event of events) {
-      try {
-        await deps.onDeliveryEvent(event);
-      }
-      catch {
-        deps.log("notify delivery event failed", {
-          idempotencyKey,
-          deliveryId: event.deliveryId,
-          code: "NOTIFY_DELIVERY_EVENT_FAILED",
-        });
-      }
-    }
-  }
+  if (report)
+    await reportPendingDeliveryEvents(idempotencyKey, deps);
 }
 
 async function resolveSchoolRecipient(job: import("../store/types").NotifyJobRow, subjectId: string, metadata: Record<string, string>, deps: SendJobDependencies): Promise<Parameters<typeof resolveSendChannels>[0]> {
@@ -367,6 +447,9 @@ async function resolveSchoolRecipient(job: import("../store/types").NotifyJobRow
   return {
     recipient_kind: profile.recipient.kind,
     recipient_id: profile.recipient.id,
+    phone_method: profile.phoneMethod,
+    phone_method_unavailable: profile.phoneMethodUnavailable,
+    locale: profile.locale ?? null,
     email: profile.email ?? null,
     phone: profile.phone ?? null,
     allows_notifications: profile.preferences.allowsNotifications ?? true,
@@ -386,7 +469,7 @@ async function resolveInvitationRecipient(job: import("../store/types").NotifyJo
   if (current.contactChannel === "phone") {
     if (!recipient?.phone || recipient.phone !== current.contactValue)
       return undefined;
-    return recipient;
+    return current.methodUnavailable ? { ...recipient, phone_method_unavailable: true, channel_sms: false } : recipient;
   }
   if (!recipient?.email || normalizeEmail(recipient.email) !== normalizeEmail(current.contactValue))
     return undefined;

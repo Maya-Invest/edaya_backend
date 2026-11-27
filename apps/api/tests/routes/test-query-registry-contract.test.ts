@@ -92,7 +92,10 @@ describe("core route registry contracts", () => {
   it("does not expose family feedback through generic entity routes", () => {
     const paths = new Set(coreRoutePairs.map(({ route }) => route.path));
     for (const name of [
+      "family-feedback-templates",
       "family-feedback-campaigns",
+      "family-feedback-campaign-classes",
+      "family-feedback-targets",
       "family-feedback-slots",
       "family-feedback-responses",
       "family-feedback-snapshots",

@@ -26,6 +26,7 @@ export function registerAuthContract(app: AppOpenAPI) {
     ["confirmEnrollment", "totp/confirm", schemas.AuthProof, schemas.AuthOutcome],
     ["recover", "recovery", schemas.AuthProof, schemas.Enrollment],
     ["linkIdentifier", "identifiers/start", schemas.AuthStart, schemas.PrimaryStatus],
+    ["selectMessagingPrimary", "identifiers/messaging-primary", schemas.AuthUnlink, schemas.AuthSuccess],
     ["unlinkIdentifier", "identifiers/unlink", schemas.AuthUnlink, schemas.AuthSuccess],
     ["security", "security", schemas.AuthEmptyInput, schemas.AuthSecurity],
     ["disableTotp", "totp/disable", schemas.AuthEmptyInput, schemas.AuthSuccess],

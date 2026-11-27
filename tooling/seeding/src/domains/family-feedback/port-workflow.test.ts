@@ -1,49 +1,54 @@
 import type { FamilyFeedbackSeedPort } from './port'
+import { defaultFamilyFeedbackTemplateId } from '@edaya/core'
 import { demoCiDataset } from '@edaya/fixtures'
 import { describe, expect, test } from 'bun:test'
 import { seedDevFamilyFeedback } from './workflow'
 
 describe('family feedback seed workflow', () => {
-  test('creates one draft campaign and assigns a moderator after access grants', async () => {
-    const created: string[] = []
-    const assigned: string[] = []
+  test('seeds the default template and one multi-class draft campaign idempotently', async () => {
+    const templates: Array<{ id: string, isDefault: boolean }> = []
+    const campaigns: string[] = []
     const port: FamilyFeedbackSeedPort = {
-      listSubjectAssignments: async () => [{ id: 'ta-subject-1', teacherId: 't1' }],
-      listStaffMembers: async () => [{ id: 'ci-st5' }, { id: 'ci-st4' }],
-      listCampaigns: async () => created.map(id => ({ id, status: 'draft' })),
+      listClassGroups: async () => [{ id: 'cg-1' }, { id: 'cg-2' }],
+      listTemplates: async () => [...templates],
+      createTemplate: async (record) => {
+        expect(record.id).toBe(defaultFamilyFeedbackTemplateId(demoCiDataset.schoolId))
+        expect(record.questions).toHaveLength(4)
+        expect(record.allowComment).toBe(false)
+        expect(record.isDefault).toBe(true)
+        templates.push({ id: record.id, isDefault: record.isDefault })
+      },
+      listCampaigns: async () => campaigns.map(id => ({ id, status: 'draft' })),
       createCampaign: async (record) => {
-        expect(record.teacherAssignmentId).toBe('ta-subject-1')
-        expect(record.moderatorStaffId).toBeUndefined()
+        expect(record.templateId).toBe(defaultFamilyFeedbackTemplateId(demoCiDataset.schoolId))
+        expect(record.classGroupIds).toEqual(['cg-1', 'cg-2'])
         expect(record.academicYearId).toBe(demoCiDataset.entities.academicYear?.id)
         expect(record.academicPeriodId).toBe(demoCiDataset.entities.academicPeriods?.[0]?.id)
-        created.push(record.id)
-      },
-      assignModerator: async (record) => {
-        expect(record.id).toBe(`ff-campaign-${demoCiDataset.schoolId}`)
-        expect(record.moderatorStaffId).toBe('ci-st5')
-        assigned.push(record.moderatorStaffId)
+        campaigns.push(record.id)
       },
     }
 
-    expect(await seedDevFamilyFeedback(port, demoCiDataset)).toEqual({ campaigns: 1 })
-    expect(await seedDevFamilyFeedback(port, demoCiDataset)).toEqual({ campaigns: 0 })
-    expect(created).toHaveLength(1)
-    expect(assigned).toEqual(['ci-st5'])
+    expect(await seedDevFamilyFeedback(port, demoCiDataset)).toEqual({ templates: 1, campaigns: 1 })
+    expect(await seedDevFamilyFeedback(port, demoCiDataset)).toEqual({ templates: 0, campaigns: 0 })
+    expect(templates).toHaveLength(1)
+    expect(campaigns).toHaveLength(1)
   })
 
-  test('skips when no subject assignments exist', async () => {
+  test('still creates the default template when no classes exist yet', async () => {
+    const templates: Array<{ id: string, isDefault: boolean }> = []
     const port: FamilyFeedbackSeedPort = {
-      listSubjectAssignments: async () => [],
-      listStaffMembers: async () => [{ id: 'ci-st5' }],
+      listClassGroups: async () => [],
+      listTemplates: async () => [...templates],
+      createTemplate: async (record) => {
+        templates.push({ id: record.id, isDefault: record.isDefault })
+      },
       listCampaigns: async () => [],
       createCampaign: async () => {
-        throw new Error('must not create a campaign without a subject assignment')
-      },
-      assignModerator: async () => {
-        throw new Error('must not assign a moderator without a campaign')
+        throw new Error('must not create a campaign without class groups')
       },
     }
 
-    expect(await seedDevFamilyFeedback(port, demoCiDataset)).toEqual({ campaigns: 0 })
+    expect(await seedDevFamilyFeedback(port, demoCiDataset)).toEqual({ templates: 1, campaigns: 0 })
+    expect(templates).toHaveLength(1)
   })
 })

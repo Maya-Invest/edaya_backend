@@ -15,6 +15,8 @@ export interface NotifyRecipientRow {
   channel_email: boolean;
   channel_push: boolean;
   channel_sms: boolean;
+  phone_method_unavailable?: boolean;
+  phone_method?: "sms" | "whatsapp";
   recipient_kind: string | null;
   recipient_id: string | null;
 }
@@ -51,6 +53,9 @@ export interface NotifyJobRow {
 }
 
 export interface NotifyJobRecipientRow {
+  method?: string;
+  attempt_id?: string;
+  destination?: string;
   idempotency_key: string;
   subject_id: string;
   channel: string;

@@ -48,9 +48,8 @@ describe('typed grant scope labels', () => {
       { kind: 'grade_level', gradeLevelId: 'level-a' },
       { kind: 'subject', gradeLevelId: 'level-a' },
       { kind: 'class_group', classGroupId: 'class-a' },
-      { kind: 'activity', classGroupId: 'class-a' },
     ] })
-    expect(scopes.map(row => row.label)).toEqual(['All student resources', 'A', 'A / All subjects / All classes', 'A', 'A / All activities'])
+    expect(scopes.map(row => row.label)).toEqual(['All student resources', 'A', 'A / All subjects / All classes', 'A'])
     expect(scopes.every(row => !row.missing)).toBe(true)
     expect(await renderScopeSelections(facts(), { academicYearId: 'year-a', scopes: [] })).toEqual([])
   })
@@ -60,7 +59,6 @@ describe('typed grant scope labels', () => {
       { kind: 'grade_level', gradeLevelId: 'level-b' },
       { kind: 'class_group', classGroupId: 'class-old' },
       { kind: 'subject', gradeLevelId: 'level-a', classGroupId: 'class-a', subjectId: 'math-other' },
-      { kind: 'activity', activityId: 'deleted' },
       { kind: 'student', studentId: 'deleted' },
     ] })
     expect(scopes.every(row => row.missing && row.label === 'Unavailable resource')).toBe(true)

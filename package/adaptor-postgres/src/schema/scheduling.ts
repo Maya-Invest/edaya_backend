@@ -7,7 +7,6 @@ export const schedules = pgTable('schedules', {
   classGroupId: text('class_group_id').notNull(),
   scheduleKind: text('schedule_kind').notNull(),
   classSubjectId: text('class_subject_id'),
-  activityId: text('activity_id'),
   title: text('title').notNull(),
   isRecurring: boolean('is_recurring').notNull(),
   dayOfWeek: text('day_of_week'),
@@ -34,22 +33,6 @@ export const lessonSessions = pgTable('lesson_sessions', {
   sessionNote: text('session_note'),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
 }, table => definePerformanceIndexes('lesson_sessions', table))
-
-export const activitySessions = pgTable('activity_sessions', {
-  id: text('id').primaryKey(),
-  schoolId: text('school_id').notNull(),
-  classGroupId: text('class_group_id').notNull(),
-  scheduleId: text('schedule_id').notNull(),
-  activityId: text('activity_id').notNull(),
-  status: text('status').notNull(),
-  isException: boolean('is_exception').notNull(),
-  startsAt: timestamp('starts_at', { mode: 'date' }).notNull(),
-  endsAt: timestamp('ends_at', { mode: 'date' }).notNull(),
-  calendarDate: timestamp('calendar_date', { mode: 'date' }).notNull(),
-  displayLabel: text('display_label').notNull(),
-  notes: text('notes'),
-  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('activity_sessions', table))
 
 export const attendances = pgTable('attendances', {
   id: text('id').primaryKey(),
@@ -85,7 +68,6 @@ export const attendanceRecords = pgTable('attendance_records', {
   studentId: text('student_id').notNull(),
   attendanceId: text('attendance_id'),
   lessonSessionId: text('lesson_session_id'),
-  activitySessionId: text('activity_session_id'),
   assessmentId: text('assessment_id'),
   date: timestamp('date', { mode: 'date' }).notNull(),
   status: text('status').notNull(),

@@ -16,7 +16,12 @@ export interface BoundaryViolation {
 }
 
 export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
-  ...['domain-core', 'domain-authorization', 'domain-service'].map(name => ({
+  ...['adaptor-sms', 'adaptor-whatsapp', 'adaptor-cloudflare-email', 'adaptor-fcm'].map(name => ({
+    label: 'delivery adapters depend only on their contracts and private clients',
+    pattern: /from ["'](?:@edaya\/(?:adaptor-|service|authorization)|drizzle-orm|pg["'/]|@\/|[^"']*(?:apps|tooling)\/)/,
+    searchPath: `package/${name}/src`,
+  })),
+  ...['domain-account', 'domain-core', 'domain-authorization', 'domain-service'].map(name => ({
     label: 'domain imports infrastructure or transport',
     pattern: /(?:from\s+|import\s*\()["'](?:@edaya\/adaptor-|hono|@hono\/|exceljs|xlsx|drizzle-orm|pg["'/]|cloudflare:|[^"']*(?:apps|tooling)\/)/,
     searchPath: `package/${name}/src`,

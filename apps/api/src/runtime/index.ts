@@ -16,7 +16,7 @@ export {
   prepareRuntimeBindings,
   resolveAccountInvitationsEnabled,
   resolveDatabaseUrl,
-  resolveInviteBaseUrl,
+
   resolveRepoLocalDatabaseUrl,
   resolveRepoLocalDataPath,
   resolveRepoRoot,

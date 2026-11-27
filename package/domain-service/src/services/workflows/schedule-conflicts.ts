@@ -9,7 +9,6 @@ export interface SessionConflictInput {
   startsAt: Date
   endsAt: Date
   excludeSessionId?: string
-  excludeActivitySessionId?: string
   excludeAssessmentId?: string
 }
 
@@ -18,7 +17,6 @@ export interface ClassGroupScheduleConflictInput {
   startsAt: Date
   endsAt: Date
   excludeLessonSessionId?: string
-  excludeActivitySessionId?: string
   excludeAssessmentId?: string
 }
 
@@ -82,12 +80,11 @@ function assertNoAssessmentOverlap(
 }
 
 export async function assertNoSessionConflict(
-  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'activitySessions' | 'assessments' | 'teacherUnavailabilities' | 'teacherAssignments'>,
+  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'assessments' | 'teacherUnavailabilities' | 'teacherAssignments'>,
   input: SessionConflictInput,
 ): Promise<void> {
-  const [classLessons, classActivities, classAssessments] = await Promise.all([
+  const [classLessons, classAssessments] = await Promise.all([
     repositories.lessonSessions.list({ classGroupId: input.classGroupId }),
-    repositories.activitySessions.list({ classGroupId: input.classGroupId }),
     repositories.assessments.list({ classGroupId: input.classGroupId }),
   ])
 
@@ -138,25 +135,13 @@ export async function assertNoSessionConflict(
   const lessons = new Map([...classLessons, ...teacherLessons].map(lesson => [lesson.id, lesson]))
   assertNoLessonOverlap(lessons.values(), input, teacherLessonIds)
 
-  for (const activity of classActivities) {
-    if (activity.id === input.excludeActivitySessionId || activity.status === OccurrenceStatus.Cancelled) {
-      continue
-    }
-    if (overlaps(input.startsAt, input.endsAt, activity.startsAt, activity.endsAt)) {
-      throw new BusinessRuleViolationError(
-        'SCHEDULE_CONFLICT',
-        `Occurrence has a class group conflict with activity session ${activity.id}`,
-      )
-    }
-  }
-
   const teacherAssessmentIds = new Set(teacherAssessments.map(assessment => assessment.id))
   const assessments = new Map([...classAssessments, ...teacherAssessments].map(assessment => [assessment.id, assessment]))
   assertNoAssessmentOverlap(assessments.values(), input, teacherAssessmentIds)
 }
 
 export async function assertNoClassGroupScheduleConflict(
-  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'activitySessions' | 'assessments' | 'teacherUnavailabilities' | 'teacherAssignments'>,
+  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'assessments' | 'teacherUnavailabilities' | 'teacherAssignments'>,
   input: ClassGroupScheduleConflictInput,
 ): Promise<void> {
   await assertNoSessionConflict(repositories, {
@@ -164,7 +149,6 @@ export async function assertNoClassGroupScheduleConflict(
     startsAt: input.startsAt,
     endsAt: input.endsAt,
     excludeSessionId: input.excludeLessonSessionId,
-    excludeActivitySessionId: input.excludeActivitySessionId,
     excludeAssessmentId: input.excludeAssessmentId,
   })
 }

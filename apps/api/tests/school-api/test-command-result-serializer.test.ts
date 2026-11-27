@@ -123,7 +123,8 @@ describe("serializeCommandResult", () => {
       token: string;
     };
 
-    expect(serialized.token).toBe("plain-token");
+    expect(serialized).not.toHaveProperty("token");
+    expect(JSON.stringify(serialized)).not.toContain("p.martin@school.edu");
     expect(serialized.invitation.id).toBe("inv-1");
     expect(serialized.invitation).not.toHaveProperty("tokenHash");
   });

@@ -1,16 +1,23 @@
 import type { StaffFeedbackOptionScopes, StaffFeedbackOptionsInput, StaffFeedbackOptionsPort } from '@edaya/core'
 import type { SQL } from 'drizzle-orm'
-import { feedbackAssignmentChoice, feedbackModeratorChoice } from '@edaya/core'
+import { feedbackClassGroupChoice, feedbackTemplateChoice } from '@edaya/core'
 import { sql } from 'drizzle-orm'
 import { compileResourceAccess } from '../lib/resource-access-scope'
 import { transactionContext } from '../lib/transaction'
 import * as tables from '../postgres-schema'
 
 interface Executor { execute: (query: SQL) => Promise<{ rows: Record<string, unknown>[] }> }
-const pageSize = 50
+
+const tableByScopeKey = {
+  classGroups: tables.classGroups,
+  classSubjects: tables.classSubjects,
+  teacherAssignments: tables.teacherAssignments,
+  teachers: tables.teachers,
+  enrollments: tables.studentClassEnrollments,
+} as const
 
 export function visibleFeedbackLabels(scopes: StaffFeedbackOptionScopes, resource: keyof StaffFeedbackOptionScopes) {
-  const table = tables[resource]
+  const table = tableByScopeKey[resource]
   const scope = scopes[resource]
   return sql`select * from ${table} where ${scope ? compileResourceAccess(table, scope) : sql`false`}`
 }
@@ -22,45 +29,65 @@ export class PostgresStaffFeedbackOptions implements StaffFeedbackOptionsPort {
     const db = (transactionContext.getStore() as Executor | undefined) ?? this.db
     const query = input.q?.trim()
     const visible = (resource: keyof StaffFeedbackOptionScopes) => visibleFeedbackLabels(scopes, resource)
-    const assignments = async () => {
-      if (input.picker === 'moderators' || !scopes.teacherAssignments)
+
+    const loadTemplates = async () => {
+      const result = await db.execute(sql`
+        select t.id, t.title, t.description,
+          jsonb_array_length(t.questions)::int as "questionCount",
+          t.allow_comment as "allowComment",
+          t.is_default as "isDefault"
+        from family_feedback_templates t
+        where t.school_id = ${schoolId} and t.archived_at is null
+        ${query ? sql`and strpos(lower(t.title), lower(${query})) > 0` : sql``}
+        order by t.is_default desc, t.title asc, t.id asc
+      `)
+      return result.rows.map(row => feedbackTemplateChoice.parse(row))
+    }
+
+    const loadClassGroups = async () => {
+      if (!scopes.classGroups)
         return []
-      const result = await db.execute(sql`with assignments as (
-        select * from (${visible('teacherAssignments')}) a
-        where a.academic_year_id=${input.academicYearId} and a.kind='subject' and a.status='active' and a.class_subject_id is not null
-        ${input.after ? sql`and a.id > ${input.after}` : sql``}
-        ${query ? sql`` : sql`order by a.id limit ${pageSize + 1}`}
-      )
-      select a.id, btrim(t.first_name||' '||t.last_name) as "teacherName", s.name as "subjectName",
-        coalesce(a.class_group_id,o.class_group_id) as "classGroupId"
-      from assignments a
-      left join (${visible('teachers')}) t on t.id=a.teacher_id
-      left join (${visible('classSubjects')}) o on o.id=a.class_subject_id
-      left join (${visible('subjects')}) s on s.id=o.subject_id
-      ${query
-        ? sql`left join (${visible('classGroups')}) g on g.id=coalesce(a.class_group_id,o.class_group_id)
-        where strpos(lower(concat_ws(' · ',btrim(t.first_name||' '||t.last_name),s.name,g.name)),lower(${query}))>0
-          or strpos(lower(a.id),lower(${query}))>0`
-        : sql``}
-      order by a.id limit ${pageSize + 1}`)
-      return result.rows.map(row => feedbackAssignmentChoice.parse(row))
+      const result = await db.execute(sql`
+        with visible_classes as (
+          select g.id, g.name, g.grade_level_id
+          from (${visible('classGroups')}) g
+          where g.school_id = ${schoolId} and g.academic_year_id = ${input.academicYearId}
+          ${query ? sql`and strpos(lower(g.name), lower(${query})) > 0` : sql``}
+        ),
+        target_counts as (
+          select cs.class_group_id, count(distinct ta.id)::int as cnt
+          from class_subjects cs
+          join teacher_assignments ta on ta.class_subject_id = cs.id
+            and ta.academic_year_id = ${input.academicYearId}
+            and ta.kind = 'subject'
+            and ta.status = 'active'
+          join teachers t on t.id = ta.teacher_id
+            and t.school_id = ${schoolId}
+            and t.is_active = true
+          where cs.is_offered = true
+            and cs.class_group_id in (select id from visible_classes)
+          group by cs.class_group_id
+        ),
+        student_counts as (
+          select e.class_group_id, count(distinct e.student_id)::int as cnt
+          from student_class_enrollments e
+          where e.academic_year_id = ${input.academicYearId}
+            and e.status = 'active'
+            and e.class_group_id in (select id from visible_classes)
+          group by e.class_group_id
+        )
+        select g.id, g.name, g.grade_level_id as "gradeLevelId",
+          coalesce(tc.cnt, 0)::int as "subjectTeacherCount",
+          coalesce(sc.cnt, 0)::int as "activeStudentCount"
+        from visible_classes g
+        left join target_counts tc on tc.class_group_id = g.id
+        left join student_counts sc on sc.class_group_id = g.id
+        order by g.name asc, g.id asc
+      `)
+      return result.rows.map(row => feedbackClassGroupChoice.parse(row))
     }
-    const moderators = async () => {
-      if (input.picker === 'assignments' || !scopes.staffMembers)
-        return []
-      const result = await db.execute(sql`select m.id, m.first_name||' '||m.last_name as name from (${visible('staffMembers')}) m
-        where m.school_id=${schoolId} and m.account_kind='human' and m.is_active
-        ${input.after ? sql`and m.id > ${input.after}` : sql``}
-        ${query ? sql`and strpos(lower(m.first_name||' '||m.last_name),lower(${query}))>0` : sql``}
-        order by m.id limit ${pageSize + 1}`)
-      return result.rows.map(row => feedbackModeratorChoice.parse(row))
-    }
-    const [assignmentRows, moderatorRows] = await Promise.all([assignments(), moderators()])
-    return {
-      assignments: assignmentRows.slice(0, pageSize),
-      moderators: moderatorRows.slice(0, pageSize),
-      nextAssignment: assignmentRows.length > pageSize ? assignmentRows[pageSize - 1]!.id : null,
-      nextModerator: moderatorRows.length > pageSize ? moderatorRows[pageSize - 1]!.id : null,
-    }
+
+    const [templates, classGroups] = await Promise.all([loadTemplates(), loadClassGroups()])
+    return { templates, classGroups }
   }
 }

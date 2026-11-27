@@ -1,5 +1,5 @@
 import { requestReviewedOnboarding } from "../support/reviewed-onboarding-request";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import {
   createAppRequest,
   createCoreRouteTestApp,
@@ -49,7 +49,7 @@ describe("onboarding invite-staff-members route", () => {
     }));
     expect(yearResponse.status).toBe(200);
 
-    const response = await requestReviewedOnboarding(app, createAppRequest("/core/onboarding/invite-staff-members", {
+    const invite = () => requestReviewedOnboarding(app, createAppRequest("/core/onboarding/invite-staff-members", {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -63,6 +63,14 @@ describe("onboarding invite-staff-members route", () => {
       }),
     }));
 
+    const progress = spyOn(application.repositories, "advanceOnboardingProgress").mockRejectedValueOnce(new Error("progress unavailable"));
+    try {
+      expect((await invite()).status).toBe(500);
+      expect(await application.repositories.staffMembers.count({ schoolId: school.id, email: "prof@school.edu" })).toBe(0);
+      expect(await application.repositories.accountInvitations.count({ schoolId: school.id })).toBe(0);
+    }
+    finally { progress.mockRestore(); }
+    const response = await invite();
     expect(response.status).toBe(200);
     const summary = await response.json() as { invitedCount: number; permissionAssignmentsEnsured: number };
     expect(summary.invitedCount).toBe(2);

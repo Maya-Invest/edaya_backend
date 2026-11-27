@@ -1,4 +1,4 @@
-import { createSmsRouter } from "@edaya/messaging";
+import { createSmsRouter } from "@edaya/adaptor-sms";
 import { attachIdentityRuntime } from "../runtime";
 import type { Environment } from "../env";
 import { assertCaptureEnvironment, createCapturedIdentity } from "../local/capture";

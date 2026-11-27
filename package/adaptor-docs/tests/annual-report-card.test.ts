@@ -23,11 +23,11 @@ describe("annual report-card presentation", () => {
       const html = getTemplateDefinition("annual-report-card.v1")!.compileHtml(locale, {
         ...EXAMPLE_ANNUAL_RENDER_REQUEST.payload,
         gradingMaximum: "4",
-        aggregateLabel: "GPA",
         semesterAverage: "3.125 / 4",
       });
       expect(html).not.toContain("/ 20");
-      expect(html).toContain("GPA");
+      expect(html).toContain(locale === "fr" ? "Moyenne annuelle" : "Annual average");
+      expect(html).toContain("3.125 / 4");
       expect(html.match(/class="scale">\/ 4/g)).toHaveLength(4);
     }
   });

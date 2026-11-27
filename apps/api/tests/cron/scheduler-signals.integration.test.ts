@@ -4,7 +4,7 @@ import { MessageDeliveryStatus } from "@edaya/core";
 import { seedAuthorizationRelationships } from "../../../../package/adaptor-postgres/tests/support/authorization-database";
 import type { ApiRuntime } from "@/runtime/types";
 import type { SchedulerMessage } from "@edaya/service";
-import { SchoolSchedulerSignals } from "@edaya/adaptor-postgres";
+import { observeSchoolWork, SchoolSchedulerSignals } from "@edaya/adaptor-postgres";
 import { expect, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { consumeScheduler, publishSchoolChanges, tickScheduler } from "@/cron/scheduler/runtime";
@@ -292,4 +292,55 @@ test("shadow compares ready sources and leaves delivery to the legacy owner", as
   finally {
     local.close();
   }
+}, 30000);
+
+test("only requests that commit a scheduler signal hand off work", async () => {
+  const { school, repositories } = await fixture();
+  const staff = (await repositories.staffMembers.findById("staff-a"))!;
+  const read = () => repositories.staffMembers.findById(staff.id);
+  const write = () => repositories.staffMembers.save(staff);
+  let commits = 0;
+  const onCommit = () => {
+    commits++;
+  };
+
+  await observeSchoolWork(onCommit, async () => {
+    await school.atomicExecution.execute(read, { readSnapshot: true });
+    await school.atomicExecution.execute(read);
+    await expect(school.atomicExecution.execute(async () => {
+      await write();
+      throw new Error("aborted");
+    })).rejects.toThrow("aborted");
+  });
+  expect(commits).toBe(0);
+
+  await observeSchoolWork(onCommit, async () => {
+    await school.atomicExecution.execute(async () => {
+      await school.atomicExecution.execute(write);
+      expect(commits).toBe(0);
+    });
+    expect(commits).toBe(1);
+    await school.atomicExecution.execute(write);
+  });
+  expect(commits).toBe(1);
+  await observeSchoolWork(onCommit, () => school.atomicExecution.execute(read));
+  expect(commits).toBe(1);
+}, 30000);
+
+test("a scheduler rebuild recovers an outstanding status update on a sent job", async () => {
+  const { db } = await fixture();
+  const signals = new SchoolSchedulerSignals(drizzle(db));
+  const due = new Date(Date.now() - 1000);
+  const id = "sent-awaiting-projection";
+  await db.query(`INSERT INTO notify.jobs(idempotency_key,tenant,job_kind,delivery_id,event_key,title,body,status,delivery_events,delivery_events_due_at)
+    VALUES($1,'school-a','school','delivery','test','title','body','sent','[{"id":"batch","events":[]}]',$2)`, [id, due]);
+  await db.query("DELETE FROM scheduler_signals WHERE kind='notification' AND source_id=$1", [id]);
+  await signals.rebuild();
+  const [{ ref }] = (await db.query<{ ref: string }>("SELECT ref FROM scheduler_signals WHERE kind='notification' AND source_id=$1", [id])).rows;
+  const signal = (await signals.read(ref!))!;
+  expect(await signals.source(signal)).toMatchObject({ status: "pending", due: due.getTime() });
+  expect(await signals.readySources(new Date())).toContainEqual({ kind: "notification", sourceId: id });
+  await db.query("UPDATE notify.jobs SET delivery_events='[]', delivery_events_due_at=NULL WHERE idempotency_key=$1", [id]);
+  expect(await signals.source(signal)).toMatchObject({ status: "sent" });
+  expect(await signals.readySources(new Date())).not.toContainEqual({ kind: "notification", sourceId: id });
 }, 30000);

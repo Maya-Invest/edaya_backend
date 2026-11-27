@@ -8,23 +8,18 @@ import { loadInBatches } from '../../capabilities/shared/bounded-reads'
 import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
 import { getGuardianAssessmentResult } from './guardian-period-results'
 import { filterStudentTimetableEvents } from './subject-enrollment'
-import { activityEventFromSession, isInClassTimetableAssessment, lessonEventFromSession, selectedAssessmentEvent } from './timetable'
+import { isInClassTimetableAssessment, lessonEventFromSession, selectedAssessmentEvent } from './timetable'
 
 interface GuardianOccurrenceInput { studentId: string, academicYearId: string, occurrenceId: string, kind?: TimetableEventKind }
-interface SelectedOccurrence { event: TimetableEvent, sessionNote?: string, activityNotes?: string, assessment?: Assessment }
+interface SelectedOccurrence { event: TimetableEvent, sessionNote?: string, assessment?: Assessment }
 
 async function findOccurrence(repos: Awaited<ReturnType<AccessPolicies['timetable']['studentEventRepositories']>>, input: GuardianOccurrenceInput): Promise<SelectedOccurrence | undefined> {
-  const kinds = new Set<TimetableEventKind>([...(input.kind ? [input.kind] : []), 'lesson', 'activity', 'assessment'])
+  const kinds = new Set<TimetableEventKind>([...(input.kind ? [input.kind] : []), 'lesson', 'assessment'])
   for (const kind of kinds) {
     if (kind === 'lesson') {
       const row = await repos.lessonSessions.findById(input.occurrenceId)
       if (row)
         return { event: lessonEventFromSession(row), sessionNote: row.sessionNote }
-    }
-    else if (kind === 'activity') {
-      const row = await repos.activitySessions.findById(input.occurrenceId)
-      if (row)
-        return { event: activityEventFromSession(row), activityNotes: row.notes }
     }
     else {
       const row = await repos.assessments.findById(input.occurrenceId)
@@ -105,7 +100,7 @@ export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input
     const visible = await filterStudentTimetableEvents(base, input.studentId, placements, [event], history, now)
     if (!visible.length)
       return { occurrence: null }
-    const field = { lesson: 'lessonSessionId', activity: 'activitySessionId', assessment: 'assessmentId' }[event.kind]
+    const field = { lesson: 'lessonSessionId', assessment: 'assessmentId' }[event.kind]
     const scopedAttendance = base.repositories.attendance.forAccess(await access.entity('attendance').readScope())
     const [[record], logbook, assessment] = await Promise.all([
       scopedAttendance.list({ studentId: input.studentId, [field]: event.id, $limit: 1 }),
@@ -124,7 +119,6 @@ export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input
       attendance: record ? { id: record.id, date: record.date.toISOString().slice(0, 10), status: record.status, justificationStatus: record.justificationStatus, reason: record.reason ?? null, [field]: event.id } : null,
       logbook,
       assessment,
-      activityNotes: selected.activityNotes ?? null,
     } }
   }, { readSnapshot: true })
 }

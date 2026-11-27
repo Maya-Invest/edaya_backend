@@ -32,7 +32,11 @@ describe('schoolNotificationTemplateDocumentSchema', () => {
   test('allows invitation templates without in-app or push copy', async () => {
     const document = await buildDefaultNotificationTemplateDocument()
 
-    expect(document.accountInvitation.rich_message.body).toContain('{{inviteUrl}}')
+    expect(document.accountInvitation.rich_message.body).toContain('{{schoolName}}')
+    const withPlaceholder = { ...document, accountInvitation: { ...document.accountInvitation, simple_message: { body: 'Join {{inviteUrl}}' } } }
+    expect(schoolNotificationTemplateDocumentSchema.safeParse(withPlaceholder).success).toBe(true)
+    const withRawUrl = { ...document, accountInvitation: { ...document.accountInvitation, simple_message: { body: 'Join https://phish.example/invite' } } }
+    expect(schoolNotificationTemplateDocumentSchema.safeParse(withRawUrl).success).toBe(false)
     expect('base_message' in document.accountInvitation).toBe(false)
   })
 })

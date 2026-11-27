@@ -505,18 +505,6 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"attendance") : depth0)) != null ? lookupProperty(stack1,"educatorName") : stack1), depth0))
     + "</dd></div>\n";
 },"79":function(container,depth0,helpers,partials,data) {
-    var stack1, helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {
-        if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
-          return parent[propertyName];
-        }
-        return undefined
-    };
-
-  return "          <p class=\"big-average\">"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"aggregateLabel") : depth0),{"name":"if","hash":{},"fn":container.program(80, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":138,"column":33},"end":{"line":138,"column":94}}})) != null ? stack1 : "")
-    + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"semesterAverage") || (depth0 != null ? lookupProperty(depth0,"semesterAverage") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(alias1,{"name":"semesterAverage","hash":{},"data":data,"loc":{"start":{"line":138,"column":94},"end":{"line":138,"column":113}}}) : helper)))
-    + "</p>\n";
-},"80":function(container,depth0,helpers,partials,data) {
     var helper, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -524,10 +512,10 @@ export default {"1":function(container,depth0,helpers,partials,data) {
         return undefined
     };
 
-  return "<span>"
-    + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"aggregateLabel") || (depth0 != null ? lookupProperty(depth0,"aggregateLabel") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"aggregateLabel","hash":{},"data":data,"loc":{"start":{"line":138,"column":61},"end":{"line":138,"column":79}}}) : helper)))
-    + "</span> ";
-},"82":function(container,depth0,helpers,partials,data) {
+  return "          <p class=\"big-average\">"
+    + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"semesterAverage") || (depth0 != null ? lookupProperty(depth0,"semesterAverage") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"semesterAverage","hash":{},"data":data,"loc":{"start":{"line":138,"column":33},"end":{"line":138,"column":52}}}) : helper)))
+    + "</p>\n";
+},"81":function(container,depth0,helpers,partials,data) {
     var stack1, helper, alias1=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -540,7 +528,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + " · "
     + alias1(((helper = (helper = lookupProperty(helpers,"semesterRank") || (depth0 != null ? lookupProperty(depth0,"semesterRank") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"semesterRank","hash":{},"data":data,"loc":{"start":{"line":141,"column":49},"end":{"line":141,"column":65}}}) : helper)))
     + "</p>\n";
-},"84":function(container,depth0,helpers,partials,data) {
+},"83":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -549,12 +537,12 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     };
 
   return "          <dl>\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"classAverage") : stack1),{"name":"if","hash":{},"fn":container.program(85, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":148,"column":12},"end":{"line":150,"column":19}}})) != null ? stack1 : "")
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"lowestAverage") : stack1),{"name":"if","hash":{},"fn":container.program(87, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":151,"column":12},"end":{"line":153,"column":19}}})) != null ? stack1 : "")
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"highestAverage") : stack1),{"name":"if","hash":{},"fn":container.program(89, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":154,"column":12},"end":{"line":156,"column":19}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"classAverage") : stack1),{"name":"if","hash":{},"fn":container.program(84, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":148,"column":12},"end":{"line":150,"column":19}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"lowestAverage") : stack1),{"name":"if","hash":{},"fn":container.program(86, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":151,"column":12},"end":{"line":153,"column":19}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"highestAverage") : stack1),{"name":"if","hash":{},"fn":container.program(88, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":154,"column":12},"end":{"line":156,"column":19}}})) != null ? stack1 : "")
     + "          </dl>\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"distribution") : stack1),{"name":"if","hash":{},"fn":container.program(91, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":158,"column":10},"end":{"line":169,"column":17}}})) != null ? stack1 : "");
-},"85":function(container,depth0,helpers,partials,data) {
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"distribution") : stack1),{"name":"if","hash":{},"fn":container.program(90, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":158,"column":10},"end":{"line":169,"column":17}}})) != null ? stack1 : "");
+},"84":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=container.lambda, alias2=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -567,7 +555,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + "</dt><dd>"
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"classAverage") : stack1), depth0))
     + "</dd></div>\n";
-},"87":function(container,depth0,helpers,partials,data) {
+},"86":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=container.lambda, alias2=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -580,7 +568,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + "</dt><dd>"
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"lowestAverage") : stack1), depth0))
     + "</dd></div>\n";
-},"89":function(container,depth0,helpers,partials,data) {
+},"88":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=container.lambda, alias2=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -593,7 +581,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + "</dt><dd>"
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"highestAverage") : stack1), depth0))
     + "</dd></div>\n";
-},"91":function(container,depth0,helpers,partials,data) {
+},"90":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -602,9 +590,9 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     };
 
   return "            <table class=\"dist\">\n              <tbody>\n"
-    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"distribution") : stack1),{"name":"each","hash":{},"fn":container.program(92, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":161,"column":16},"end":{"line":166,"column":25}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"classResults") : depth0)) != null ? lookupProperty(stack1,"distribution") : stack1),{"name":"each","hash":{},"fn":container.program(91, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":161,"column":16},"end":{"line":166,"column":25}}})) != null ? stack1 : "")
     + "              </tbody>\n            </table>\n";
-},"92":function(container,depth0,helpers,partials,data) {
+},"91":function(container,depth0,helpers,partials,data) {
     var helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), alias2=container.hooks.helperMissing, alias3="function", alias4=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -617,7 +605,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + "</td>\n                    <td class=\"num\">"
     + alias4(((helper = (helper = lookupProperty(helpers,"count") || (depth0 != null ? lookupProperty(depth0,"count") : depth0)) != null ? helper : alias2),(typeof helper === alias3 ? helper.call(alias1,{"name":"count","hash":{},"data":data,"loc":{"start":{"line":164,"column":36},"end":{"line":164,"column":45}}}) : helper)))
     + "</td>\n                  </tr>\n";
-},"94":function(container,depth0,helpers,partials,data) {
+},"93":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -626,9 +614,9 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     };
 
   return "          <ul class=\"mentions\">\n"
-    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"mentions") : stack1),{"name":"each","hash":{},"fn":container.program(95, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":179,"column":12},"end":{"line":184,"column":21}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"mentions") : stack1),{"name":"each","hash":{},"fn":container.program(94, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":179,"column":12},"end":{"line":184,"column":21}}})) != null ? stack1 : "")
     + "          </ul>\n";
-},"95":function(container,depth0,helpers,partials,data) {
+},"94":function(container,depth0,helpers,partials,data) {
     var stack1, helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -637,13 +625,13 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     };
 
   return "              <li>\n                <span class=\"check "
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"checked") : depth0),{"name":"if","hash":{},"fn":container.program(96, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":181,"column":35},"end":{"line":181,"column":64}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"checked") : depth0),{"name":"if","hash":{},"fn":container.program(95, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":181,"column":35},"end":{"line":181,"column":64}}})) != null ? stack1 : "")
     + "\"></span>\n                "
     + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"label") || (depth0 != null ? lookupProperty(depth0,"label") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(alias1,{"name":"label","hash":{},"data":data,"loc":{"start":{"line":182,"column":16},"end":{"line":182,"column":25}}}) : helper)))
     + "\n              </li>\n";
-},"96":function(container,depth0,helpers,partials,data) {
+},"95":function(container,depth0,helpers,partials,data) {
     return "checked";
-},"98":function(container,depth0,helpers,partials,data) {
+},"97":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -652,7 +640,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     };
 
   return container.escapeExpression(container.lambda(((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"appreciation") : stack1), depth0));
-},"100":function(container,depth0,helpers,partials,data,blockParams,depths) {
+},"99":function(container,depth0,helpers,partials,data,blockParams,depths) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -663,9 +651,9 @@ export default {"1":function(container,depth0,helpers,partials,data) {
   return "          <div class=\"homeroom\"><span class=\"lbl\">"
     + container.escapeExpression(container.lambda(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"homeroomTeacher") : stack1), depth0))
     + "</span>\n            "
-    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeachers") : stack1),{"name":"each","hash":{},"fn":container.program(101, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":193,"column":12},"end":{"line":193,"column":221}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"each").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeachers") : stack1),{"name":"each","hash":{},"fn":container.program(100, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":193,"column":12},"end":{"line":193,"column":221}}})) != null ? stack1 : "")
     + "\n          </div>\n";
-},"101":function(container,depth0,helpers,partials,data,blockParams,depths) {
+},"100":function(container,depth0,helpers,partials,data,blockParams,depths) {
     var stack1, helper, alias1=depth0 != null ? depth0 : (container.nullContext || {}), lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -676,9 +664,9 @@ export default {"1":function(container,depth0,helpers,partials,data) {
   return "<div class=\"teacher-pair\"><span>"
     + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"name") || (depth0 != null ? lookupProperty(depth0,"name") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(alias1,{"name":"name","hash":{},"data":data,"loc":{"start":{"line":193,"column":78},"end":{"line":193,"column":86}}}) : helper)))
     + "</span>"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"signatureUrl") : depth0),{"name":"if","hash":{},"fn":container.program(102, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":193,"column":93},"end":{"line":193,"column":206}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"signatureUrl") : depth0),{"name":"if","hash":{},"fn":container.program(101, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":193,"column":93},"end":{"line":193,"column":206}}})) != null ? stack1 : "")
     + "</div>";
-},"102":function(container,depth0,helpers,partials,data,blockParams,depths) {
+},"101":function(container,depth0,helpers,partials,data,blockParams,depths) {
     var stack1, helper, alias1=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -691,7 +679,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + "\" alt=\""
     + alias1(container.lambda(((stack1 = (depths[1] != null ? lookupProperty(depths[1],"labels") : depths[1])) != null ? lookupProperty(stack1,"signature") : stack1), depth0))
     + "\" />";
-},"104":function(container,depth0,helpers,partials,data) {
+},"103":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -699,8 +687,8 @@ export default {"1":function(container,depth0,helpers,partials,data) {
         return undefined
     };
 
-  return ((stack1 = lookupProperty(helpers,"if").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeacherName") : stack1),{"name":"if","hash":{},"fn":container.program(105, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":196,"column":8},"end":{"line":201,"column":15}}})) != null ? stack1 : "");
-},"105":function(container,depth0,helpers,partials,data) {
+  return ((stack1 = lookupProperty(helpers,"if").call(depth0 != null ? depth0 : (container.nullContext || {}),((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeacherName") : stack1),{"name":"if","hash":{},"fn":container.program(104, data, 0),"inverse":container.noop,"data":data,"loc":{"start":{"line":196,"column":8},"end":{"line":201,"column":15}}})) != null ? stack1 : "");
+},"104":function(container,depth0,helpers,partials,data) {
     var stack1, alias1=container.lambda, alias2=container.escapeExpression, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -713,7 +701,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + "</span>\n            "
     + alias2(alias1(((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeacherName") : stack1), depth0))
     + "\n          </p>\n";
-},"107":function(container,depth0,helpers,partials,data) {
+},"106":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -724,7 +712,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
   return "          <img class=\"stamp\" src=\""
     + container.escapeExpression(container.lambda(((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"principalStampUrl") : stack1), depth0))
     + "\" alt=\"\" />\n";
-},"109":function(container,depth0,helpers,partials,data) {
+},"108":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -735,7 +723,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
   return "          <p class=\"principal-name\">"
     + container.escapeExpression(container.lambda(((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"principalName") : stack1), depth0))
     + "</p>\n";
-},"111":function(container,depth0,helpers,partials,data) {
+},"110":function(container,depth0,helpers,partials,data) {
     var stack1, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -746,7 +734,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
   return "          <p class=\"signed-at\">"
     + container.escapeExpression(container.lambda(((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"signedAt") : stack1), depth0))
     + "</p>\n";
-},"113":function(container,depth0,helpers,partials,data) {
+},"112":function(container,depth0,helpers,partials,data) {
     var helper, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -757,7 +745,7 @@ export default {"1":function(container,depth0,helpers,partials,data) {
   return "        <p class=\"motto\">"
     + container.escapeExpression(((helper = (helper = lookupProperty(helpers,"motto") || (depth0 != null ? lookupProperty(depth0,"motto") : depth0)) != null ? helper : container.hooks.helperMissing),(typeof helper === "function" ? helper.call(depth0 != null ? depth0 : (container.nullContext || {}),{"name":"motto","hash":{},"data":data,"loc":{"start":{"line":220,"column":25},"end":{"line":220,"column":34}}}) : helper)))
     + "</p>\n";
-},"115":function(container,depth0,helpers,partials,data) {
+},"114":function(container,depth0,helpers,partials,data) {
     var helper, lookupProperty = container.lookupProperty || function(parent, propertyName) {
         if (Object.prototype.hasOwnProperty.call(parent, propertyName)) {
           return parent[propertyName];
@@ -866,30 +854,30 @@ export default {"1":function(container,depth0,helpers,partials,data) {
     + alias4(alias5(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"semesterMean") : stack1), depth0))
     + "</h3>\n"
     + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"semesterAverage") : depth0),{"name":"if","hash":{},"fn":container.program(79, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":137,"column":8},"end":{"line":139,"column":15}}})) != null ? stack1 : "")
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"semesterRank") : depth0),{"name":"if","hash":{},"fn":container.program(82, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":140,"column":8},"end":{"line":142,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"semesterRank") : depth0),{"name":"if","hash":{},"fn":container.program(81, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":140,"column":8},"end":{"line":142,"column":15}}})) != null ? stack1 : "")
     + "      </div>\n      <div class=\"summary-card\">\n        <h3>"
     + alias4(alias5(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"classResults") : stack1), depth0))
     + "</h3>\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"classResults") : depth0),{"name":"if","hash":{},"fn":container.program(84, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":146,"column":8},"end":{"line":170,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"classResults") : depth0),{"name":"if","hash":{},"fn":container.program(83, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":146,"column":8},"end":{"line":170,"column":15}}})) != null ? stack1 : "")
     + "      </div>\n    </section>\n\n    <section class=\"council-block\">\n      <div class=\"council-mentions\">\n        <h3>"
     + alias4(alias5(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"councilMentions") : stack1), depth0))
     + "</h3>\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"mentions") : stack1),{"name":"if","hash":{},"fn":container.program(94, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":177,"column":8},"end":{"line":186,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"mentions") : stack1),{"name":"if","hash":{},"fn":container.program(93, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":177,"column":8},"end":{"line":186,"column":15}}})) != null ? stack1 : "")
     + "      </div>\n      <div class=\"council-appreciation\">\n        <h3>"
     + alias4(alias5(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"councilAppreciation") : stack1), depth0))
     + "</h3>\n        <p class=\"appreciation-text\">"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"appreciation") : stack1),{"name":"if","hash":{},"fn":container.program(98, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":190,"column":37},"end":{"line":190,"column":96}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"appreciation") : stack1),{"name":"if","hash":{},"fn":container.program(97, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":190,"column":37},"end":{"line":190,"column":96}}})) != null ? stack1 : "")
     + "</p>\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeachers") : stack1),{"name":"if","hash":{},"fn":container.program(100, data, 0, blockParams, depths),"inverse":container.program(104, data, 0, blockParams, depths),"data":data,"loc":{"start":{"line":191,"column":8},"end":{"line":202,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"homeroomTeachers") : stack1),{"name":"if","hash":{},"fn":container.program(99, data, 0, blockParams, depths),"inverse":container.program(103, data, 0, blockParams, depths),"data":data,"loc":{"start":{"line":191,"column":8},"end":{"line":202,"column":15}}})) != null ? stack1 : "")
     + "      </div>\n      <div class=\"council-sign\">\n        <h3>"
     + alias4(alias5(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"principal") : stack1), depth0))
     + "</h3>\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"principalStampUrl") : stack1),{"name":"if","hash":{},"fn":container.program(107, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":206,"column":8},"end":{"line":208,"column":15}}})) != null ? stack1 : "")
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"principalName") : stack1),{"name":"if","hash":{},"fn":container.program(109, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":209,"column":8},"end":{"line":211,"column":15}}})) != null ? stack1 : "")
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"signedAt") : stack1),{"name":"if","hash":{},"fn":container.program(111, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":212,"column":8},"end":{"line":214,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"principalStampUrl") : stack1),{"name":"if","hash":{},"fn":container.program(106, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":206,"column":8},"end":{"line":208,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"principalName") : stack1),{"name":"if","hash":{},"fn":container.program(108, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":209,"column":8},"end":{"line":211,"column":15}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,((stack1 = (depth0 != null ? lookupProperty(depth0,"council") : depth0)) != null ? lookupProperty(stack1,"signedAt") : stack1),{"name":"if","hash":{},"fn":container.program(110, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":212,"column":8},"end":{"line":214,"column":15}}})) != null ? stack1 : "")
     + "      </div>\n    </section>\n\n    <footer class=\"doc-footer\">\n"
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"motto") : depth0),{"name":"if","hash":{},"fn":container.program(113, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":219,"column":6},"end":{"line":221,"column":13}}})) != null ? stack1 : "")
-    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"notice") : depth0),{"name":"if","hash":{},"fn":container.program(115, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":222,"column":6},"end":{"line":224,"column":13}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"motto") : depth0),{"name":"if","hash":{},"fn":container.program(112, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":219,"column":6},"end":{"line":221,"column":13}}})) != null ? stack1 : "")
+    + ((stack1 = lookupProperty(helpers,"if").call(alias1,(depth0 != null ? lookupProperty(depth0,"notice") : depth0),{"name":"if","hash":{},"fn":container.program(114, data, 0, blockParams, depths),"inverse":container.noop,"data":data,"loc":{"start":{"line":222,"column":6},"end":{"line":224,"column":13}}})) != null ? stack1 : "")
     + "      <p class=\"generated\">"
     + alias4(alias5(((stack1 = (depth0 != null ? lookupProperty(depth0,"labels") : depth0)) != null ? lookupProperty(stack1,"generatedBy") : stack1), depth0))
     + "</p>\n    </footer>\n  </body>\n</html>\n";

@@ -1,3 +1,4 @@
+import { credentialLogPaths } from "@/lib/credential-log-paths";
 import type { LoggerPort } from "@edaya/core";
 import type { Environment } from "@/runtime/shared/env/schema";
 import pino from "pino";
@@ -19,35 +20,7 @@ export function createAppLogger(env: Environment): LoggerPort {
       ?? (env.NODE_ENV === "production" ? undefined : pretty());
     instance = pino({
       level: env.LOG_LEVEL || "info",
-      redact: {
-        paths: [
-          "authorization",
-          "cookie",
-          "password",
-          "otp",
-          "token",
-          "secret",
-          "accessToken",
-          "refreshToken",
-          "renewalCredential",
-          "*.authorization",
-          "*.cookie",
-          "*.password",
-          "*.otp",
-          "*.token",
-          "*.secret",
-          "*.accessToken",
-          "*.refreshToken",
-          "*.renewalCredential",
-          "req.headers.authorization",
-          "req.headers.cookie",
-          "request.headers.authorization",
-          "request.headers.cookie",
-          "res.headers[\"set-cookie\"]",
-          "res.headers[\"set-auth-token\"]",
-        ],
-        censor: "[REDACTED]",
-      },
+      redact: { paths: credentialLogPaths, censor: "[REDACTED]" },
     }, destination);
     loggers.set(key, instance);
   }

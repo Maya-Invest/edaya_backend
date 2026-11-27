@@ -23,8 +23,8 @@
     "auth:generate-schema": "bunx auth@1.7.3 generate --config ./src/cli/auth-config.ts --output ./generated-provider-schema.ts --yes",
     "auth:db:generate": "drizzle-kit generate --config drizzle.auth.config.ts",
     "auth:db:push": "drizzle-kit push --config drizzle.auth.config.ts",
-    "lint": "bun x --bun eslint src drizzle.auth.config.ts",
-    "lint:fix": "bun x --bun eslint src drizzle.auth.config.ts --fix",
+    "lint": "bun x --bun eslint src tests drizzle.auth.config.ts",
+    "lint:fix": "bun x --bun eslint src tests drizzle.auth.config.ts --fix",
     "test": "bun test --path-ignore-patterns '**/*.integration.test.ts' --preload ../../tooling/test-support/unit-preload.ts",
     "test:integration": "NODE_ENV=test bun test .integration.test.ts --timeout 120000"
   },

@@ -25,7 +25,6 @@ const resources = {
   classGroups: tables.classGroups,
   payments: tables.payments,
   studentDisciplinaryActions: tables.studentDisciplinaryActions,
-  activities: tables.activities,
   academicPeriods: tables.academicPeriods,
 } as const
 const n = (row: Record<string, unknown>, key: string) => Number(row[key] ?? 0)
@@ -96,8 +95,7 @@ export class PostgresDashboardProjections implements DashboardProjectionPort {
         from eligible e where e.student_id in (select id from s) group by e.id,e.class_group_id),
       reports as (${this.source('results', scopes, sql`${tables.reportCardResults.periodId} = ${period}`)}),
       payments as (${this.source('payments', scopes, sql`${tables.payments.academicYearId} = ${year} and ${tables.payments.status} = 'recorded' and ${tables.payments.kind} = 'receipt' and ${tables.payments.paymentDate} between ${recent.toISOString()}::timestamp and ${at.toISOString()}::timestamp`)}),
-      discipline as (${this.source('studentDisciplinaryActions', scopes, sql`${tables.studentDisciplinaryActions.status} = 'active' and ${tables.studentDisciplinaryActions.incidentId} in (select id from ${tables.incidents} where school_id = ${input.schoolId} and date >= (select start_date from selected_year) and date < (select end_date + interval '1 day' from selected_year)) and (${tables.studentDisciplinaryActions.startsAt} is null or ${tables.studentDisciplinaryActions.startsAt} <= ${at.toISOString()}::timestamp) and (${tables.studentDisciplinaryActions.endsAt} is null or ${tables.studentDisciplinaryActions.endsAt} >= ${at.toISOString()}::timestamp)`)}),
-      activities as (${this.source('activities', scopes, sql`${tables.activities.endDate} >= ${at.toISOString()}::timestamp and ${tables.activities.startDate} < ${until.toISOString()}::timestamp`)})
+      discipline as (${this.source('studentDisciplinaryActions', scopes, sql`${tables.studentDisciplinaryActions.status} = 'active' and ${tables.studentDisciplinaryActions.incidentId} in (select id from ${tables.incidents} where school_id = ${input.schoolId} and date >= (select start_date from selected_year) and date < (select end_date + interval '1 day' from selected_year)) and (${tables.studentDisciplinaryActions.startsAt} is null or ${tables.studentDisciplinaryActions.startsAt} <= ${at.toISOString()}::timestamp) and (${tables.studentDisciplinaryActions.endsAt} is null or ${tables.studentDisciplinaryActions.endsAt} >= ${at.toISOString()}::timestamp)`)})
     `
     const totalsQuery = sql`select
       coalesce(nullif((select count(distinct student_id) from active),0),(select count(*) from s)) as students,
@@ -114,7 +112,7 @@ export class PostgresDashboardProjections implements DashboardProjectionPort {
       (select coalesce(sum(expected),0) from grading) as expected, (select coalesce(sum(completed),0) from grading) as completed,
       (select count(distinct student_id) from charges where status in ('pending','partial','overdue') and expected_amount-adjustment_amount-waiver_amount-allocated_amount>0) as balance,
       (select count(*) from payments) as payments, (select coalesce(sum(amount),0) from payments) as paid,
-      (select count(*) from discipline) as discipline, (select count(*) from activities) as activities,
+      (select count(*) from discipline) as discipline,
       (select count(*) from charges where currency is distinct from (select finance_currency from schools where id=${input.schoolId})) as currency_conflicts
     `
     const classRowsQuery = sql`with
@@ -167,6 +165,6 @@ export class PostgresDashboardProjections implements DashboardProjectionPort {
     }).sort((a, b) => ({ needs_action: 0, watch: 1, normal: 2 }[a.riskLevel] - { needs_action: 0, watch: 1, normal: 2 }[b.riskLevel]) || a.className.localeCompare(b.className))
     const upcoming = events.rows.map(row => ({ id: String(row['id']), date: String(row['date']), title: String(row['title']), kind: row['kind'] as DashboardUpcomingItem['kind'], highlight: row['highlight'] === true }))
     const kpis = { studentCount: n(v, 'students'), staffCount: n(v, 'staff'), overdueFeeCount: n(v, 'overdue_count'), overdueFeeAmount: n(v, 'overdue_amount'), publishedReportCardCount: period ? n(v, 'published') : null, unpublishedReportCardCount: period ? Math.max(0, n(v, 'students') - n(v, 'published_students')) : null, attendanceRateToday: rate(n(v, 'present'), n(v, 'attendance')), absencesToday: n(v, 'absent'), openIncidentCount: n(v, 'incidents'), highSeverityIncidentCount: n(v, 'severe'), pendingJustificationCount: n(v, 'justifications'), incompleteGradingClassCount: period ? n(v, 'incomplete') : null }
-    return { schoolId: input.schoolId, academicYearId: year, academicPeriodId: period, referenceDate: day, generatedAt: new Date().toISOString(), kpis, upcoming, classRiskRows, areaHealth: { students: { attendanceRateToday: kpis.attendanceRateToday, absencesToday: kpis.absencesToday, pendingJustifications: kpis.pendingJustificationCount }, academics: { gradingCompletionPercent: rate(n(v, 'completed'), n(v, 'expected')), publishedReportCards: kpis.publishedReportCardCount, totalReportCards: period ? kpis.studentCount : null, incompleteGradingClassCount: kpis.incompleteGradingClassCount }, finance: { overdueAmount: kpis.overdueFeeAmount, studentsWithBalance: n(v, 'balance'), recentPaymentCount: n(v, 'payments'), recentPaymentAmount: n(v, 'paid') }, schoolLife: { openIncidentCount: kpis.openIncidentCount, highSeverityIncidentCount: kpis.highSeverityIncidentCount, activeActivityCount: n(v, 'activities'), unresolvedDisciplineCount: n(v, 'discipline') } } }
+    return { schoolId: input.schoolId, academicYearId: year, academicPeriodId: period, referenceDate: day, generatedAt: new Date().toISOString(), kpis, upcoming, classRiskRows, areaHealth: { students: { attendanceRateToday: kpis.attendanceRateToday, absencesToday: kpis.absencesToday, pendingJustifications: kpis.pendingJustificationCount }, academics: { gradingCompletionPercent: rate(n(v, 'completed'), n(v, 'expected')), publishedReportCards: kpis.publishedReportCardCount, totalReportCards: period ? kpis.studentCount : null, incompleteGradingClassCount: kpis.incompleteGradingClassCount }, finance: { overdueAmount: kpis.overdueFeeAmount, studentsWithBalance: n(v, 'balance'), recentPaymentCount: n(v, 'payments'), recentPaymentAmount: n(v, 'paid') }, schoolLife: { openIncidentCount: kpis.openIncidentCount, highSeverityIncidentCount: kpis.highSeverityIncidentCount, unresolvedDisciplineCount: n(v, 'discipline') } } }
   }
 }

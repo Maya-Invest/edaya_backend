@@ -65,14 +65,6 @@ export async function scopeSelectionIsValid(repositories: SchoolRepositories, sc
       const group = await repositories.classGroups.findById(scope.classGroupId)
       return Boolean(group && group.schoolId === schoolId && group.academicYearId === academicYearId)
     }
-    case 'activity': {
-      if (scope.activityId && !sameSchool(await repositories.activities.findById(scope.activityId)))
-        return false
-      if (!scope.classGroupId)
-        return true
-      const group = await repositories.classGroups.findById(scope.classGroupId)
-      return Boolean(group && group.schoolId === schoolId && group.academicYearId === academicYearId)
-    }
   }
 }
 

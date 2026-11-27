@@ -2,11 +2,10 @@ import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { PGlite } from '@electric-sql/pglite'
 import type { PostgresSchoolRepositories } from '../src/postgres-school-repositories'
 import { AccessPolicies, ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createPlatformActorMetadata, createPlatformUser, createS2sActorMetadata, createS2sClient, createStaffActorMetadata, createStudentActorMetadata, createSystemActorMetadata, createTeacherActorMetadata, PlatformPolicies } from '@edaya/authorization'
-import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Activity, ActivityCategory, ActivityEnrollment, ActivityEnrollmentStatus, Assessment, AssessmentResult, Attachment, AttachmentOwnerKind, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, CatalogService, CatalogServiceCategory, CatalogServiceStatus, ChargeStatus, ClassActivityEnrollment, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus, ClassSubjectProgress, corePermissionDefinition, Incident, IncidentInvolvementRole, IncidentKind, LessonSession, noOpNotificationGateway, Payment, PaymentKind, PaymentMethod, PaymentStatus, Permission, PlatformUser, S2sClient, StaffMember, StaffPermissionAssignment, Student, StudentCharge, StudentIncidentInvolvement, StudentServiceEnrollment, StudentStatus, StudentYearAccount, studentYearAccountId, SubjectMatter, Teacher, withShortName } from '@edaya/core'
+import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Assessment, AssessmentResult, Attachment, AttachmentOwnerKind, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, CatalogService, CatalogServiceCategory, CatalogServiceStatus, ChargeStatus, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus, ClassSubjectProgress, corePermissionDefinition, Incident, IncidentInvolvementRole, IncidentKind, LessonSession, noOpNotificationGateway, Payment, PaymentKind, PaymentMethod, PaymentStatus, Permission, PlatformUser, S2sClient, StaffMember, StaffPermissionAssignment, Student, StudentCharge, StudentIncidentInvolvement, StudentServiceEnrollment, StudentStatus, StudentYearAccount, studentYearAccountId, SubjectMatter, Teacher, withShortName } from '@edaya/core'
 import { SchoolService } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pglite'
-import { hashInvitationToken } from '../../domain-service/src/capabilities/invitations/invitation-token'
 import { PostgresAtomicExecution } from '../src/lib/transaction'
 import { PostgresCommandJournal } from '../src/stores/command-journal-store'
 import { seedAuthorizationPlacement, seedAuthorizationRelationships } from './support/authorization-database'
@@ -368,23 +367,6 @@ describe('authorization policies against native repository scopes', () => {
     await db.exec('DELETE FROM teacher_assignments; DELETE FROM guardian_student_links')
     await expect(schoolService(teacher).getAssessmentEditorContext({ classGroupId: 'class-a', periodId: 'period-a' })).rejects.toThrow()
     await expect(schoolService(guardian).getAssessmentEditorContext({ classGroupId: 'class-a', periodId: 'period-a' })).rejects.toThrow()
-  })
-
-  test('activity class scope cannot edit a shared definition or manage another class participant', async () => {
-    const activity = new Activity(withShortName({ id: 'club', schoolId: 'school-a', name: 'Club', category: ActivityCategory.Science, coach: 'Coach', schedule: 'Friday', participants: 0, capacity: 20, description: 'Science club', startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') }))
-    await repositories.activities.save(activity)
-    for (const classGroupId of ['class-a', 'class-other'])
-      await repositories.classActivityEnrollments.save(new ClassActivityEnrollment({ id: `club-${classGroupId}`, activityId: activity.id, classGroupId }))
-    await addGrant(Permission.ACTIVITY_MANAGE, 'club', { scopes: [{ kind: 'activity', classGroupId: 'class-a' }] })
-    await addGrant(Permission.ACTIVITY_ENROLLMENT_MANAGE, 'club', { scopes: [{ kind: 'activity', classGroupId: 'class-a' }] })
-    const access = new AccessPolicies(staff, repositories)
-    await expect(access.assertSave(Permission.ACTIVITY_MANAGE, 'activities', new Activity(withShortName({ ...activity.data, name: 'Changed' })), activity)).rejects.toThrow()
-    await expect(schoolService().baseService.entities.activities.delete(activity.id)).rejects.toThrow()
-    const enrollment = new ActivityEnrollment({ id: 'club-student', activityId: activity.id, studentId: 'student-a', status: ActivityEnrollmentStatus.Approved })
-    await access.assertSave(Permission.ACTIVITY_ENROLLMENT_MANAGE, 'activityEnrollments', enrollment)
-    await expect(access.assertSave(Permission.ACTIVITY_ENROLLMENT_MANAGE, 'activityEnrollments', new ActivityEnrollment({ ...enrollment.data, studentId: 'student-other' }), enrollment)).rejects.toThrow()
-    await addGrant(Permission.ACTIVITY_MANAGE, 'club', { scopes: [{ kind: 'activity', activityId: 'club' }] })
-    await access.assertSave(Permission.ACTIVITY_MANAGE, 'activities', new Activity(withShortName({ ...activity.data, name: 'Changed' })), activity)
   })
 
   test('read, single, count and pagination have identical tenant and class boundaries', async () => {
@@ -826,11 +808,9 @@ describe('authorization policies against native repository scopes', () => {
       ['foreign-profile', AttachmentOwnerKind.Student, 'student-b'],
       ['math-file', AttachmentOwnerKind.AssessmentResult, '1-math'],
       ['french-file', AttachmentOwnerKind.AssessmentResult, '2-french'],
-      ['health-file', AttachmentOwnerKind.StudentHealthProfile, 'health-a'],
     ] as const) {
       await repositories.attachments.save(new Attachment({ id, schoolId: 'school-a', ownerKind, ownerId, fileName: id, storageKey: id }))
     }
-    await db.exec('INSERT INTO student_health_profiles (id, school_id, student_id, allergies, medical_conditions, created_at, updated_at) VALUES (\'health-a\', \'school-a\', \'student-a\', \'[]\', \'[]\', now(), now())')
     const teacherFiles = repositories.attachments.forAccess(await new AccessPolicies(teacher, repositories).scope(Permission.ATTACHMENT_READ, 'attachments'))
     expect((await teacherFiles.list({ $orderBy: [{ field: 'id', direction: 'asc' }] })).map(row => row.id)).toEqual(['math-file', 'own-profile'])
     expect(await teacherFiles.count()).toBe(2)
@@ -839,7 +819,6 @@ describe('authorization policies against native repository scopes', () => {
     expect((await familyFiles.list()).map(row => row.id)).toEqual(['own-profile'])
     await db.exec(`UPDATE assessments SET marks_status = 'submitted', marks_review = '{"rosterStudentIds":["student-a"]}' WHERE id IN ('assessment-math', 'assessment-french')`)
     expect((await familyFiles.list({ $orderBy: [{ field: 'id', direction: 'asc' }] })).map(row => row.id)).toEqual(['french-file', 'math-file', 'own-profile'])
-    expect(await familyFiles.findById('health-file')).toBeUndefined()
     expect(await familyFiles.findById('foreign-profile')).toBeUndefined()
   })
 
@@ -1021,7 +1000,7 @@ describe('authorization policies against native repository scopes', () => {
   async function pendingOwnerInvitation() {
     await repositories.staffMembers.save(new StaffMember({ id: 'pending-owner', schoolId: 'school-a', firstName: 'Pending', lastName: 'Owner', identifier: 'KEEP', email: 'owner@example.com' }))
     await db.exec('UPDATE schools SET pending_owner_staff_id = \'pending-owner\' WHERE id = \'school-a\'')
-    const invitation = new AccountInvitation({ id: 'owner-invitation', schoolId: 'school-a', kind: AccountInvitationKind.Staff, targetId: 'pending-owner', contactChannel: AccountInvitationContactChannel.Email, contactValue: 'owner@example.com', tokenHash: hashInvitationToken('test-owner-token'), expiresAt: new Date('2999-01-01'), createdByStaffId: 'staff-a' })
+    const invitation = new AccountInvitation({ id: 'owner-invitation', schoolId: 'school-a', kind: AccountInvitationKind.Staff, targetId: 'pending-owner', contactChannel: AccountInvitationContactChannel.Email, contactValue: 'owner@example.com', tokenHash: 'test-owner-token', expiresAt: new Date('2999-01-01'), createdByStaffId: 'staff-a' })
     await repositories.accountInvitations.save(invitation)
     return invitation
   }
@@ -1029,7 +1008,7 @@ describe('authorization policies against native repository scopes', () => {
   test('a valid owner invitation claims ownership and links the profile in one transaction', async () => {
     await pendingOwnerInvitation()
     const service = schoolService(createSystemActorMetadata({ schoolId: 'school-a', systemId: 'account-invitation-public', requestId: 'invitation', reason: 'Accept invitation' }))
-    const result = await service.accountInvitationWorkflow.acceptAccountInvitation({ token: 'test-owner-token', subjectId: 'new-owner', contactValue: 'owner@example.com' })
+    const result = await service.accountInvitationWorkflow.acceptAccountInvitationById({ invitationId: 'owner-invitation', subjectId: 'new-owner', contactValue: 'owner@example.com' })
     expect(result.entity.subjectId).toBe('new-owner')
     expect((await repositories.staffMembers.findById('pending-owner'))?.identifier).toBe('KEEP')
     const school = (await repositories.schools.findById('school-a'))!
@@ -1037,8 +1016,8 @@ describe('authorization policies against native repository scopes', () => {
     expect(school.pendingOwnerStaffId).toBeUndefined()
     expect((await repositories.accountInvitations.findById('owner-invitation'))?.status).toBe(AccountInvitationStatus.Accepted)
     const foreign = schoolService(createSystemActorMetadata({ schoolId: 'school-b', systemId: 'account-invitation-public', requestId: 'invitation', reason: 'Accept invitation' }))
-    await expect(foreign.accountInvitationWorkflow.acceptAccountInvitation({ token: 'test-owner-token', subjectId: 'new-owner', contactValue: 'owner@example.com' })).rejects.toThrow()
-    const repeated = await service.accountInvitationWorkflow.acceptAccountInvitation({ token: 'test-owner-token', subjectId: 'new-owner', contactValue: 'owner@example.com' })
+    await expect(foreign.accountInvitationWorkflow.acceptAccountInvitationById({ invitationId: 'owner-invitation', subjectId: 'new-owner', contactValue: 'owner@example.com' })).rejects.toThrow()
+    const repeated = await service.accountInvitationWorkflow.acceptAccountInvitationById({ invitationId: 'owner-invitation', subjectId: 'new-owner', contactValue: 'owner@example.com' })
     expect(repeated.entity.subjectId).toBe('new-owner')
   })
 
@@ -1046,7 +1025,7 @@ describe('authorization policies against native repository scopes', () => {
     await pendingOwnerInvitation()
     await db.exec('UPDATE schools SET owner_subject_id = \'person-a\' WHERE id = \'school-a\'')
     const service = schoolService(createSystemActorMetadata({ schoolId: 'school-a', systemId: 'account-invitation-public', requestId: 'invitation', reason: 'Accept invitation' }))
-    await expect(service.accountInvitationWorkflow.acceptAccountInvitation({ token: 'test-owner-token', subjectId: 'new-owner', contactValue: 'owner@example.com' })).rejects.toThrow()
+    await expect(service.accountInvitationWorkflow.acceptAccountInvitationById({ invitationId: 'owner-invitation', subjectId: 'new-owner', contactValue: 'owner@example.com' })).rejects.toThrow()
     expect((await repositories.staffMembers.findById('pending-owner'))?.subjectId).toBeUndefined()
     expect((await repositories.schools.findById('school-a'))?.ownerSubjectId).toBe('person-a')
     expect((await repositories.accountInvitations.findById('owner-invitation'))?.status).toBe(AccountInvitationStatus.Pending)
@@ -1055,12 +1034,12 @@ describe('authorization policies against native repository scopes', () => {
   test('invitation contact, expiry and tenant restrictions are checked before linking', async () => {
     const invitation = await pendingOwnerInvitation()
     const service = schoolService(createSystemActorMetadata({ schoolId: 'school-a', systemId: 'account-invitation-public', requestId: 'invitation', reason: 'Accept invitation' }))
-    const input = { token: 'test-owner-token', subjectId: 'new-owner', contactValue: 'owner@example.com' }
-    await expect(service.accountInvitationWorkflow.acceptAccountInvitation({ ...input, contactValue: 'unrelated@example.com' })).rejects.toMatchObject({ code: 'INVITATION_EMAIL_MISMATCH' })
+    const input = { invitationId: 'owner-invitation', subjectId: 'new-owner', contactValue: 'owner@example.com' }
+    await expect(service.accountInvitationWorkflow.acceptAccountInvitationById({ ...input, contactValue: 'unrelated@example.com' })).rejects.toMatchObject({ code: 'INVITATION_EMAIL_MISMATCH' })
     const foreign = schoolService(createSystemActorMetadata({ schoolId: 'school-b', systemId: 'account-invitation-public', requestId: 'invitation', reason: 'Accept invitation' }))
-    await expect(foreign.accountInvitationWorkflow.acceptAccountInvitation(input)).rejects.toThrow()
+    await expect(foreign.accountInvitationWorkflow.acceptAccountInvitationById(input)).rejects.toThrow()
     await repositories.accountInvitations.save(invitation.copyWith({ expiresAt: new Date('2000-01-01') }))
-    await expect(service.accountInvitationWorkflow.acceptAccountInvitation(input)).rejects.toMatchObject({ code: 'INVITATION_EXPIRED' })
+    await expect(service.accountInvitationWorkflow.acceptAccountInvitationById(input)).rejects.toMatchObject({ code: 'INVITATION_EXPIRED' })
     expect((await repositories.staffMembers.findById('pending-owner'))?.subjectId).toBeUndefined()
   })
 

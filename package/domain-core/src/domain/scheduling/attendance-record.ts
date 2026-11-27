@@ -92,7 +92,7 @@ export const attendanceRecordUpdateSchema = attendanceRecordBaseSchema.partial()
 
 /**
  * Records the presence, absence, or tardiness of a student on a specific date,
- * anchored to a class-wide attendance occurrence or a lesson/activity/assessment occurrence.
+ * anchored to a class-wide attendance occurrence or a lesson/assessment occurrence.
  */
 export class AttendanceRecord {
   readonly data: AttendanceRecordData
@@ -105,7 +105,6 @@ export class AttendanceRecord {
   get studentId() { return this.data.studentId }
   get attendanceId() { return this.data.attendanceId }
   get lessonSessionId() { return this.data.lessonSessionId }
-  get activitySessionId() { return this.data.activitySessionId }
   get assessmentId() { return this.data.assessmentId }
   get date() { return this.data.date }
   get status() { return this.data.status }
@@ -130,7 +129,6 @@ export class AttendanceRecord {
       studentId: this.studentId,
       attendanceId: this.attendanceId,
       lessonSessionId: this.lessonSessionId,
-      activitySessionId: this.activitySessionId,
       assessmentId: this.assessmentId,
       date: this.date,
       status: this.status,

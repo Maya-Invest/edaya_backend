@@ -3,7 +3,7 @@ import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingDataset, OnboardingDatasetGradeLevel } from './onboarding-dataset'
 import { randomUUID } from 'node:crypto'
 import { requireActorSchoolId } from '@edaya/authorization'
-import { BusinessRuleViolationError, GradeLevel, ReportModule, withShortName } from '@edaya/core'
+import { BusinessRuleViolationError, createDefaultFamilyFeedbackTemplate, GradeLevel, ReportModule, withShortName } from '@edaya/core'
 import { datasetEntityId } from './dataset-bindings'
 
 export interface AppliedDatasetLevel {
@@ -47,7 +47,7 @@ export async function applyReportCardsFromDataset(application: OnboardingSchoolA
         roundingMode: spec.roundingMode,
         intervalConvention: spec.intervalConvention,
         isDefault: !hasDefault,
-        ranges: spec.ranges.map(row => ({ id: randomUUID(), letter: row.code, interpretation: row.label, minScore: row.minScore, maxScore: row.maxScore, gpaValue: row.points })),
+        ranges: spec.ranges.map(row => ({ id: randomUUID(), letter: row.code, interpretation: row.label, minScore: row.minScore, maxScore: row.maxScore })),
       })
       hasDefault = true
       scaleIds.set(policy.gradeScaleCode, scaleId)
@@ -63,11 +63,8 @@ export async function applyReportCardsFromDataset(application: OnboardingSchoolA
       gradingPolicies: [...grade.gradingPolicies.filter(row => row.academicYearId !== input.academicYearId), {
         academicYearId: input.academicYearId,
         revision: 1,
-        mode: policy.mode,
-        aggregateLabel: policy.aggregateLabel,
         scale: { ...scale.data, ranges: scale.ranges.map(row => ({ ...row })) },
         status: 'completed',
-        numericEquivalents: {},
       }],
     })))
     const moduleIds = new Map<string, string>()
@@ -88,6 +85,15 @@ export async function applyReportCardsFromDataset(application: OnboardingSchoolA
       await application.repositories.subjects.forSchool!(input.schoolId).save(subject.copyWith({ reportModuleId: moduleId, reportOrder: spec.reportOrder }))
       if (moduleId)
         reportSubjectAssignmentCount += 1
+    }
+  }
+  if (application.repositories.familyFeedbackTemplates) {
+    const templateRepo = application.repositories.familyFeedbackTemplates.forSchool
+      ? application.repositories.familyFeedbackTemplates.forSchool(input.schoolId)
+      : application.repositories.familyFeedbackTemplates
+    const existingTemplates = await templateRepo.list({ schoolId: input.schoolId })
+    if (!existingTemplates.length) {
+      await templateRepo.save(createDefaultFamilyFeedbackTemplate(input.schoolId))
     }
   }
   return { gradeScaleCount: scaleIds.size, reportModuleCount, reportSubjectAssignmentCount }

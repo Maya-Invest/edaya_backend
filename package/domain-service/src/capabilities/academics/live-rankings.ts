@@ -32,7 +32,7 @@ export function evaluationRankings(assessments: Assessment[], results: Assessmen
     const eligible = (byAssessment.get(assessment.id) ?? []).filter(result =>
       roster.has(result.studentId) && result.designation !== 'absent' && result.designation !== 'exempt')
     const groups = groupByKey(eligible, ({ calculation }) => calculation
-      ? JSON.stringify([calculation.scaleId, calculation.scaleRevision, calculation.policyRevision, calculation.units])
+      ? JSON.stringify([calculation.scaleId, calculation.scaleRevision, calculation.policyRevision])
       : 'legacy')
     for (const rows of groups.values()) {
       const entries = rows.flatMap((row) => {

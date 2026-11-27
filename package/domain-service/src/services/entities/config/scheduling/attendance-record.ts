@@ -94,9 +94,6 @@ export async function findAttendanceRecordByAnchor(
   if (anchor.lessonSessionId) {
     return repositories.attendance.findOne({ studentId, lessonSessionId: anchor.lessonSessionId })
   }
-  if (anchor.activitySessionId) {
-    return repositories.attendance.findOne({ studentId, activitySessionId: anchor.activitySessionId })
-  }
   if (anchor.assessmentId) {
     return repositories.attendance.findOne({ studentId, assessmentId: anchor.assessmentId })
   }

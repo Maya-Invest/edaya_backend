@@ -6,7 +6,6 @@ import { APP_SHELL_RESOURCES, assertCommentOnlyReportCardUpdate, assertDraftRepo
 import { AuthorizationError } from '../model/errors'
 import { assertHumanOnlyPermission, assertPermissionAssurance } from '../permissions/permission-assurance'
 import { s2sMayExercise } from '../s2s/access-class'
-import { assertActivityPlacements } from './activity-placements'
 import { CommunicationsAccessPolicy, DELIVERY_WRITER_SYSTEM_IDS } from './communications-policies'
 import { ConversationAccessPolicy } from './conversation-policies'
 import { assertCurriculumPlacements } from './curriculum-placements'
@@ -38,7 +37,7 @@ const systemActions: Record<string, readonly Permission[]> = {
   'invitation-dispatch': [P.ACCESS_CONTROL_READ],
   'preparePrivateFileCleanup': [P.ATTACHMENT_CONFIGURE],
   'private-file-cleanup': [P.ATTACHMENT_CONFIGURE],
-  'processDueNotifications': [P.ASSESSMENT_READ, P.TIMETABLE_READ, P.ACTIVITY_READ],
+  'processDueNotifications': [P.ASSESSMENT_READ, P.TIMETABLE_READ],
   'reconcilePendingDeliveries': [P.PERSONAL_COMMUNICATIONS_READ, P.COMMUNICATION_DRAFT_MANAGE],
   'expireAccountInvitations': [P.ACCESS_CONTROL_READ, P.ACCESS_CONTROL_MANAGE],
   'document-render': [P.REPORT_CARD_EXPORT, P.ATTACHMENT_CONFIGURE, P.ATTACHMENT_READ, P.DOCUMENT_VOID, P.REPORT_CARD_PUBLISH, P.CLASS_LOGBOOK_READ, P.PAYMENT_READ, P.FINANCIAL_REPORT_READ, P.ENROLLMENT_READ, P.STUDENT_READ, P.TIMETABLE_READ, P.ATTENDANCE_READ, P.DISCIPLINE_READ, P.CLASS_READ, P.REPORT_CARD_READ],
@@ -47,7 +46,7 @@ const systemActions: Record<string, readonly Permission[]> = {
   'school-bootstrap': [P.PLATFORM_REGISTER_SCHOOL, P.SCHOOL_CONFIGURE, P.SCHOOL_LIFECYCLE_MANAGE, P.ACCESS_CONTROL_MANAGE, P.STAFF_MANAGE, P.WORKSPACE_ACCESS],
 }
 
-export const OVERVIEW_RESOURCES = ['students', 'guardians', 'staffMembers', 'teachers', 'studentCharges', 'results', 'incidents', 'attendance', 'assessments', 'assessmentResults', 'enrollments', 'calendarEvents', 'classGroups', 'payments', 'studentDisciplinaryActions', 'activities', 'academicPeriods'] as const
+export const OVERVIEW_RESOURCES = ['students', 'guardians', 'staffMembers', 'teachers', 'studentCharges', 'results', 'incidents', 'attendance', 'assessments', 'assessmentResults', 'enrollments', 'calendarEvents', 'classGroups', 'payments', 'studentDisciplinaryActions', 'academicPeriods'] as const
 export type OverviewRepositories = Pick<AuthorizationRepositories, typeof OVERVIEW_RESOURCES[number]>
 
 export class AccessPolicies {
@@ -206,8 +205,6 @@ export class AccessPolicies {
       return this.communications.assertPublish(entity as CoreEntityMap['announcements'], existing as CoreEntityMap['announcements'] | undefined)
     const scope = await this.scope(action, resource, 'write', existing ? 'update' : 'create')
     await assertCurriculumPlacements(this, action, resource, existing ? [existing, entity] : [entity])
-    if (resource === 'activities' && existing)
-      await assertActivityPlacements(this, scope, [existing.id])
     if (resource === 'announcements' && !existing && (entity as CoreEntityMap['announcements']).isPublished)
       await this.communications.assertPublish(entity as CoreEntityMap['announcements'])
     if (resource === 'accountInvitations') {
@@ -506,34 +503,6 @@ export class AccessPolicies {
 
   readonly marksReview = new MarksReviewAccessPolicy(this)
 
-  readonly activityRoster = {
-    context: async (activityId: string) => {
-      await this.assertResources(P.ACTIVITY_READ, 'activities', [activityId], 'read')
-      const participantScope = await this.scope(P.ACTIVITY_READ, 'activityEnrollments')
-      let candidateScope: ResourceAccessScope | undefined
-      try {
-        await this.assertResources(P.ACTIVITY_ENROLLMENT_MANAGE, 'activities', [activityId], 'write')
-        const scope = await this.scope(P.ACTIVITY_ENROLLMENT_MANAGE, 'classGroups', 'write')
-        candidateScope = { ...scope, clauses: scope.clauses.filter(({ target }) => target.kind === 'school' || (target.kind === 'all' && target.grain === 'activity') || (target.kind === 'activity' && (!target.activityId || target.activityId === activityId))) }
-      }
-      catch (error) {
-        if (!(error instanceof AuthorizationError))
-          throw error
-      }
-      const placementScope = { ...participantScope, resource: 'classActivityEnrollments' } as const
-      return {
-        candidateScope,
-        participantScope,
-        placementScope,
-        participants: this.repositories.activityEnrollments.forAccess(participantScope),
-        classes: candidateScope ? this.repositories.classGroups.forAccess(candidateScope) : undefined,
-        placements: this.repositories.classActivityEnrollments.forAccess(placementScope),
-        enrollments: this.repositories.enrollments.forSchool!(this.actor.schoolId),
-        students: this.repositories.students.forSchool!(this.actor.schoolId),
-      }
-    },
-  }
-
   readonly assessmentEditor = {
     marks: async () => {
       try {
@@ -658,24 +627,20 @@ export class AccessPolicies {
       return {
         placements,
         lessonSessions: this.repositories.lessonSessions.forAccess(await this.scope(P.TIMETABLE_READ, 'lessonSessions')),
-        activitySessions: this.repositories.activitySessions.forAccess(await this.scope(P.TIMETABLE_READ, 'activitySessions')),
         assessments: this.repositories.assessments.forAccess(await this.scope(P.TIMETABLE_READ, 'assessments')),
         classGroups: this.repositories.classGroups.forSchool!(this.actor.schoolId),
         teacherAssignments: this.repositories.teacherAssignments.forSchool!(this.actor.schoolId),
         teachers: this.repositories.teachers.forSchool!(this.actor.schoolId),
-        activities: this.repositories.activities.forSchool!(this.actor.schoolId),
       }
     },
     eventRepositories: async (classGroupId: string) => {
       await this.assertResources(P.TIMETABLE_READ, 'classGroups', [classGroupId], 'read')
       return {
         lessonSessions: this.repositories.lessonSessions.forAccess(await this.scope(P.TIMETABLE_READ, 'lessonSessions')),
-        activitySessions: this.repositories.activitySessions.forAccess(await this.scope(P.TIMETABLE_READ, 'activitySessions')),
         assessments: this.repositories.assessments.forAccess(await this.scope(P.TIMETABLE_READ, 'assessments')),
         classGroups: this.repositories.classGroups.forSchool!(this.actor.schoolId),
         teacherAssignments: this.repositories.teacherAssignments.forSchool!(this.actor.schoolId),
         teachers: this.repositories.teachers.forSchool!(this.actor.schoolId),
-        activities: this.repositories.activities.forSchool!(this.actor.schoolId),
       }
     },
     teacherEventRepositories: async (teacherId: string) => {
@@ -691,12 +656,10 @@ export class AccessPolicies {
       }
       return {
         lessonSessions: this.repositories.lessonSessions.forAccess(await this.scope(P.TIMETABLE_READ, 'lessonSessions')),
-        activitySessions: this.repositories.activitySessions.forAccess(await this.scope(P.TIMETABLE_READ, 'activitySessions')),
         assessments: this.repositories.assessments.forAccess(await this.scope(P.TIMETABLE_READ, 'assessments')),
         classGroups: this.repositories.classGroups.forSchool!(this.actor.schoolId),
         teacherAssignments: this.repositories.teacherAssignments.forSchool!(this.actor.schoolId),
         teachers: this.repositories.teachers.forSchool!(this.actor.schoolId),
-        activities: this.repositories.activities.forSchool!(this.actor.schoolId),
       }
     },
     assertUpdateClass: (id: string) => this.assertResources(P.TIMETABLE_MANAGE, 'classGroups', [id]),
@@ -855,7 +818,6 @@ export class AccessPolicies {
       classGroups: P.CLASS_READ,
       payments: P.PAYMENT_READ,
       studentDisciplinaryActions: P.DISCIPLINE_READ,
-      activities: P.ACTIVITY_READ,
       academicPeriods: P.WORKSPACE_ACCESS,
     }
     try {

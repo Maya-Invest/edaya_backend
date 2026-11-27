@@ -11,11 +11,6 @@ export async function resolveClassSubjectSchoolId(repositories: SchoolRepositori
   return classGroup?.schoolId
 }
 
-export async function resolveActivitySessionSchoolId(repositories: SchoolRepositories, activitySessionId: string): Promise<string | undefined> {
-  const activitySession = await repositories.activitySessions.findById(activitySessionId)
-  return activitySession?.schoolId
-}
-
 export async function resolveLessonSessionSchoolId(repositories: SchoolRepositories, lessonSessionId: string): Promise<string | undefined> {
   const lessonSession = await repositories.lessonSessions.findById(lessonSessionId)
   return lessonSession?.schoolId

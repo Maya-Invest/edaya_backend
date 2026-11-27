@@ -113,7 +113,6 @@ const failureResources = {
   messageDeliveryRepository: 'messageDeliveries',
   reportCardResultRepository: 'results',
   lessonSessionRepository: 'lessonSessions',
-  activitySessionRepository: 'activitySessions',
   studentClassEnrollmentRepository: 'enrollments',
   studentFeeRepository: 'studentCharges',
 } as const

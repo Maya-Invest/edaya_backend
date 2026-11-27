@@ -1,8 +1,8 @@
-import type { AcademicPeriod, AcademicPeriodInput, AcademicYear, Activity, ActivityEnrollment, ActivityEnrollmentInput, ActivityInput, Attachment, AttachmentInput, ClassGroupInput, GradeLevel, GradeLevelInput, HumanIdentifierGroup, PeriodDefinition, PeriodDefinitionInput, Resource, ResourceAssignmentInput, ResourceInput, School, SchoolInput, StaffAssignment, StaffAssignmentInput, StaffMember, StaffMemberInput, StaffProfileRole, Teacher, TeacherInput } from '@edaya/core'
+import type { AcademicPeriod, AcademicPeriodInput, AcademicYear, Attachment, AttachmentInput, ClassGroupInput, GradeLevel, GradeLevelInput, HumanIdentifierGroup, PeriodDefinition, PeriodDefinitionInput, Resource, ResourceAssignmentInput, ResourceInput, School, SchoolInput, StaffAssignment, StaffAssignmentInput, StaffMember, StaffMemberInput, StaffProfileRole, Teacher, TeacherInput } from '@edaya/core'
 import type { BaseSchoolService } from '../base-school-service'
 import type { SetupWorkflowRepositories } from '../runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
-import { AcademicPeriod as AcademicPeriodEntity, AcademicYear as AcademicYearEntity, AccountInvitationKind, ActivityEnrollment as ActivityEnrollmentEntity, Activity as ActivityEntity, AttachmentOwnerKind, BusinessRuleViolationError, ClassGroup, GradeLevel as GradeLevelEntity, PeriodDefinition as PeriodDefinitionEntity, ResourceAssignment, Resource as ResourceEntity, School as SchoolEntity, StaffAssignment as StaffAssignmentEntity, StaffMember as StaffMemberEntity, Teacher as TeacherEntity, withShortName } from '@edaya/core'
+import { AcademicPeriod as AcademicPeriodEntity, AcademicYear as AcademicYearEntity, AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, ClassGroup, GradeLevel as GradeLevelEntity, PeriodDefinition as PeriodDefinitionEntity, ResourceAssignment, Resource as ResourceEntity, School as SchoolEntity, StaffAssignment as StaffAssignmentEntity, StaffMember as StaffMemberEntity, Teacher as TeacherEntity, withShortName } from '@edaya/core'
 import { academicStateLock } from '../../capabilities/academics/marks-state'
 import { ensureSchoolPermissionProfiles } from '../../capabilities/access-control/seed-staff-permission-profiles'
 import { completeAttachmentUpload } from '../../capabilities/files/attachment-uploads'
@@ -101,8 +101,6 @@ export type RegisterAttachmentInput = AttachmentInput
 export type ConfigureGradeLevelInput = GradeLevelInput
 export type ConfigurePeriodDefinitionInput = PeriodDefinitionInput & { schoolId?: string }
 export type ConfigureResourceInput = ResourceInput & { schoolId?: string }
-export type ConfigureActivityInput = ActivityInput & { schoolId?: string }
-export type EnrollStudentInActivityInput = ActivityEnrollmentInput
 
 function patchOptionalText(existing: string | undefined, incoming: string | null | undefined): string | undefined {
   if (incoming === undefined)
@@ -148,8 +146,7 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
   async registerSchool(input: RegisterSchoolInput): Promise<School> {
     return this.baseService.atomicExecution.execute(async () => {
       await this.baseService.access.school.assertRegister()
-      const { consortiumId: _ignoredConsortiumId, ...schoolInput } = input
-      const school = new SchoolEntity(withShortName(schoolInput))
+      const school = new SchoolEntity(withShortName(input))
       await this.baseService.entities.schools.save(school)
       await seedSchoolNotificationTemplates(this.baseService.repositories, school.id)
       await ensureSchoolPermissionProfiles(this.baseService.repositories, school.id)
@@ -168,7 +165,6 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
         timeZone: changes.timeZone ?? existing.timeZone,
         financeCurrency: changes.financeCurrency ?? existing.financeCurrency,
         ownerSubjectId,
-        consortiumId: existing.consortiumId,
         pendingOwnerStaffId: changes.pendingOwnerStaffId === undefined
           ? existing.pendingOwnerStaffId
           : changes.pendingOwnerStaffId,
@@ -381,6 +377,7 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
           kind: AccountInvitationKind.Staff,
           targetId: staffMember.id,
           sendAccountInvitation,
+          inviteEmail: staffMember.email,
         },
         staffMember,
       )
@@ -511,26 +508,6 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
       return this.saveConstructed(
         this.baseService.entities.resources,
         new ResourceEntity(await this.namedInput('resources', { ...input, schoolId })),
-      )
-    })
-  }
-
-  async configureActivity(input: ActivityInput & { schoolId?: string }): Promise<Activity> {
-    return this.baseService.atomicExecution.execute(async () => {
-      const schoolId = input.schoolId ?? this.baseService.actor.schoolId
-      this.checkActorSchool(schoolId)
-      return this.saveConstructed(
-        this.baseService.entities.activities,
-        new ActivityEntity(await this.namedInput('activities', { ...input, schoolId })),
-      )
-    })
-  }
-
-  async enrollStudentInActivity(input: ActivityEnrollmentInput): Promise<ActivityEnrollment> {
-    return this.baseService.atomicExecution.execute(async () => {
-      return this.saveConstructed(
-        this.baseService.entities.activityEnrollments,
-        new ActivityEnrollmentEntity(input),
       )
     })
   }

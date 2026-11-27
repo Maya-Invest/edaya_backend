@@ -2,7 +2,7 @@ export { inferRuntimeKind, prepareRuntimeBindings } from "@/runtime/shared/env/b
 export {
   platformBootstrapEmails,
   resolveAccountInvitationsEnabled,
-  resolveInviteBaseUrl,
+
   resolveWebappOrigin,
   shouldAllowPublicSchoolRegistration,
 } from "@/runtime/shared/env/derived";

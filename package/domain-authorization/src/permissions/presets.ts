@@ -3,10 +3,6 @@ import { corePermissionDefinition, Permission, validatePermissionScopes } from '
 
 export const COORDINATOR_PERMISSIONS: readonly Permission[] = [
   Permission.ACADEMIC_CATALOG_READ,
-  Permission.ACTIVITY_READ,
-  Permission.ACTIVITY_CREATE,
-  Permission.ACTIVITY_MANAGE,
-  Permission.ACTIVITY_ENROLLMENT_MANAGE,
   Permission.REPORT_CARD_COMMENT,
   Permission.REPORT_CARD_REVIEW_COMMENTS,
   Permission.REPORT_CARD_EXPORT,
@@ -35,8 +31,6 @@ export const COORDINATOR_PERMISSIONS: readonly Permission[] = [
   Permission.ENROLLMENT_MANAGE,
   Permission.PARENT_MANAGE,
   Permission.STUDENT_MANAGE,
-  Permission.STUDENT_HEALTH_READ,
-  Permission.STUDENT_HEALTH_UPDATE,
   Permission.COMMUNICATION_DRAFT_MANAGE,
   Permission.STUDENT_READ,
   Permission.ENROLLMENT_READ,

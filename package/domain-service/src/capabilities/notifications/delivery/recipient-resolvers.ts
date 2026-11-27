@@ -1,7 +1,5 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { CalendarEvent, Guardian, GuardianStudentLink, NotificationRecipient } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
-import { AccessFacts, activityReminderStudentIds } from '@edaya/authorization'
 import {
   CalendarEventScopeKind,
   MessageDeliveryRecipientKind,
@@ -75,25 +73,6 @@ export async function resolveClassGroupStudentAndGuardianRecipients(
     schoolId,
     enrollments.map(enrollment => enrollment.studentId),
     linkFilter,
-    guardian => guardian.hasAccess,
-  )
-
-  return uniqueNotificationRecipients([...studentRecipients, ...guardianRecipients])
-}
-
-export async function resolveActivityEnrollmentRecipients(
-  repositories: SchoolRepositories,
-  actor: SchoolScopedActorMetadata,
-  activityId: string,
-): Promise<NotificationRecipient[]> {
-  const { schoolId } = actor
-  const studentIds = await activityReminderStudentIds(new AccessFacts(actor, repositories), activityId)
-  const studentRecipients = await resolveStudentRecipients(repositories, schoolId, studentIds)
-  const guardianRecipients = await resolveGuardiansForStudents(
-    repositories,
-    schoolId,
-    studentIds,
-    () => true,
     guardian => guardian.hasAccess,
   )
 

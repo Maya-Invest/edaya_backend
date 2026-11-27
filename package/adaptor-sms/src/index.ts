@@ -1,4 +1,4 @@
-import type { SmsProviderPort } from "@edaya/core";
+import type { SmsProviderPort } from "./provider";
 
 export interface AfricasTalkingOptions {
   username: string;
@@ -53,3 +53,6 @@ export function createLogSmsProvider(log: (message: string, extra?: Record<strin
     },
   };
 }
+export { createSmsRouter } from "./router";
+export * from "./delivery";
+export type * from "./provider";

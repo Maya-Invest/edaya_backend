@@ -15,7 +15,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
           endsAt: new Date('2026-05-28T09:00:00.000Z'),
         }],
       },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
     } as never, {
       classGroupId: 'cg1',
@@ -28,7 +27,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
   test('rejects overlapping in-class assessments', async () => {
     await expect(assertNoClassGroupScheduleConflict({
       lessonSessions: { list: async () => [] },
-      activitySessions: { list: async () => [] },
       assessments: {
         list: async () => [{
           id: 'assessment-1',
@@ -56,7 +54,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
           endsAt: new Date('2026-05-28T09:00:00.000Z'),
         }],
       },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
     } as never, {
       classGroupId: 'cg1',
@@ -79,7 +76,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
             }]
           : [],
       },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
       teacherAssignments: {
         list: async () => [{
@@ -119,7 +115,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
       lessonSessions: {
         list: async (filter: Record<string, unknown>) => 'startsAt' in filter ? [generatedLesson] : [],
       },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
       teacherAssignments: { list: async () => [] },
       teacherUnavailabilities: { list: async () => [] },
@@ -145,7 +140,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
     })
     await expect(assertNoSessionConflict({
       lessonSessions: { list: async () => [] },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
       teacherAssignments: { list: async () => [] },
       teacherUnavailabilities: { list: async () => [unavailable] },
@@ -172,7 +166,6 @@ describe('assertNoClassGroupScheduleConflict', () => {
           endsAt: new Date('2026-05-28T09:00:00.000Z'),
         }],
       },
-      activitySessions: { list: async () => [] },
       assessments: { list: async () => [] },
     } as never
     const standalone = new LessonSession({

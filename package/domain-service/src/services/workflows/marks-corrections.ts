@@ -10,7 +10,7 @@ import { schoolCommandScope } from '../commands/school-command-scope'
 import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
 
 function values(mark: AssessmentResult) {
-  return { ...(mark.mentionId ? { mentionId: mark.mentionId } : {}), score: mark.score ?? null, designation: mark.designation ?? 'scored' as const, notes: mark.notes ?? null, status: mark.status ?? null }
+  return { score: mark.score ?? null, designation: mark.designation ?? 'scored' as const, notes: mark.notes ?? null, status: mark.status ?? null }
 }
 function fail(code: string, message: string): never {
   throw new BusinessRuleViolationError(code, message)

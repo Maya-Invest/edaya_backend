@@ -1,5 +1,5 @@
 import type { OtpDeliveryPort, PrivilegedAccountPolicyPort } from "@edaya/account";
-import type { SmsRouterPort } from "@edaya/core";
+import type { SmsRouterPort } from "@edaya/adaptor-sms";
 import type { Environment } from "./env";
 import type { IdentitySigningKeys } from "./jwt-keys";
 import { createHash } from "node:crypto";
@@ -7,11 +7,14 @@ import { AccountService } from "@edaya/account";
 import { createAccountRepository, createAccountSecurity, teacherQuickCodes } from "@edaya/adaptor-account";
 import { createBetterAuthAdapter } from "@edaya/adaptor-auth-better-auth";
 import { sql } from "drizzle-orm";
+import { methodEnabled } from "@/lib/sms-config";
 import { resolveSmsRouter } from "@/runtime/shared/adapters/sms-router";
 import { createAccountAuthHandler } from "./account-auth";
 import { createAuthDatabase } from "./database";
 import { ensureIdentitySigningKeys } from "./jwt-keys";
 import { createOtpDelivery } from "./otp-delivery";
+import { phoneMethods } from "./phone-config";
+import { quickCodeDelivery } from "./quick-code-delivery";
 import { createTermsPolicy } from "./terms-policy";
 
 export interface IdentityRuntime {
@@ -19,7 +22,8 @@ export interface IdentityRuntime {
   db: unknown;
   keys: IdentitySigningKeys;
   accounts: AccountService;
-  smsRouter: SmsRouterPort;
+  sendContactCode: (kind: "email" | "phone", destination: string, code: string, attemptId: string, locale: "en" | "fr") => Promise<void>;
+  quickCodeDelivery: ReturnType<typeof quickCodeDelivery>;
   quickCodes: ReturnType<typeof teacherQuickCodes>;
   accountById: ReturnType<typeof createAccountRepository>["repository"]["get"];
   auth: {
@@ -29,6 +33,7 @@ export interface IdentityRuntime {
   close: () => Promise<void>;
 }
 export interface CreateIdentityRuntimeOptions {
+  schoolReceipt?: (receipt: import("@edaya/account").DeliveryReceipt) => Promise<void>;
   keys?: IdentitySigningKeys;
   teacherEligible?: (scope: { teacherId: string; schoolId: string }, accountId: string) => Promise<boolean>;
   /** Explicit local capture composition only; never inferred for Workers. */
@@ -39,7 +44,6 @@ export interface CreateIdentityRuntimeOptions {
   /** Account expiration tests can advance time without waiting in real time. */
   now?: () => number;
   /** Test composition can enforce policy for isolated fixture accounts. */
-  invitedEmail?: (email: string, tokenHash?: string) => Promise<string | undefined>;
   privilegedPolicy?: PrivilegedAccountPolicyPort;
 }
 const attached = new WeakMap<object, IdentityRuntime | Promise<IdentityRuntime>>();
@@ -79,17 +83,12 @@ export async function createIdentityRuntime(env: Environment, options: CreateIde
       if (!env.REQUIRE_PRIVILEGED_TOTP)
         return false;
       throw new Error("Privileged Account policy must be composed in-process");
-    } }, options.now ?? Date.now, env.RUNTIME !== "worker" && env.NODE_ENV !== "production" && (env.NODE_ENV === "test" || options.localFixtures === true), { mode: env.PHONE_AUTH_MODE, supports: phone => /^\+225(?:01|05|07)\d{8}$/.test(phone) && smsRouter.supports(phone), delivery }, createTermsPolicy(env), async (email, hash) => {
-      if (env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true)
-        return { eligible: true };
-      const invitationHash = await options.invitedEmail?.(email, hash);
-      return { eligible: !!invitationHash, invitationHash };
-    }, { lookup: quickCodes.lookup, eligible: options.teacherEligible ?? (async () => false) });
+    } }, options.now ?? Date.now, env.RUNTIME !== "worker" && env.NODE_ENV !== "production" && (env.NODE_ENV === "test" || options.localFixtures === true), { mode: env.PHONE_AUTH_MODE, supports: phone => /^\+225(?:01|05|07)\d{8}$/.test(phone) && (env.PHONE_AUTH_MODE === "whatsapp_first" || smsRouter.supports(phone)), methods: phone => phoneMethods(env).channels.filter(method => method !== "sms" || smsRouter.supports(phone)), delivery }, createTermsPolicy(env), async () => ({ eligible: env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true }), { lookup: quickCodes.lookup, eligible: options.teacherEligible ?? (async () => false) }, methodEnabled(env, "otp", "email"));
     const auth = {
-      handler: createAccountAuthHandler(accounts, env, keys),
+      handler: createAccountAuthHandler(accounts, env, keys, options.schoolReceipt),
       async purgeExpiredCredentials() {
         const now = (options.now ?? Date.now)();
-        for (const table of ["session", "pending", "quota", "otp_cooldown", "otp_request", "otp_receipt"])
+        for (const table of ["session", "pending", "invitation_redemption", "quota", "otp_cooldown", "otp_request", "otp_receipt"])
           await db.execute(sql`DELETE FROM ${sql.identifier("identity")}.${sql.identifier(table)} WHERE expires_at<=${now}`);
         await db.execute(sql`DELETE FROM identity.challenge WHERE expires_at<=${now - 3600000}`);
       },
@@ -101,7 +100,15 @@ export async function createIdentityRuntime(env: Environment, options: CreateIde
       auth,
       accounts,
       quickCodes,
-      smsRouter,
+      async sendContactCode(kind, destination, code, attemptId, locale) {
+        const channel = kind === "email" ? "email" : phoneMethods(env).channels.find(method => method !== "sms" || smsRouter.supports(destination));
+        if (!channel)
+          throw new Error("Contact verification unavailable");
+        const result = await delivery.send({ destination, channel, code, attemptId, locale });
+        if (result && result.status === "failed")
+          throw new Error("Contact verification unavailable");
+      },
+      quickCodeDelivery: quickCodeDelivery(env, smsRouter),
       accountById: repository.get,
       close: () => handle.dispose(),
     };

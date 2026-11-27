@@ -32,6 +32,32 @@ test("revocation cancels terminally and reports cancellation without retrying", 
   finally { await harness.close(); }
 });
 
+test("a fresh dispatcher retries a committed delivery event without contacting the provider again", async () => {
+  const h = await createTestNotifyRuntime();
+  try {
+    h.runtime.resolveSchoolRecipient = async () => profile;
+    h.runtime.onDeliveryEvent = async () => {
+      throw new Error("school unavailable");
+    };
+    await createNotifyNotificationGateway({ runtime: h.runtime }).enqueue(input);
+    await drainPendingSchoolNotifications(h.runtime);
+    expect(h.sent).toHaveLength(1);
+    expect(await h.runtime.sql.query("SELECT status, jsonb_array_length(delivery_events) AS batches FROM notify.jobs")).toEqual([{ status: "sent", batches: 1 }]);
+    await h.runtime.sql.execute("UPDATE notify.jobs SET delivery_events_due_at = NOW()");
+    const applied: string[] = [];
+    const restarted = { ...h.runtime, onDeliveryEvent: async (event: import("@edaya/core").NormalizedDeliveryEvent) => {
+      expect(event.occurredAt).toBeInstanceOf(Date);
+      applied.push(event.status);
+    } };
+    await drainPendingSchoolNotifications(restarted);
+    await drainPendingSchoolNotifications(restarted);
+    expect(applied).toEqual(["sent"]);
+    expect(h.sent).toHaveLength(1);
+    expect(await h.runtime.sql.query("SELECT attempts, delivery_events_due_at FROM notify.jobs")).toEqual([{ attempts: 1, delivery_events_due_at: null }]);
+  }
+  finally { await h.close(); }
+});
+
 test.each(["missing", "unavailable"])("%s resolver fails closed and recovers without stale contacts", async (mode) => {
   const harness = await createTestNotifyRuntime();
   try {

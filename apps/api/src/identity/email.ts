@@ -1,3 +1,5 @@
+import { CloudflareOtpEmail, createCloudflareEmailTransport } from "@edaya/adaptor-cloudflare-email";
+import type { OtpEmailPort } from "@edaya/account";
 import type { CloudflareEmailBinding, Environment } from "./env";
 import { createLocalEmailBinding } from "./local-email";
 
@@ -164,6 +166,13 @@ export function createAuthEmailSenders(env: Environment, log: AuthEmailLogger, o
     log.info({ email: normalizedEmail, delivery: "log" }, "Auth verification email (set EMAIL_TRANSPORT=cloudflare for real email delivery)");
   }
   return {
+    otpEmail: binding
+      ? new CloudflareOtpEmail(createCloudflareEmailTransport(binding), parseFromAddress(env.EMAIL_FROM))
+      : { async sendOtpEmail() {
+        if (!suppressed && env.NODE_ENV === "production")
+          return { status: "rejected", reason: "EMAIL_UNAVAILABLE", retryable: false };
+        return { status: "accepted" };
+      } } satisfies OtpEmailPort,
     canDeliverEmail: !!binding,
     async sendTeacherCode(to: string, message: string) {
       if (!binding)

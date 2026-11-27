@@ -11,6 +11,7 @@ export interface AppBindings {
   Variables: {
     logger: PinoLogger;
     apiRuntime?: ApiRuntime;
+    schoolWorkCommitted?: boolean;
     schoolApp: ApiSchoolApplication;
     identityClient: IdentityClient;
     actor: ActorMetadata | null;

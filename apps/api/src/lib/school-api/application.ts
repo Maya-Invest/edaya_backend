@@ -12,6 +12,18 @@ export class ApiSchoolApplication {
     this.application = new CoreSchoolApplication(args);
   }
 
+  accountRequiresPrivilegedTotp(accountId: string) {
+    return this.application.accountRequiresPrivilegedTotp(accountId);
+  }
+
+  reviewInvitationClaim(...args: Parameters<CoreSchoolApplication["reviewInvitationClaim"]>) {
+    return this.application.reviewInvitationClaim(...args);
+  }
+
+  redeemInvitationClaim(...args: Parameters<CoreSchoolApplication["redeemInvitationClaim"]>) {
+    return this.application.redeemInvitationClaim(...args);
+  }
+
   get importPersistence(): import("@edaya/core").ImportPersistencePort {
     return this.application.importPersistence;
   }

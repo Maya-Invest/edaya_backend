@@ -9,9 +9,7 @@ export const demoCiStudentHealthProfiles = [
     studentId: 'ci-s1',
     bloodType: 'A+',
     allergies: 'Pollen',
-    medicalConditions: 'Asthme',
-    clinicalNotes: 'Allergie saisonnière légère.',
-    lastVisit: '2026-09-15T12:00:00.000Z',
+    emergencyProtocols: 'Mettre au repos à l\'intérieur en cas de gêne respiratoire et prévenir le tuteur.',
   },
   {
     id: 'ci-hp-s3',
@@ -19,18 +17,14 @@ export const demoCiStudentHealthProfiles = [
     studentId: 'ci-s3',
     bloodType: 'O-',
     allergies: 'Arachides, fruits de mer',
-    medicalConditions: 'Asthme',
-    medications: 'EpiPen',
-    clinicalNotes: 'Allergie sévère aux arachides. EpiPen à l\'infirmerie.',
-    lastVisit: '2026-09-16T12:00:00.000Z',
+    emergencyProtocols: 'Appeler immédiatement les secours et les parents en cas de réaction allergique.',
   },
   {
     id: 'ci-hp-s11',
     schoolId: DEMO_CI_SCHOOL_ID,
     studentId: 'ci-s11',
     bloodType: 'B+',
-    clinicalNotes: 'Aucun problème connu.',
-    lastVisit: '2026-09-14T12:00:00.000Z',
+    emergencyProtocols: 'Contacter le tuteur principal en cas d\'urgence.',
   },
 ] as const satisfies readonly StudentHealthProfileInput[]
 

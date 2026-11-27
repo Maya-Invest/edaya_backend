@@ -1,5 +1,5 @@
 import { createNotifyNotificationGateway } from "@edaya/adaptor-notify";
-import type { NotifyRuntime } from "@edaya/adaptor-notify";
+import type { NotifyWriter } from "@edaya/adaptor-notify";
 import type { LoggerPort, NotificationGatewayPort } from "@edaya/core";
 import { noOpNotificationGateway } from "@edaya/core";
 import type { Environment } from "@/runtime/shared/env/schema";
@@ -11,12 +11,12 @@ export function isNotifyConfigured(env: Environment | undefined): boolean {
 export function resolveNotificationGateway(
   env: Environment | undefined,
   logger?: LoggerPort,
-  options: { runtime?: NotifyRuntime } = {},
+  options: { runtime?: NotifyWriter } = {},
 ): NotificationGatewayPort {
   if (!env || env.RUNTIME === "in-memory")
     return noOpNotificationGateway;
   if (!options.runtime)
-    throw new Error("The school notification dispatcher must be initialized");
+    throw new Error("The school notification writer must be initialized");
   return createNotifyNotificationGateway({
     runtime: options.runtime,
     onError: (error, context) => {

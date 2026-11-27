@@ -33,6 +33,12 @@ export async function createTestNotifyRuntime(options: {
   await pglite.exec(readFileSync(new URL("../../adaptor-postgres/drizzle/0016_notification_tenants.sql", import.meta.url), "utf8"));
   await pglite.exec(readFileSync(new URL("../../adaptor-postgres/drizzle/0020_notification_copy_types.sql", import.meta.url), "utf8"));
   await pglite.exec(readFileSync(new URL("../../adaptor-postgres/drizzle/0033_push_installations.sql", import.meta.url), "utf8"));
+  await pglite.exec(readFileSync(new URL("../../adaptor-postgres/drizzle/0061_notification_delivery_events.sql", import.meta.url), "utf8"));
+  const migration = readFileSync(new URL("../../adaptor-postgres/drizzle/0063_messaging_delivery.sql", import.meta.url), "utf8");
+  for (const statement of migration.split("--> statement-breakpoint")) {
+    if (/ALTER TABLE notify.job_recipients|CREATE UNIQUE INDEX notify_recipient_attempt|CREATE TABLE notify.transport_receipts|CREATE TABLE notify.delivery_attempts|CREATE FUNCTION notify.track_delivery_attempt|CREATE TRIGGER track_delivery_attempt/.test(statement))
+      await pglite.exec(statement);
+  }
   const sent: Array<{ to: string; subject: string }> = [];
   const sentSms: Array<{ to: string; body: string }> = [];
   const pushes: Array<{ token: string; title: string; data: Record<string, string> }> = [];

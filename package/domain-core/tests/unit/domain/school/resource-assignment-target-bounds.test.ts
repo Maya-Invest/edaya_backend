@@ -1,7 +1,7 @@
 import { DomainValidationError, ResourceAssignment } from '@edaya/core'
 import { describe, expect, it } from 'bun:test'
 
-const targetError = 'A ResourceAssignment must target exactly one of: lessonSessionId, activitySessionId, assessmentId, or classGroupId'
+const targetError = 'A ResourceAssignment must target exactly one of: lessonSessionId, assessmentId, or classGroupId'
 
 describe('ResourceAssignment target bounds and validation', () => {
   const baseArgs = {

@@ -1,7 +1,7 @@
 import type { CoreEntityKey, SchoolCommandKey } from "@edaya/service";
 import type { PublicEntityOperations } from "./public-operations";
 import type { AnySchema } from "@/lib/school-api/schemas/helpers";
-import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Activity, ActivityEnrollment, ActivitySession, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, attendanceCallSchema, AttendanceRecord, CalendarEvent, CatalogService, ClassActivityEnrollment, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from "@edaya/core";
+import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, attendanceCallSchema, AttendanceRecord, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from "@edaya/core";
 import { CORE_ENTITY_KEYS } from "@edaya/service";
 import { z } from "@hono/zod-openapi";
 import * as commandResponseSchemas from "@/lib/school-api/schemas/command-responses";
@@ -23,7 +23,7 @@ export interface CoreCommandConfig {
 
 export interface CoreQueryConfig {
   publicName: string;
-  methodName: "getStudentSessionHistory" | "getTeacherSessionHistory" | "getGuardianAssessmentResult" | "getGuardianPeriodResults" | "getTeacherSubjectPeriodSummary" | "getReportConfiguration" | "getStudentSubjectEnrollments" | "getClassSubjectRoster" | "getStudentTimetable" | "getFinanceOverview" | "getFeeFinanceOverview" | "getFinanceBillingPage" | "getFinancePaymentsPage" | "getFinanceBillingDetail" | "getActivityRoster" | "getAssessmentEditorContext" | "listTeacherGuardianRecipients" | "listConversationRecipients" | "listConversations" | "getConversation" | "getTeacherAttendanceCall" | "getTeacherWorkflowState" | "getTeacherCorrection" | "listTeacherCorrections" | "getAssessmentMarksReview" | "listAssessmentMarksReviews" | "getOverdueFeeCount" | "getPublishedReportCardCount" | "getSchoolOverview" | "getAppShellCounts" | "getClassGroupTimetable" | "getTeacherTimetable" | "resolveTimetableSpace" | "getStudentFinanceSummary" | "getRelatedFamilyFinanceOverview" | "getAccountStatement" | "getStudentAccountStatement" | "getSchoolFinanceAging" | "listOpenDueCharges" | "getPaymentSettlementHistory" | "getFinanceReconciliation" | "reconcileStudentYearAccount" | "reconcileSchoolFinance" | "previewAccountAllocation" | "listDocumentTemplates" | "listDocumentIssuances" | "getDocumentIssuance" | "grantDocumentDownload" | "grantDocumentBundleDownload" | "listFamilyFeedbackCampaigns" | "getFamilyFeedbackCampaign" | "previewFamilyFeedbackAudience" | "getFamilyFeedbackInstrument" | "listGuardianFamilyFeedbackCampaigns" | "getGuardianFamilyFeedbackQuestionnaire" | "listFamilyFeedbackComments" | "getFamilyFeedbackAggregateReview" | "listTeacherFamilyFeedbackResults" | "getTeacherFamilyFeedbackResult";
+  methodName: "getStudentSessionHistory" | "getTeacherSessionHistory" | "getGuardianAssessmentResult" | "getGuardianPeriodResults" | "getTeacherSubjectPeriodSummary" | "getReportConfiguration" | "getStudentSubjectEnrollments" | "getClassSubjectRoster" | "getStudentTimetable" | "getFinanceOverview" | "getFeeFinanceOverview" | "getFinanceBillingPage" | "getFinancePaymentsPage" | "getFinanceBillingDetail" | "getAssessmentEditorContext" | "listTeacherGuardianRecipients" | "listConversationRecipients" | "listConversations" | "getConversation" | "getTeacherAttendanceCall" | "getTeacherWorkflowState" | "getTeacherCorrection" | "listTeacherCorrections" | "getAssessmentMarksReview" | "listAssessmentMarksReviews" | "getOverdueFeeCount" | "getPublishedReportCardCount" | "getSchoolOverview" | "getAppShellCounts" | "getClassGroupTimetable" | "getTeacherTimetable" | "resolveTimetableSpace" | "getStudentFinanceSummary" | "getRelatedFamilyFinanceOverview" | "getAccountStatement" | "getStudentAccountStatement" | "getSchoolFinanceAging" | "listOpenDueCharges" | "getPaymentSettlementHistory" | "getFinanceReconciliation" | "reconcileStudentYearAccount" | "reconcileSchoolFinance" | "previewAccountAllocation" | "listDocumentTemplates" | "listDocumentIssuances" | "getDocumentIssuance" | "grantDocumentDownload" | "grantDocumentBundleDownload" | "listFamilyFeedbackTemplates" | "getFamilyFeedbackTemplate" | "listFamilyFeedbackCampaigns" | "getFamilyFeedbackCampaign" | "previewFamilyFeedbackAudience" | "listGuardianFamilyFeedbackCampaigns" | "getGuardianFamilyFeedbackQuestionnaire" | "listFamilyFeedbackComments" | "getFamilyFeedbackAggregateReview" | "listTeacherFamilyFeedbackResults" | "getTeacherFamilyFeedbackResult";
   requestSchema: AnySchema;
   responseSchema: AnySchema;
   responseShape?: "count" | "body";
@@ -97,7 +97,6 @@ const apiEntityDecorations = {
   schedules: decoration("schedules", "Schedules", entitySchemas.scheduleQuerySchema, entitySchemas.scheduleResponseSchema, Schedule, PUBLIC_CRUD),
   attendances: decoration("attendances", "Attendances", entitySchemas.attendancesQuerySchema, entitySchemas.attendanceOccurrenceResponseSchema, Attendance, PUBLIC_CRUD),
   lessonSessions: decoration("lesson-sessions", "Lesson Sessions", entitySchemas.lessonSessionQuerySchema, entitySchemas.lessonSessionResponseSchema, LessonSession, PUBLIC_CRUD),
-  activitySessions: decoration("activity-sessions", "Activity Sessions", entitySchemas.activitySessionQuerySchema, entitySchemas.activitySessionResponseSchema, ActivitySession, PUBLIC_CRUD),
   calendarEvents: decoration("calendar-events", "Calendar Events", entitySchemas.calendarEventQuerySchema, entitySchemas.calendarEventResponseSchema, CalendarEvent, PUBLIC_CRUD),
   attendance: decoration("attendance", "Attendance Records", entitySchemas.attendanceQuerySchema, entitySchemas.attendanceResponseSchema, AttendanceRecord, PUBLIC_CRUD),
   announcements: decoration("announcements", "Announcements", entitySchemas.announcementQuerySchema, entitySchemas.announcementResponseSchema, Announcement, PUBLIC_CRUD),
@@ -111,9 +110,6 @@ const apiEntityDecorations = {
   classSubjects: decoration("class-subjects", "Class Subjects", entitySchemas.classSubjectQuerySchema, entitySchemas.classSubjectResponseSchema, ClassSubject, PUBLIC_DELETE),
   classSubjectMatters: decoration("class-subject-matters", "Class Subject Matters", entitySchemas.classSubjectMatterQuerySchema, entitySchemas.classSubjectMatterResponseSchema, ClassSubjectMatter, PUBLIC_DELETE),
   classSubjectProgress: decoration("class-subject-progress", "Class Subject Progress", entitySchemas.classSubjectProgressQuerySchema, entitySchemas.classSubjectProgressResponseSchema, ClassSubjectProgress, COMMAND_ONLY),
-  activities: decoration("activities", "Activities", entitySchemas.activityQuerySchema, entitySchemas.activityResponseSchema, Activity, PUBLIC_CRUD),
-  activityEnrollments: decoration("activity-enrollments", "Activity Enrollments", entitySchemas.activityEnrollmentQuerySchema, entitySchemas.activityEnrollmentResponseSchema, ActivityEnrollment, PUBLIC_CRUD),
-  classActivityEnrollments: decoration("class-activity-enrollments", "Class Activity Enrollments", entitySchemas.classActivityEnrollmentQuerySchema, entitySchemas.classActivityEnrollmentResponseSchema, ClassActivityEnrollment, PUBLIC_CRUD),
   assessments: decoration("assessments", "Assessments", entitySchemas.assessmentQuerySchema, entitySchemas.assessmentResponseSchema, Assessment, PUBLIC_CRUD),
   assessmentResults: decoration("assessment-results", "Assessment Results", entitySchemas.assessmentResultQuerySchema, entitySchemas.assessmentResultResponseSchema, AssessmentResult, COMMAND_ONLY),
   gradeScales: decoration("grade-scales", "Grade Scales", entitySchemas.gradeScaleQuerySchema, entitySchemas.gradeScaleResponseSchema, GradeScale, PUBLIC_CRUD),
@@ -129,7 +125,7 @@ const apiEntityDecorations = {
   guardianLinks: decoration("guardian-links", "Guardian Student Links", entitySchemas.guardianLinkQuerySchema, entitySchemas.guardianLinkResponseSchema, GuardianStudentLink, PUBLIC_CRUD),
   studentNotes: decoration("student-notes", "Student Notes", entitySchemas.studentNoteQuerySchema, entitySchemas.studentNoteResponseSchema, StudentNote, PUBLIC_CRUD),
   studentPhotoSubmissions: decoration("student-photo-submissions", "Student Photo Submissions", entitySchemas.studentPhotoSubmissionQuerySchema, entitySchemas.studentPhotoSubmissionResponseSchema, StudentPhotoSubmission, COMMAND_ONLY),
-  studentHealthProfiles: decoration("student-health-profiles", "Student Health Profiles", entitySchemas.studentHealthProfileQuerySchema, entitySchemas.studentHealthProfileResponseSchema, StudentHealthProfile, PUBLIC_CRUD),
+  studentHealthProfiles: decoration("student-health-profiles", "Student Health Profiles", entitySchemas.studentHealthProfileQuerySchema, entitySchemas.studentHealthProfileResponseSchema, StudentHealthProfile, COMMAND_ONLY),
   studentDisciplinaryActions: decoration("student-disciplinary-actions", "Student Disciplinary Actions", entitySchemas.studentDisciplinaryActionQuerySchema, entitySchemas.studentDisciplinaryActionResponseSchema, StudentDisciplinaryAction, PUBLIC_CRUD),
   disciplinaryActions: decoration("disciplinary-actions", "Disciplinary Actions", entitySchemas.disciplinaryActionQuerySchema, entitySchemas.disciplinaryActionResponseSchema, DisciplinaryAction, PUBLIC_CRUD),
   studentIncidentInvolvements: decoration("student-incident-involvements", "Student Incident Involvements", entitySchemas.studentIncidentInvolvementQuerySchema, entitySchemas.studentIncidentInvolvementResponseSchema, StudentIncidentInvolvement, PUBLIC_CRUD),
@@ -168,8 +164,6 @@ export const coreCommands = [
   command("configure-grade-level", "configureGradeLevel", commandSchemas.gradeLevelConfigCommandSchema),
   command("configure-period-definition", "configurePeriodDefinition", commandSchemas.periodDefinitionConfigCommandSchema),
   command("configure-resource", "configureResource", commandSchemas.resourceConfigCommandSchema),
-  command("configure-activity", "configureActivity", commandSchemas.activityConfigCommandSchema),
-  command("enroll-student-in-activity", "enrollStudentInActivity", commandSchemas.activityEnrollmentConfigCommandSchema),
   command("create-class-group", "createClassGroup", commandSchemas.createClassGroupCommandSchema),
   command("update-class-group-configuration", "updateClassGroupConfiguration", commandSchemas.updateClassGroupConfigurationCommandSchema),
   command("correct-human-identifier", "correctHumanIdentifier", commandSchemas.correctHumanIdentifierCommandSchema),
@@ -184,7 +178,6 @@ export const coreCommands = [
   command("send-account-invitation", "sendAccountInvitation", commandSchemas.sendAccountInvitationCommandSchema),
   command("resend-account-invitation", "resendAccountInvitation", commandSchemas.resendAccountInvitationCommandSchema),
   command("revoke-account-invitation", "revokeAccountInvitation", commandSchemas.revokeAccountInvitationCommandSchema),
-  command("accept-account-invitation", "acceptAccountInvitation", commandSchemas.acceptAccountInvitationCommandSchema),
   command("assign-staff-to-class", "assignStaffToClass", commandSchemas.assignStaffToClassCommandSchema),
   command("assign-staff-to-class-subject", "assignStaffToClassSubject", commandSchemas.assignStaffToClassSubjectCommandSchema),
   command("assign-staff-to-lesson-session", "assignStaffToLessonSession", commandSchemas.assignStaffToLessonSessionCommandSchema),
@@ -324,9 +317,11 @@ export const coreCommands = [
   command("withdraw-student-photo-submission", "withdrawStudentPhotoSubmission", commandSchemas.withdrawStudentPhotoSubmissionCommandSchema),
   command("review-student-photo", "reviewStudentPhoto", commandSchemas.reviewStudentPhotoCommandSchema),
   command("publish-student-photo", "publishStudentPhoto", commandSchemas.publishStudentPhotoCommandSchema),
+  command("create-family-feedback-template", "createFamilyFeedbackTemplate", commandSchemas.createFamilyFeedbackTemplateCommandSchema),
+  command("update-family-feedback-template", "updateFamilyFeedbackTemplate", commandSchemas.updateFamilyFeedbackTemplateCommandSchema),
+  command("archive-family-feedback-template", "archiveFamilyFeedbackTemplate", commandSchemas.archiveFamilyFeedbackTemplateCommandSchema),
   command("create-family-feedback-campaign", "createFamilyFeedbackCampaign", commandSchemas.createFamilyFeedbackCampaignCommandSchema),
   command("update-family-feedback-campaign", "updateFamilyFeedbackCampaign", commandSchemas.updateFamilyFeedbackCampaignCommandSchema),
-  command("assign-family-feedback-moderator", "assignFamilyFeedbackModerator", commandSchemas.assignFamilyFeedbackModeratorCommandSchema),
   command("schedule-family-feedback-campaign", "scheduleFamilyFeedbackCampaign", commandSchemas.familyFeedbackCampaignIdCommandSchema),
   command("open-family-feedback-campaign", "openFamilyFeedbackCampaign", commandSchemas.familyFeedbackCampaignIdCommandSchema),
   command("close-family-feedback-campaign", "closeFamilyFeedbackCampaign", commandSchemas.familyFeedbackCampaignIdCommandSchema),
@@ -340,7 +335,6 @@ export const coreCommands = [
   command("materialize-schedule", "materializeSchedule", commandSchemas.materializeScheduleCommandSchema),
   command("create-calendar-event", "createCalendarEvent", commandSchemas.createCalendarEventCommandSchema),
   command("cancel-lesson-session", "cancelLessonSession", commandSchemas.cancelLessonSessionCommandSchema),
-  command("cancel-activity-session", "cancelActivitySession", commandSchemas.cancelActivitySessionCommandSchema),
   command("reschedule-occurrence", "rescheduleOccurrence", commandSchemas.rescheduleOccurrenceCommandSchema),
   command("record-attendance", "recordAttendance", commandSchemas.recordAttendanceCommandSchema),
   command("record-daily-attendance", "recordDailyAttendance", commandSchemas.recordDailyAttendanceCommandSchema),
@@ -377,7 +371,6 @@ export const coreQueries = [
   { publicName: "get-conversation", methodName: "getConversation", requestSchema: conversationDetailQuerySchema.openapi("ConversationDetailQuery"), responseSchema: messaging.conversationDetailResponseSchema, responseShape: "body" },
   { publicName: "list-teacher-corrections", methodName: "listTeacherCorrections", requestSchema: teacherCorrectionsQuerySchema.openapi("ListTeacherCorrectionsQuery"), responseSchema: teacherCorrectionsResponseSchema, responseShape: "body" },
   { publicName: "get-teacher-correction", methodName: "getTeacherCorrection", requestSchema: z.object({ correctionId: z.string().min(1) }).openapi("GetTeacherCorrectionQuery"), responseSchema: teacherCorrectionDetailResponseSchema, responseShape: "body" },
-  { publicName: "get-activity-roster", methodName: "getActivityRoster", requestSchema: querySchemas.getActivityRosterQuerySchema, responseSchema: querySchemas.activityRosterResponseSchema, responseShape: "body" },
   { publicName: "get-guardian-assessment-result", methodName: "getGuardianAssessmentResult", requestSchema: querySchemas.getGuardianAssessmentResultQuerySchema, responseSchema: querySchemas.guardianAssessmentResultResponseSchema, responseShape: "body" },
   { publicName: "get-guardian-period-results", methodName: "getGuardianPeriodResults", requestSchema: querySchemas.getGuardianPeriodResultsQuerySchema, responseSchema: querySchemas.guardianPeriodResultsResponseSchema, responseShape: "body" },
   { publicName: "get-teacher-subject-period-summary", methodName: "getTeacherSubjectPeriodSummary", requestSchema: querySchemas.getTeacherSubjectPeriodSummaryQuerySchema, responseSchema: querySchemas.teacherSubjectPeriodSummaryResponseSchema, responseShape: "body" },
@@ -584,6 +577,20 @@ export const coreQueries = [
     responseShape: "body",
   },
   {
+    publicName: "list-family-feedback-templates",
+    methodName: "listFamilyFeedbackTemplates",
+    requestSchema: querySchemas.listFamilyFeedbackTemplatesQuerySchema,
+    responseSchema: querySchemas.familyFeedbackTemplateProjectionListResponseSchema,
+    responseShape: "body",
+  },
+  {
+    publicName: "get-family-feedback-template",
+    methodName: "getFamilyFeedbackTemplate",
+    requestSchema: querySchemas.getFamilyFeedbackTemplateQuerySchema,
+    responseSchema: querySchemas.familyFeedbackTemplateProjectionResponseSchema,
+    responseShape: "body",
+  },
+  {
     publicName: "list-family-feedback-campaigns",
     methodName: "listFamilyFeedbackCampaigns",
     requestSchema: querySchemas.listFamilyFeedbackCampaignsQuerySchema,
@@ -594,7 +601,7 @@ export const coreQueries = [
     publicName: "get-family-feedback-campaign",
     methodName: "getFamilyFeedbackCampaign",
     requestSchema: querySchemas.getFamilyFeedbackCampaignQuerySchema,
-    responseSchema: querySchemas.familyFeedbackCampaignProjectionQueryResponseSchema,
+    responseSchema: querySchemas.familyFeedbackCampaignDetailQueryResponseSchema,
     responseShape: "body",
   },
   {
@@ -602,13 +609,6 @@ export const coreQueries = [
     methodName: "previewFamilyFeedbackAudience",
     requestSchema: querySchemas.previewFamilyFeedbackAudienceQuerySchema,
     responseSchema: querySchemas.familyFeedbackAudiencePreviewResponseSchema,
-    responseShape: "body",
-  },
-  {
-    publicName: "get-family-feedback-instrument",
-    methodName: "getFamilyFeedbackInstrument",
-    requestSchema: querySchemas.getFamilyFeedbackInstrumentQuerySchema,
-    responseSchema: querySchemas.familyFeedbackInstrumentResponseSchema,
     responseShape: "body",
   },
   {

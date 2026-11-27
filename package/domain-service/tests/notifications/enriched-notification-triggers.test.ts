@@ -1,8 +1,7 @@
-import type { Activity, Assessment, CalendarEvent } from '@edaya/core'
-import { ActivityCategory, AssessmentKind, CalendarEventKind, CalendarEventScopeKind, RecordingNotificationGateway, SchoolNotificationTemplates, StudentClassEnrollmentStatus, StudentSubjectEnrollment } from '@edaya/core'
+import type { Assessment, CalendarEvent } from '@edaya/core'
+import { AssessmentKind, CalendarEventKind, CalendarEventScopeKind, RecordingNotificationGateway, SchoolNotificationTemplates, StudentClassEnrollmentStatus, StudentSubjectEnrollment } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
 import {
-  activityReminderTrigger,
   assessmentDueSoonTrigger,
   calendarEventReminderTrigger,
 } from '../../src/capabilities/notifications'
@@ -78,17 +77,6 @@ const schoolRepositories = {
       hasAccess: true,
     }),
   },
-  activityEnrollments: {
-    forSchool: () => ({
-      list: async () => [{
-        studentId: 'stu1',
-        status: 'approved',
-      }],
-    }),
-  },
-  classActivityEnrollments: {
-    forSchool: () => ({ list: async () => [] }),
-  },
   students: {
     forSchool: () => ({ list: async () => [{ id: 'stu1' }] }),
     findById: async () => ({
@@ -127,36 +115,6 @@ describe('enriched notification triggers', () => {
     expect(input?.title).toBe('Chapter 5 exercises due sam. 20 juin 2026')
     expect(input?.body).toContain('Mathematics')
     expect(input?.body).toContain('6ème A')
-  })
-
-  test('activityReminderTrigger renders schedule and coach', async () => {
-    const gateway = new RecordingNotificationGateway()
-    const templateService = await createDefaultTemplateService()
-    const entity = {
-      id: 'act1',
-      schoolId: 'sch1',
-      name: 'Basketball club',
-      category: ActivityCategory.Sport,
-      coach: 'Coach Dupont',
-      schedule: 'Tuesdays 4–6pm',
-      participants: 10,
-      capacity: 20,
-      description: 'Weekly practice',
-      startDate: new Date('2027-01-15T00:00:00.000Z'),
-      endDate: new Date('2027-06-30T00:00:00.000Z'),
-    } as Activity
-
-    const input = await activityReminderTrigger.resolver(entity, undefined, {
-      notificationGateway: gateway,
-      templateService,
-      actor: { schoolId: 'sch1' } as any,
-      repositories: schoolRepositories as any,
-    })
-
-    expect(input).not.toBeNull()
-    expect(input?.title).toBe('Reminder: Basketball club')
-    expect(input?.body).toContain('Tuesdays 4–6pm')
-    expect(input?.body).toContain('Coach Dupont')
   })
 
   test('calendarEventReminderTrigger renders date range and scope', async () => {

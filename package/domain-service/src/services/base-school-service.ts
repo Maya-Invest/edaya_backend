@@ -5,8 +5,10 @@ import type { CoreEntityServices } from './runtime/core-entity-catalog'
 import type { ServiceArgs } from './service-args'
 import { createAccessPolicies } from '@edaya/authorization'
 import { DEFAULT_PROFILE_PHOTO_MAX_BYTES, noOpInvitationDeliveryPort } from '@edaya/core'
+import { transientInvitationSecurity } from '../capabilities/invitations/invitation-code'
 import { NotificationTemplateService } from '../capabilities/notifications/templates/notification-template-service'
 import { CommandExecution } from './commands/command-execution'
+
 import { createCoreEntityServices } from './runtime/core-entity-catalog'
 
 export class BaseSchoolService {
@@ -20,7 +22,8 @@ export class BaseSchoolService {
   readonly invitationDelivery: InvitationDeliveryPort
   readonly templateService: NotificationTemplateService
   readonly authContactResolver?: import('@edaya/core').AuthContactResolverPort
-  readonly inviteBaseUrl?: string
+  readonly invitationSecurity: NonNullable<ServiceArgs['invitationSecurity']>
+
   readonly accountInvitationsEnabled: boolean
   readonly profilePhotoMaxBytes: number
   readonly documentRenderer?: DocumentRendererPort
@@ -45,7 +48,8 @@ export class BaseSchoolService {
     this.invitationDelivery = args.invitationDelivery ?? noOpInvitationDeliveryPort
     this.templateService = args.templateService ?? new NotificationTemplateService(args.repositories)
     this.authContactResolver = args.authContactResolver
-    this.inviteBaseUrl = args.inviteBaseUrl
+    this.invitationSecurity = args.invitationSecurity ?? transientInvitationSecurity
+
     this.accountInvitationsEnabled = args.accountInvitationsEnabled ?? true
     this.profilePhotoMaxBytes = args.profilePhotoMaxBytes ?? DEFAULT_PROFILE_PHOTO_MAX_BYTES
     this.documentRenderer = args.documentRenderer

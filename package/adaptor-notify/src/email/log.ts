@@ -5,7 +5,6 @@ export function createLogEmailTransport(log: (message: string, extra?: Record<st
     async send(input: EmailSendInput) {
       log("notify email (log transport)", {
         to: input.to,
-        subject: input.subject,
         idempotencyKey: input.idempotencyKey,
       });
       return { providerMessageId: `log:${input.idempotencyKey}` };

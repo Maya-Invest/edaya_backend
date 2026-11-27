@@ -99,24 +99,9 @@ export async function recordOnboardingAccountProgress(
 ): Promise<void> {
   requireStaffActor(actor)
 
-  const staffMember = await repositories.staffMembers.findById(actor.staffMemberId)
-  if (!staffMember || staffMember.schoolId !== actor.schoolId) {
-    throw new BusinessRuleViolationError(
-      'ONBOARDING_STAFF_NOT_FOUND',
-      'Staff account not found for onboarding progress',
-    )
-  }
-
-  const nextMaxReachedStep = progress.maxReachedStep === undefined
-    ? staffMember.onboardingMaxReachedStep
-    : Math.max(staffMember.onboardingMaxReachedStep ?? 1, progress.maxReachedStep)
-
-  await repositories.staffMembers.save(staffMember.copyWith({
-    onboardingMaxReachedStep: nextMaxReachedStep,
-    onboardingWizardCompletedAt: progress.wizardCompleted
-      ? (staffMember.onboardingWizardCompletedAt ?? new Date())
-      : staffMember.onboardingWizardCompletedAt,
-  }))
+  const updated = await repositories.advanceOnboardingProgress(actor.schoolId, actor.staffMemberId, progress.maxReachedStep, progress.wizardCompleted ? new Date() : undefined)
+  if (!updated)
+    throw new BusinessRuleViolationError('ONBOARDING_STAFF_NOT_FOUND', 'Staff account not found for onboarding progress')
 }
 
 export async function completeOnboardingWizard(

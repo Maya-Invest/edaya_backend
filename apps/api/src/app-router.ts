@@ -1,9 +1,8 @@
+import invitationClaims from "@/identity/invitation-claims.routes";
+import businessPreferencesRouter from "./routes/business-preferences.routes";
 import { guardianChildPhotoHandler, guardianChildPhotoQuery, guardianChildPhotoRoute, guardianPapersHandler, guardianPapersQuery, guardianPapersRoute } from "@/routes/guardian-child-profile.route";
 import { classReportRosterHandler, classReportRosterQuery, classReportRosterRoute } from "@/routes/class-report-roster.route";
-import { staffActivityMembersHandler, staffActivityMembersQuery, staffActivityMembersRoute } from "@/routes/staff-activity-members.route";
-import { staffActivityPupilOptionsHandler, staffActivityPupilOptionsQuery, staffActivityPupilOptionsRoute } from "@/routes/staff-activity-pupil-options.route";
 import { incidentLessonOptionsHandler, incidentLessonOptionsQuery, incidentLessonOptionsRoute } from "@/routes/incident-lesson-options.route";
-import { activityListExportHandler, activityListExportQuery, activityListExportRoute, activityListHandler, activityListQuery, activityListRoute, activityProfileHandler, activityProfileQuery, activityProfileRoute } from "@/routes/staff-activity-list.route";
 import { historyExportHandler, historyExportQuery, historyExportRoute, historyHandler, historyQuery, historyRoute } from "@/routes/staff-feedback-history.route";
 import { teacherIncidentDetailHandler, teacherIncidentDetailQuery, teacherIncidentDetailRoute, teacherIncidentsHandler, teacherIncidentsQuery, teacherIncidentsRoute } from "@/routes/teacher-incidents.route";
 import { logbookQuery, teacherLogbookHandler, teacherLogbookRoute } from "@/routes/teacher-logbook.route";
@@ -15,7 +14,7 @@ import { overviewHandler, overviewQuery, overviewRoute, subjectHandler, subjectQ
 import { portraitGrantsHandler, portraitGrantsRoute } from "@/routes/student-portrait-grants.route";
 import { dailyAttendanceStatusHandler, dailyAttendanceStatusQuery, dailyAttendanceStatusRoute } from "@/routes/teacher-daily-attendance-status.route";
 import { choicesHandler, choicesQuery, choicesRoute, highlightsHandler, highlightsQuery, highlightsRoute } from "@/routes/guardian-home.routes";
-import { guardianFeedbackHandler, guardianFeedbackQuery, guardianFeedbackRoute, staffFeedbackHandler, staffFeedbackQuery, staffFeedbackRoute, staffOptionsHandler, staffOptionsQuery, staffOptionsRoute, teacherFeedbackHandler, teacherFeedbackQuery, teacherFeedbackRoute } from "@/routes/family-feedback-lists.route";
+import { guardianFeedbackHandler, guardianFeedbackQuery, guardianFeedbackRoute, staffFeedbackHandler, staffFeedbackQuery, staffFeedbackRoute, staffOptionsHandler, staffOptionsQuery, staffOptionsRoute, staffTeacherTargetsHandler, staffTeacherTargetsQuery, staffTeacherTargetsRoute, teacherFeedbackHandler, teacherFeedbackQuery, teacherFeedbackRoute } from "@/routes/family-feedback-lists.route";
 import { classRosterMembersHandler, classRosterMembersQuery, classRosterMembersRoute, studentDirectoryHandler, studentDirectoryQuery, studentDirectoryRoute } from "@/routes/student-directory.route";
 import { conversationCountHandler, conversationCountQuery, conversationCountRoute } from "@/routes/conversation-count.route";
 import quickCodes from "@/routes/teacher-quick-code.routes";
@@ -85,14 +84,14 @@ import {
   onboardingRegisterSchoolRoute,
 } from "@/routes/onboarding.routes";
 import {
-  acceptInvitationHandler,
-  acceptInvitationRoute,
   acceptMyInvitationHandler,
   acceptMyInvitationRoute,
-  invitationPreviewHandler,
-  invitationPreviewRoute,
+  invitationPhoneOptionsHandler,
+  invitationPhoneOptionsRoute,
   listMyInvitationsHandler,
   listMyInvitationsRoute,
+  schoolMessagingMethodsHandler,
+  schoolMessagingMethodsRoute,
 } from "@/routes/invitation.routes";
 import {
   createFileUploadIntentHandler,
@@ -165,10 +164,12 @@ router
   .openapi(createS2sClientRoute, createS2sClientHandler)
   .openapi(revokeS2sClientRoute, revokeS2sClientHandler)
   .openapi(rotateS2sClientKeyRoute, rotateS2sClientKeyHandler)
+  .route("/", businessPreferencesRouter)
+  .openapi(schoolMessagingMethodsRoute, schoolMessagingMethodsHandler)
+  .openapi(invitationPhoneOptionsRoute, invitationPhoneOptionsHandler)
   .openapi(listMyInvitationsRoute, listMyInvitationsHandler)
   .openapi(acceptMyInvitationRoute, acceptMyInvitationHandler)
-  .openapi(invitationPreviewRoute, invitationPreviewHandler)
-  .openapi(acceptInvitationRoute, acceptInvitationHandler)
+  .route("/", invitationClaims)
   .openapi(createFileUploadIntentRoute, createFileUploadIntentHandler)
   .openapi(getFileDownloadUrlRoute, getFileDownloadUrlHandler)
   .openapi(putMemoryFileRoute, putMemoryFileHandler)
@@ -220,22 +221,14 @@ router.openAPIRegistry.register("StaffFeedbackCampaignsQuery", staffFeedbackQuer
 router.openapi(staffFeedbackRoute, staffFeedbackHandler);
 router.openAPIRegistry.register("StaffFeedbackOptionsQuery", staffOptionsQuery);
 router.openapi(staffOptionsRoute, staffOptionsHandler);
-router.openAPIRegistry.register("StaffActivityListQuery", activityListQuery);
-router.openapi(activityListRoute, activityListHandler);
-router.openAPIRegistry.register("StaffActivityListExportQuery", activityListExportQuery);
-router.openapi(activityListExportRoute, activityListExportHandler);
-router.openAPIRegistry.register("StaffActivityProfileQuery", activityProfileQuery);
-router.openapi(activityProfileRoute, activityProfileHandler);
+router.openAPIRegistry.register("StaffFeedbackTeacherTargetsQuery", staffTeacherTargetsQuery);
+router.openapi(staffTeacherTargetsRoute, staffTeacherTargetsHandler);
 router.openAPIRegistry.register("GuardianChildPhotoQuery", guardianChildPhotoQuery);
 router.openapi(guardianChildPhotoRoute, guardianChildPhotoHandler);
 router.openAPIRegistry.register("GuardianPapersQuery", guardianPapersQuery);
 router.openapi(guardianPapersRoute, guardianPapersHandler);
 router.openAPIRegistry.register("ClassReportRosterQuery", classReportRosterQuery);
-router.openAPIRegistry.register("StaffActivityMembersQuery", staffActivityMembersQuery);
 router.openapi(classReportRosterRoute, classReportRosterHandler);
-router.openapi(staffActivityMembersRoute, staffActivityMembersHandler);
-router.openAPIRegistry.register("StaffActivityPupilOptionsQuery", staffActivityPupilOptionsQuery);
-router.openapi(staffActivityPupilOptionsRoute, staffActivityPupilOptionsHandler);
 router.openAPIRegistry.register("IncidentLessonOptionsQuery", incidentLessonOptionsQuery);
 router.openapi(incidentLessonOptionsRoute, incidentLessonOptionsHandler);
 router.openAPIRegistry.register("StaffFeedbackHistoryQuery", historyQuery);

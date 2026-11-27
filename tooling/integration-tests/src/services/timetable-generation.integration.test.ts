@@ -1,4 +1,4 @@
-import { ActivitySession, CalendarEvent, CalendarEventKind, CalendarEventScopeKind, ClassGroup, ClassSubject, DayOfWeek, GradeLevel, PeriodDefinition, Subject, SubjectColor, TeacherAssignment, TeacherAssignmentKind, TimetableGenerationMode, withShortName } from '@edaya/core'
+import { Assessment, AssessmentKind, CalendarEvent, CalendarEventKind, CalendarEventScopeKind, ClassGroup, ClassSubject, DayOfWeek, GradeLevel, PeriodDefinition, Subject, SubjectColor, TeacherAssignment, TeacherAssignmentKind, TimetableGenerationMode, withShortName } from '@edaya/core'
 import { expect, it } from 'bun:test'
 import { describeIntegration } from '../support/suite-runner'
 import { createFixtureSubjectCategory, saveSchool } from '../utils/core-service-helpers'
@@ -8,7 +8,7 @@ const startDate = new Date('2026-09-07T00:00:00.000Z')
 const endDate = new Date('2026-09-11T00:00:00.000Z')
 
 describeIntegration('timetable generation lifecycle', () => {
-  it('resolves calendar and activity constraints and persists generated sessions', async () => {
+  it('resolves calendar and assessment constraints and persists generated sessions', async () => {
     const { app, schoolRepositories } = await createTestApp()
     await saveSchool(app, {
       id: 'school',
@@ -79,15 +79,16 @@ describeIntegration('timetable generation lifecycle', () => {
       scopeKind: CalendarEventScopeKind.ClassGroup,
       scopeId: 'class',
     }))
-    await schoolRepositories.activitySessions.save(new ActivitySession({
-      id: 'friday-activity',
-      schoolId: 'school',
+    await schoolRepositories.assessments.save(new Assessment({
+      id: 'friday-assessment',
       classGroupId: 'class',
-      scheduleId: 'activity-schedule',
-      activityId: 'activity',
+      classSubjectId: 'class-math',
+      periodId: 'period-1',
+      title: 'Friday quiz',
+      kind: AssessmentKind.Quiz,
+      maxScore: 20,
       startsAt: new Date('2026-09-11T08:00:00.000Z'),
       endsAt: new Date('2026-09-11T09:00:00.000Z'),
-      displayLabel: 'Assembly',
     }))
 
     const cells = await app.resolveTimetableSpace({ classGroupId: 'class', academicYearId: 'year', startDate, endDate })

@@ -269,7 +269,7 @@ async function executeProvision(
   input: ProvisionOnboardingInput,
   options: {
     existingActor?: ActorMetadata
-    inviteBaseUrl?: string
+
     edayaSparkS2sKeyMode?: EdayaSparkS2sKeyMode
   },
   schoolId: string,
@@ -354,7 +354,7 @@ async function executeProvision(
   if (invites.length > 0) {
     staff = await track('inviteStaffMembers', async () => {
       return inviteStaffMembers(application, actor, { invites }, {
-        inviteBaseUrl: options.inviteBaseUrl,
+
         registrationActor: createSchoolBootstrapActor({ schoolId, requestId, onBehalfOfSubjectId: session.user.id }),
       })
     })
@@ -382,7 +382,7 @@ export async function provisionOnboarding(
   options: {
     requestId?: string
     existingActor?: ActorMetadata
-    inviteBaseUrl?: string
+
     allowPublicSchoolRegistration: boolean
     edayaSparkS2sKeyMode?: EdayaSparkS2sKeyMode
   },

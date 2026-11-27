@@ -7,7 +7,6 @@ export function resolveSchoolSeedPhaseLabels(
     'Students & guardians',
     'Curriculum',
     'Teachers',
-    'Activities',
     'Scheduling',
     'Assessments',
     'School life',

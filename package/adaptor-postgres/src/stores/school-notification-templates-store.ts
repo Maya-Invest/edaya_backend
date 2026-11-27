@@ -35,6 +35,7 @@ export function normalizeSchoolNotificationTemplatesQuery(
 function packTemplateRow(entity: SchoolNotificationTemplates): SchoolNotificationTemplatesRow {
   return {
     id: entity.schoolId,
+    phonePolicy: entity.data.phonePolicy ?? null,
     invitationSmsEnabled: entity.invitationSmsEnabled,
     announcementPublished: entity.announcementPublished,
     reportCardPublished: entity.reportCardPublished,
@@ -42,7 +43,6 @@ function packTemplateRow(entity: SchoolNotificationTemplates): SchoolNotificatio
     assessmentResultRecorded: entity.assessmentResultRecorded,
     incidentRecorded: entity.incidentRecorded,
     assessmentDueSoon: entity.assessmentDueSoon,
-    activityReminder: entity.activityReminder,
     calendarEventReminder: entity.calendarEventReminder,
     studentPhotoApproved: entity.studentPhotoApproved ?? null,
     studentPhotoRejected: entity.studentPhotoRejected ?? null,
@@ -58,6 +58,7 @@ function packTemplateRow(entity: SchoolNotificationTemplates): SchoolNotificatio
 
 function storedCatalog(row: SchoolNotificationTemplatesRow) {
   return {
+    phonePolicy: row.phonePolicy ?? undefined,
     invitationSmsEnabled: row.invitationSmsEnabled,
     announcementPublished: row.announcementPublished,
     reportCardPublished: row.reportCardPublished,
@@ -65,7 +66,6 @@ function storedCatalog(row: SchoolNotificationTemplatesRow) {
     assessmentResultRecorded: row.assessmentResultRecorded,
     incidentRecorded: row.incidentRecorded,
     assessmentDueSoon: row.assessmentDueSoon,
-    activityReminder: row.activityReminder,
     calendarEventReminder: row.calendarEventReminder,
     studentPhotoApproved: row.studentPhotoApproved!,
     studentPhotoRejected: row.studentPhotoRejected!,

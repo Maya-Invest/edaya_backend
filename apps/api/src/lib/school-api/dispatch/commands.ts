@@ -30,7 +30,7 @@ export function serializeCommandResult(result: unknown): unknown {
     };
   }
 
-  if ("invitation" in result && "token" in result) {
+  if ("invitation" in result) {
     const invitation = result.invitation;
     const publicInvitation = invitation instanceof Object
       && invitation !== null
@@ -38,13 +38,17 @@ export function serializeCommandResult(result: unknown): unknown {
       && invitation.data
       && typeof invitation.data === "object"
       ? toPublicAccountInvitationData(invitation.data as AccountInvitationData)
-      : invitation;
+      : invitation && typeof invitation === "object" && "tokenHash" in invitation
+        ? toPublicAccountInvitationData(invitation as AccountInvitationData)
+        : invitation;
 
     return {
       invitation: publicInvitation,
-      token: result.token,
     };
   }
 
-  return serializeNestedEntities(unwrapDomainEntity(result));
+  const data = unwrapDomainEntity(result);
+  if (data && typeof data === "object" && "tokenHash" in data && "contactChannel" in data)
+    return toPublicAccountInvitationData(data as AccountInvitationData);
+  return serializeNestedEntities(data);
 }

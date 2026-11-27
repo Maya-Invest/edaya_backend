@@ -5,7 +5,7 @@ import { resolveInvitationDispatchRecipient, SchoolService } from '@edaya/servic
 import { describe, expect, test } from 'bun:test'
 import { humanFixture } from '../../../../../tooling/test-support/human-fixtures'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
-import { hashInvitationToken } from '../../../src/capabilities/invitations/invitation-token'
+import { transientInvitationSecurity } from '../../../src/capabilities/invitations/invitation-code'
 import { buildDefaultNotificationTemplateDocument } from '../../../src/capabilities/notifications/templates/defaults/manifest'
 import { createTestApp } from '../../support/create-test-app'
 import { createTestStaffActor } from '../../support/test-actor'
@@ -40,7 +40,7 @@ describe('AccountInvitationServiceWorkflow', () => {
     if (actor.kind !== 'staff')
       throw new Error('Staff fixture required')
     await repositories.schools.save(new School(withShortName({ ...school.data, ownerSubjectId: actor.subjectId })))
-    const registering = new SchoolService({ ...service.baseService, commandJournal: new PostgresCommandJournal(), inviteBaseUrl: 'https://example.test/invite', invitationDelivery: {
+    const registering = new SchoolService({ ...service.baseService, commandJournal: new PostgresCommandJournal(), invitationDelivery: {
       deliver: async () => { throw new Error('Invitation enqueue failed') },
       revoke: async () => {},
     } })
@@ -50,9 +50,52 @@ describe('AccountInvitationServiceWorkflow', () => {
     expect(await humanFixture({ id: 'no-contact-staff', schoolId: 'sch1', firstName: 'Fixture', lastName: 'No email' }).then(prepared => registering.setupWorkflow.registerStaffMember(prepared))).toMatchObject({ id: 'no-contact-staff' })
   })
 
+  test('automatic staff invitation uses only the onboarding email, even with independent business contacts', async () => {
+    const { service, repositories, invitationDelivery } = await createInvitationContext()
+    const owner = service.baseService.actor
+    const school = (await repositories.schools.findById('sch1'))!
+    if (owner.kind !== 'staff')
+      throw new Error('Staff fixture required')
+    await repositories.schools.save(new School(withShortName({ ...school.data, ownerSubjectId: owner.subjectId })))
+    const profile = { schoolId: 'sch1', firstName: 'New', lastName: 'Staff', notificationEmail: 'notifications@example.test', notificationPhone: '+2250700000011' }
+    await service.setupWorkflow.registerStaffMember(await humanFixture({ ...profile, id: 'invite-profile', email: 'onboarding@example.test' }))
+    await service.setupWorkflow.registerStaffMember(await humanFixture({ ...profile, id: 'business-only' }))
+    expect(invitationDelivery.deliveries.map(row => row.contactValue)).toEqual(['onboarding@example.test'])
+    expect(await repositories.accountInvitations.count({ targetId: 'business-only' })).toBe(0)
+  })
+
+  test('stale reissue leaves the corrected address, code and queued delivery intact', async () => {
+    const { service, accountInvitations, invitationDelivery } = await createInvitationContext()
+    const workflow = service.accountInvitationWorkflow
+    const { invitation: first } = await workflow.sendAccountInvitation({ kind: AccountInvitationKind.Staff, targetId: 'st9', contactValue: 'original@example.test' })
+    const { invitation: current } = await workflow.resendAccountInvitation({ invitationId: first.id, contactValue: 'corrected@example.test' })
+    await expect(workflow.resendAccountInvitation({ invitationId: first.id })).rejects.toMatchObject({ code: 'INVITATION_STALE_TRANSITION' })
+    expect(invitationDelivery.deliveries.map(row => row.contactValue)).toEqual(['original@example.test', 'corrected@example.test'])
+    expect(invitationDelivery.revokedInvitationIds).toEqual([first.id])
+    expect(await accountInvitations.count()).toBe(2)
+    expect((await accountInvitations.findByTokenHash(current.tokenHash))?.isPending()).toBe(true)
+    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({ invitationId: current.id, subjectId: 'correct-recipient', contactValue: current.contactValue })
+  })
+
+  test('a legacy code may be reissued once, and only while it is current', async () => {
+    const { service, accountInvitations, invitationDelivery } = await createInvitationContext()
+    const workflow = service.accountInvitationWorkflow
+    const { invitation } = await workflow.sendAccountInvitation({ kind: AccountInvitationKind.Staff, targetId: 'st9', contactValue: 'legacy@example.test' })
+    const legacy = invitation.copyWith({ status: AccountInvitationStatus.ReissueRequired, createdAt: new Date('2020-01-01') })
+    await accountInvitations.save(legacy)
+    const older = legacy.copyWith({ id: 'older-legacy', tokenHash: 'older-digest', createdAt: new Date('2019-01-01') })
+    await accountInvitations.save(older)
+    await expect(workflow.resendAccountInvitation({ invitationId: older.id })).rejects.toMatchObject({ code: 'INVITATION_STALE_TRANSITION' })
+    const replacement = await workflow.resendAccountInvitation({ invitationId: legacy.id })
+    expect(replacement.invitation.isPending()).toBe(true)
+    expect((await accountInvitations.findById(legacy.id))?.status).toBe(AccountInvitationStatus.Revoked)
+    await expect(workflow.resendAccountInvitation({ invitationId: legacy.id })).rejects.toMatchObject({ code: 'INVITATION_STALE_TRANSITION' })
+    expect(invitationDelivery.deliveries).toHaveLength(2)
+  })
+
   test('resolves queued invitation delivery only from current school-scoped pending state', async () => {
     const { service, repositories } = await createInvitationContext()
-    const sent = await service.accountInvitationWorkflow.sendAccountInvitation({ kind: AccountInvitationKind.Staff, targetId: 'st9', inviteBaseUrl: 'https://example.test/invite' })
+    const sent = await service.accountInvitationWorkflow.sendAccountInvitation({ kind: AccountInvitationKind.Staff, targetId: 'st9', contactValue: 'p.martin@school.edu' })
     const dispatch = new SchoolService({ ...service.baseService, commandJournal: new PostgresCommandJournal(), actor: createSystemActorMetadata({ schoolId: 'sch1', systemId: 'invitation-dispatch', requestId: 'dispatch', reason: 'Test' }) })
     const request = { schoolId: 'sch1', invitationId: sent.invitation.id }
     expect(await resolveInvitationDispatchRecipient(dispatch.baseService, request)).toEqual({
@@ -73,17 +116,22 @@ describe('AccountInvitationServiceWorkflow', () => {
     const result = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    expect(result.token.length).toBeGreaterThan(20)
+    expect(Object.keys(result)).toEqual(['invitation'])
     expect(await accountInvitations.count()).toBe(1)
     expect((await accountInvitations.findOne({}))?.status).toBe(AccountInvitationStatus.Pending)
     expect((await accountInvitations.findOne({}))?.contactValue).toBe('p.martin@school.edu')
     expect(invitationDelivery.deliveries).toHaveLength(1)
     expect(invitationDelivery.deliveries[0]?.invitationId).toBe((await accountInvitations.findOne({}))?.id)
     expect(invitationDelivery.deliveries[0]?.contactValue).toBe('p.martin@school.edu')
-    expect(invitationDelivery.deliveries[0]?.inviteUrl).toContain(encodeURIComponent(result.token))
+    const packet = invitationDelivery.deliveries[0]!
+    const token = transientInvitationSecurity.open(result.invitation.id, packet.encryptedToken)
+    expect(token.length).toBeGreaterThanOrEqual(32)
+    expect(JSON.stringify(packet)).not.toContain(token)
+    expect(transientInvitationSecurity.digest(token)).toBe(result.invitation.tokenHash)
   })
 
   test('sendAccountInvitation delivers email rendered from school template document', async () => {
@@ -105,7 +153,8 @@ describe('AccountInvitationServiceWorkflow', () => {
     await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
     expect(invitationDelivery.deliveries).toHaveLength(1)
@@ -118,14 +167,15 @@ describe('AccountInvitationServiceWorkflow', () => {
   test('acceptAccountInvitation links staff and revokes transient delivery', async () => {
     const { service, invitationDelivery, accountInvitations, staffMembers } = await createInvitationContext()
 
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    const result = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    const result = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'auth-user-1',
       contactValue: 'p.martin@school.edu',
     })
@@ -142,14 +192,15 @@ describe('AccountInvitationServiceWorkflow', () => {
   test('acceptAccountInvitation rejects mismatched email', async () => {
     const { service } = await createInvitationContext()
 
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'auth-user-1',
       contactValue: 'other@school.edu',
     })).rejects.toMatchObject({ code: 'INVITATION_EMAIL_MISMATCH' })
@@ -161,7 +212,8 @@ describe('AccountInvitationServiceWorkflow', () => {
     const { invitation } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
     const revoked = await service.accountInvitationWorkflow.revokeAccountInvitation({
@@ -176,18 +228,19 @@ describe('AccountInvitationServiceWorkflow', () => {
   test('resendAccountInvitation revokes the existing invitation and creates a new pending one', async () => {
     const { service, invitationDelivery, accountInvitations } = await createInvitationContext()
 
-    const { invitation, token: firstToken } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
     const result = await service.accountInvitationWorkflow.resendAccountInvitation({
       invitationId: invitation.id,
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+
     })
 
-    expect(result.token).not.toBe(firstToken)
+    expect(result.invitation.tokenHash).not.toBe(invitation.tokenHash)
     expect(result.invitation.id).not.toBe(invitation.id)
     expect(result.invitation.status).toBe(AccountInvitationStatus.Pending)
     expect(await accountInvitations.count()).toBe(2)
@@ -213,7 +266,8 @@ describe('AccountInvitationServiceWorkflow', () => {
     const result = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Guardian,
       targetId: 'gua1',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'grace@school.edu',
+
     })
 
     expect(result.invitation.kind).toBe(AccountInvitationKind.Guardian)
@@ -238,20 +292,46 @@ describe('AccountInvitationServiceWorkflow', () => {
       targetId: guardian.id,
       contactChannel: AccountInvitationContactChannel.Phone,
       contactValue: '+2250102030405',
-      tokenHash: hashInvitationToken(token),
+      tokenHash: `legacy-fixture-${token}`,
       status: AccountInvitationStatus.Pending,
       expiresAt: new Date('2027-01-01T00:00:00Z'),
       createdByStaffId: 'staff-admin',
       createdAt: new Date('2026-01-01T00:00:00Z'),
     }))
 
-    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: 'inv-phone-leftover',
       subjectId: 'guardian-subject',
     })).rejects.toMatchObject({ code: 'INVITATION_PHONE_MISMATCH' })
   })
 
-  test('sendAccountInvitation rejects phone invites until phone authentication ships', async () => {
+  test('unavailable phone reissue preserves the original token and verified phone acceptance', async () => {
+    const guardian = new Guardian({ id: 'gua-invite', schoolId: 'sch1', firstName: 'Grace', lastName: 'Hopper', phone: '+2250102030405' })
+    const { service, repositories, invitationDelivery } = await createInvitationContext({ guardians: [guardian] })
+    let methods: ('sms' | 'whatsapp')[] = ['whatsapp']
+    Object.assign(invitationDelivery, { phoneMethods: () => methods })
+    await repositories.schoolNotificationTemplates.save(new SchoolNotificationTemplates({
+      schoolId: 'sch1',
+      ...await buildDefaultNotificationTemplateDocument(),
+      phonePolicy: { invitation: { allowed: ['whatsapp', 'sms'], default: 'whatsapp' }, business: { allowed: [], default: null } },
+    }))
+    const api = service.accountInvitationWorkflow
+    const input = { kind: AccountInvitationKind.Guardian, targetId: guardian.id, contactChannel: AccountInvitationContactChannel.Phone, contactValue: guardian.phone! }
+    const first = await api.sendAccountInvitation({ ...input, phoneMethod: 'whatsapp' })
+    expect(invitationDelivery.deliveries[0]?.phoneMethod).toBe('whatsapp')
+    await expect(api.resendAccountInvitation({ invitationId: first.invitation.id, phoneMethod: 'sms' })).rejects.toMatchObject({ code: 'method_unavailable' })
+    expect((await repositories.accountInvitations.findById(first.invitation.id))?.status).toBe(AccountInvitationStatus.Pending)
+    methods = ['sms']
+    const next = await api.resendAccountInvitation({ invitationId: first.invitation.id, phoneMethod: 'sms' })
+    expect(invitationDelivery.deliveries.map(d => d.phoneMethod)).toEqual(['whatsapp', 'sms'])
+    expect((await repositories.accountInvitations.findById(first.invitation.id))?.status).toBe(AccountInvitationStatus.Revoked)
+    const accept = invitationAcceptanceService(service).accountInvitationWorkflow
+    await expect(accept.acceptAccountInvitationById({ invitationId: next.invitation.id, subjectId: 'guardian-account', contactValue: '+2250700000011' })).rejects.toMatchObject({ code: 'INVITATION_PHONE_MISMATCH' })
+    await accept.acceptAccountInvitationById({ invitationId: next.invitation.id, subjectId: 'guardian-account', contactValue: guardian.phone })
+    expect((await repositories.accountInvitations.findById(next.invitation.id))?.status).toBe(AccountInvitationStatus.Accepted)
+  })
+
+  test('sendAccountInvitation rejects a school method disabled in the deployment', async () => {
     const guardian = new Guardian({
       id: 'gua-sms-off',
       schoolId: 'sch1',
@@ -270,37 +350,60 @@ describe('AccountInvitationServiceWorkflow', () => {
       targetId: guardian.id,
       contactChannel: AccountInvitationContactChannel.Phone,
       contactValue: '+2250102030405',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
-    })).rejects.toMatchObject({ code: 'INVITATION_PHONE_UNSUPPORTED' })
+
+    })).rejects.toMatchObject({ code: 'method_unavailable' })
   })
 
-  test('getInvitationPreviewByToken returns a pending invitation', async () => {
+  test('separate schools issue independent codes to the same contact', async () => {
+    const second = new School(withShortName({ id: 'sch2', name: 'Second School', timeZone: 'Europe/Paris' }))
+    const { service, repositories, invitationDelivery } = await createInvitationContext({ extraSchools: [second] })
+    const other = createTestStaffActor('sch2', 'second-admin')
+    await repositories.staffMembers.save(new StaffMember({ id: other.staffMemberId, schoolId: 'sch2', subjectId: other.subjectId, firstName: 'Second', lastName: 'Admin', isActive: true }))
+    await repositories.academicYears.save(new AcademicYear(withShortName({ id: 'ay2', schoolId: 'sch2', name: 'Year', startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31'), status: 'published' })))
+    await repositories.staffPermissionAssignments.save(new StaffPermissionAssignment({ id: 'assign-2', schoolId: 'sch2', academicYearId: 'ay2', staffId: other.staffMemberId, permission: Permission.ACCESS_CONTROL_MANAGE, scopes: [{ kind: 'school' }] }))
+    await repositories.staffMembers.save(new StaffMember({ id: 'second-target', schoolId: 'sch2', firstName: 'Paul', lastName: 'Martin', email: 'p.martin@school.edu' }))
+    const secondService = new SchoolService({ ...service.baseService, commandJournal: new PostgresCommandJournal(), actor: other })
+    const first = await service.accountInvitationWorkflow.sendAccountInvitation({ kind: AccountInvitationKind.Staff, targetId: 'st9', contactValue: 'p.martin@school.edu' })
+    const next = await secondService.accountInvitationWorkflow.sendAccountInvitation({ kind: AccountInvitationKind.Staff, targetId: 'second-target', contactValue: 'p.martin@school.edu' })
+    const security = service.baseService.invitationSecurity
+    const firstToken = security.open(first.invitation.id, invitationDelivery.deliveries[0]!.encryptedToken)
+    const nextToken = security.open(next.invitation.id, invitationDelivery.deliveries[1]!.encryptedToken)
+    expect(firstToken).not.toBe(nextToken)
+    expect((await repositories.accountInvitations.findByTokenHash(security.digest(firstToken)))?.schoolId).toBe('sch1')
+    expect((await repositories.accountInvitations.findByTokenHash(security.digest(nextToken)))?.schoolId).toBe('sch2')
+    await service.accountInvitationWorkflow.revokeAccountInvitation({ invitationId: first.invitation.id })
+    expect((await repositories.accountInvitations.findById(next.invitation.id))?.isPending()).toBe(true)
+  })
+
+  test('issued code lookup resolves the pending invitation', async () => {
     const { service } = await createInvitationContext()
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    const preview = await service.accountInvitationWorkflow.getInvitationPreviewByToken(token)
-    expect(preview.status).toBe(AccountInvitationStatus.Pending)
+    const preview = await service.baseService.repositories.accountInvitations.findByTokenHash(issued.tokenHash)
+    expect(preview?.status).toBe(AccountInvitationStatus.Pending)
   })
 
   test('acceptAccountInvitation is idempotent for the same subject', async () => {
     const { service } = await createInvitationContext()
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    const first = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    const first = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'auth-user-1',
       contactValue: 'p.martin@school.edu',
     })
-    const second = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    const second = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'auth-user-1',
       contactValue: 'p.martin@school.edu',
     })
@@ -318,15 +421,15 @@ describe('AccountInvitationServiceWorkflow', () => {
       targetId: 'st9',
       contactChannel: AccountInvitationContactChannel.Email,
       contactValue: 'p.martin@school.edu',
-      tokenHash: hashInvitationToken(token),
+      tokenHash: `legacy-fixture-${token}`,
       status: AccountInvitationStatus.Pending,
       expiresAt: new Date('2020-01-01T00:00:00Z'),
       createdByStaffId: 'staff-admin',
       createdAt: new Date('2020-01-01T00:00:00Z'),
     }))
 
-    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: 'inv-expired',
       subjectId: 'auth-user-1',
       contactValue: 'p.martin@school.edu',
     })).rejects.toMatchObject({ code: 'INVITATION_EXPIRED' })
@@ -334,14 +437,15 @@ describe('AccountInvitationServiceWorkflow', () => {
 
   test('revokeAccountInvitation rejects already accepted invitations', async () => {
     const { service } = await createInvitationContext()
-    const { invitation, token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: invitation.id,
       subjectId: 'auth-user-1',
       contactValue: 'p.martin@school.edu',
     })
@@ -356,14 +460,15 @@ describe('AccountInvitationServiceWorkflow', () => {
       pendingOwnerStaffId: 'st9',
     })
 
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'owner-subject-1',
       contactValue: 'p.martin@school.edu',
     })
@@ -385,14 +490,15 @@ describe('AccountInvitationServiceWorkflow', () => {
       ],
     })
 
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
 
-    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'owner-subject-1',
       contactValue: 'p.martin@school.edu',
     })
@@ -413,7 +519,8 @@ describe('AccountInvitationServiceWorkflow', () => {
     const { invitation } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Guardian,
       targetId: guardian.id,
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: guardian.email!,
+
     })
 
     const result = await invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
@@ -430,10 +537,11 @@ describe('AccountInvitationServiceWorkflow', () => {
 
   test('acceptAccountInvitation rejects a target linked to another subject after the invite was sent', async () => {
     const { service, repositories } = await createInvitationContext()
-    const { token } = await service.accountInvitationWorkflow.sendAccountInvitation({
+    const { invitation: issued } = await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+      contactValue: 'p.martin@school.edu',
+
     })
     await repositories.staffMembers.save(new StaffMember({
       id: 'st9',
@@ -445,17 +553,10 @@ describe('AccountInvitationServiceWorkflow', () => {
       subjectId: 'already-linked',
     }))
 
-    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    await expect(invitationAcceptanceService(service).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId: 'auth-user-1',
       contactValue: 'p.martin@school.edu',
     })).rejects.toMatchObject({ code: 'ACTOR_SUBJECT_ALREADY_LINKED' })
-  })
-})
-
-describe('invitation token helpers', () => {
-  test('hashInvitationToken is stable for lookup', () => {
-    const token = 'sample-token-value'
-    expect(hashInvitationToken(token)).toBe(hashInvitationToken(token))
   })
 })

@@ -8,7 +8,6 @@ export const gradeScaleRangeSchema = z.object({
   letter: z.string().trim().min(1, 'letter must not be blank'),
   minScore: z.number().finite().nonnegative(),
   maxScore: z.number().finite().nonnegative(),
-  gpaValue: z.number().finite().nonnegative().nullable().optional().transform(v => v === null ? undefined : v),
   interpretation: z.string().trim().min(1, 'interpretation must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
 
 })
@@ -77,9 +76,6 @@ function refineGradeScale(data: any, ctx: z.RefinementCtx) {
     }
     if (data.intervalConvention === 'continuous' && (!range.id || !range.interpretation || range.minScore >= range.maxScore)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['ranges', index], message: 'An interval requires a stable ID, label and increasing bounds' })
-    }
-    if (data.intervalConvention === 'continuous' && range.gpaValue !== undefined && (range.gpaValue < data.minScore || range.gpaValue > data.maxScore)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['ranges', index, 'gpaValue'], message: 'Assigned points must be within the scale bounds' })
     }
   }
   if (data.intervalConvention === 'continuous') {

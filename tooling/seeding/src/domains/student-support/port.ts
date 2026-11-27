@@ -5,10 +5,7 @@ export interface StudentHealthProfileSeedRecord {
   studentId: string
   bloodType?: string
   allergies?: string
-  medicalConditions?: string
-  medications?: string
-  clinicalNotes?: string
-  lastVisit?: string
+  emergencyProtocols?: string
 }
 
 export interface StudentNoteSeedRecord {

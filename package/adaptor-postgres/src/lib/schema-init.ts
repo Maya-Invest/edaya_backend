@@ -17,7 +17,10 @@ export const CLEAR_TABLE_ORDER = [
   'family_feedback_responses',
   'family_feedback_snapshots',
   'family_feedback_slots',
+  'family_feedback_targets',
+  'family_feedback_campaign_classes',
   'family_feedback_campaigns',
+  'family_feedback_templates',
   'private_file_references',
   'attachment_uploads',
   'cron_occurrences',
@@ -46,8 +49,6 @@ export const CLEAR_TABLE_ORDER = [
   'student_class_enrollments',
   'report_card_results',
   'assessment_results',
-  'activity_enrollments',
-  'activities',
   'class_subject_progress',
   'class_subject_matters',
   'class_subjects',
@@ -67,7 +68,6 @@ export const CLEAR_TABLE_ORDER = [
   'staff_assignments',
   'calendar_events',
   'lesson_sessions',
-  'activity_sessions',
   'schedules',
   'subject_matters',
   'class_groups',
@@ -89,14 +89,9 @@ export const CLEAR_TABLE_ORDER = [
   'private_file_objects',
   'resources',
   'schools',
-  'consortiums',
 ] as const
 
 export async function clearAllTables(db: { execute: (query: SQL) => Promise<unknown> }): Promise<void> {
-  // An explicit whole-school reset also discards allocation history. Ordinary
-  // profile deletion never calls this operation and retains retired claims.
-  await db.execute(sql`DELETE FROM human_identifier_claims`)
-  await db.execute(sql`DELETE FROM human_identifier_counters`)
   for (const table of CLEAR_TABLE_ORDER) {
     await db.execute(sql.raw(`DELETE FROM ${table}`))
   }

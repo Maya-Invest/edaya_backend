@@ -1,8 +1,10 @@
 import type { ActorMetadata } from '@edaya/authorization'
-import type { AtomicExecutionPort, DurableWorkPort, FileStoragePort } from '@edaya/core'
+import type { AccountInvitation, AtomicExecutionPort, DurableWorkPort, FileStoragePort } from '@edaya/core'
 import type { SchoolRepositories } from '../ports/school-repositories'
 import type { ServiceArgs } from './service-args'
-import { AuthorizationError, AuthorizationErrorCode, isSchoolScopedActor } from '@edaya/authorization'
+import { AuthorizationError, AuthorizationErrorCode, createSystemActorMetadata, isSchoolScopedActor } from '@edaya/authorization'
+import { AccountInvitationKind, AccountInvitationStatus, maskInvitationContact } from '@edaya/core'
+import { staffInvitationRequiresTotp } from '../capabilities/invitations/staff-invitation-requires-totp'
 import { CommandExecution } from './commands/command-execution'
 import { SchoolService } from './school-service'
 
@@ -52,6 +54,51 @@ export class SchoolApplication {
       throw new AuthorizationError(AuthorizationErrorCode.Forbidden, 'Platform actors are not school-scoped')
     }
     return new SchoolService({ ...this.args, actor })
+  }
+
+  async accountRequiresPrivilegedTotp(accountId: string): Promise<boolean> {
+    const repos = this.repositories
+    if ((await repos.platformUsers.findBySubjectId(accountId))?.isActive || await repos.schools.findOne({ ownerSubjectId: accountId }))
+      return true
+    const staff = await repos.staffMembers.list({ subjectId: accountId, isActive: true, accountKind: 'human' })
+    for (const member of staff) {
+      if (await staffInvitationRequiresTotp(repos, member.schoolId, member.id))
+        return true
+    }
+    return false
+  }
+
+  async reviewInvitationClaim(digest: string) {
+    const invitation = await this.repositories.accountInvitations.findByTokenHash(digest)
+    if (!invitation || invitation.kind === 'student' || invitation.expiresAt.getTime() <= Date.now()
+      || (!invitation.isPending() && (invitation.status !== AccountInvitationStatus.Accepted || !invitation.acceptedSubjectId))) {
+      return undefined
+    }
+    const school = await this.repositories.schools.findById(invitation.schoolId)
+    if (!school)
+      return undefined
+    return {
+      id: invitation.id,
+      kind: invitation.kind,
+      channel: invitation.contactChannel,
+      value: invitation.contactValue,
+      acceptedSubjectId: invitation.acceptedSubjectId,
+      expiresAt: invitation.expiresAt.getTime(),
+      maskedContact: maskInvitationContact(invitation.contactValue),
+      schoolName: school.name,
+    }
+  }
+
+  async redeemInvitationClaim(id: string, requestId: string, prepare: (contact: Pick<AccountInvitation, 'contactChannel' | 'contactValue' | 'acceptedSubjectId'>, privileged: boolean) => Promise<string | undefined>) {
+    const invitation = await this.repositories.accountInvitations.findById(id)
+    if (!invitation || invitation.kind === 'student')
+      return undefined
+    const actor = createSystemActorMetadata({ schoolId: invitation.schoolId, requestId, systemId: 'account-invitation-public', reason: 'public-invitation-accept' })
+    const subjectId = await this.forActor(actor).accountInvitationWorkflow.redeemClaim(invitation, async (current) => {
+      const privileged = current.kind === AccountInvitationKind.Staff && await staffInvitationRequiresTotp(this.repositories, current.schoolId, current.targetId)
+      return prepare({ contactChannel: current.contactChannel, contactValue: current.contactValue, acceptedSubjectId: current.acceptedSubjectId }, privileged)
+    })
+    return { subjectId, kind: invitation.kind, schoolId: invitation.schoolId }
   }
 
   async hasAuthAccountForEmail(email: string): Promise<boolean> {

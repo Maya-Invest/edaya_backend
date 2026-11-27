@@ -19,7 +19,7 @@ export async function buildWorkerApiRuntime(env: Environment): Promise<ApiRuntim
     initSchoolApplication: (db, extras) => buildSchoolApplication(db, {
       env,
       identityDirectory: extras.identityClient.directory,
-      notifyRuntime: extras.notifyRuntime,
+      notifyWriter: extras.notifyWriter,
     }),
   });
   const scheduler = env.SCHEDULER_DB ? new SqliteScheduler(env.SCHEDULER_DB) : undefined;

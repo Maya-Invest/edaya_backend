@@ -49,6 +49,7 @@ type AuthClients<TSchemas extends Record<string, unknown>> = {
   confirmEnrollment: (payload: SchemaName<TSchemas, 'AuthProof'>) => Promise<SchemaName<TSchemas, 'AuthOutcome'>>
   recover: (payload: SchemaName<TSchemas, 'AuthProof'>) => Promise<SchemaName<TSchemas, 'AuthEnrollment'>>
   linkIdentifier: (payload: SchemaName<TSchemas, 'AuthStart'>) => Promise<SchemaName<TSchemas, 'AuthPrimaryStatus'>>
+  selectMessagingPrimary: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => Promise<SchemaName<TSchemas, 'AuthSuccess'>>
   unlinkIdentifier: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => Promise<SchemaName<TSchemas, 'AuthSuccess'>>
   security: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => Promise<SchemaName<TSchemas, 'AuthSecurity'>>
   disableTotp: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => Promise<SchemaName<TSchemas, 'AuthSuccess'>>
@@ -66,6 +67,10 @@ type AuthorizationClients<TSchemas extends Record<string, unknown>> = {
   permissionCatalog: () => Promise<SchemaName<TSchemas, 'PermissionCatalogResponse'>>
   scopeRender: (payload: SchemaName<TSchemas, 'ScopeRenderRequest'>) => Promise<SchemaName<TSchemas, 'ScopeRenderResponse'>>
   scopeSelectionsRender: (payload: SchemaName<TSchemas, 'ScopeSelectionsRenderRequest'>) => Promise<SchemaName<TSchemas, 'ScopeSelectionsRenderResponse'>>
+  getBusinessPreferences: () => Promise<SchemaName<TSchemas, 'BusinessPreferences'>>
+  updateBusinessPreferences: (payload: SchemaName<TSchemas, 'UpdateBusinessPreferences'>) => Promise<SchemaName<TSchemas, 'BusinessPreferences'>>
+  startBusinessContact: (payload: SchemaName<TSchemas, 'StartBusinessContact'>) => Promise<SchemaName<TSchemas, 'BusinessContactChallenge'>>
+  confirmBusinessContact: (payload: SchemaName<TSchemas, 'ConfirmBusinessContact'>) => Promise<SchemaName<TSchemas, 'BusinessPreferences'>>
 }
 
 type FilesClients<TSchemas extends Record<string, unknown>> = {
@@ -114,8 +119,8 @@ type PlatformUsersClients<TSchemas extends Record<string, unknown>> = {
 type PublicClients<TSchemas extends Record<string, unknown>> = {
   listMyInvitations: () => Promise<SchemaName<TSchemas, 'ListMyInvitationsResponse'>>
   acceptMyInvitation: (params: { invitationId: string }) => Promise<SchemaName<TSchemas, 'AcceptInvitationResponse'>>
-  previewInvitation: (params: { token: string }) => Promise<SchemaName<TSchemas, 'InvitationPreviewResponse'>>
-  acceptInvitation: (params: { token: string }) => Promise<SchemaName<TSchemas, 'AcceptInvitationResponse'>>
+  verifyInvitationClaim: (payload: SchemaName<TSchemas, 'VerifyInvitationClaim'>) => Promise<SchemaName<TSchemas, 'InvitationClaimReview'>>
+  completeInvitationClaim: (payload: SchemaName<TSchemas, 'CompleteInvitationClaim'>) => Promise<SchemaName<TSchemas, 'InvitationClaimResult'>>
 }
 
 type S2sClientsClients<TSchemas extends Record<string, unknown>> = {
@@ -204,6 +209,7 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     confirmEnrollment: (payload: SchemaName<TSchemas, 'AuthProof'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/totp/confirm', {}, 'root'), { body: payload }),
     recover: (payload: SchemaName<TSchemas, 'AuthProof'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/recovery', {}, 'root'), { body: payload }),
     linkIdentifier: (payload: SchemaName<TSchemas, 'AuthStart'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/identifiers/start', {}, 'root'), { body: payload }),
+    selectMessagingPrimary: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/identifiers/messaging-primary', {}, 'root'), { body: payload }),
     unlinkIdentifier: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/identifiers/unlink', {}, 'root'), { body: payload }),
     security: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/security', {}, 'root'), { body: payload }),
     disableTotp: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/totp/disable', {}, 'root'), { body: payload }),
@@ -220,6 +226,10 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     permissionCatalog: () => transport.request('GET', resolveClientRoutePath('authorization/permission-catalog')),
     scopeRender: (payload: SchemaName<TSchemas, 'ScopeRenderRequest'>) => transport.request('POST', resolveClientRoutePath('authorization/scope/render'), { body: payload }),
     scopeSelectionsRender: (payload: SchemaName<TSchemas, 'ScopeSelectionsRenderRequest'>) => transport.request('POST', resolveClientRoutePath('authorization/scope-selections/render'), { body: payload }),
+    getBusinessPreferences: () => transport.request('GET', resolveClientRoutePath('me/messaging')),
+    updateBusinessPreferences: (payload: SchemaName<TSchemas, 'UpdateBusinessPreferences'>) => transport.request('POST', resolveClientRoutePath('me/messaging/preferences'), { body: payload }),
+    startBusinessContact: (payload: SchemaName<TSchemas, 'StartBusinessContact'>) => transport.request('POST', resolveClientRoutePath('me/messaging/verify'), { body: payload }),
+    confirmBusinessContact: (payload: SchemaName<TSchemas, 'ConfirmBusinessContact'>) => transport.request('POST', resolveClientRoutePath('me/messaging/confirm'), { body: payload }),
   } as AuthorizationClients<TSchemas>,
     files: {
     createUploadIntent: (payload: SchemaName<TSchemas, 'CreateFileUploadIntentRequest'>) => transport.request('POST', resolveClientRoutePath('files/upload-intents'), { body: payload }),
@@ -263,8 +273,8 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     public: {
     listMyInvitations: () => transport.request('GET', resolveClientRoutePath('public/me/invitations', {}, 'root')),
     acceptMyInvitation: (params: { invitationId: string }) => transport.request('POST', resolveClientRoutePath('public/me/invitations/{invitationId}/accept', params, 'root')),
-    previewInvitation: (params: { token: string }) => transport.request('GET', resolveClientRoutePath('public/invitations/{token}', params, 'root')),
-    acceptInvitation: (params: { token: string }) => transport.request('POST', resolveClientRoutePath('public/invitations/{token}/accept', params, 'root')),
+    verifyInvitationClaim: (payload: SchemaName<TSchemas, 'VerifyInvitationClaim'>) => transport.request('POST', resolveClientRoutePath('public/invitation-claims/verify', {}, 'root'), { body: payload }),
+    completeInvitationClaim: (payload: SchemaName<TSchemas, 'CompleteInvitationClaim'>) => transport.request('POST', resolveClientRoutePath('public/invitation-claims/complete', {}, 'root'), { body: payload }),
   } as PublicClients<TSchemas>,
     s2sClients: {
     list: () => transport.request('GET', resolveClientRoutePath('s2s-clients')),

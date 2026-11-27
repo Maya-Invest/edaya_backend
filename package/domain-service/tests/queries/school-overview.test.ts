@@ -1,5 +1,5 @@
 import type { SchoolRepositories } from '@edaya/service'
-import { AcademicPeriod, AcademicPeriodType, Activity, ActivityCategory, Assessment, AssessmentKind, AssessmentResult, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, CalendarEvent, CalendarEventKind, ChargeStatus, ClassGroup, Incident, IncidentKind, IncidentStatus, Payment, PaymentKind, PaymentMethod, PaymentStatus, ReportCardResult, ReportCardResultStatus, Student, StudentCharge, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentStatus, studentYearAccountId, withShortName } from '@edaya/core'
+import { AcademicPeriod, AcademicPeriodType, Assessment, AssessmentKind, AssessmentResult, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, CalendarEvent, CalendarEventKind, ChargeStatus, ClassGroup, Incident, IncidentKind, IncidentStatus, Payment, PaymentKind, PaymentMethod, PaymentStatus, ReportCardResult, ReportCardResultStatus, Student, StudentCharge, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentStatus, studentYearAccountId, withShortName } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
 import { buildSchoolOverview } from '../support/overview-reference'
 
@@ -20,7 +20,6 @@ function createOverviewRepos(
     classGroups: { list: async () => [] },
     payments: { list: async () => [] },
     studentDisciplinaryActions: { list: async () => [] },
-    activities: { list: async () => [] },
     academicPeriods: { findById: async () => undefined },
   }
 
@@ -310,19 +309,6 @@ describe('buildSchoolOverview', () => {
       method: PaymentMethod.Cash,
       status: PaymentStatus.Recorded,
     })
-    const activity = new Activity(withShortName({
-      id: 'activity-1',
-      schoolId: 'school-1',
-      name: 'Chess club',
-      category: ActivityCategory.Arts,
-      coach: 'Coach Sam',
-      schedule: 'Wednesdays',
-      participants: 12,
-      capacity: 20,
-      description: 'Chess club',
-      startDate: new Date('2026-06-01'),
-      endDate: new Date('2026-06-30'),
-    }))
     const discipline = new StudentDisciplinaryAction({
       id: 'discipline-1',
       schoolId: 'school-1',
@@ -354,7 +340,6 @@ describe('buildSchoolOverview', () => {
       classGroups: { list: async () => [classGroup] },
       payments: { list: async () => [payment] },
       studentDisciplinaryActions: { list: async () => [discipline] },
-      activities: { list: async () => [activity] },
       academicPeriods: { findById: async () => academicPeriod },
     }), {
       schoolId: 'school-1',
@@ -381,7 +366,6 @@ describe('buildSchoolOverview', () => {
       riskLevel: 'watch',
     })
     expect(overview.areaHealth.finance.recentPaymentCount).toBe(1)
-    expect(overview.areaHealth.schoolLife.activeActivityCount).toBe(1)
     expect(overview.areaHealth.schoolLife.unresolvedDisciplineCount).toBe(1)
     expect(overview.kpis.incompleteGradingClassCount).toBe(0)
     expect(overview.actionItems.some(item => item.key === 'incomplete_grading')).toBe(false)

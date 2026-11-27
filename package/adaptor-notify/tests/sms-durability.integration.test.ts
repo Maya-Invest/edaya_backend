@@ -10,6 +10,23 @@ import { createTestNotifyRuntime } from "./harness";
 
 const recipient = { kind: MessageDeliveryRecipientKind.Guardian, id: "guardian", subjectId: "login" };
 const jobId = buildNotifyJobId("school", "school", "delivery");
+// These fixtures model a definitive, retryable email rejection before acceptance.
+function useRetryableEmail(h: TestNotifyHarness): void {
+  h.runtime.adapters = {
+    invitationPhone: {},
+    businessPhone: { sms: { supports: () => true, sendBusinessPhone: input => h.runtime.sms.send({ to: input.destination, body: input.body, idempotencyKey: input.attemptId }) } },
+    businessEmail: { async sendBusinessEmail(input) {
+      try {
+        const result = await h.runtime.email.send({ from: h.runtime.from, to: input.destination, subject: input.subject, html: input.body, idempotencyKey: input.attemptId });
+        return { status: "accepted", ...result };
+      }
+      catch {
+        return { status: "rejected", reason: "TEMPORARY_REJECTION", retryable: true };
+      }
+    } },
+  };
+}
+
 async function enqueue(harness: TestNotifyHarness, email = false) {
   harness.runtime.resolveSchoolRecipient = async () => ({ schoolId: "school", recipient, phone: "+2250712345678", email: "fixture@example.test", preferences: { channels: { sms: true, email } } });
   const gateway = createNotifyNotificationGateway({ runtime: harness.runtime });
@@ -94,6 +111,7 @@ test("held SMS is skipped while email retries successfully", async () => {
     } },
   });
   try {
+    useRetryableEmail(h);
     await enqueue(h, true);
     await drainPendingSchoolNotifications(h.runtime);
     await h.runtime.sql.execute("UPDATE notify.jobs SET next_attempt_at = NULL");
@@ -144,6 +162,7 @@ test("accepted and permanently rejected SMS stay suppressed during email retries
       } },
     });
     try {
+      useRetryableEmail(h);
       await enqueue(h, true);
       await drainPendingSchoolNotifications(h.runtime);
       await h.runtime.sql.execute("UPDATE notify.jobs SET next_attempt_at = NULL");

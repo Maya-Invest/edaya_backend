@@ -12,7 +12,7 @@ export async function resolveInvitationDispatchRecipient(
     denyResourceAccess()
   const scope = await base.access.invitations.dispatchScope()
   const invitation = await base.repositories.accountInvitations.forAccess(scope).findById(request.invitationId)
-  if (!invitation || invitation.status !== AccountInvitationStatus.Pending || invitation.expiresAt.getTime() <= Date.now()) {
+  if (!invitation || invitation.kind === 'student' || invitation.status !== AccountInvitationStatus.Pending || invitation.expiresAt.getTime() <= Date.now()) {
     return undefined
   }
   if (
@@ -21,10 +21,17 @@ export async function resolveInvitationDispatchRecipient(
   ) {
     return undefined
   }
+  let methodUnavailable = false
+  if (invitation.contactChannel === AccountInvitationContactChannel.Phone) {
+    const catalog = await base.templateService.resolveTemplateDocument(invitation.schoolId)
+    const allowed = catalog.phonePolicy?.invitation.allowed ?? (catalog.invitationSmsEnabled ? ['sms'] : [])
+    methodUnavailable = !allowed.includes(invitation.phoneMethod ?? 'sms')
+  }
   return {
     schoolId: invitation.schoolId,
     invitationId: invitation.id,
     contactChannel: invitation.contactChannel,
     contactValue: invitation.contactValue,
+    ...(methodUnavailable && { methodUnavailable }),
   }
 }

@@ -15,7 +15,31 @@ export const smsRoutesSchema = z.preprocess((value) => {
     ctx.addIssue({ code: "custom", message: "SMS prefixes must be unique" });
 }));
 
+const messagingSlots = [
+  "sms",
+  "whatsapp",
+  "email",
+  "push",
+  "otp.sms",
+  "otp.whatsapp",
+  "otp.email",
+  "invitation.sms",
+  "invitation.whatsapp",
+  "invitation.email",
+  "business.sms",
+  "business.whatsapp",
+  "business.email",
+  "business.push",
+] as const;
+const disabledSchema = z.preprocess(value => typeof value === "string"
+  ? value.split(",").map(key => key.trim()).filter(Boolean)
+  : value, z.array(z.enum(messagingSlots)));
+export function methodEnabled(env: { DISABLED_MESSAGING_ADAPTERS?: readonly string[] }, purpose: string, method: string) {
+  return !env.DISABLED_MESSAGING_ADAPTERS?.some(key => key === method || key === `${purpose}.${method}`);
+}
 export const smsEnvironmentFields = {
+  DISABLED_MESSAGING_ADAPTERS: disabledSchema.optional(),
+  OTP_SMS_ENABLED: envBooleanSchema.optional(),
   SMS_ROUTES: smsRoutesSchema.default([]),
   SMS_TRANSPORT: z.enum(["log", "unimplemented", "router"]).optional(),
   PHONE_SMS_ROUTES: z.unknown().optional(),
@@ -30,7 +54,7 @@ export function validateSmsEnvironment(env: z.infer<z.ZodObject<typeof smsEnviro
     ctx.addIssue({ code: "custom", path: ["PHONE_SMS_ROUTES"], message: "PHONE_SMS_ROUTES was removed; use sms_routes in the environment config" });
   if (env.NODE_ENV === "production" && env.AFRICAS_TALKING_SANDBOX)
     ctx.addIssue({ code: "custom", path: ["AFRICAS_TALKING_SANDBOX"], message: "SMS sandbox is not allowed in production" });
-  if ((env.PHONE_AUTH_MODE ?? "disabled") === "disabled" && env.SMS_TRANSPORT !== "router")
+  if (!otpSmsEnabled(env) && !(env.SMS_TRANSPORT === "router" && (methodEnabled(env, "business", "sms") || methodEnabled(env, "invitation", "sms"))))
     return;
   if (!env.SMS_ROUTES.length)
     ctx.addIssue({ code: "custom", path: ["SMS_ROUTES"], message: "Enabled delivery requires at least one SMS route" });
@@ -40,4 +64,10 @@ export function validateSmsEnvironment(env: z.infer<z.ZodObject<typeof smsEnviro
   }
   if (env.AFRICAS_TALKING_SANDBOX && env.AFRICAS_TALKING_USERNAME !== "sandbox")
     ctx.addIssue({ code: "custom", path: ["AFRICAS_TALKING_USERNAME"], message: "Sandbox username must be sandbox" });
+}
+
+export function otpSmsEnabled(env: { DISABLED_MESSAGING_ADAPTERS?: readonly string[]; OTP_SMS_ENABLED?: boolean; PHONE_AUTH_MODE?: string; SMS_ROUTES: readonly unknown[] }) {
+  if (!methodEnabled(env, "otp", "sms") || env.PHONE_AUTH_MODE === "disabled" || !env.PHONE_AUTH_MODE)
+    return false;
+  return env.OTP_SMS_ENABLED ?? (env.PHONE_AUTH_MODE === "sms_only" || env.SMS_ROUTES.length > 0);
 }

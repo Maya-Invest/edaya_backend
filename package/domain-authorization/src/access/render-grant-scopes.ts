@@ -20,10 +20,6 @@ async function label(facts: AccessFacts, scope: GrantScope): Promise<string> {
       const classLabel = scope.classGroupId ? (await facts.one('classGroups', scope.classGroupId)).name : 'All classes'
       return `${grade.name} / ${subject?.name ?? 'All subjects'} / ${classLabel}`
     }
-    case 'activity': {
-      const activity = scope.activityId ? (await facts.one('activities', scope.activityId)).name : 'All activities'
-      return scope.classGroupId ? `${(await facts.one('classGroups', scope.classGroupId)).name} / ${activity}` : activity
-    }
   }
 }
 

@@ -177,13 +177,19 @@ export async function upsertJobRecipient(
     `WITH owner AS (
        SELECT idempotency_key FROM notify.jobs WHERE idempotency_key = $1 AND lease_id = $7
          AND status = 'sending' AND lease_expires_at > clock_timestamp() FOR UPDATE
-     ) INSERT INTO notify.job_recipients (idempotency_key, subject_id, channel, status, provider_message_id, failure_reason)
-     SELECT $1,$2,$3,$4,$5,$6 WHERE $7::text IS NULL OR EXISTS (SELECT 1 FROM owner)
+     ) INSERT INTO notify.job_recipients (idempotency_key, subject_id, channel, status, provider_message_id, failure_reason, attempt_id, method, destination)
+     SELECT $1,$2,$3,$4,$5,$6,$8,$9,$10 WHERE $7::text IS NULL OR EXISTS (SELECT 1 FROM owner)
      ON CONFLICT (idempotency_key, subject_id, channel) DO UPDATE SET
        status = EXCLUDED.status,
-       provider_message_id = EXCLUDED.provider_message_id,
+       attempt_id = COALESCE(EXCLUDED.attempt_id, notify.job_recipients.attempt_id),
+       method = COALESCE(EXCLUDED.method, notify.job_recipients.method),
+       destination = COALESCE(EXCLUDED.destination, notify.job_recipients.destination),
+       provider_message_id = CASE WHEN EXCLUDED.attempt_id IS NOT NULL AND EXCLUDED.attempt_id IS DISTINCT FROM notify.job_recipients.attempt_id
+         THEN EXCLUDED.provider_message_id ELSE COALESCE(notify.job_recipients.provider_message_id, EXCLUDED.provider_message_id) END,
+       transport_status = CASE WHEN EXCLUDED.attempt_id IS NOT NULL AND EXCLUDED.attempt_id IS DISTINCT FROM notify.job_recipients.attempt_id
+         THEN NULL ELSE notify.job_recipients.transport_status END,
        failure_reason = EXCLUDED.failure_reason RETURNING idempotency_key`,
-    [row.idempotency_key, row.subject_id, row.channel, row.status, row.provider_message_id, row.failure_reason, leaseId ?? null],
+    [row.idempotency_key, row.subject_id, row.channel, row.status, row.provider_message_id, row.failure_reason, leaseId ?? null, row.attempt_id ?? null, row.method ?? null, row.destination ?? null],
   );
   return written.length > 0;
 }

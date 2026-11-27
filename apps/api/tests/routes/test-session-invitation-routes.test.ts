@@ -4,7 +4,6 @@ import { parseEnv } from "@/runtime";
 import { ActorAssuranceLevel, createGuardianActorMetadata } from "@edaya/authorization";
 import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Guardian } from "@edaya/core";
 import { SEED_SCHOOL_ID } from "@edaya/fixtures/shared/ids";
-import { hashInvitationToken } from "@edaya/service";
 import { verifyIdentityToken } from "../../src/identity/server/index";
 import type { IdentityClient } from "../../src/identity/server/index";
 import { createTestIdentityKeys, signTestIdentityToken } from "../../src/identity/server/testing";
@@ -39,7 +38,7 @@ function guardianInvitation(overrides: Partial<ConstructorParameters<typeof Acco
     targetId: guardian.id,
     contactChannel: AccountInvitationContactChannel.Email,
     contactValue: "guardian@school.edu",
-    tokenHash: hashInvitationToken("hidden-token"),
+    tokenHash: "hidden-token",
     status: AccountInvitationStatus.Pending,
     expiresAt: new Date("2026-12-31T00:00:00.000Z"),
     createdByStaffId: "staff-admin",

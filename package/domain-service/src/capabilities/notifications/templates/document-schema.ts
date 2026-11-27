@@ -53,6 +53,7 @@ const invitationEntryPatchSchema = z.object({
 }).partial()
 
 export const schoolNotificationTemplateDocumentPatchSchema = z.object({
+  'phonePolicy': schoolNotificationTemplateCatalogSchema.shape.phonePolicy,
   'invitationSmsEnabled': z.boolean().optional(),
   'announcement.published': eventEntryPatchSchema.optional(),
   'report_card.published': eventEntryPatchSchema.optional(),
@@ -60,7 +61,6 @@ export const schoolNotificationTemplateDocumentPatchSchema = z.object({
   'assessment.result_recorded': eventEntryPatchSchema.optional(),
   'incident.recorded': eventEntryPatchSchema.optional(),
   'assessment.due_soon': eventEntryPatchSchema.optional(),
-  'activity.reminder': eventEntryPatchSchema.optional(),
   'calendar.event_reminder': eventEntryPatchSchema.optional(),
   'student_photo.approved': eventEntryPatchSchema.optional(),
   'student_photo.rejected': eventEntryPatchSchema.optional(),

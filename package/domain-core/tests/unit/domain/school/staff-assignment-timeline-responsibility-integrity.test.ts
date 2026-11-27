@@ -1,7 +1,7 @@
 import { StaffAssignment } from '@edaya/core'
 import { describe, expect, it } from 'bun:test'
 
-const targetError = 'A StaffAssignment must target exactly one of: classGroupId, classSubjectId, lessonSessionId, activitySessionId, or assessmentId'
+const targetError = 'A StaffAssignment must target exactly one of: classGroupId, classSubjectId, lessonSessionId, or assessmentId'
 
 describe('StaffAssignment entity timeline and responsibility integrity', () => {
   const baseArgs = {

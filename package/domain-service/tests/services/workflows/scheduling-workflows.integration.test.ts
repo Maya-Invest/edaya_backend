@@ -1,4 +1,4 @@
-import { AcademicPeriod, ActivitySession, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, RecordingNotificationGateway, ScheduleKind, withShortName } from '@edaya/core'
+import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, RecordingNotificationGateway, ScheduleKind, withShortName } from '@edaya/core'
 import {
   describe,
   expect,
@@ -33,31 +33,6 @@ describe('SchoolService scheduling workflows', () => {
     expect(result.length).toBeGreaterThan(0)
     expect(Boolean(await lessonSessions.findById('sched-thu:2026-05-28'))).toBe(true)
     expect(result.find(session => session.id === 'sched-thu:2026-05-28')?.displayLabel).toBe('Math')
-  })
-
-  test('materializeSchedule upserts activity sessions for an activity schedule', async () => {
-    const { activitySessions, service } = await createSchedulingContext({
-      schedules: [
-        {
-          id: 'sched-chess',
-          schoolId: 'sch1',
-          classGroupId: 'cg_daily',
-          scheduleKind: ScheduleKind.Activity,
-          title: 'Chess',
-          isRecurring: true,
-          dayOfWeek: DayOfWeek.Thursday,
-          startTime: '15:00',
-          endTime: '16:00',
-          activityId: 'act1',
-        },
-      ],
-    })
-
-    const result = await service.schedulingWorkflow.materializeSchedule({ scheduleId: 'sched-chess' })
-
-    expect(result.length).toBeGreaterThan(0)
-    expect(Boolean(await activitySessions.findById('sched-chess:2026-05-28'))).toBe(true)
-    expect(result.find(session => session.id === 'sched-chess:2026-05-28')?.displayLabel).toBe('Chess Club')
   })
 
   test('materializeSchedule skips non-school days that apply to the class', async () => {
@@ -443,51 +418,6 @@ describe('SchoolService scheduling workflows', () => {
       .toBeInstanceOf(BusinessRuleViolationError)
   })
 
-  test('cancelActivitySession and rescheduleOccurrence manage activity sessions', async () => {
-    const activitySession = new ActivitySession({
-      id: 'act-ses1',
-      schoolId: 'sch1',
-      classGroupId: 'cg_daily',
-      scheduleId: 'sched-chess',
-      activityId: 'act1',
-      displayLabel: 'Chess Club',
-      status: OccurrenceStatus.Pending,
-      isException: false,
-      startsAt: new Date('2026-05-28T15:00:00.000Z'),
-      endsAt: new Date('2026-05-28T16:00:00.000Z'),
-    })
-    const { activitySessions, service } = await createSchedulingContext({
-      extraActivitySessions: { 'act-ses1': activitySession },
-    })
-
-    const cancelled = await service.schedulingWorkflow.cancelActivitySession({
-      activitySessionId: 'act-ses1',
-    })
-    expect(cancelled.status).toBe(OccurrenceStatus.Cancelled)
-
-    await activitySessions.save(new ActivitySession({
-      id: 'act-ses2',
-      schoolId: 'sch1',
-      classGroupId: 'cg_daily',
-      scheduleId: 'sched-chess',
-      activityId: 'act1',
-      displayLabel: 'Chess Club',
-      status: OccurrenceStatus.Pending,
-      isException: false,
-      startsAt: new Date('2026-05-29T15:00:00.000Z'),
-      endsAt: new Date('2026-05-29T16:00:00.000Z'),
-    }))
-
-    const rescheduled = await service.schedulingWorkflow.rescheduleOccurrence({
-      activitySessionId: 'act-ses2',
-      startsAt: new Date('2026-05-29T16:00:00.000Z'),
-      endsAt: new Date('2026-05-29T17:00:00.000Z'),
-    })
-
-    expect(rescheduled.startsAt.toISOString()).toBe('2026-05-29T16:00:00.000Z')
-    expect(rescheduled.isException).toBe(true)
-  })
-
   test('cancelLessonSession is idempotent for already cancelled sessions', async () => {
     const { lessonSessions, service } = await createSchedulingContext()
     await lessonSessions.save(new LessonSession({
@@ -547,10 +477,9 @@ describe('SchoolService scheduling workflows', () => {
 
   test('reviews all occurrence anchors, retains notes on omission, clears null and uses server audit time', async () => {
     const { service, repositories } = await createSchedulingContext({ existingDailyAttendance: true })
-    await repositories.activitySessions.save(new ActivitySession({ id: 'activity-review', scheduleId: 'sched-chess', schoolId: 'sch1', classGroupId: 'cg_daily', activityId: 'act1', displayLabel: 'Activity', startsAt: new Date('2026-05-28T15:00:00Z'), endsAt: new Date('2026-05-28T16:00:00Z') }))
     await repositories.academicPeriods.save(new AcademicPeriod(withShortName({ id: 'review-period', schoolId: 'sch1', academicYearId: 'ay1', name: 'Term', startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') })))
     await repositories.assessments.save(new Assessment({ id: 'assessment-review', classGroupId: 'cg_daily', classSubjectId: 'cs1', periodId: 'review-period', title: 'Assessment', kind: AssessmentKind.Quiz, maxScore: 20, startsAt: new Date('2026-05-28T10:00:00Z'), endsAt: new Date('2026-05-28T11:00:00Z') }))
-    for (const [index, anchor] of [{ attendanceId: 'cg_daily:2026-05-28' }, { lessonSessionId: 'ses1' }, { activitySessionId: 'activity-review' }, { assessmentId: 'assessment-review' }].entries()) {
+    for (const [index, anchor] of [{ attendanceId: 'cg_daily:2026-05-28' }, { lessonSessionId: 'ses1' }, { assessmentId: 'assessment-review' }].entries()) {
       const id = Object.values(anchor)[0]!
       await repositories.attendance.save(new AttendanceRecord({ id: `review-${id}`, studentId: 'stu1', ...anchor, date: new Date('2026-05-28'), status: AttendanceStatus.Absent, notes: 'Retained note' }))
       const reviewed = await service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', ...anchor, decision: AttendanceJustificationStatus.Excused, reason: 'Reviewed reason', ...(index % 2 ? { notes: null } : {}), ...{ reviewedAt: new Date('1900-01-01') } })
@@ -558,6 +487,6 @@ describe('SchoolService scheduling workflows', () => {
       expect(reviewed.justifiedByStaffId).toBe('user1')
       expect(reviewed.justifiedAt!.getFullYear()).toBeGreaterThan(1900)
     }
-    await expect(service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', lessonSessionId: 'ses1', activitySessionId: 'activity-review', reason: 'Ambiguous' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
+    await expect(service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', lessonSessionId: 'ses1', assessmentId: 'assessment-review', reason: 'Ambiguous' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
   })
 })

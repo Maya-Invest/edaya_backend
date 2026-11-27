@@ -6,7 +6,7 @@ import type {
   RegisterPushDeviceInput,
   UnregisterPushDeviceInput,
 } from "@edaya/core";
-import type { NotifyRuntime } from "./runtime";
+import type { NotifyWriter } from "./runtime";
 import { NotifySendError } from "./errors";
 import { buildInvitationRecipientId, buildNotifyJobId, normalizeEmail } from "./ids";
 import {
@@ -23,6 +23,7 @@ import {
 function schoolJobMetadata(input: NotificationEnqueueInput): string {
   return JSON.stringify({
     ...input.metadata,
+    ...(input.variables ? { templateVariables: JSON.stringify(input.variables) } : {}),
     enableEmail: String(input.enableEmail ?? true),
     enablePush: String(input.enablePush ?? true),
     enableSms: String(input.enableSms ?? false),
@@ -30,7 +31,7 @@ function schoolJobMetadata(input: NotificationEnqueueInput): string {
 }
 
 export async function enqueueSchoolNotification(
-  runtime: NotifyRuntime,
+  runtime: NotifyWriter,
   input: NotificationEnqueueInput,
 ): Promise<void> {
   const subjectIds = input.recipients
@@ -72,7 +73,7 @@ export async function enqueueSchoolNotification(
 }
 
 export async function cancelSchoolNotification(
-  runtime: NotifyRuntime,
+  runtime: NotifyWriter,
   idempotencyKey: string,
   schoolId: string,
 ): Promise<void> {
@@ -80,7 +81,7 @@ export async function cancelSchoolNotification(
 }
 
 export async function registerSchoolPushDevice(
-  runtime: NotifyRuntime,
+  runtime: NotifyWriter,
   input: RegisterPushDeviceInput,
 ): Promise<void> {
   await upsertDevice(runtime.sql, {
@@ -96,14 +97,14 @@ export async function registerSchoolPushDevice(
 }
 
 export async function unregisterSchoolPushDevice(
-  runtime: NotifyRuntime,
+  runtime: NotifyWriter,
   input: UnregisterPushDeviceInput,
 ): Promise<void> {
   await deleteDevice(runtime.sql, input.subjectId, input.provider, input.schoolId, input.appId, input.installationId);
 }
 
 export async function lookupSchoolDeliveryStatuses(
-  runtime: NotifyRuntime,
+  runtime: NotifyWriter,
   deliveries: ReadonlyArray<NotificationDeliveryStatusQuery>,
 ): Promise<Map<string, NotificationDeliveryStatusLookup>> {
   const result = new Map<string, NotificationDeliveryStatusLookup>();
@@ -127,19 +128,19 @@ export async function lookupSchoolDeliveryStatuses(
     result.set(query.deliveryId, {
       status: normalizedStatus,
       providerMessageId: chosen.provider_message_id ?? undefined,
-      failureReason: chosen.status === "uncertain" ? "SMS_DELIVERY_UNCERTAIN" : chosen.failure_reason ?? undefined,
+      failureReason: chosen.failure_reason ?? (chosen.status === "uncertain" ? "DELIVERY_UNCERTAIN" : undefined),
     });
   }
   return result;
 }
 
 export async function deliverInvitation(
-  runtime: NotifyRuntime,
+  runtime: NotifyWriter,
   input: InvitationDeliveryInput,
 ): Promise<void> {
   if (input.contactChannel !== "email" && input.contactChannel !== "phone")
     throw new NotifySendError("INVITATION_CHANNEL_UNSUPPORTED");
-  if (input.contactChannel === "phone" && !runtime.sms.implemented)
+  if (input.contactChannel === "phone" && !(runtime.invitationPhones ? runtime.invitationPhones[input.phoneMethod ?? "sms"]?.supports(input.contactValue) : runtime.sms.implemented))
     throw new NotifySendError("SMS_TRANSPORT_UNIMPLEMENTED");
 
   const subjectId = buildInvitationRecipientId(input.invitationId);
@@ -172,8 +173,14 @@ export async function deliverInvitation(
     email_body: input.emailBody ?? null,
     sms_body: input.smsBody ?? null,
     metadata: JSON.stringify({
-      inviteUrl: input.inviteUrl,
+      encryptedToken: input.encryptedToken,
       contactChannel: input.contactChannel,
+      phoneMethod: input.phoneMethod ?? "sms",
+      schoolName: input.schoolName ?? "",
+      locale: input.locale ?? "fr",
+      actorKind: input.actorKind,
+      inviteeName: input.displayName,
+      expiresAt: input.expiresAt.toISOString(),
     }),
   });
   await upsertJobRecipient(runtime.sql, {
@@ -188,7 +195,7 @@ export async function deliverInvitation(
   // resolves the current invitation before contacting the provider after commit.
 }
 
-export async function revokeInvitation(runtime: NotifyRuntime, invitationId: string, schoolId: string): Promise<void> {
+export async function revokeInvitation(runtime: NotifyWriter, invitationId: string, schoolId: string): Promise<void> {
   await cancelJob(runtime.sql, buildNotifyJobId("invitation", schoolId, invitationId), schoolId);
   await deleteCommandRecipient(runtime.sql, buildInvitationRecipientId(invitationId), schoolId);
 }

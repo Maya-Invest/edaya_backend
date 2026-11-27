@@ -28,6 +28,8 @@ export interface NotificationRecipientProfile {
   fallbackEmail?: string
   fallbackPhone?: string
   locale?: string
+  phoneMethodUnavailable?: boolean
+  phoneMethod?: 'sms' | 'whatsapp'
   preferences: {
     receivesAttendanceAlerts?: boolean
     receivesAcademicReports?: boolean
@@ -53,6 +55,7 @@ export interface NotificationEnqueueInput {
   emailBody?: string
   /** Rendered SMS body from simple_message */
   smsBody?: string
+  variables?: Readonly<Record<string, string>>
   /** School template gates — adaptor fans out after AND with recipient prefs */
   enableEmail?: boolean
   enablePush?: boolean
@@ -116,6 +119,7 @@ export interface UnregisterPushDeviceInput {
  * callers — enqueue records intent; delivery happens asynchronously.
  */
 export interface NotificationGatewayPort {
+  phoneMethods?: (destination?: string) => readonly ('sms' | 'whatsapp')[]
   enqueue: (input: NotificationEnqueueInput) => Promise<void>
   cancel: (idempotencyKey: string, schoolId: string) => Promise<void>
   /** Poll remaining pending deliveries — used by reconcilePendingDeliveries cron */

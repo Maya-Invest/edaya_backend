@@ -1,27 +1,25 @@
-import type { ActivitySession, Assessment, Filter, LessonSession, OccurrenceStatus } from '@edaya/core'
+import type { Assessment, Filter, LessonSession, OccurrenceStatus } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import { effectiveAt } from '@edaya/authorization'
 import { AssessmentKind, normalizeDate, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
 
-export type TimetableEventKind = 'lesson' | 'activity' | 'assessment'
+export type TimetableEventKind = 'lesson' | 'assessment'
 
 export interface TimetableEvent {
   kind: TimetableEventKind
   id: string
   classGroupId: string
   classSubjectId?: string
-  activityId?: string
   title: string
-  /** Canonical subject or activity label for portal clients. Defaults to title. */
+  /** Canonical subject label for portal clients. Defaults to title. */
   subjectLabel?: string
-  /** Subject teacher for lessons/assessments, or activity coach for activities. */
+  /** Subject teacher for lessons/assessments. */
   teacherName?: string
   /** Snapshot teacher ids from generated lesson sessions. */
   timetableTeacherIds?: string[]
   startsAt: Date
   endsAt: Date
   lessonSessionId?: string
-  activitySessionId?: string
   assessmentId?: string
   status?: OccurrenceStatus
 }
@@ -53,7 +51,7 @@ export interface TeacherTimetable {
 }
 
 export async function buildClassGroupTimetable(
-  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'activitySessions' | 'assessments' | 'classGroups' | 'teacherAssignments' | 'teachers' | 'activities'>,
+  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'assessments' | 'classGroups' | 'teacherAssignments' | 'teachers'>,
   input: GetClassGroupTimetableInput,
 ): Promise<ClassGroupTimetable> {
   const rangeStart = normalizeDate(input.startDate)
@@ -64,13 +62,8 @@ export async function buildClassGroupTimetable(
     startsAt: { $gte: rangeStart, $lte: rangeEnd },
     $orderBy: [{ field: 'startsAt', direction: 'asc' }],
   })
-  const [lessonSessions, activitySessions, assessments] = await Promise.all([
+  const [lessonSessions, assessments] = await Promise.all([
     lessons,
-    repositories.activitySessions.list({
-      classGroupId: input.classGroupId,
-      startsAt: { $gte: rangeStart, $lte: rangeEnd },
-      $orderBy: [{ field: 'startsAt', direction: 'asc' }],
-    }),
     lessons.then(sessions => repositories.assessments.list({
       classGroupId: input.classGroupId,
       ...timetableAssessmentWindow(rangeStart, rangeEnd, sessions),
@@ -80,7 +73,6 @@ export async function buildClassGroupTimetable(
   const lessonSessionById = new Map(lessonSessions.map(session => [session.id, session]))
   const events: TimetableEvent[] = [
     ...lessonSessions.map(lessonEventFromSession),
-    ...activitySessions.map(activityEventFromSession),
     ...assessments
       .filter(assessment => isInClassTimetableAssessment(assessment))
       .flatMap(assessment => timetableEventsFromAssessment(assessment, lessonSessionById, rangeStart, rangeEnd)),
@@ -99,7 +91,7 @@ export async function buildClassGroupTimetable(
 }
 
 export async function buildTeacherTimetable(
-  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'activitySessions' | 'assessments' | 'classGroups' | 'teacherAssignments' | 'teachers' | 'activities'>,
+  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'assessments' | 'classGroups' | 'teacherAssignments' | 'teachers'>,
   input: GetTeacherTimetableInput,
 ): Promise<TeacherTimetable> {
   const rangeStart = normalizeDate(input.startDate)
@@ -174,20 +166,6 @@ export function lessonEventFromSession(session: LessonSession): TimetableEvent {
     startsAt: session.startsAt,
     endsAt: session.endsAt,
     lessonSessionId: session.id,
-    status: session.status,
-  }
-}
-
-export function activityEventFromSession(session: ActivitySession): TimetableEvent {
-  return {
-    kind: 'activity',
-    id: session.id,
-    classGroupId: session.classGroupId,
-    activityId: session.activityId,
-    title: session.displayLabel,
-    startsAt: session.startsAt,
-    endsAt: session.endsAt,
-    activitySessionId: session.id,
     status: session.status,
   }
 }
@@ -274,7 +252,7 @@ function uniqueStrings(values: Iterable<string | undefined>): string[] {
 }
 
 async function enrichTimetableEventPresentation(
-  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'activitySessions' | 'assessments' | 'classGroups' | 'teacherAssignments' | 'teachers' | 'activities'>,
+  repositories: Pick<SchoolRepositories, 'lessonSessions' | 'assessments' | 'classGroups' | 'teacherAssignments' | 'teachers'>,
   classGroupId: string,
   events: TimetableEvent[],
 ): Promise<void> {
@@ -291,19 +269,13 @@ async function enrichTimetableEventPresentation(
   }
 
   const classSubjectIds = uniqueStrings(events.map(event => event.classSubjectId))
-  const activityIds = uniqueStrings(events.map(event => event.activityId))
 
-  const [assignments, activities] = await Promise.all([
-    classSubjectIds.length > 0 && repositories.teacherAssignments
-      ? repositories.teacherAssignments.list({
-          academicYearId: classGroup.academicYearId,
-          classSubjectId: { $in: classSubjectIds },
-        })
-      : Promise.resolve([]),
-    activityIds.length > 0 && repositories.activities
-      ? repositories.activities.findByIds(activityIds)
-      : Promise.resolve([]),
-  ])
+  const assignments = classSubjectIds.length > 0 && repositories.teacherAssignments
+    ? await repositories.teacherAssignments.list({
+        academicYearId: classGroup.academicYearId,
+        classSubjectId: { $in: classSubjectIds },
+      })
+    : []
 
   const now = new Date()
   const activeSubjectAssignments = assignments.filter(
@@ -336,16 +308,7 @@ async function enrichTimetableEventPresentation(
     }
   }
 
-  const activityById = new Map(activities.map(activity => [activity.id, activity]))
-
   for (const event of events) {
-    if (event.kind === 'activity') {
-      const activity = event.activityId ? activityById.get(event.activityId) : undefined
-      event.subjectLabel = activity?.name ?? event.title
-      event.teacherName = activity?.coach
-      continue
-    }
-
     event.subjectLabel = event.title
     if (event.timetableTeacherIds?.length) {
       const snapshotNames = event.timetableTeacherIds

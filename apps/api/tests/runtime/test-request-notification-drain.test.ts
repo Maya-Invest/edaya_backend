@@ -27,6 +27,7 @@ function createContext(options: {
   loggerErrors?: unknown[];
   mode?: "active";
   method?: string;
+  committed?: boolean;
 }) {
   const values = new Map<string, unknown>([
     ["apiRuntime", options.apiRuntime],
@@ -45,6 +46,7 @@ function createContext(options: {
       return values.get(key);
     },
     var: {
+      schoolWorkCommitted: options.committed,
       get apiRuntime() {
         return values.get("apiRuntime");
       },
@@ -67,10 +69,25 @@ describe("closeRequestApiRuntime notification drain", () => {
     expect(drain).not.toHaveBeenCalled();
     expect(close).toHaveBeenCalledTimes(1);
   });
+  test.each(["GET", "POST"])("a Worker %s with no committed work only closes", async (method) => {
+    const drain = mock(async () => {});
+    const close = mock(async () => {});
+    const runtime = createRuntime({ drain, close });
+    runtime.schoolOpened = () => true;
+    runtime.schedulerSignals = mock(async () => {
+      throw new Error("unexpected scheduler read");
+    });
+    const { context } = createContext({ runtime: "worker", mode: "active", method, apiRuntime: runtime });
+    await closeWorkerRequestApiRuntime(context);
+    expect(runtime.schedulerSignals).not.toHaveBeenCalled();
+    expect(drain).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
   test("local runtime drains queued invitations after the request", async () => {
     const drain = mock(async () => undefined);
     const close = mock(async () => undefined);
     const { context } = createContext({
+      committed: true,
       apiRuntime: createRuntime({ drain, close }),
     });
 
@@ -95,6 +112,7 @@ describe("closeRequestApiRuntime notification drain", () => {
     const waitUntilTasks: Array<Promise<unknown>> = [];
     const { context, values } = createContext({
       runtime: "worker",
+      committed: true,
       apiRuntime: createRuntime({ drain, close }),
       waitUntil: (promise) => {
         waitUntilTasks.push(promise);
@@ -118,6 +136,7 @@ describe("closeRequestApiRuntime notification drain", () => {
     const waitUntilTasks: Array<Promise<unknown>> = [];
     const { context } = createContext({
       runtime: "worker",
+      committed: true,
       apiRuntime: createRuntime({ drain, close }),
       waitUntil: (promise) => {
         waitUntilTasks.push(promise);

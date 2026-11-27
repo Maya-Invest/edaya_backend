@@ -1,4 +1,4 @@
-import { academicPeriodSchema, academicYearSchema, AccountInvitationContactChannel, AccountInvitationKind, activityEnrollmentSchema, activitySchema, announcementSchema, announcementTargetSchema, appendIncidentFollowUpSchema, assessmentResultSchema, assessmentSchema, AttachmentOwnerKind, attachmentPurposeSchema, attachmentSchema, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, attendanceRecordSchema, AttendanceStatus, autoBillingSchema, calendarEventSchema, classGroupSchema, classSubjectProgressSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, DeadlineComplianceStatus, decideMarksCorrectionSchema, decideTeacherCorrectionSchema, disciplinaryActionSchema, DOCUMENT_TEMPLATE_KEYS, editTeacherIncidentSchema, EnrollmentEndReason, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, IncidentInvolvementRole, incidentSchema, messageDeliverySchema, PaymentMethod, periodDefinitionSchema, permissionScopeSelectionsSchema, ProgressionDecision, rejectMarksCorrectionSchema, rejectTeacherCorrectionSchema, reportCardResultSchema, requestMarksCorrectionSchema, requestTeacherCorrectionSchema, resourceAssignmentSchema, resourceSchema, reviseMarksCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, scheduleSchema, SCHOOL_ISSUANCE_ASSET_PURPOSES, SCHOOL_PUBLIC_BRANDING_PURPOSES, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentBaseSchema, staffMemberSchema, staffPermissionProfileSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, StudentDisciplinaryActionStatus, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentSchema, StudentStatus, subjectCategorySchema, subjectMatterSchema, subjectSchema, takeOverTeacherIncidentSchema, teacherSchema, validateTeacherLogbookSchema, zodDate } from "@edaya/core";
+import { academicPeriodSchema, academicYearSchema, AccountInvitationContactChannel, AccountInvitationKind, announcementSchema, announcementTargetSchema, appendIncidentFollowUpSchema, assessmentResultSchema, assessmentSchema, AttachmentOwnerKind, attachmentPurposeSchema, attachmentSchema, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, attendanceRecordSchema, AttendanceStatus, autoBillingSchema, calendarEventSchema, classGroupSchema, classSubjectProgressSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, DeadlineComplianceStatus, decideMarksCorrectionSchema, decideTeacherCorrectionSchema, disciplinaryActionSchema, DOCUMENT_TEMPLATE_KEYS, editTeacherIncidentSchema, EnrollmentEndReason, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, IncidentInvolvementRole, incidentSchema, messageDeliverySchema, PaymentMethod, periodDefinitionSchema, permissionScopeSelectionsSchema, ProgressionDecision, rejectMarksCorrectionSchema, rejectTeacherCorrectionSchema, reportCardResultSchema, requestMarksCorrectionSchema, requestTeacherCorrectionSchema, resourceAssignmentSchema, resourceSchema, reviseMarksCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, scheduleSchema, SCHOOL_ISSUANCE_ASSET_PURPOSES, SCHOOL_PUBLIC_BRANDING_PURPOSES, schoolPhonePolicySchema, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentBaseSchema, staffMemberSchema, staffPermissionProfileSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, StudentDisciplinaryActionStatus, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentSchema, StudentStatus, subjectCategorySchema, subjectMatterSchema, subjectSchema, takeOverTeacherIncidentSchema, teacherSchema, validateTeacherLogbookSchema, zodDate } from "@edaya/core";
 import { NOTIFICATION_TEMPLATE_KEYS } from "@edaya/service";
 import { z } from "@hono/zod-openapi";
 import { field, namedObjectSchema, objectFromSchema } from "./helpers";
@@ -45,13 +45,6 @@ export const subjectMatterConfigCommandSchema = objectFromSchema(subjectMatterSc
 export const disciplinaryActionConfigCommandSchema = objectFromSchema(disciplinaryActionSchema)
   .omit({ schoolId: true })
   .openapi("DisciplinaryActionConfigCommand");
-
-export const activityConfigCommandSchema = objectFromSchema(activitySchema)
-  .omit({ schoolId: true })
-  .openapi("ActivityConfigCommand");
-
-export const activityEnrollmentConfigCommandSchema = objectFromSchema(activityEnrollmentSchema)
-  .openapi("ActivityEnrollmentConfigCommand");
 
 export const relinkActorSubjectCommandSchema = z.object({
   subjectId: field.id(),
@@ -226,11 +219,17 @@ export const unlinkActorSubjectCommandSchema = z.object({
 export const sendAccountInvitationCommandSchema = z.object({
   kind: field.enumValue(AccountInvitationKind),
   targetId: field.id(),
+  locale: z.enum(["fr", "en"]).optional(),
+  phoneMethod: z.enum(["sms", "whatsapp"]).optional(),
   contactChannel: field.enumValue(AccountInvitationContactChannel).optional(),
-  contactValue: field.optionalString(),
+  contactValue: z.string().trim().min(1),
 }).openapi("SendAccountInvitationCommand");
 
 export const resendAccountInvitationCommandSchema = z.object({
+  locale: z.enum(["fr", "en"]).optional(),
+  phoneMethod: z.enum(["sms", "whatsapp"]).optional(),
+  contactChannel: field.enumValue(AccountInvitationContactChannel).optional(),
+  contactValue: field.optionalString(),
   invitationId: field.id(),
 }).openapi("ResendAccountInvitationCommand");
 
@@ -238,28 +237,22 @@ export const revokeAccountInvitationCommandSchema = z.object({
   invitationId: field.id(),
 }).openapi("RevokeAccountInvitationCommand");
 
-export const acceptAccountInvitationCommandSchema = z.object({
-  token: z.string().min(1),
-  subjectId: field.id(),
-  contactValue: z.string().min(1),
-}).openapi("AcceptAccountInvitationCommand");
-
 export const assignStaffToClassCommandSchema = objectFromSchema(staffAssignmentSchema)
-  .omit({ classSubjectId: true, lessonSessionId: true, activitySessionId: true, assessmentId: true })
+  .omit({ classSubjectId: true, lessonSessionId: true, assessmentId: true })
   .extend({
     classGroupId: field.id(),
   })
   .openapi("AssignStaffToClassCommand");
 
 export const assignStaffToClassSubjectCommandSchema = objectFromSchema(staffAssignmentSchema)
-  .omit({ classGroupId: true, lessonSessionId: true, activitySessionId: true, assessmentId: true })
+  .omit({ classGroupId: true, lessonSessionId: true, assessmentId: true })
   .extend({
     classSubjectId: field.id(),
   })
   .openapi("AssignStaffToClassSubjectCommand");
 
 export const assignStaffToLessonSessionCommandSchema = objectFromSchema(staffAssignmentSchema)
-  .omit({ classGroupId: true, classSubjectId: true, activitySessionId: true, assessmentId: true })
+  .omit({ classGroupId: true, classSubjectId: true, assessmentId: true })
   .extend({
     lessonSessionId: field.id(),
   })
@@ -294,14 +287,14 @@ export const removeStaffPermissionProfileCommandSchema = z.object({
 }).openapi("RemoveStaffPermissionProfileCommand");
 
 export const assignResourceToClassCommandSchema = objectFromSchema(resourceAssignmentSchema)
-  .omit({ lessonSessionId: true, activitySessionId: true, assessmentId: true })
+  .omit({ lessonSessionId: true, assessmentId: true })
   .extend({
     classGroupId: field.id(),
   })
   .openapi("AssignResourceToClassCommand");
 
 export const assignResourceToLessonSessionCommandSchema = objectFromSchema(resourceAssignmentSchema)
-  .omit({ classGroupId: true, activitySessionId: true, assessmentId: true })
+  .omit({ classGroupId: true, assessmentId: true })
   .extend({
     lessonSessionId: field.id(),
   })
@@ -324,9 +317,6 @@ export const registerStudentCommandSchema = objectFromSchema(studentSchema).exte
   photoUrl: true,
   subjectId: true,
   status: true,
-}).extend({
-  sendAccountInvitation: field.optionalBoolean(),
-  inviteEmail: field.optionalString(),
 }).openapi("RegisterStudentCommand");
 
 export const enrollStudentCommandSchema = objectFromSchema(studentClassEnrollmentSchema)
@@ -405,6 +395,7 @@ export const updateStudentStatusCommandSchema = z.object({
 
 export const upsertStudentHealthProfileCommandSchema = objectFromSchema(studentHealthProfileSchema)
   .omit({ schoolId: true })
+  .extend({ id: field.id().optional() })
   .openapi("UpsertStudentHealthProfileCommand");
 
 export const createStudentNoteCommandSchema = objectFromSchema(studentNoteSchema)
@@ -496,13 +487,8 @@ export const cancelLessonSessionCommandSchema = z.object({
   lessonSessionId: field.id(),
 }).openapi("CancelLessonSessionCommand");
 
-export const cancelActivitySessionCommandSchema = z.object({
-  activitySessionId: field.id(),
-}).openapi("CancelActivitySessionCommand");
-
 export const rescheduleOccurrenceCommandSchema = z.object({
   lessonSessionId: field.id().optional(),
-  activitySessionId: field.id().optional(),
   startsAt: field.date(),
   endsAt: field.date(),
 }).openapi("RescheduleOccurrenceCommand");
@@ -556,7 +542,6 @@ export const recordDailyAttendanceCommandSchema = objectFromSchema(attendanceRec
   .omit({
     attendanceId: true,
     lessonSessionId: true,
-    activitySessionId: true,
     assessmentId: true,
     justificationStatus: true,
     reason: true,
@@ -577,7 +562,6 @@ export const reviewAttendanceJustificationCommandSchema = z.object({
   studentId: field.id(),
   attendanceId: field.id().optional(),
   lessonSessionId: field.id().optional(),
-  activitySessionId: field.id().optional(),
   assessmentId: field.id().optional(),
   decision: z.union([
     z.literal(AttendanceJustificationStatus.Excused),
@@ -586,7 +570,7 @@ export const reviewAttendanceJustificationCommandSchema = z.object({
   reason: field.text(),
   notes: z.string().nullable().optional(),
   reviewedAt: field.optionalDate(),
-}).refine(input => [input.attendanceId, input.lessonSessionId, input.activitySessionId, input.assessmentId].filter(Boolean).length === 1, { message: "Exactly one attendance anchor is required" }).openapi("ReviewAttendanceJustificationCommand");
+}).refine(input => [input.attendanceId, input.lessonSessionId, input.assessmentId].filter(Boolean).length === 1, { message: "Exactly one attendance anchor is required" }).openapi("ReviewAttendanceJustificationCommand");
 
 export const recordLessonSessionAttendanceCommandSchema = z.object({
   lessonSessionId: field.id(),
@@ -610,9 +594,6 @@ export const configureGradingCommandSchema = z.object({
   academicYearId: field.id(),
   expectedScaleRevision: z.number().int().nonnegative().optional(),
   scaleId: field.id(),
-  mode: z.enum(["numeric-first", "mention-first"]),
-  aggregateLabel: z.string().trim().min(1).max(100),
-  numericEquivalents: z.record(z.number().finite().nonnegative()).optional(),
   expectedRevision: z.number().int().nonnegative(),
   confirmed: z.boolean(),
 }).openapi("ConfigureGradingCommand");
@@ -645,7 +626,7 @@ export const recordAssessmentResultCommandSchema = objectFromSchema(assessmentRe
 
 export const recordAssessmentResultsCommandSchema = z.object({ requestId: z.string().trim().min(1).max(200), assessmentId: z.string().trim().min(1), expectedRevision: z.number().int().nonnegative(), expectedGradingRevision: z.number().int().nonnegative().optional(), results: z.array(objectFromSchema(assessmentResultSchema).omit({ revision: true, originalEntry: true, calculation: true }).omit({ assessmentId: true, createdBy: true, createdAt: true })).min(1).max(500) }).openapi("RecordAssessmentResultsCommand");
 
-export const recordAssessmentResultComplianceCommandSchema = objectFromSchema(assessmentResultSchema).omit({ revision: true, originalEntry: true, calculation: true }).extend({ requestId: z.string().trim().min(1).max(200), expectedRevision: z.number().int().nonnegative() }).omit({ score: true, mentionId: true, designation: true, createdBy: true, createdAt: true }).extend({
+export const recordAssessmentResultComplianceCommandSchema = objectFromSchema(assessmentResultSchema).omit({ revision: true, originalEntry: true, calculation: true }).extend({ requestId: z.string().trim().min(1).max(200), expectedRevision: z.number().int().nonnegative() }).omit({ score: true, designation: true, createdBy: true, createdAt: true }).extend({
   status: z.nativeEnum(DeadlineComplianceStatus),
 }).openapi("RecordAssessmentResultComplianceCommand");
 
@@ -655,7 +636,6 @@ export const generateReportCardResultCommandSchema = objectFromSchema(reportCard
     academicYearId: true,
     reportConfigurationRevision: true,
     grading: true,
-    aggregateLabel: true,
     gradingPolicyRevision: true,
     revisedDraft: true,
     publicationHistory: true,
@@ -1094,6 +1074,7 @@ export const unregisterPushDeviceCommandSchema = z.object({
 
 export const updateSchoolNotificationTemplatesCommandSchema = z.object({
   schoolId: field.id(),
+  phonePolicy: schoolPhonePolicySchema.optional(),
   invitationSmsEnabled: z.boolean().optional(),
   templates: z.record(z.string(), z.unknown()).optional().openapi("SchoolNotificationTemplateDocumentPatch", {
     type: "object",
@@ -1112,36 +1093,74 @@ export const listClassSubjectAssessmentResultsForPeriodCommandSchema = z.object(
   periodId: field.id(),
 }).openapi("ListClassSubjectAssessmentResultsForPeriodCommand");
 
-const familyFeedbackAnswersCommandSchema = z.object({
-  communication: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal("cannot_assess")]),
-  clarity: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal("cannot_assess")]),
-  support: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal("cannot_assess")]),
-  student_experience: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal("cannot_assess")]),
+const familyFeedbackAnswerCommandSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+  z.literal(4),
+  z.literal(5),
+  z.literal("cannot_assess"),
+]);
+
+const familyFeedbackAnswersCommandSchema = z.record(
+  z.string().trim().min(1),
+  familyFeedbackAnswerCommandSchema,
+);
+
+const familyFeedbackTemplateQuestionCommandSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  label: z.string().trim().min(1).max(500),
+  description: optionalText(),
+  order: z.number().int().nonnegative(),
 });
+
+export const createFamilyFeedbackTemplateCommandSchema = z.object({
+  requestId: field.id(),
+  id: field.id().optional(),
+  title: z.string().trim().min(1).max(200),
+  description: optionalText(),
+  questions: z.array(familyFeedbackTemplateQuestionCommandSchema).min(1).max(20),
+  allowComment: z.boolean().optional(),
+  isDefault: z.boolean().optional(),
+}).openapi("CreateFamilyFeedbackTemplateCommand");
+
+export const updateFamilyFeedbackTemplateCommandSchema = z.object({
+  requestId: field.id(),
+  id: field.id(),
+  title: z.string().trim().min(1).max(200).optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  questions: z.array(familyFeedbackTemplateQuestionCommandSchema).min(1).max(20).optional(),
+  allowComment: z.boolean().optional(),
+  isDefault: z.boolean().optional(),
+}).openapi("UpdateFamilyFeedbackTemplateCommand");
+
+export const archiveFamilyFeedbackTemplateCommandSchema = z.object({
+  requestId: field.id(),
+  id: field.id(),
+}).openapi("ArchiveFamilyFeedbackTemplateCommand");
 
 export const createFamilyFeedbackCampaignCommandSchema = z.object({
   requestId: field.id(),
   id: field.id().optional(),
+  title: z.string().trim().min(1).max(200),
   academicYearId: field.id(),
-  academicPeriodId: field.id(),
-  teacherAssignmentId: field.id(),
+  academicPeriodId: field.id().optional(),
+  templateId: field.id(),
+  classGroupIds: z.array(field.id()).min(1),
   opensAt: field.optionalDate(),
   closesAt: field.optionalDate(),
-  moderatorStaffId: field.id().optional(),
 }).openapi("CreateFamilyFeedbackCampaignCommand");
 
 export const updateFamilyFeedbackCampaignCommandSchema = z.object({
   requestId: field.id(),
   id: field.id(),
-  opensAt: field.optionalDate(),
-  closesAt: field.optionalDate(),
+  title: z.string().trim().min(1).max(200).optional(),
+  academicPeriodId: field.id().nullable().optional(),
+  templateId: field.id().optional(),
+  classGroupIds: z.array(field.id()).min(1).optional(),
+  opensAt: field.nullableDate(),
+  closesAt: field.nullableDate(),
 }).openapi("UpdateFamilyFeedbackCampaignCommand");
-
-export const assignFamilyFeedbackModeratorCommandSchema = z.object({
-  requestId: field.id(),
-  id: field.id(),
-  moderatorStaffId: field.id(),
-}).openapi("AssignFamilyFeedbackModeratorCommand");
 
 export const familyFeedbackCampaignIdCommandSchema = z.object({
   requestId: field.id(),
@@ -1151,6 +1170,7 @@ export const familyFeedbackCampaignIdCommandSchema = z.object({
 export const submitFamilyFeedbackResponseCommandSchema = z.object({
   requestId: field.id(),
   campaignId: field.id(),
+  targetId: field.id(),
   studentId: field.id(),
   answers: familyFeedbackAnswersCommandSchema,
   comment: field.optionalString(),
@@ -1158,8 +1178,9 @@ export const submitFamilyFeedbackResponseCommandSchema = z.object({
 
 export const saveFamilyFeedbackThemeDraftCommandSchema = z.object({
   requestId: field.id(),
-  id: field.id(),
-  themes: field.text(),
+  campaignId: field.id(),
+  targetId: field.id(),
+  themeDraft: field.text(),
 }).openapi("SaveFamilyFeedbackThemeDraftCommand");
 
 export const requestTeacherCorrectionCommandSchema = requestTeacherCorrectionSchema.openapi("RequestTeacherCorrectionCommand");

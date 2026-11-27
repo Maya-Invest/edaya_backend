@@ -6,7 +6,7 @@ import { routeErrorResponse, unauthorizedResponse } from "@/http/responses";
 import { queryRouteOperation } from "@/lib/school-api/openapi/client-extensions";
 import { coreRouteErrorResponses } from "@/lib/school-api/routes/shared";
 
-const kind = z.enum(["lesson", "activity", "assessment"]);
+const kind = z.enum(["lesson", "assessment"]);
 export const occurrenceQuery = z.object({
   studentId: z.string().min(1),
   academicYearId: z.string().min(1),
@@ -30,12 +30,10 @@ const response = z.object({
       justificationStatus: z.string(),
       reason: z.string().nullable(),
       lessonSessionId: z.string().optional(),
-      activitySessionId: z.string().optional(),
       assessmentId: z.string().optional(),
     }).nullable(),
     logbook: z.object({ content: z.string(), chapters: z.array(z.object({ name: z.string().nullable(), completed: z.boolean().nullable(), notes: z.string().nullable() })) }).nullable(),
     assessment: z.object({ description: z.string().nullable(), maxScore: z.number(), coefficient: z.number(), mark: guardianAssessmentResultResponseSchema.shape.mark.unwrap().extend({ designation: z.string().optional() }).nullable() }).nullable(),
-    activityNotes: z.string().nullable(),
   }).nullable(),
 }).openapi("GuardianOccurrenceDetail");
 export const guardianOccurrenceRoute = createRoute({

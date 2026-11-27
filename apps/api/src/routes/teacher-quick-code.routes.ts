@@ -5,8 +5,6 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { jsonContent } from "stoker/openapi/helpers";
 import { createRouter } from "@/http/create-app";
-import { createAuthEmailSenders } from "@/identity/email";
-import { createAppLogger } from "@/identity/logger";
 import { quickCodeExpiries } from "@/identity/quick-code-expiry";
 import { clientRouteOperation } from "@/lib/school-api/openapi/client-extensions";
 
@@ -54,14 +52,13 @@ async function options(c: Context<AppBindings>, teacherId: string) {
   const [school, years, periods] = await Promise.all([repos.schools.findById(schoolId), repos.academicYears.list({ schoolId }), repos.academicPeriods.list({ schoolId })]);
   if (!school)
     throw new HTTPException(404);
-  const sms = runtime.smsRouter;
-  const mail = createAuthEmailSenders(runtime.env, createAppLogger(runtime.env));
-  const contacts = account.identifiers.filter(i => i.kind === "email" ? mail.canDeliverEmail || local.has(c.env) : sms.supports(i.value)).map(i => ({
+  const delivery = runtime.quickCodeDelivery;
+  const contacts = account.identifiers.filter(i => delivery.supports(i.kind, i.value, local.has(c.env))).map(i => ({
     id: i.id,
     channel: i.kind === "email" ? "email" as const : "sms" as const,
     hint: i.kind === "email" ? `${i.value[0]}***@${i.value.split("@")[1]}` : `***${i.value.slice(-4)}`,
   }));
-  return { ...base, sms, mail, contacts, expiries: quickCodeExpiries(Date.now(), school.timeZone, years, periods) };
+  return { ...base, delivery, contacts, expiries: quickCodeExpiries(Date.now(), school.timeZone, years, periods) };
 }
 router.openapi(createRoute({ method: "get", path, tags: ["Teacher quick login"], ...clientRouteOperation({ namespace: "authorization", clientKey: "teacherQuickCodeOptions", path: "teachers/{teacherId}/quick-login-code", pathParams: ["teacherId"], responseSchemaName: "TeacherQuickCodeOptions" }), request: { params }, responses: { 200: jsonContent(status, "Quick login options") } }), async (c) => {
   const o = await options(c, c.req.valid("param").teacherId);
@@ -78,17 +75,7 @@ router.openapi(createRoute({ method: "post", path, tags: ["Teacher quick login"]
   const destination = o.account.identifiers.find(i => i.id === contact.id)!.value;
   const capture = local.get(c.env);
   const result = await o.runtime.quickCodes.issue(o.target, { ...body, ...contact, expiry }, async (code) => {
-    const end = expiry === null ? "sans expiration / no expiry" : new Date(expiry).toISOString();
-    const message = `EDAYA · Code de connexion enseignant / Teacher sign-in code: ${code}. Expiration / Expiry: ${end}.`;
-    if (contact.channel === "email") {
-      if (o.mail.canDeliverEmail)
-        await o.mail.sendTeacherCode(destination, message);
-      else if (!capture)
-        return "failed";
-      return "accepted";
-    }
-    const result = await o.sms.send({ attemptId: body.requestId, to: destination, body: message });
-    return result.status === "rejected" ? "failed" : result.status;
+    return o.delivery.send(contact.channel, destination, code, expiry, body.requestId, !!capture);
   }, code => capture?.set(o.target.teacherId, { id: body.requestId, code }));
   return c.json({ status: result }, 200);
 });

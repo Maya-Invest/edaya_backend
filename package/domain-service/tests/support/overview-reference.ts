@@ -74,7 +74,6 @@ export interface DashboardAreaHealthFinance {
 export interface DashboardAreaHealthSchoolLife {
   openIncidentCount: number
   highSeverityIncidentCount: number
-  activeActivityCount: number
   unresolvedDisciplineCount: number
 }
 
@@ -427,7 +426,6 @@ export async function buildSchoolOverview(
     classGroups,
     payments,
     studentDisciplinaryActions,
-    activities,
     academicPeriod,
   ] = await Promise.all([
     repositories.students.list({ schoolId: input.schoolId }),
@@ -446,7 +444,6 @@ export async function buildSchoolOverview(
     repositories.classGroups.list({ academicYearId: input.academicYearId }),
     repositories.payments.list(),
     repositories.studentDisciplinaryActions.list({ schoolId: input.schoolId }),
-    repositories.activities.list({ schoolId: input.schoolId }),
     repositories.academicPeriods.findById(input.academicPeriodId),
   ])
 
@@ -585,10 +582,6 @@ export async function buildSchoolOverview(
     action => action.status === StudentDisciplinaryActionStatus.Active,
   ).length
 
-  const activeActivityCount = activities.filter(
-    activity => activity.endDate >= referenceDate && activity.startDate <= weekEnd,
-  ).length
-
   const staffById = new Map(
     staffMembers.map(staff => [staff.id, { firstName: staff.firstName, lastName: staff.lastName }]),
   )
@@ -629,7 +622,6 @@ export async function buildSchoolOverview(
     schoolLife: {
       openIncidentCount: openIncidents.length,
       highSeverityIncidentCount,
-      activeActivityCount,
       unresolvedDisciplineCount,
     },
   }

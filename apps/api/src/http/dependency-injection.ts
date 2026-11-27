@@ -14,11 +14,10 @@ export function createDependenciesInjection<E extends Env>(
   options: DependenciesInjectionOptions<E> = {},
 ): MiddlewareHandler<E> {
   return async (c, next) => {
-    for (const dependency of dependencies) {
-      await dependency.resolve(c);
-    }
-
     try {
+      for (const dependency of dependencies) {
+        await dependency.resolve(c);
+      }
       await next();
     }
     finally {

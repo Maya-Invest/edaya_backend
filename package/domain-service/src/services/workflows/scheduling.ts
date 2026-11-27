@@ -2,7 +2,7 @@ import type { AttendanceAnchor, AttendanceStatus, CalendarEventInput, ClassGroup
 import type { BaseSchoolService } from '../base-school-service'
 import type { SchedulingWorkflowRepositories } from '../runtime/workflow-repository-catalog'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
-import { ActivitySession, Attendance, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, StudentClassEnrollmentStatus } from '@edaya/core'
+import { Attendance, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, StudentClassEnrollmentStatus } from '@edaya/core'
 import { academicStateLock } from '../../capabilities/academics/marks-state'
 import { ATTENDANCE_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../../capabilities/notifications'
 import { materializeOccurrences } from '../../capabilities/scheduling/materialize-occurrences'
@@ -61,7 +61,6 @@ export type CreateScheduleInput = ScheduleInput
 export type CreateCalendarEventInput = CalendarEventInput
 
 export interface ReviewAttendanceJustificationInput {
-  activitySessionId?: string
   assessmentId?: string
   notes?: string | null
   studentId: string
@@ -81,13 +80,8 @@ export interface CancelLessonSessionInput {
   lessonSessionId: string
 }
 
-export interface CancelActivitySessionInput {
-  activitySessionId: string
-}
-
 export interface RescheduleOccurrenceInput {
   lessonSessionId?: string
-  activitySessionId?: string
   startsAt: Date
   endsAt: Date
 }
@@ -134,14 +128,11 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     })
   }
 
-  async materializeSchedule({ scheduleId }: MaterializeScheduleInput): Promise<Array<LessonSession | ActivitySession>> {
+  async materializeSchedule({ scheduleId }: MaterializeScheduleInput): Promise<LessonSession[]> {
     return this.withAcademicState(async () => {
       const schedule = await this.requireSchedule(scheduleId)
       if (schedule.scheduleKind === ScheduleKind.Lesson) {
         return this.materializeLessonSchedule(schedule)
-      }
-      if (schedule.scheduleKind === ScheduleKind.Activity) {
-        return this.materializeActivitySchedule(schedule)
       }
       throw new BusinessRuleViolationError('INVALID_SCHEDULE_KIND', `Schedule ${scheduleId} has unsupported kind ${schedule.scheduleKind}`)
     })
@@ -163,22 +154,6 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
       create: occurrence => new LessonSession({ ...occurrence, schoolId: schedule.schoolId, classGroupId: classGroup.id, scheduleId: schedule.id, classSubjectId: schedule.classSubjectId!, status: OccurrenceStatus.Pending, isException: false }),
       update: (existing, occurrence) => existing.copyWith({ ...occurrence, classSubjectId: schedule.classSubjectId! }),
       assertNoConflict: occurrence => this.assertNoScheduleConflict({ ...occurrence, classGroupId: classGroup.id, excludeLessonSessionId: occurrence.id }),
-    }, { schedule, academicYear, displayLabel, nonSchoolDates, enforceConflicts: school.enforceScheduleConflicts }))
-  }
-
-  private async materializeActivitySchedule(schedule: Schedule): Promise<ActivitySession[]> {
-    const classGroup = await this.requireClassGroup(schedule.classGroupId)
-    await this.authorizeTimetableCreate(classGroup)
-    const academicYear = await this.requireAcademicYear(classGroup.academicYearId, classGroup.schoolId)
-    const school = await this.requireSchool(classGroup.schoolId)
-    const displayLabel = await this.resolveActivityDisplayLabel(schedule)
-    const nonSchoolDates = await this.buildNonSchoolDates(classGroup)
-    return this.withAcademicState(() => materializeOccurrences({
-      list: () => this.repositories.activitySessions.list({ scheduleId: schedule.id }),
-      save: entity => this.baseService.entities.activitySessions.save(entity),
-      create: occurrence => new ActivitySession({ ...occurrence, schoolId: schedule.schoolId, classGroupId: classGroup.id, scheduleId: schedule.id, activityId: schedule.activityId!, status: OccurrenceStatus.Pending, isException: false }),
-      update: (existing, occurrence) => existing.copyWith({ ...occurrence, activityId: schedule.activityId! }),
-      assertNoConflict: occurrence => this.assertNoScheduleConflict({ ...occurrence, classGroupId: classGroup.id, excludeActivitySessionId: occurrence.id }),
     }, { schedule, academicYear, displayLabel, nonSchoolDates, enforceConflicts: school.enforceScheduleConflicts }))
   }
 
@@ -356,80 +331,26 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     })
   }
 
-  async cancelActivitySession({ activitySessionId }: CancelActivitySessionInput): Promise<ActivitySession> {
-    return this.withAcademicState(async () => {
-      const activitySession = await this.requireActivitySession(activitySessionId)
-      const classGroup = await this.requireClassGroup(activitySession.classGroupId)
-      await this.authorizeTimetableUpdate(classGroup)
-      if (activitySession.status === OccurrenceStatus.Completed) {
-        throw new BusinessRuleViolationError(
-          'OCCURRENCE_IMMUTABLE',
-          `Activity session ${activitySession.id} is completed and cannot be cancelled`,
-        )
-      }
-      if (activitySession.status === OccurrenceStatus.Cancelled) {
-        return activitySession
-      }
-      const cancelled = activitySession.copyWith({
-        status: OccurrenceStatus.Cancelled,
-        isException: true,
-      })
-      await this.baseService.entities.activitySessions.save(cancelled)
-      return cancelled
-    })
-  }
-
   async rescheduleOccurrence({
     lessonSessionId,
-    activitySessionId,
     startsAt,
     endsAt,
-  }: RescheduleOccurrenceInput): Promise<LessonSession | ActivitySession> {
+  }: RescheduleOccurrenceInput): Promise<LessonSession> {
     return this.withAcademicState(async () => {
-      if (lessonSessionId && activitySessionId) {
+      if (!lessonSessionId) {
         throw new BusinessRuleViolationError(
           'INVALID_OCCURRENCE_TARGET',
-          'rescheduleOccurrence requires exactly one of lessonSessionId or activitySessionId',
-        )
-      }
-      if (!lessonSessionId && !activitySessionId) {
-        throw new BusinessRuleViolationError(
-          'INVALID_OCCURRENCE_TARGET',
-          'rescheduleOccurrence requires lessonSessionId or activitySessionId',
+          'rescheduleOccurrence requires lessonSessionId',
         )
       }
 
-      if (lessonSessionId) {
-        const lessonSession = await this.requireLessonSession(lessonSessionId)
-        const classGroup = await this.requireClassGroup(lessonSession.classGroupId)
-        await this.authorizeTimetableUpdate(classGroup)
-        if (lessonSession.status !== OccurrenceStatus.Pending) {
-          throw new BusinessRuleViolationError(
-            'OCCURRENCE_IMMUTABLE',
-            `Lesson session ${lessonSession.id} cannot be rescheduled while ${lessonSession.status}`,
-          )
-        }
-        const school = await this.requireSchool(classGroup.schoolId)
-        if (school.enforceScheduleConflicts) {
-          await this.assertNoScheduleConflict({
-            classGroupId: classGroup.id,
-            startsAt,
-            endsAt,
-            excludeLessonSessionId: lessonSession.id,
-          })
-        }
-        const rescheduled = lessonSession.copyWith({ startsAt, endsAt, isException: true })
-        await this.baseService.entities.lessonSessions.save(rescheduled)
-        return rescheduled
-      }
-
-      const activitySession = await this.requireActivitySession(activitySessionId!)
-      const classGroup = await this.requireClassGroup(activitySession.classGroupId)
+      const lessonSession = await this.requireLessonSession(lessonSessionId)
+      const classGroup = await this.requireClassGroup(lessonSession.classGroupId)
       await this.authorizeTimetableUpdate(classGroup)
-      if (activitySession.status !== OccurrenceStatus.Pending) {
+      if (lessonSession.status !== OccurrenceStatus.Pending) {
         throw new BusinessRuleViolationError(
           'OCCURRENCE_IMMUTABLE',
-          `Activity session ${activitySession.id} cannot be rescheduled while ${activitySession.status}`,
+          `Lesson session ${lessonSession.id} cannot be rescheduled while ${lessonSession.status}`,
         )
       }
       const school = await this.requireSchool(classGroup.schoolId)
@@ -438,11 +359,11 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
           classGroupId: classGroup.id,
           startsAt,
           endsAt,
-          excludeActivitySessionId: activitySession.id,
+          excludeLessonSessionId: lessonSession.id,
         })
       }
-      const rescheduled = activitySession.copyWith({ startsAt, endsAt, isException: true })
-      await this.baseService.entities.activitySessions.save(rescheduled)
+      const rescheduled = lessonSession.copyWith({ startsAt, endsAt, isException: true })
+      await this.baseService.entities.lessonSessions.save(rescheduled)
       return rescheduled
     })
   }
@@ -451,17 +372,16 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     studentId,
     attendanceId,
     lessonSessionId,
-    activitySessionId,
     assessmentId,
     decision,
     reason,
     notes,
   }: ReviewAttendanceJustificationInput): Promise<AttendanceRecord> {
     return this.withAcademicState(async () => {
-      const supplied = [attendanceId, lessonSessionId, activitySessionId, assessmentId].filter(Boolean)
+      const supplied = [attendanceId, lessonSessionId, assessmentId].filter(Boolean)
       if (supplied.length !== 1)
         throw new BusinessRuleViolationError('ATTENDANCE_ANCHOR_REQUIRED', 'Select exactly one attendance occurrence')
-      const anchor: AttendanceAnchor = { attendanceId, lessonSessionId, activitySessionId, assessmentId }
+      const anchor: AttendanceAnchor = { attendanceId, lessonSessionId, assessmentId }
       const existing = await findAttendanceRecordByAnchor(this.repositories, studentId, anchor)
       if (!existing) {
         denyResourceAccess()
@@ -554,10 +474,6 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
       const lessonSession = await this.requireLessonSession(anchor.lessonSessionId)
       return lessonSession.classGroupId
     }
-    if (anchor.activitySessionId) {
-      const activitySession = await this.requireActivitySession(anchor.activitySessionId)
-      return activitySession.classGroupId
-    }
     denyResourceAccess()
   }
 
@@ -648,14 +564,6 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     return subject?.name ?? schedule.title
   }
 
-  private async resolveActivityDisplayLabel(schedule: Schedule): Promise<string> {
-    if (!schedule.activityId) {
-      return schedule.title
-    }
-    const activity = await this.repositories.activities.findById(schedule.activityId)
-    return activity?.name ?? schedule.title
-  }
-
   private async buildNonSchoolDates(classGroup: ClassGroup): Promise<Set<string>> {
     const calendarEvents = await this.repositories.calendarEvents.list({ academicYearId: classGroup.academicYearId })
     const nonSchoolDates = new Set<string>()
@@ -682,32 +590,18 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     startsAt,
     endsAt,
     excludeLessonSessionId,
-    excludeActivitySessionId,
   }: {
     classGroupId: string
     startsAt: Date
     endsAt: Date
     excludeLessonSessionId?: string
-    excludeActivitySessionId?: string
   }): Promise<void> {
     await assertNoSessionConflict(this.repositories, {
       classGroupId,
       startsAt,
       endsAt,
       excludeSessionId: excludeLessonSessionId,
-      excludeActivitySessionId,
     })
-  }
-
-  private async requireActivitySession(activitySessionId: string): Promise<ActivitySession> {
-    const activitySession = await this.repositories.activitySessions.findById(activitySessionId)
-    if (!activitySession) {
-      denyResourceAccess()
-    }
-    if (activitySession.schoolId !== this.baseService.actor.schoolId) {
-      denyResourceAccess()
-    }
-    return activitySession
   }
 
   private async requireLessonSession(lessonSessionId: string): Promise<LessonSession> {

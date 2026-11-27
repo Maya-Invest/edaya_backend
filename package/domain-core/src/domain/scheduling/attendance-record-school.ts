@@ -13,10 +13,6 @@ export async function resolveAttendanceRecordSchoolId(
     const lessonSession = await repositories.lessonSessions.findById(record.lessonSessionId)
     return lessonSession?.schoolId
   }
-  if (record.activitySessionId) {
-    const activitySession = await repositories.activitySessions.findById(record.activitySessionId)
-    return activitySession?.schoolId
-  }
   if (record.assessmentId) {
     const assessment = await repositories.assessments.findById(record.assessmentId)
     if (!assessment) {
