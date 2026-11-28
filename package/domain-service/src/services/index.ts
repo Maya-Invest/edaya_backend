@@ -28,6 +28,7 @@ export type {
 export { DocumentsServiceWorkflow } from './workflows/documents'
 export * from './workflows/family-feedback'
 export * from './workflows/finance'
+export * from './workflows/notification-preview'
 export { assertNoClassGroupScheduleConflict, assertNoSessionConflict } from './workflows/schedule-conflicts'
 export * from './workflows/teacher-unavailability'
 export * from './workflows/timetable-generation'

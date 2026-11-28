@@ -1,28 +1,13 @@
-export const EVENT_NOTIFICATION_TEMPLATE_KEYS = [
-  'announcement.published',
-  'report_card.published',
-  'attendance.recorded',
-  'assessment.result_recorded',
-  'incident.recorded',
-  'assessment.due_soon',
-  'calendar.event_reminder',
-  'student_photo.approved',
-  'student_photo.rejected',
-  'family_feedback.opened',
-  'family_feedback.reminder',
-  'family_feedback.published',
-  'family_feedback.purge_reminder',
-] as const
+import type { NotificationTemplateKey } from '@edaya/notification-templates'
 
-export const ACCOUNT_INVITATION_TEMPLATE_KEY = 'account_invitation' as const
-
-export const NOTIFICATION_TEMPLATE_KEYS = [
-  ...EVENT_NOTIFICATION_TEMPLATE_KEYS,
+/** Keys are owned by the platform template catalog; core keeps only the storage field mappings below. */
+export {
   ACCOUNT_INVITATION_TEMPLATE_KEY,
-] as const
-
-export type EventNotificationTemplateKey = typeof EVENT_NOTIFICATION_TEMPLATE_KEYS[number]
-export type NotificationTemplateKey = typeof NOTIFICATION_TEMPLATE_KEYS[number]
+  EVENT_NOTIFICATION_TEMPLATE_KEYS,
+  type EventNotificationTemplateKey,
+  NOTIFICATION_TEMPLATE_KEYS,
+  type NotificationTemplateKey,
+} from '@edaya/notification-templates'
 
 export const NOTIFICATION_TEMPLATE_FIELDS = {
   'announcement.published': 'announcementPublished',

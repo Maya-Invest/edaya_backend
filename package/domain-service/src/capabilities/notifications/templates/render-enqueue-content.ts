@@ -1,91 +1,77 @@
 import type { NotificationEnqueueInput } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { NotificationTemplateKey } from './keys'
 import type { NotificationTemplateService } from './notification-template-service'
-import { ACCOUNT_INVITATION_TEMPLATE_KEY, isEventNotificationTemplateKey, readEventNotificationTemplate } from '@edaya/core'
+import { readEventNotificationTemplate } from '@edaya/core'
+import { invitationTemplate, isEventNotificationTemplateKey, NOTIFICATION_LOCALES, renderSchoolEvent, renderTemplateString } from '@edaya/notification-templates'
+
+/** Variables for one language. A plain object is used as-is for every language. */
+export type NotificationVariables = Readonly<Record<string, string>> | ((locale: NotificationLocale) => Readonly<Record<string, string>>)
 
 export interface RenderNotificationEnqueueContentInput {
   schoolId: string
   templateKey: NotificationTemplateKey
-  variables: Record<string, string>
+  variables: NotificationVariables
 }
 
 export type RenderedNotificationEnqueueContent = Pick<
   NotificationEnqueueInput,
-  'title' | 'body' | 'emailSubject' | 'emailBody' | 'smsBody' | 'enableEmail' | 'enablePush' | 'enableSms' | 'variables'
+  'title' | 'body' | 'emailSubject' | 'emailBody' | 'smsBody' | 'enableEmail' | 'enablePush' | 'enableSms' | 'variables' | 'localized'
 >
 
-/** Renders in-app, email, and SMS slices for a notification enqueue payload. */
+export function variablesFor(variables: NotificationVariables, locale: NotificationLocale): Readonly<Record<string, string>> {
+  return typeof variables === 'function' ? variables(locale) : variables
+}
+
+/**
+ * Prepares a school event for delivery. The top-level copy is rendered in the school's default
+ * language; `localized` lets delivery render it again in each recipient's language.
+ */
 export async function renderNotificationEnqueueContent(
   templateService: NotificationTemplateService,
   input: RenderNotificationEnqueueContentInput,
 ): Promise<RenderedNotificationEnqueueContent> {
-  const catalog = await templateService.resolveTemplateDocument(input.schoolId)
   if (!isEventNotificationTemplateKey(input.templateKey)) {
     throw new Error(`Cannot enqueue school notification for ${input.templateKey}`)
   }
-
-  const [inApp, email, sms] = await Promise.all([
-    templateService.render({ ...input, channel: 'in_app' }),
-    templateService.render({ ...input, channel: 'email' }),
-    templateService.render({ ...input, channel: 'sms' }),
-  ])
-
-  const entry = readEventNotificationTemplate(catalog, input.templateKey)
-
-  const title = inApp.title ?? inApp.subject ?? email.subject ?? ''
+  const settings = await templateService.resolveTemplateDocument(input.schoolId)
+  const variables = Object.fromEntries(NOTIFICATION_LOCALES.map(locale => [locale, variablesFor(input.variables, locale)])) as Record<NotificationLocale, Readonly<Record<string, string>>>
+  const locale = settings.defaultLocale
+  const rendered = renderSchoolEvent(input.templateKey, locale, variables[locale])
+  const entry = readEventNotificationTemplate(settings, input.templateKey)
 
   return {
-    title,
-    variables: input.variables,
-    body: inApp.body,
-    emailSubject: email.subject ?? title,
-    emailBody: email.body,
-    smsBody: sms.body,
+    title: rendered.title,
+    variables: variables[locale],
+    body: rendered.body,
+    emailSubject: rendered.emailSubject,
+    emailBody: rendered.emailHtml,
+    smsBody: rendered.smsBody,
     enableEmail: entry.enable_email,
     enablePush: entry.enable_push,
     enableSms: entry.enable_sms,
+    localized: { templateKey: input.templateKey, variables },
   }
 }
 
 export interface RenderedInvitationContent {
+  locale: NotificationLocale
   emailSubject: string
   emailBody: string
   smsBody: string
 }
 
-/** Renders invitation email and SMS copy. */
+/** Renders invitation email and SMS copy in the school's default language. */
 export async function renderInvitationContent(
   templateService: NotificationTemplateService,
-  input: Omit<RenderNotificationEnqueueContentInput, 'templateKey'> & { templateKey?: typeof ACCOUNT_INVITATION_TEMPLATE_KEY },
+  input: { schoolId: string, variables: Readonly<Record<string, string>> },
 ): Promise<RenderedInvitationContent> {
-  const [email, sms] = await Promise.all([
-    templateService.render({
-      schoolId: input.schoolId,
-      templateKey: ACCOUNT_INVITATION_TEMPLATE_KEY,
-      channel: 'email',
-      variables: input.variables,
-    }),
-    templateService.render({
-      schoolId: input.schoolId,
-      templateKey: ACCOUNT_INVITATION_TEMPLATE_KEY,
-      channel: 'sms',
-      variables: input.variables,
-    }),
-  ])
+  const { defaultLocale } = await templateService.resolveTemplateDocument(input.schoolId)
+  const template = invitationTemplate(defaultLocale)
   return {
-    emailSubject: email.subject ?? 'Account invitation',
-    emailBody: email.body,
-    smsBody: sms.body,
+    locale: defaultLocale,
+    emailSubject: renderTemplateString(template.emailSubject, input.variables),
+    emailBody: renderTemplateString(template.emailHtml, input.variables),
+    smsBody: renderTemplateString(template.smsBody, input.variables),
   }
-}
-
-/** @deprecated Use renderInvitationContent */
-export async function renderInvitationEmailContent(
-  templateService: NotificationTemplateService,
-  input: Omit<RenderNotificationEnqueueContentInput, 'templateKey'> & {
-    templateKey?: typeof ACCOUNT_INVITATION_TEMPLATE_KEY
-  },
-): Promise<{ emailSubject: string, emailBody: string }> {
-  const content = await renderInvitationContent(templateService, input)
-  return { emailSubject: content.emailSubject, emailBody: content.emailBody }
 }

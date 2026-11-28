@@ -3,8 +3,8 @@ import type { SmsRouterPort } from "@edaya/adaptor-sms";
 import type { Environment } from "./env";
 import type { IdentitySigningKeys } from "./jwt-keys";
 import { createHash } from "node:crypto";
-import { AccountService } from "@edaya/account";
-import { createAccountRepository, createAccountSecurity, teacherQuickCodes } from "@edaya/adaptor-account";
+import { AccountService, NotificationLanguageService } from "@edaya/account";
+import { createAccountRepository, createAccountSecurity, notificationLanguages, teacherQuickCodes } from "@edaya/adaptor-account";
 import { createBetterAuthAdapter } from "@edaya/adaptor-auth-better-auth";
 import { sql } from "drizzle-orm";
 import { methodEnabled } from "@/lib/sms-config";
@@ -25,6 +25,7 @@ export interface IdentityRuntime {
   sendContactCode: (kind: "email" | "phone", destination: string, code: string, attemptId: string, locale: "en" | "fr") => Promise<void>;
   quickCodeDelivery: ReturnType<typeof quickCodeDelivery>;
   quickCodes: ReturnType<typeof teacherQuickCodes>;
+  notificationLanguage: NotificationLanguageService;
   accountById: ReturnType<typeof createAccountRepository>["repository"]["get"];
   auth: {
     handler: (request: Request) => Promise<Response>;
@@ -34,6 +35,10 @@ export interface IdentityRuntime {
 }
 export interface CreateIdentityRuntimeOptions {
   schoolReceipt?: (receipt: import("@edaya/account").DeliveryReceipt) => Promise<void>;
+  /** Stores Meta template review changes received on the WhatsApp webhook. */
+  whatsappTemplateStatus?: (update: import("./whatsapp-webhook").WhatsAppTemplateStatusUpdate) => Promise<void>;
+  /** Copies account notification language changes to School. */
+  notificationLanguageSync?: import("@edaya/account").NotificationLanguageSyncPort;
   keys?: IdentitySigningKeys;
   teacherEligible?: (scope: { teacherId: string; schoolId: string }, accountId: string) => Promise<boolean>;
   /** Explicit local capture composition only; never inferred for Workers. */
@@ -84,13 +89,16 @@ export async function createIdentityRuntime(env: Environment, options: CreateIde
         return false;
       throw new Error("Privileged Account policy must be composed in-process");
     } }, options.now ?? Date.now, env.RUNTIME !== "worker" && env.NODE_ENV !== "production" && (env.NODE_ENV === "test" || options.localFixtures === true), { mode: env.PHONE_AUTH_MODE, supports: phone => /^\+225(?:01|05|07)\d{8}$/.test(phone) && (env.PHONE_AUTH_MODE === "whatsapp_first" || smsRouter.supports(phone)), methods: phone => phoneMethods(env).channels.filter(method => method !== "sms" || smsRouter.supports(phone)), delivery }, createTermsPolicy(env), async () => ({ eligible: env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true }), { lookup: quickCodes.lookup, eligible: options.teacherEligible ?? (async () => false) }, methodEnabled(env, "otp", "email"));
+    const notificationLanguage = new NotificationLanguageService(accounts, notificationLanguages(db), options.notificationLanguageSync, options.now ?? Date.now);
     const auth = {
-      handler: createAccountAuthHandler(accounts, env, keys, options.schoolReceipt),
+      handler: createAccountAuthHandler(accounts, env, keys, options.schoolReceipt, notificationLanguage, options.whatsappTemplateStatus),
       async purgeExpiredCredentials() {
         const now = (options.now ?? Date.now)();
         for (const table of ["session", "pending", "invitation_redemption", "quota", "otp_cooldown", "otp_request", "otp_receipt"])
           await db.execute(sql`DELETE FROM ${sql.identifier("identity")}.${sql.identifier(table)} WHERE expires_at<=${now}`);
         await db.execute(sql`DELETE FROM identity.challenge WHERE expires_at<=${now - 3600000}`);
+        // Hourly retry for language changes School has not acknowledged.
+        await notificationLanguage.retryUnsynced();
       },
     };
     return {
@@ -100,6 +108,7 @@ export async function createIdentityRuntime(env: Environment, options: CreateIde
       auth,
       accounts,
       quickCodes,
+      notificationLanguage,
       async sendContactCode(kind, destination, code, attemptId, locale) {
         const channel = kind === "email" ? "email" : phoneMethods(env).channels.find(method => method !== "sms" || smsRouter.supports(destination));
         if (!channel)

@@ -116,6 +116,7 @@ export const schoolNotificationTemplates = pgTable('school_notification_template
   id: text('school_id').primaryKey(),
   phonePolicy: jsonb('phone_policy').$type<SchoolPhonePolicy>(),
   invitationSmsEnabled: boolean('invitation_sms_enabled').notNull().default(false),
+  defaultLocale: text('default_locale').$type<'fr' | 'en'>().notNull().default('fr'),
   announcementPublished: jsonb('announcement_published').$type<EventNotificationTemplateEntry>().notNull(),
   reportCardPublished: jsonb('report_card_published').$type<EventNotificationTemplateEntry>().notNull(),
   attendanceRecorded: jsonb('attendance_recorded').$type<EventNotificationTemplateEntry>().notNull(),

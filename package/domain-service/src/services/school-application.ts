@@ -5,6 +5,7 @@ import type { ServiceArgs } from './service-args'
 import { AuthorizationError, AuthorizationErrorCode, createSystemActorMetadata, isSchoolScopedActor } from '@edaya/authorization'
 import { AccountInvitationKind, AccountInvitationStatus, maskInvitationContact } from '@edaya/core'
 import { staffInvitationRequiresTotp } from '../capabilities/invitations/staff-invitation-requires-totp'
+import { getPlatformNotificationDeliveryInspection, listPlatformNotificationDeliveries } from '../capabilities/notifications/inspection/platform-inspection'
 import { CommandExecution } from './commands/command-execution'
 import { SchoolService } from './school-service'
 
@@ -47,6 +48,15 @@ export class SchoolApplication {
     if (!this.args.durableWork)
       throw new Error('Durable dispatch requires a persistent work store')
     return this.args.durableWork
+  }
+
+  /** Cross-school delivery inspection for platform operators; each read is audited. */
+  listPlatformNotificationDeliveries(actor: ActorMetadata, input: Parameters<typeof listPlatformNotificationDeliveries>[1]) {
+    return listPlatformNotificationDeliveries({ actor, repositories: this.repositories, notificationGateway: this.args.notificationGateway }, input)
+  }
+
+  getPlatformNotificationDeliveryInspection(actor: ActorMetadata, input: Parameters<typeof getPlatformNotificationDeliveryInspection>[1]) {
+    return getPlatformNotificationDeliveryInspection({ actor, repositories: this.repositories, notificationGateway: this.args.notificationGateway }, input)
   }
 
   forActor(actor: ActorMetadata): SchoolService {

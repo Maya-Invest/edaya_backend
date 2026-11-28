@@ -51,6 +51,8 @@ type AuthClients<TSchemas extends Record<string, unknown>> = {
   linkIdentifier: (payload: SchemaName<TSchemas, 'AuthStart'>) => Promise<SchemaName<TSchemas, 'AuthPrimaryStatus'>>
   selectMessagingPrimary: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => Promise<SchemaName<TSchemas, 'AuthSuccess'>>
   unlinkIdentifier: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => Promise<SchemaName<TSchemas, 'AuthSuccess'>>
+  notificationLanguage: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => Promise<SchemaName<TSchemas, 'AuthNotificationLanguage'>>
+  selectNotificationLanguage: (payload: SchemaName<TSchemas, 'AuthNotificationLanguage'>) => Promise<SchemaName<TSchemas, 'AuthNotificationLanguage'>>
   security: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => Promise<SchemaName<TSchemas, 'AuthSecurity'>>
   disableTotp: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => Promise<SchemaName<TSchemas, 'AuthSuccess'>>
   getSession: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => Promise<SchemaName<TSchemas, 'AuthSnapshot'>>
@@ -114,6 +116,8 @@ type PlatformUsersClients<TSchemas extends Record<string, unknown>> = {
   list: () => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>[]>
   create: (payload: SchemaName<TSchemas, 'CreatePlatformUserRequest'>) => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>>
   deactivate: (params: { id: string }) => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>>
+  listNotificationDeliveries: (payload: SchemaName<TSchemas, 'ListPlatformNotificationDeliveriesQuery'>) => Promise<SchemaName<TSchemas, 'NotificationDeliveryListResponse'>>
+  inspectNotificationDelivery: (payload: SchemaName<TSchemas, 'GetPlatformNotificationDeliveryInspectionQuery'>) => Promise<SchemaName<TSchemas, 'NotificationDeliveryInspectionResponse'>>
 }
 
 type PublicClients<TSchemas extends Record<string, unknown>> = {
@@ -211,6 +215,8 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     linkIdentifier: (payload: SchemaName<TSchemas, 'AuthStart'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/identifiers/start', {}, 'root'), { body: payload }),
     selectMessagingPrimary: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/identifiers/messaging-primary', {}, 'root'), { body: payload }),
     unlinkIdentifier: (payload: SchemaName<TSchemas, 'AuthUnlink'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/identifiers/unlink', {}, 'root'), { body: payload }),
+    notificationLanguage: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/notification-language', {}, 'root'), { body: payload }),
+    selectNotificationLanguage: (payload: SchemaName<TSchemas, 'AuthNotificationLanguage'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/notification-language/select', {}, 'root'), { body: payload }),
     security: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/security', {}, 'root'), { body: payload }),
     disableTotp: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/totp/disable', {}, 'root'), { body: payload }),
     getSession: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/session', {}, 'root'), { body: payload }),
@@ -269,6 +275,8 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     list: () => transport.request('GET', resolveClientRoutePath('platform-users')),
     create: (payload: SchemaName<TSchemas, 'CreatePlatformUserRequest'>) => transport.request('POST', resolveClientRoutePath('platform-users'), { body: payload }),
     deactivate: (params: { id: string }) => transport.request('POST', resolveClientRoutePath('platform-users/{id}/deactivate', params)),
+    listNotificationDeliveries: (payload: SchemaName<TSchemas, 'ListPlatformNotificationDeliveriesQuery'>) => transport.request('POST', resolveClientRoutePath('platform/notification-deliveries/list'), { body: payload }),
+    inspectNotificationDelivery: (payload: SchemaName<TSchemas, 'GetPlatformNotificationDeliveryInspectionQuery'>) => transport.request('POST', resolveClientRoutePath('platform/notification-deliveries/inspect'), { body: payload }),
   } as PlatformUsersClients<TSchemas>,
     public: {
     listMyInvitations: () => transport.request('GET', resolveClientRoutePath('public/me/invitations', {}, 'root')),

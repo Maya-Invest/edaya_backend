@@ -1,5 +1,5 @@
 import type { OtpMessage, OtpPhonePort } from "@edaya/account";
-import type { BusinessMessage, BusinessPhonePort, DeliveryLocale, EventNotificationTemplateKey, InvitationMessage, InvitationPhonePort, SubmissionResult } from "@edaya/core";
+import type { AdapterPreview, BusinessMessage, BusinessPhonePort, DeliveryLocale, EventNotificationTemplateKey, InvitationMessage, InvitationPhonePort, SubmissionResult, WhatsAppTemplateRecord, WhatsAppTemplateStatus, WhatsAppTemplateStatusLookup, WhatsAppTemplateVariant } from "@edaya/core";
 import { EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_VARIABLES } from "@edaya/core";
 
 export interface Template { name: string; language: string }
@@ -33,6 +33,44 @@ function body(parameters: readonly string[], values: Readonly<Record<string, str
 }
 const button = (value: string): Component => ({ type: "button", sub_type: "url", index: "0", parameters: [text(value)] });
 
+/** Meta template review states, normalized; an unlisted value is `unknown`. */
+export function normalizeTemplateStatus(value: string | undefined): WhatsAppTemplateStatus {
+  const status = value?.toUpperCase();
+  if (status === "APPROVED")
+    return "approved";
+  if (status === "PENDING" || status === "IN_APPEAL")
+    return "pending";
+  if (status === "PAUSED" || status === "FLAGGED" || status === "LIMIT_EXCEEDED")
+    return "paused";
+  if (status === "REJECTED")
+    return "rejected";
+  if (status === "DISABLED" || status === "DELETED" || status === "PENDING_DELETION")
+    return "disabled";
+  return "unknown";
+}
+
+/** Approved body with `{{1}}`-style placeholders replaced by the ordered parameter values. */
+function fillApprovedText(template: WhatsAppTemplateRecord | undefined, values: readonly string[]): string | undefined {
+  return template?.bodyText?.replace(/\{\{(\d+)\}\}/g, (match, index: string) => values[Number(index) - 1] ?? match);
+}
+
+/**
+ * Shared by sending and previews. A variant Meta reports as not approved is unavailable; a variant
+ * with no known status yet is still sent, so delivery keeps working before the first catalog refresh.
+ */
+async function approval(lookup: WhatsAppTemplateStatusLookup | undefined, template: Template): Promise<{ record?: WhatsAppTemplateRecord; blocked?: string }> {
+  const record = await lookup?.(template.name, template.language);
+  return record && record.status !== "approved" ? { record, blocked: `WHATSAPP_TEMPLATE_${record.status.toUpperCase()}` } : { record };
+}
+
+function preview(template: Template, record: WhatsAppTemplateRecord | undefined, parameters: readonly string[], buttonUrl?: string): AdapterPreview {
+  return { available: true, content: {
+    text: fillApprovedText(record, parameters),
+    ...(buttonUrl ? { buttons: [{ label: record?.buttonText, url: buttonUrl }] } : {}),
+    whatsapp: { templateName: template.name, language: template.language, parameters, status: record?.status ?? "unknown" },
+  } };
+}
+
 export class WhatsAppClient {
   constructor(private readonly connection: WhatsAppConnection, private readonly request: (url: string, init: RequestInit) => Promise<Response> = fetch) {}
   async submit(to: string, reference: string, template: Template, components: Component[]): Promise<SubmissionResult> {
@@ -52,6 +90,28 @@ export class WhatsAppClient {
     }
     catch { return { status: "uncertain" }; }
   }
+
+  /** Every template in the business account with its Meta status and approved text. */
+  async listTemplates(businessAccountId: string): Promise<WhatsAppTemplateRecord[]> {
+    const { token, version } = this.connection;
+    const templates: WhatsAppTemplateRecord[] = [];
+    let next: string | undefined = `https://graph.facebook.com/${version}/${businessAccountId}/message_templates?fields=name,language,status,components&limit=100`;
+    while (next) {
+      const response = await this.request(next, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
+      if (!response.ok)
+        throw new Error(`WHATSAPP_TEMPLATE_LIST_FAILED_${response.status}`);
+      const page = await response.json() as { data?: { name?: string; language?: string; status?: string; components?: { type?: string; text?: string; buttons?: { type?: string; text?: string }[] }[] }[]; paging?: { next?: string } };
+      for (const item of page.data ?? []) {
+        if (!item.name || !item.language)
+          continue;
+        const bodyText = item.components?.find(component => component.type === "BODY")?.text;
+        const buttonText = item.components?.find(component => component.type === "BUTTONS")?.buttons?.find(entry => entry.type === "URL")?.text;
+        templates.push({ name: item.name, language: item.language, status: normalizeTemplateStatus(item.status), ...(bodyText ? { bodyText } : {}), ...(buttonText ? { buttonText } : {}) });
+      }
+      next = page.paging?.next;
+    }
+    return templates;
+  }
 }
 class WhatsAppPhone {
   constructor(protected readonly client: WhatsAppClient) {}
@@ -64,31 +124,72 @@ export class WhatsAppOtpPhone extends WhatsAppPhone implements OtpPhonePort {
   }
 }
 export class WhatsAppInvitationPhone extends WhatsAppPhone implements InvitationPhonePort {
-  constructor(client: WhatsAppClient, private readonly templates: InvitationTemplates) {
+  constructor(client: WhatsAppClient, private readonly templates: InvitationTemplates, private readonly status?: WhatsAppTemplateStatusLookup) {
     super(client);
     validateSchoolTemplates({ account_invitation: templates }, "invitation");
   }
 
-  async sendInvitationPhone(message: InvitationMessage): Promise<SubmissionResult> {
+  private format(message: InvitationMessage): { template: SchoolTemplate; components: Component[] | undefined; parameters: string[]; buttonUrl: string } {
     const template = this.templates[message.locale];
     const components = body(template.parameters, { ...message });
-    if (!components || !message.invitationToken.trim())
+    const buttonPath = `${message.actorKind}/${encodeURIComponent(message.invitationToken)}`;
+    return { template, components: components && message.invitationToken.trim() ? [...components, button(buttonPath)] : undefined, parameters: template.parameters.map(key => String((message as unknown as Record<string, unknown>)[key] ?? "")), buttonUrl: `${template.buttonBaseUrl ?? ""}${buttonPath}` };
+  }
+
+  async sendInvitationPhone(message: InvitationMessage): Promise<SubmissionResult> {
+    const { template, components } = this.format(message);
+    if (!components)
       return { status: "rejected", reason: "WHATSAPP_TEMPLATE_VARIABLE_MISSING", retryable: false };
-    return this.client.submit(message.destination, message.attemptId, template, [...components, button(`${message.actorKind}/${encodeURIComponent(message.invitationToken)}`)]);
+    const { blocked } = await approval(this.status, template);
+    if (blocked)
+      return { status: "rejected", reason: blocked, retryable: false };
+    return this.client.submit(message.destination, message.attemptId, template, components);
+  }
+
+  async previewInvitationPhone(message: InvitationMessage): Promise<AdapterPreview> {
+    const { template, components, parameters, buttonUrl } = this.format(message);
+    if (!components)
+      return { available: false, reason: "WHATSAPP_TEMPLATE_VARIABLE_MISSING" };
+    const { record, blocked } = await approval(this.status, template);
+    return blocked ? { available: false, reason: blocked } : preview(template, record, parameters, buttonUrl);
+  }
+
+  templateVariants(): WhatsAppTemplateVariant[] {
+    return (["fr", "en"] as const).map(locale => ({ purpose: "invitation", key: "account_invitation", locale, name: this.templates[locale].name, language: this.templates[locale].language }));
   }
 }
 export class WhatsAppBusinessPhone extends WhatsAppPhone implements BusinessPhonePort {
-  constructor(client: WhatsAppClient, private readonly templates: BusinessTemplates) {
+  constructor(client: WhatsAppClient, private readonly templates: BusinessTemplates, private readonly status?: WhatsAppTemplateStatusLookup) {
     super(client);
     validateSchoolTemplates(templates, "business");
   }
 
-  async sendBusinessPhone(message: BusinessMessage): Promise<SubmissionResult> {
+  private format(message: BusinessMessage): { template: SchoolTemplate; components: Component[]; parameters: string[] } | undefined {
     const event = EVENT_NOTIFICATION_TEMPLATE_KEYS.find(key => key === message.eventKey);
     const template = event && this.templates[event][message.locale];
     const components = template && body(template.parameters, message.variables);
-    if (!template || !components)
+    return template && components ? { template, components, parameters: template.parameters.map(key => message.variables[key] ?? "") } : undefined;
+  }
+
+  async sendBusinessPhone(message: BusinessMessage): Promise<SubmissionResult> {
+    const formatted = this.format(message);
+    if (!formatted)
       return { status: "rejected", reason: "WHATSAPP_TEMPLATE_UNAVAILABLE", retryable: false };
-    return this.client.submit(message.destination, message.attemptId, template, components);
+    const { blocked } = await approval(this.status, formatted.template);
+    if (blocked)
+      return { status: "rejected", reason: blocked, retryable: false };
+    return this.client.submit(message.destination, message.attemptId, formatted.template, formatted.components);
+  }
+
+  async previewBusinessPhone(message: BusinessMessage): Promise<AdapterPreview> {
+    const formatted = this.format(message);
+    if (!formatted)
+      return { available: false, reason: "WHATSAPP_TEMPLATE_UNAVAILABLE" };
+    const { record, blocked } = await approval(this.status, formatted.template);
+    return blocked ? { available: false, reason: blocked } : preview(formatted.template, record, formatted.parameters);
+  }
+
+  templateVariants(): WhatsAppTemplateVariant[] {
+    return EVENT_NOTIFICATION_TEMPLATE_KEYS.flatMap(key => (["fr", "en"] as const).map(locale => ({ purpose: "business" as const, key, locale, name: this.templates[key][locale].name, language: this.templates[key][locale].language })));
   }
 }

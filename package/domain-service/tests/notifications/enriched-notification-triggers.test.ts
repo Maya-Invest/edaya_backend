@@ -112,7 +112,9 @@ describe('enriched notification triggers', () => {
     })
 
     expect(input).not.toBeNull()
-    expect(input?.title).toBe('Chapter 5 exercises due sam. 20 juin 2026')
+    expect(input?.title).toBe('Chapter 5 exercises à rendre le sam. 20 juin 2026')
+    const { dueDateLabel } = input?.localized?.variables.en ?? {}
+    expect(dueDateLabel).toBe('Sat, 20 Jun 2026')
     expect(input?.body).toContain('Mathematics')
     expect(input?.body).toContain('6ème A')
   })
@@ -141,7 +143,7 @@ describe('enriched notification triggers', () => {
     })
 
     expect(input).not.toBeNull()
-    expect(input?.title).toBe('Reminder: Science fair')
+    expect(input?.title).toBe('Rappel : Science fair')
     expect(input?.body).toContain('6ème A')
     expect(input?.recipients?.length).toBeGreaterThan(0)
   })

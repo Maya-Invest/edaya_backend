@@ -21,6 +21,11 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /from ["'](?:@edaya\/(?:adaptor-|service|authorization)|drizzle-orm|pg["'/]|@\/|[^"']*(?:apps|tooling)\/)/,
     searchPath: `package/${name}/src`,
   })),
+  {
+    label: 'notification template catalog stays dependency-free',
+    pattern: /(?:from\s+|import\s*\()["'](?:@edaya\/|@maya-invest\/|zod|hono|drizzle-orm|pg["'/]|cloudflare:|node:|@\/|[^"']*(?:apps|tooling)\/)/,
+    searchPath: 'package/notification-templates/src',
+  },
   ...['domain-account', 'domain-core', 'domain-authorization', 'domain-service'].map(name => ({
     label: 'domain imports infrastructure or transport',
     pattern: /(?:from\s+|import\s*\()["'](?:@edaya\/adaptor-|hono|@hono\/|exceljs|xlsx|drizzle-orm|pg["'/]|cloudflare:|[^"']*(?:apps|tooling)\/)/,

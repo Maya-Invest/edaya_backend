@@ -24,17 +24,16 @@ export async function handleAnnouncementPublished(
   }
 
   const { schoolName } = await resolveSchoolContext(context.repositories, announcement.schoolId)
-  const priorityLabel = labelAnnouncementPriority(announcement.priority)
   const content = await renderNotificationEnqueueContent(context.templateService, {
     schoolId: announcement.schoolId,
     templateKey: ANNOUNCEMENT_PUBLISHED_EVENT_KEY,
-    variables: {
+    variables: locale => ({
       schoolName,
       announcementTitle: announcement.title,
       announcementBody: announcement.content,
       announcementBodyShort: truncateNotificationText(announcement.content),
-      priorityLabel,
-    },
+      priorityLabel: labelAnnouncementPriority(announcement.priority, locale),
+    }),
   })
 
   for (const delivery of deliveries) {

@@ -77,19 +77,18 @@ export const calendarEventReminderTrigger: NotificationTriggerRegistration<Calen
     }
 
     const { schoolName, timeZone } = await resolveSchoolContext(context.repositories, entity.schoolId)
-    const scopeLabel = await resolveCalendarEventScopeLabel(context.repositories, entity)
-    const dateRange = formatNotificationDateRange(entity.startDate, entity.endDate, timeZone)
+    const scopeLabels = { fr: await resolveCalendarEventScopeLabel(context.repositories, entity, 'fr'), en: await resolveCalendarEventScopeLabel(context.repositories, entity, 'en') }
     const content = await renderNotificationEnqueueContent(context.templateService, {
       schoolId: entity.schoolId,
       templateKey: CALENDAR_EVENT_REMINDER_EVENT_KEY,
-      variables: {
+      variables: locale => ({
         schoolName,
         eventTitle: entity.title,
-        startDate: formatNotificationDate(entity.startDate, timeZone),
-        endDate: formatNotificationDate(entity.endDate, timeZone),
-        dateRange,
-        scopeLabel,
-      },
+        startDate: formatNotificationDate(entity.startDate, timeZone, locale),
+        endDate: formatNotificationDate(entity.endDate, timeZone, locale),
+        dateRange: formatNotificationDateRange(entity.startDate, entity.endDate, timeZone, locale),
+        scopeLabel: scopeLabels[locale],
+      }),
     })
 
     return {

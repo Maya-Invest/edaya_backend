@@ -8,6 +8,7 @@ import { clearAllTables } from './lib/schema-init'
 import { PostgresAtomicExecution, transactionContext } from './lib/transaction'
 import { asStoreDatabase } from './postgres-store'
 import { PostgresAccountInvitationStore } from './stores/account-invitation-store'
+import { PostgresAccountNotificationLocales } from './stores/account-notification-locales'
 import { PostgresAssessmentDependencies } from './stores/assessment-dependencies-store'
 import { PostgresAttachmentUploadStore } from './stores/attachment-upload-store'
 import { PostgresAutoBilling } from './stores/auto-billing-store'
@@ -51,6 +52,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
   public readonly financeProjections: PostgresFinanceProjections
   public readonly studentHistory: PostgresStudentHistory
   public readonly businessPreferences: PostgresBusinessPreferences
+  public readonly accountNotificationLocales: PostgresAccountNotificationLocales
   public readonly deliveryInbox: PostgresDeliveryInbox
   public readonly guardianHome: PostgresGuardianHome
   public readonly teacherIncidents: PostgresTeacherIncidents
@@ -164,6 +166,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.financeProjections = new PostgresFinanceProjections(db)
     this.studentHistory = new PostgresStudentHistory(db)
     this.businessPreferences = new PostgresBusinessPreferences(db)
+    this.accountNotificationLocales = new PostgresAccountNotificationLocales(db)
     this.deliveryInbox = new PostgresDeliveryInbox(db)
     this.guardianHome = new PostgresGuardianHome(db)
     this.teacherIncidents = new PostgresTeacherIncidents(db)

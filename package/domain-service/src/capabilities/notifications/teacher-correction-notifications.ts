@@ -1,7 +1,9 @@
 import type { Permission } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createStaffActorMetadata } from '@edaya/authorization'
 import { MessageDeliveryRecipientKind } from '@edaya/core'
+import { teacherCorrectionAlert } from '@edaya/notification-templates'
 import { deliverNotification } from './delivery/deliver-notification'
 
 export async function notifyTeacherCorrection(base: BaseSchoolService, row: { id: string, schoolId: string, classGroupId: string, authorSubjectId: string, version: number, reason: string, assessmentId?: string, workflow?: string, periodId?: string, studentIds?: string[] }, action: 'requested' | 'revised' | 'approved' | 'rejected', permission: Permission) {
@@ -34,7 +36,8 @@ export async function notifyTeacherCorrection(base: BaseSchoolService, row: { id
   }
   if (!recipients.length)
     return
-  const labels = { requested: 'Correction à examiner', revised: 'Demande de correction révisée', approved: 'Correction approuvée', rejected: 'Correction refusée' }
+  const values = { classGroupName: group.name, reason: row.reason }
+  const alert = { ...teacherCorrectionAlert(action, 'fr', values), localize: (locale: NotificationLocale) => teacherCorrectionAlert(action, locale, values) }
   const source: { assessmentId?: string, classGroupId?: string, periodId?: string, studentId?: string } = {}
   if (action === 'approved' || action === 'rejected') {
     if (row.assessmentId)
@@ -45,5 +48,5 @@ export async function notifyTeacherCorrection(base: BaseSchoolService, row: { id
       source.studentId = row.studentIds[0]!
     }
   }
-  await deliverNotification({ repositories: base.repositories, notificationGateway: base.notificationGateway }, { schoolId: row.schoolId, kind: 'event', eventKey: `teacher_correction.${action}`, idempotencyKeyPrefix: `teacher_correction:${row.id}:${row.version}:${action}`, title: labels[action], body: `${group.name} · ${row.reason}`, enablePush: true, enableEmail: false, enableSms: false, recipients, metadata: { ...source, correctionId: row.id, path: `/school/corrections?correction=${encodeURIComponent(row.id)}` } })
+  await deliverNotification({ repositories: base.repositories, notificationGateway: base.notificationGateway }, { schoolId: row.schoolId, kind: 'event', eventKey: `teacher_correction.${action}`, idempotencyKeyPrefix: `teacher_correction:${row.id}:${row.version}:${action}`, ...alert, enablePush: true, enableEmail: false, enableSms: false, recipients, metadata: { ...source, correctionId: row.id, path: `/school/corrections?correction=${encodeURIComponent(row.id)}` } })
 }

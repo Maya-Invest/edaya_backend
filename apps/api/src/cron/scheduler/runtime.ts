@@ -298,6 +298,8 @@ export async function consumeScheduler(runtime: ApiRuntime, message: SchedulerMe
         if (!runtime.getIdentityRuntime)
           throw new Error("Missing Identity runtime");
         await (await runtime.getIdentityRuntime()).auth.purgeExpiredCredentials();
+        // Same hourly slot: refresh Meta template statuses. A failure here fails the run after cleanup is done.
+        await runtime.refreshWhatsAppTemplates?.();
       }
       else {
         const school = await signals(runtime);

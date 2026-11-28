@@ -7,6 +7,7 @@ import { jsonContent } from "stoker/openapi/helpers";
 import { routeErrorResponse, unauthorizedResponse } from "@/http/responses";
 import { queryRouteOperation } from "@/lib/school-api/openapi/client-extensions";
 import { coreQueries } from "@/lib/school-api/registry";
+import { notificationDeliveryFilters } from "@/lib/school-api/schemas/notification-inspection";
 import { schoolApiPath } from "./paths";
 import { coreRouteErrorResponses, validatedJson } from "./shared";
 
@@ -322,6 +323,14 @@ export function buildQueryRoutes(): SchoolApiRoutePair[] {
           return c.json(await service.getTeacherFamilyFeedbackResult({ targetId: payload.targetId as string }) as never, HttpStatusCodes.OK);
         }
 
+        if (queryConfig.methodName === "getSchoolNotificationConfiguration")
+          return c.json(await service.getSchoolNotificationConfiguration() as never, HttpStatusCodes.OK);
+        if (queryConfig.methodName === "getNotificationTemplatePreview")
+          return c.json(await service.getNotificationTemplatePreview(payload as unknown as Parameters<typeof service.getNotificationTemplatePreview>[0]) as never, HttpStatusCodes.OK);
+        if (queryConfig.methodName === "listNotificationDeliveries")
+          return c.json(await service.listNotificationDeliveries(notificationDeliveryFilters(payload as never)) as never, HttpStatusCodes.OK);
+        if (queryConfig.methodName === "getNotificationDeliveryInspection")
+          return c.json(await service.getNotificationDeliveryInspection({ deliveryId: payload.deliveryId as string }) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "listTeacherGuardianRecipients")
           return c.json(await service.listTeacherGuardianRecipients(payload as Parameters<typeof service.listTeacherGuardianRecipients>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "listConversationRecipients")

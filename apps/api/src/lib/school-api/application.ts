@@ -24,6 +24,22 @@ export class ApiSchoolApplication {
     return this.application.redeemInvitationClaim(...args);
   }
 
+  /** Stores Identity's account notification language for School deliveries; stale versions are ignored. */
+  async setAccountNotificationLocale(subjectId: string, locale: "fr" | "en" | null, version: number): Promise<void> {
+    const store = this.application.repositories.accountNotificationLocales;
+    if (!store)
+      throw new Error("Account notification locale store is not configured");
+    await store.set(subjectId, locale, version);
+  }
+
+  listPlatformNotificationDeliveries(...args: Parameters<CoreSchoolApplication["listPlatformNotificationDeliveries"]>) {
+    return this.application.listPlatformNotificationDeliveries(...args);
+  }
+
+  getPlatformNotificationDeliveryInspection(...args: Parameters<CoreSchoolApplication["getPlatformNotificationDeliveryInspection"]>) {
+    return this.application.getPlatformNotificationDeliveryInspection(...args);
+  }
+
   get importPersistence(): import("@edaya/core").ImportPersistencePort {
     return this.application.importPersistence;
   }

@@ -552,6 +552,7 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   unregisterPushDevice: commandMessageResponseSchema,
   updateSchoolNotificationTemplates: schoolNotificationTemplatesResponseSchema,
   resetSchoolNotificationTemplates: schoolNotificationTemplatesResponseSchema,
+  updateSchoolNotificationConfiguration: schoolNotificationTemplatesResponseSchema,
 };
 
 export function resolveCommandResponseSchema(methodName: string): z.ZodTypeAny {

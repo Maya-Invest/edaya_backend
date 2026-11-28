@@ -1,4 +1,4 @@
-import type { EmailTransportPort, SchoolDeliveryAdapters } from "@edaya/core";
+import type { EmailTransportPort, SchoolDeliveryAdapters, WhatsAppTemplateStatusLookup } from "@edaya/core";
 import type { SmsRouterPort } from "@edaya/adaptor-sms";
 import { SmsBusinessPhone, SmsInvitationPhone } from "@edaya/adaptor-sms";
 import { WhatsAppBusinessPhone, WhatsAppClient, WhatsAppInvitationPhone } from "@edaya/adaptor-whatsapp";
@@ -10,7 +10,14 @@ import { resolveEmailFrom } from "@edaya/adaptor-notify";
 import { methodEnabled } from "@/lib/sms-config";
 import type { Environment } from "../env/schema";
 
-export function schoolPhoneAdapters(env: Environment, sms: SmsRouterPort): Pick<SchoolDeliveryAdapters, "invitationPhone" | "businessPhone"> {
+export function whatsAppClient(env: Environment): WhatsAppClient | undefined {
+  return env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID && env.WHATSAPP_API_VERSION
+    ? new WhatsAppClient({ token: env.WHATSAPP_ACCESS_TOKEN, phoneId: env.WHATSAPP_PHONE_NUMBER_ID, version: env.WHATSAPP_API_VERSION })
+    : undefined;
+}
+
+/** `templateStatus` blocks WhatsApp variants Meta reports as paused, rejected or disabled, for sends and previews alike. */
+export function schoolPhoneAdapters(env: Environment, sms: SmsRouterPort, templateStatus?: WhatsAppTemplateStatusLookup): Pick<SchoolDeliveryAdapters, "invitationPhone" | "businessPhone"> {
   const adapters: Pick<SchoolDeliveryAdapters, "invitationPhone" | "businessPhone"> = { invitationPhone: {}, businessPhone: {} };
   if (env.SMS_TRANSPORT === "router") {
     if (methodEnabled(env, "invitation", "sms"))
@@ -25,9 +32,9 @@ export function schoolPhoneAdapters(env: Environment, sms: SmsRouterPort): Pick<
       throw new Error("WhatsApp school delivery requires sender, credentials and receipt configuration");
     const client = new WhatsAppClient({ token: env.WHATSAPP_ACCESS_TOKEN, phoneId: env.WHATSAPP_PHONE_NUMBER_ID, version: env.WHATSAPP_API_VERSION });
     if (invitation)
-      adapters.invitationPhone.whatsapp = new WhatsAppInvitationPhone(client, JSON.parse(invitation) as InvitationTemplates);
+      adapters.invitationPhone.whatsapp = new WhatsAppInvitationPhone(client, JSON.parse(invitation) as InvitationTemplates, templateStatus);
     if (business)
-      adapters.businessPhone.whatsapp = new WhatsAppBusinessPhone(client, JSON.parse(business) as BusinessTemplates);
+      adapters.businessPhone.whatsapp = new WhatsAppBusinessPhone(client, JSON.parse(business) as BusinessTemplates, templateStatus);
   }
   return adapters;
 }

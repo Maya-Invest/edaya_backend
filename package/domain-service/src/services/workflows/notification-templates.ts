@@ -1,11 +1,10 @@
 import type { SchoolNotificationTemplates } from '@edaya/core'
-import type { NotificationTemplateKey } from '../../capabilities/notifications/templates/keys'
+import type { EventNotificationTemplateKey, NotificationTemplateKey } from '../../capabilities/notifications/templates/keys'
 import type { SchoolNotificationTemplateDocumentPatch } from '../../capabilities/notifications/templates/merge-school-notification-templates'
 import type { BaseSchoolService } from '../base-school-service'
-import { BusinessRuleViolationError, NOTIFICATION_TEMPLATE_FIELDS, SchoolNotificationTemplates as SchoolNotificationTemplatesEntity } from '@edaya/core'
+import { BusinessRuleViolationError, SchoolNotificationTemplates as SchoolNotificationTemplatesEntity } from '@edaya/core'
 
-import { buildDefaultNotificationTemplateDocument } from '../../capabilities/notifications/templates/defaults/manifest'
-import { mergeSchoolNotificationTemplateDocument, replaceNotificationTemplateKey } from '../../capabilities/notifications/templates/merge-school-notification-templates'
+import { mergeSchoolNotificationTemplateDocument } from '../../capabilities/notifications/templates/merge-school-notification-templates'
 
 import { BaseServiceWorkflow } from './base-service-workflow'
 
@@ -22,13 +21,41 @@ export interface ResetSchoolNotificationTemplatesInput {
   templateKey?: NotificationTemplateKey
 }
 
+export interface NotificationEventChannels {
+  email?: boolean
+  push?: boolean
+  phone?: boolean
+}
+
+export interface UpdateSchoolNotificationConfigurationInput {
+  schoolId: string
+  defaultLocale?: 'fr' | 'en'
+  events?: Partial<Record<EventNotificationTemplateKey, NotificationEventChannels>>
+  phonePolicy?: SchoolNotificationTemplateDocumentPatch['phonePolicy']
+  invitationSmsEnabled?: boolean
+  expectedUpdatedAt?: Date
+}
+
+/** Notification wording is owned by EDaya; schools edit only language, channels and phone methods. */
+const TEMPLATES_REMOVED = 'NOTIFICATION_TEMPLATES_REMOVED'
+
 export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
   constructor(base: BaseSchoolService) {
     super(base)
   }
 
-  async updateSchoolNotificationTemplates(
-    input: UpdateSchoolNotificationTemplatesInput,
+  /** @deprecated Kept for one release so cached clients fail clearly. */
+  async updateSchoolNotificationTemplates(_input: UpdateSchoolNotificationTemplatesInput): Promise<SchoolNotificationTemplates> {
+    throw new BusinessRuleViolationError(TEMPLATES_REMOVED, 'School notification templates were removed; use updateSchoolNotificationConfiguration')
+  }
+
+  /** @deprecated Kept for one release so cached clients fail clearly. */
+  async resetSchoolNotificationTemplates(_input: ResetSchoolNotificationTemplatesInput): Promise<SchoolNotificationTemplates> {
+    throw new BusinessRuleViolationError(TEMPLATES_REMOVED, 'School notification templates were removed; wording is managed by EDaya')
+  }
+
+  async updateSchoolNotificationConfiguration(
+    input: UpdateSchoolNotificationConfigurationInput,
   ): Promise<SchoolNotificationTemplates> {
     return this.baseService.atomicExecution.execute(async () => {
       await this.baseService.access.school.assertManageLifecycle()
@@ -41,47 +68,26 @@ export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
       ) {
         throw new BusinessRuleViolationError(
           'NOTIFICATION_TEMPLATE_DOCUMENT_CONFLICT',
-          'Notification templates were updated by another change',
+          'Notification settings were updated by another change',
         )
       }
 
-      const policy = input.phonePolicy ?? input.templates?.phonePolicy
-      if (policy) {
+      if (input.phonePolicy) {
         for (const purpose of ['business', 'invitation'] as const) {
           const enabled = purpose === 'business' ? this.baseService.notificationGateway.phoneMethods?.() : this.baseService.invitationDelivery.phoneMethods?.()
           const prior = existing.catalog.phonePolicy?.[purpose]?.allowed ?? (purpose === 'business' || existing.catalog.invitationSmsEnabled ? ['sms'] : [])
-          if (policy[purpose].allowed.some(method => !prior.includes(method) && !enabled?.includes(method)))
+          if (input.phonePolicy[purpose].allowed.some(method => !prior.includes(method) && !enabled?.includes(method)))
             throw new BusinessRuleViolationError('method_unavailable', 'Delivery method unavailable for this purpose')
         }
       }
-      const catalog = mergeSchoolNotificationTemplateDocument(existing.catalog, {
-        ...input.templates,
-        phonePolicy: input.phonePolicy ?? input.templates?.phonePolicy,
+      const patch: SchoolNotificationTemplateDocumentPatch = {
+        phonePolicy: input.phonePolicy,
         invitationSmsEnabled: input.invitationSmsEnabled,
-      })
-      return this.saveTemplateDocument(existing, catalog)
-    })
-  }
-
-  async resetSchoolNotificationTemplates(
-    input: ResetSchoolNotificationTemplatesInput,
-  ): Promise<SchoolNotificationTemplates> {
-    return this.baseService.atomicExecution.execute(async () => {
-      await this.baseService.access.school.assertManageLifecycle()
-      this.checkActorSchool(input.schoolId)
-
-      const existing = await this.requireTemplateDocument(input.schoolId)
-      const defaults = await buildDefaultNotificationTemplateDocument()
-
-      const catalog = input.templateKey
-        ? replaceNotificationTemplateKey(
-            existing.catalog,
-            input.templateKey,
-            defaults[NOTIFICATION_TEMPLATE_FIELDS[input.templateKey]],
-          )
-        : { ...defaults, phonePolicy: existing.catalog.phonePolicy, invitationSmsEnabled: existing.catalog.invitationSmsEnabled }
-
-      return this.saveTemplateDocument(existing, catalog)
+        defaultLocale: input.defaultLocale,
+      }
+      for (const [key, channels] of Object.entries(input.events ?? {}) as Array<[EventNotificationTemplateKey, NotificationEventChannels]>)
+        patch[key] = { enable_email: channels.email, enable_push: channels.push, enable_sms: channels.phone }
+      return this.saveTemplateDocument(existing, mergeSchoolNotificationTemplateDocument(existing.catalog, patch))
     })
   }
 

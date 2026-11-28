@@ -58,7 +58,10 @@ export default {
           await runtime.getSchoolApplication();
           await runtime.drainNotifications?.();
           await runCronHeartbeatWithRuntime(runtime, { asOf, requestIdPrefix: `worker-cron:${asOf.toISOString()}` }, logger);
-        }, async () => (await runtime.getIdentityRuntime!()).auth.purgeExpiredCredentials(), env.LEGACY_IDENTITY_CLEANUP_CRON);
+        }, async () => {
+          await (await runtime.getIdentityRuntime!()).auth.purgeExpiredCredentials();
+          await runtime.refreshWhatsAppTemplates?.();
+        }, env.LEGACY_IDENTITY_CLEANUP_CRON);
         await advanceShadow?.();
       }
       catch (error) {

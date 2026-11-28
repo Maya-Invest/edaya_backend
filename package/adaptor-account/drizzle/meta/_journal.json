@@ -50,6 +50,13 @@
       "when": 1794096000002,
       "tag": "0006_pending_invitation",
       "breakpoints": false
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794096000003,
+      "tag": "0007_notification_language",
+      "breakpoints": false
     }
   ]
 }

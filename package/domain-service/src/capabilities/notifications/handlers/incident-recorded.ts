@@ -42,16 +42,16 @@ export async function handleIncidentRecorded(
   const content = await renderNotificationEnqueueContent(context.templateService, {
     schoolId: incident.schoolId,
     templateKey: INCIDENT_RECORDED_EVENT_KEY,
-    variables: {
+    variables: locale => ({
       schoolName,
       studentName: student
         ? formatPersonName(student.firstName, student.lastName)
         : involvement.studentId,
       incidentTitle: incident.title,
       incidentDescription: incident.description,
-      incidentDate: formatNotificationDate(incident.date, timeZone),
-      incidentKindLabel: labelIncidentKind(incident.kind),
-    },
+      incidentDate: formatNotificationDate(incident.date, timeZone, locale),
+      incidentKindLabel: labelIncidentKind(incident.kind, locale),
+    }),
   })
 
   await deliverNotification({

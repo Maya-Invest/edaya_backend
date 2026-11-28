@@ -20,6 +20,7 @@ import { incidentChanges } from './incident-changes'
 import { LogbookAccessPolicy } from './logbook-policies'
 import { MarksReviewAccessPolicy } from './marks-review-policies'
 import { NotificationDeliveryAccessPolicy } from './notification-delivery-policies'
+import { NotificationLogAccessPolicy } from './notification-log-policies'
 import { SCHOOL_OWNER_ACTIONS } from './owner-authority'
 import { familyPolicy, teacherPolicy } from './portal-policies'
 import { ReportCardAccessPolicy } from './report-card-policies'
@@ -499,6 +500,7 @@ export class AccessPolicies {
   }
 
   readonly notifications = new NotificationDeliveryAccessPolicy(this)
+  readonly notificationLog = new NotificationLogAccessPolicy(this)
   readonly communications = new CommunicationsAccessPolicy(this)
 
   readonly marksReview = new MarksReviewAccessPolicy(this)

@@ -1,10 +1,10 @@
 import { methodEnabled } from "@/lib/sms-config";
-import type { Account, AccountService, AuthOutcome, AuthSession, RegistrationOffer } from "@edaya/account";
+import type { Account, AccountService, AuthOutcome, AuthSession, NotificationLanguageService, RegistrationOffer } from "@edaya/account";
 import type { Environment } from "./env";
 import type { IdentitySigningKeys } from "./jwt-keys";
 import { AuthError } from "@edaya/account";
 import { z } from "zod";
-import { AuthUnlink, AuthEnrollmentInput as enrollmentSchema, RegistrationInput, AuthResend as resendSchema, AuthStart as startSchema, AuthChallengeInput as statusSchema, TeacherCodeLogin, AuthResource as tokenSchema, AuthProof as verifySchema } from "./contracts";
+import { AuthEmptyInput, AuthNotificationLanguage, AuthUnlink, AuthEnrollmentInput as enrollmentSchema, RegistrationInput, AuthResend as resendSchema, AuthStart as startSchema, AuthChallengeInput as statusSchema, TeacherCodeLogin, AuthResource as tokenSchema, AuthProof as verifySchema } from "./contracts";
 import { resolveAllowlistedApiOrigin } from "./env";
 import { signIdentityAccessToken } from "./jwt-keys";
 import { phoneMethods } from "./phone-config";
@@ -25,6 +25,8 @@ const authPostPaths = new Set([
   "recovery",
   "identifiers/unlink",
   "identifiers/messaging-primary",
+  "notification-language",
+  "notification-language/select",
   "security",
   "totp/disable",
   "session",
@@ -49,10 +51,15 @@ export function accountUser(account: Account) {
 function sessionDto(session: AuthSession) {
   return { id: session.id, userId: session.accountId, accountId: session.accountId, createdAt: new Date(session.primaryAt).toISOString(), expiresAt: new Date(session.expiresAt).toISOString(), secondFactorAt: session.secondAt ? new Date(session.secondAt).toISOString() : null };
 }
-export function createAccountAuthHandler(service: AccountService, env: Environment, keys: IdentitySigningKeys, schoolReceipt?: Parameters<typeof createWhatsAppWebhook>[2]) {
+export function createAccountAuthHandler(service: AccountService, env: Environment, keys: IdentitySigningKeys, schoolReceipt?: Parameters<typeof createWhatsAppWebhook>[2], notificationLanguage?: NotificationLanguageService, templateStatus?: Parameters<typeof createWhatsAppWebhook>[3]) {
   const secure = new URL(env.BETTER_AUTH_URL).protocol === "https:";
   const cookieName = authCookieName(env);
-  const webhook = createWhatsAppWebhook(service, env, schoolReceipt);
+  const webhook = createWhatsAppWebhook(service, env, schoolReceipt, templateStatus);
+  const requireNotificationLanguage = () => {
+    if (!notificationLanguage)
+      throw new Error("Notification language is not composed");
+    return notificationLanguage;
+  };
   const cookie = (value: string, maxAge: number) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
   function json(value: unknown, status = 200, extra: Record<string, string> = {}) {
     return Response.json(value, { status, headers: { "cache-control": "no-store", ...extra } });
@@ -127,6 +134,12 @@ export function createAccountAuthHandler(service: AccountService, env: Environme
           await service.unlink(renewal, input.identifierId);
           return json({ success: true }, 200, { "set-cookie": cookie("", 0) });
         }
+        case "/auth/edaya/notification-language": {
+          AuthEmptyInput.parse(body);
+          return json(await requireNotificationLanguage().read(renewal));
+        }
+        case "/auth/edaya/notification-language/select":
+          return json(await requireNotificationLanguage().select(renewal, AuthNotificationLanguage.parse(body).locale));
         case "/auth/edaya/security": return json(await service.securityStatus(renewal));
         case "/auth/edaya/totp/disable": {
           await service.disableTotp(renewal);

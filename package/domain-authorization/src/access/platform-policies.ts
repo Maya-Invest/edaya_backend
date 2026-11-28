@@ -27,6 +27,8 @@ export class PlatformPolicies {
   createClient = () => this.assertAction(P.S2S_CLIENT_MANAGE)
   revokeClient = () => this.assertAction(P.S2S_CLIENT_MANAGE)
   rotateClientKey = () => this.assertAction(P.S2S_CLIENT_MANAGE)
+  /** Platform action `notification_log.read`: cross-school delivery inspection. */
+  readNotificationLog = () => this.assertAction(P.PLATFORM_NOTIFICATION_LOG_READ)
 
   async createUser(requested?: readonly PlatformAction[]) {
     const user = await this.assertAction(P.PLATFORM_USER_MANAGE)

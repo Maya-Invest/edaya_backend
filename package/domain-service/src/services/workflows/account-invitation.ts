@@ -18,6 +18,7 @@ import { BaseServiceWorkflow } from './base-service-workflow'
 export interface SendAccountInvitationInput {
   kind: AccountInvitationKind
   targetId: string
+  /** @deprecated Ignored: invitations use the school's default notification language. */
   locale?: 'fr' | 'en'
   phoneMethod?: 'sms' | 'whatsapp'
   contactChannel?: AccountInvitationContactChannel
@@ -253,7 +254,8 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
     await this.saveInvitation(invitation)
 
     const schoolName = await resolveSchoolName(this.repositories, invitation.schoolId)
-    const { emailSubject, emailBody, smsBody } = await renderInvitationContent(
+    // Invitations and resends use the school default language; the sender's language no longer applies.
+    const { locale, emailSubject, emailBody, smsBody } = await renderInvitationContent(
       this.baseService.templateService,
       {
         schoolId: invitation.schoolId,
@@ -276,7 +278,7 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       actorKind: input.kind,
       encryptedToken: security.seal(invitation.id, token),
       expiresAt: invitation.expiresAt,
-      locale: input.locale,
+      locale,
       emailSubject,
       emailBody,
       smsBody,

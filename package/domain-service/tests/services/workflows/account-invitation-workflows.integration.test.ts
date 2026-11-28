@@ -134,33 +134,24 @@ describe('AccountInvitationServiceWorkflow', () => {
     expect(transientInvitationSecurity.digest(token)).toBe(result.invitation.tokenHash)
   })
 
-  test('sendAccountInvitation delivers email rendered from school template document', async () => {
+  test('sendAccountInvitation renders platform wording in the school default language, not the sender language', async () => {
     const { service, invitationDelivery, repositories } = await createInvitationContext()
 
     const templates = await buildDefaultNotificationTemplateDocument()
-    await repositories.schoolNotificationTemplates.save(new SchoolNotificationTemplates({
-      schoolId: 'sch1',
-      ...templates,
-      accountInvitation: {
-        ...templates.accountInvitation,
-        rich_message: {
-          subject: 'Join {{schoolName}} — {{inviteeName}}',
-          body: '<p>Custom invite for {{inviteeName}} at {{schoolName}}</p>',
-        },
-      },
-    }))
+    await repositories.schoolNotificationTemplates.save(new SchoolNotificationTemplates({ schoolId: 'sch1', ...templates, defaultLocale: 'en' }))
 
     await service.accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: 'st9',
       contactValue: 'p.martin@school.edu',
-
+      locale: 'fr',
     })
 
     expect(invitationDelivery.deliveries).toHaveLength(1)
     expect(invitationDelivery.deliveries[0]).toMatchObject({
-      emailSubject: 'Join EDaya School — Paul Martin',
-      emailBody: '<p>Custom invite for Paul Martin at EDaya School</p>',
+      locale: 'en',
+      emailSubject: 'You\'re invited to join EDaya School on EDaya',
+      emailBody: '<p>Paul Martin · EDaya School</p>',
     })
   })
 

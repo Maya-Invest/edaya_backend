@@ -3,6 +3,7 @@ import {
   buildDefaultNotificationTemplateDocument,
 } from '../../src/capabilities/notifications/templates/defaults/manifest'
 import {
+  schoolNotificationTemplateDocumentPatchSchema,
   schoolNotificationTemplateDocumentSchema,
 } from '../../src/capabilities/notifications/templates/document-schema'
 import {
@@ -15,28 +16,24 @@ describe('schoolNotificationTemplateDocumentSchema', () => {
     const document = await buildDefaultNotificationTemplateDocument()
 
     expect(() => schoolNotificationTemplateDocumentSchema.parse(document)).not.toThrow()
-    expect(Object.keys(document).sort()).toEqual(
-      ['invitationSmsEnabled', ...Object.values(NOTIFICATION_TEMPLATE_FIELDS)].sort(),
-    )
     expect(NOTIFICATION_TEMPLATE_KEYS).toHaveLength(Object.values(NOTIFICATION_TEMPLATE_FIELDS).length)
   })
 
-  test('requires copy types for operational templates', () => {
-    expect(() => schoolNotificationTemplateDocumentSchema.parse({
-      announcementPublished: {
-        rich_message: { subject: 'Hi', body: '<p>Hi</p>' },
-      },
-    })).toThrow()
+  test('strips legacy copy from stored rows and fills missing events', () => {
+    const parsed = schoolNotificationTemplateDocumentSchema.parse({
+      announcementPublished: { enable_sms: true, rich_message: { subject: 'Hi', body: '<p>Hi</p>' } },
+      accountInvitation: { simple_message: { body: 'Join' } },
+    })
+    expect(parsed.announcementPublished).toEqual({ enable_email: true, enable_push: true, enable_sms: true })
+    expect(parsed.reportCardPublished).toEqual({ enable_email: true, enable_push: true, enable_sms: false })
+    expect(parsed.accountInvitation).toEqual({})
+    expect(parsed.defaultLocale).toBe('fr')
   })
 
-  test('allows invitation templates without in-app or push copy', async () => {
-    const document = await buildDefaultNotificationTemplateDocument()
-
-    expect(document.accountInvitation.rich_message.body).toContain('{{schoolName}}')
-    const withPlaceholder = { ...document, accountInvitation: { ...document.accountInvitation, simple_message: { body: 'Join {{inviteUrl}}' } } }
-    expect(schoolNotificationTemplateDocumentSchema.safeParse(withPlaceholder).success).toBe(true)
-    const withRawUrl = { ...document, accountInvitation: { ...document.accountInvitation, simple_message: { body: 'Join https://phish.example/invite' } } }
-    expect(schoolNotificationTemplateDocumentSchema.safeParse(withRawUrl).success).toBe(false)
-    expect('base_message' in document.accountInvitation).toBe(false)
+  test('settings patches reject message wording', () => {
+    expect(schoolNotificationTemplateDocumentPatchSchema.safeParse({ 'attendance.recorded': { enable_sms: true } }).success).toBe(true)
+    expect(schoolNotificationTemplateDocumentPatchSchema.safeParse({ 'attendance.recorded': { base_message: { title: 'Hi' } } }).success).toBe(false)
+    expect(schoolNotificationTemplateDocumentPatchSchema.safeParse({ account_invitation: { simple_message: { body: 'Hi' } } }).success).toBe(false)
+    expect(schoolNotificationTemplateDocumentPatchSchema.safeParse({ defaultLocale: 'de' }).success).toBe(false)
   })
 })

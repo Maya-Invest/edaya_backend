@@ -2,6 +2,11 @@ import { CloudflareOtpEmail, createCloudflareEmailTransport } from "@edaya/adapt
 import type { OtpEmailPort } from "@edaya/account";
 import type { CloudflareEmailBinding, Environment } from "./env";
 import { createLocalEmailBinding } from "./local-email";
+import type { NotificationLocale } from "@edaya/notification-templates";
+import { authOtpEmailCopy, teacherCodeEmailSubject, verificationLinkEmailCopy } from "@edaya/notification-templates";
+
+/** Better Auth emails carry no language today; callers may pass one once the account preference exists. */
+const AUTH_EMAIL_LOCALE: NotificationLocale = "en";
 
 export type AuthOtpType = "sign-in" | "email-verification" | "forget-password" | "change-email";
 export interface AuthOtpDeliveryInput {
@@ -32,61 +37,41 @@ function otpCodeHtml(code: string): string {
 function formatOtpEmail(input: {
   otp: string;
   type: AuthOtpType;
+  locale?: NotificationLocale;
 }): {
   subject: string;
   html: string;
   text: string;
 } {
   const codeHtml = otpCodeHtml(input.otp);
-  switch (input.type) {
-    case "sign-in":
-      return {
-        subject: "Your EDAYA sign-in code",
-        html: `<p>Use this code to sign in to EDAYA:</p>${codeHtml}<p>This code expires shortly. If you did not request it, you can ignore this email.</p>`,
-        text: `Use this code to sign in to EDAYA:\n\n${input.otp}\n\nThis code expires shortly. If you did not request it, you can ignore this email.`,
-      };
-    case "email-verification":
-      return {
-        subject: "Verify your EDAYA email",
-        html: `<p>Use this code to verify your email address:</p>${codeHtml}`,
-        text: `Use this code to verify your email address:\n\n${input.otp}`,
-      };
-    case "forget-password":
-      return {
-        subject: "Reset your EDAYA password",
-        html: `<p>Use this code to reset your password:</p>${codeHtml}`,
-        text: `Use this code to reset your password:\n\n${input.otp}`,
-      };
-    case "change-email":
-      return {
-        subject: "Confirm your new EDAYA email",
-        html: `<p>Use this code to confirm your new email address:</p>${codeHtml}`,
-        text: `Use this code to confirm your new email address:\n\n${input.otp}`,
-      };
-    default:
-      return {
-        subject: "Your EDAYA verification code",
-        html: codeHtml,
-        text: input.otp,
-      };
-  }
+  const copy = authOtpEmailCopy(input.type, input.locale ?? AUTH_EMAIL_LOCALE);
+  if (!copy.intro)
+    return { subject: copy.subject, html: codeHtml, text: input.otp };
+  return {
+    subject: copy.subject,
+    html: `<p>${escapeHtml(copy.intro)}</p>${codeHtml}${copy.outro ? `<p>${escapeHtml(copy.outro)}</p>` : ""}`,
+    text: `${copy.intro}\n\n${input.otp}${copy.outro ? `\n\n${copy.outro}` : ""}`,
+  };
 }
 function formatVerificationLinkEmail(input: {
   url: string;
   displayName?: string;
+  locale?: NotificationLocale;
 }): {
   subject: string;
   html: string;
   text: string;
 } {
+  const locale = input.locale ?? AUTH_EMAIL_LOCALE;
   const safeUrl = escapeHtml(input.url);
-  const greetingName = input.displayName?.trim();
-  const greetingHtml = greetingName ? `<p>Hello ${escapeHtml(greetingName)},</p>` : "";
-  const greetingText = greetingName ? `Hello ${greetingName},\n\n` : "";
+  const copy = verificationLinkEmailCopy(locale, input.displayName);
+  const htmlGreeting = input.displayName?.trim() ? verificationLinkEmailCopy(locale, escapeHtml(input.displayName.trim())).greeting : undefined;
+  const greetingHtml = htmlGreeting ? `<p>${htmlGreeting}</p>` : "";
+  const greetingText = copy.greeting ? `${copy.greeting}\n\n` : "";
   return {
-    subject: "Verify your EDAYA email address",
-    html: `${greetingHtml}<p>Confirm your email address to finish creating your EDAYA account.</p><p><a href="${safeUrl}">Verify my email</a></p><p>Or copy this link into your browser:</p><p>${safeUrl}</p>`,
-    text: `${greetingText}Confirm your email address to finish creating your EDAYA account.\n\nVerify my email: ${input.url}`,
+    subject: copy.subject,
+    html: `${greetingHtml}<p>${escapeHtml(copy.intro)}</p><p><a href="${safeUrl}">${escapeHtml(copy.cta)}</a></p><p>${escapeHtml(copy.copyLink)}</p><p>${safeUrl}</p>`,
+    text: `${greetingText}${copy.intro}\n\n${copy.cta}: ${input.url}`,
   };
 }
 function parseFromAddress(value: string): {
@@ -177,7 +162,7 @@ export function createAuthEmailSenders(env: Environment, log: AuthEmailLogger, o
     async sendTeacherCode(to: string, message: string) {
       if (!binding)
         throw new Error("Email unavailable");
-      await sendCloudflareEmail(env, binding, to, { subject: "EDAYA · Code enseignant / Teacher code", html: `<p>${escapeHtml(message)}</p>`, text: message });
+      await sendCloudflareEmail(env, binding, to, { subject: teacherCodeEmailSubject(), html: `<p>${escapeHtml(message)}</p>`, text: message });
     },
     sendAuthVerificationOtp,
     sendAuthVerificationEmail,

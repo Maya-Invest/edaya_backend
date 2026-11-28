@@ -38,6 +38,12 @@ export interface NotificationRecipientProfile {
   }
 }
 
+/** Serializable per-language rendering input for a platform school event. */
+export interface LocalizedNotificationContent {
+  templateKey: import('@edaya/notification-templates').EventNotificationTemplateKey
+  variables: Readonly<Record<import('@edaya/notification-templates').NotificationLocale, Readonly<Record<string, string>>>>
+}
+
 export interface NotificationEnqueueInput {
   /** Stable key for deduplication — per delivery use MessageDelivery.id */
   idempotencyKey: string
@@ -56,6 +62,11 @@ export interface NotificationEnqueueInput {
   /** Rendered SMS body from simple_message */
   smsBody?: string
   variables?: Readonly<Record<string, string>>
+  /**
+   * Platform template and its variables in each language. When set, each recipient's delivery is
+   * rendered in that recipient's language; the top-level copy is the school-default rendering.
+   */
+  localized?: LocalizedNotificationContent
   /** School template gates — adaptor fans out after AND with recipient prefs */
   enableEmail?: boolean
   enablePush?: boolean
@@ -130,4 +141,8 @@ export interface NotificationGatewayPort {
   registerPushDevice?: (input: RegisterPushDeviceInput) => Promise<void>
   /** Remove push credentials for the authenticated login. */
   unregisterPushDevice?: (input: UnregisterPushDeviceInput) => Promise<void>
+  /** Read-only delivery inspection and its read audit. */
+  inspection?: import('./notification-inspection').NotificationInspectionPort
+  /** Adapter availability and channel previews. */
+  messaging?: import('./notification-messaging').NotificationMessagingPort
 }

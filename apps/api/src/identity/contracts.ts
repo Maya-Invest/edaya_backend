@@ -26,5 +26,7 @@ export const AuthOutcome = z.union([RegistrationOffer, PrimaryStatus, AuthSnapsh
 export const AuthMethods = z.object({ publicAccountRegistration: z.boolean(), methods: z.array(z.object({ key: z.string(), kind: z.enum(["email", "phone"]), available: z.boolean().optional(), channels: z.array(z.string()).optional(), defaultChannel: z.string().optional(), methodPrefixes: z.record(z.array(z.string())).optional(), countries: z.array(z.string()).optional(), prefixes: z.array(z.string()).optional() })) }).openapi("AuthMethods");
 export const AuthSecurity = z.object({ totpEnabled: z.boolean(), totpRequired: z.boolean() }).openapi("AuthSecurity");
 export const AuthSuccess = z.object({ success: z.literal(true) }).openapi("AuthSuccess");
+/** `null` means the account follows each school's default language. */
+export const AuthNotificationLanguage = z.object({ locale: z.enum(["fr", "en"]).nullable() }).strict().openapi("AuthNotificationLanguage");
 export const AuthAccessToken = z.object({ accessToken: z.string(), tokenType: z.literal("Bearer"), expiresAt: z.string().datetime() }).openapi("AuthAccessToken");
 export const AuthFailure = z.object({ code: z.string(), message: z.string().optional(), nextResendAt: z.number().optional(), serverNow: z.number().optional() }).openapi("AuthFailure");

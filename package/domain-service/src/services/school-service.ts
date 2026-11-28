@@ -6,6 +6,7 @@ import type { GetSchoolOverviewInput, SchoolOverview } from './queries/school-ov
 import type { SessionHistoryInput } from './queries/session-history'
 import type { ClassGroupTimetable, GetClassGroupTimetableInput, GetTeacherTimetableInput, TeacherTimetable } from './queries/timetable'
 import type { ServiceArgs } from './service-args'
+import type { NotificationTemplatePreviewInput } from './workflows/notification-preview'
 import type { ResolvedTimetableCell, ResolveTimetableSpaceInput } from './workflows/timetable-generation'
 import { AuthorizationError, AuthorizationErrorCode, requireActorSchoolId } from '@edaya/authorization'
 import { ReportCardResultStatus, StudentPhotoSubmissionStatus } from '@edaya/core'
@@ -31,8 +32,8 @@ import { getStudentAttendanceHistory, getStudentGradeHistory } from './queries/s
 import { getClassSubjectRoster, getStudentSubjectEnrollments, getStudentTimetable } from './queries/subject-enrollment'
 import { getTeacherIncidentDetail, getTeacherIncidents } from './queries/teacher-incidents'
 import { getTeacherLogbook } from './queries/teacher-logbook'
-import { getTeacherSubjectPeriodSummary } from './queries/teacher-subject-period-summary'
 
+import { getTeacherSubjectPeriodSummary } from './queries/teacher-subject-period-summary'
 import { buildClassGroupTimetable, buildTeacherTimetable } from './queries/timetable'
 import { AcademicsServiceWorkflow } from './workflows/academics'
 import { AccessControlServiceWorkflow } from './workflows/access-control'
@@ -44,6 +45,8 @@ import { ConversationsWorkflow } from './workflows/conversations'
 import { DocumentsServiceWorkflow } from './workflows/documents'
 import { FamilyFeedbackServiceWorkflow } from './workflows/family-feedback'
 import { FinanceServiceWorkflow } from './workflows/finance'
+import { NotificationInspectionWorkflow } from './workflows/notification-inspection'
+import { NotificationPreviewWorkflow } from './workflows/notification-preview'
 import { NotificationTemplatesServiceWorkflow } from './workflows/notification-templates'
 import { ReportConfigurationWorkflow } from './workflows/report-configuration'
 import { SchedulingServiceWorkflow } from './workflows/scheduling'
@@ -318,6 +321,13 @@ export class SchoolService {
   getTeacherFamilyFeedbackResult(input: { targetId: string }) {
     return this.familyFeedbackWorkflow.getTeacherFamilyFeedbackResult(input)
   }
+
+  get notificationPreviewWorkflow(): NotificationPreviewWorkflow { return new NotificationPreviewWorkflow(this.baseService) }
+  getSchoolNotificationConfiguration() { return this.notificationPreviewWorkflow.getSchoolNotificationConfiguration() }
+  getNotificationTemplatePreview(input: NotificationTemplatePreviewInput) { return this.notificationPreviewWorkflow.getNotificationTemplatePreview(input) }
+  get notificationInspectionWorkflow(): NotificationInspectionWorkflow { return new NotificationInspectionWorkflow(this.baseService) }
+  listNotificationDeliveries(input: Parameters<NotificationInspectionWorkflow['list']>[0] = {}) { return this.notificationInspectionWorkflow.list(input) }
+  getNotificationDeliveryInspection(input: { deliveryId: string }) { return this.notificationInspectionWorkflow.detail(input) }
 
   reconcileStudentYearAccount(input: { accountId: string }) {
     return this.financeWorkflow.reconcileStudentYearAccount(input)

@@ -6,6 +6,7 @@ import {
 } from '@edaya/core'
 import { cancelNotificationDeliveries } from '../notifications/delivery/deliver-notification'
 import { enqueueTemplatedNotification } from '../notifications/templates/enqueue-templated-notification'
+import { labelSchoolFallback } from '../notifications/templates/format-notification-variables'
 import { loadInBatches } from '../shared/bounded-reads'
 
 export function familyFeedbackOpenedSourceKey(campaignId: string): string {
@@ -37,7 +38,7 @@ export async function cancelFamilyFeedbackCampaignNotifications(
 
 async function resolveSchoolName(base: BaseSchoolService, schoolId: string): Promise<string> {
   const school = await base.repositories.schools.findById(schoolId)
-  return school?.name ?? 'School'
+  return school?.name ?? labelSchoolFallback()
 }
 
 /**

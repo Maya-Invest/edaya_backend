@@ -1,6 +1,6 @@
 import { resolveFcmTransport } from "@edaya/adaptor-fcm";
 import { methodEnabled } from "@/lib/sms-config";
-import { schoolDeliveryAdapters, schoolPhoneAdapters } from "./adapters/school-delivery";
+import { schoolDeliveryAdapters, schoolPhoneAdapters, whatsAppClient } from "./adapters/school-delivery";
 import { resolveSmsRouter } from "./adapters/sms-router";
 import { createSystemActorMetadata } from "@edaya/authorization";
 import { resolveInvitationDispatchRecipient, resolveNotificationDispatchRecipient } from "@edaya/service";
@@ -9,8 +9,11 @@ import type { PostgresTransactionalDb } from "@edaya/adaptor-postgres";
 import {
   createNotifyRuntime,
   createNotifySqlFromDrizzle,
+  createWhatsAppTemplateStatusLookup,
   drainPendingSchoolNotifications,
   recordSchoolPhoneReceipt,
+  recordWhatsAppTemplateStatus,
+  replaceWhatsAppTemplateCatalog,
   sendJob,
 } from "@edaya/adaptor-notify";
 import type { NotifyRuntime, NotifySql, NotifyWriter } from "@edaya/adaptor-notify";
@@ -82,12 +85,20 @@ export function createNotificationDispatcher(
   });
 }
 
+/** Adapters built for previews only: formatting never reaches a transport. */
+const previewOnlyTransport = {
+  async send(): Promise<never> {
+    throw new Error("preview_only");
+  },
+};
+
 export async function createApiRuntime(options: CreateApiRuntimeOptions): Promise<ApiRuntime> {
   const smsRouter = resolveSmsRouter(options.env);
-  const phones = schoolPhoneAdapters(options.env, smsRouter);
   let schoolApplicationPromise: Promise<ApiSchoolApplication> | undefined;
   let closing: Promise<void> | undefined;
   let resolvedSchoolHandle: DatabaseHandle | null = null;
+  const notifySql = async () => createNotifySqlFromDrizzle((await getResolvedSchoolHandle()).db);
+  const phones = schoolPhoneAdapters(options.env, smsRouter, createWhatsAppTemplateStatusLookup(notifySql));
   let dispatcher: NotifyRuntime | undefined;
   const logger = options.env.LOG_LEVEL === "silent" ? undefined : createAppLogger(options.env);
   const log = (message: string, extra?: Record<string, unknown>) => logger?.info(extra ?? {}, message);
@@ -110,7 +121,11 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     return dispatcher ??= createNotificationDispatcher(options.env, school, createNotifySqlFromDrizzle(handle.db), getSmsTransport(), log, phones);
   }
 
-  const identity = composeIdentity(options.env, getSchoolApplication, { smsRouter, schoolReceipt: async receipt => recordSchoolPhoneReceipt(createNotifySqlFromDrizzle((await getResolvedSchoolHandle()).db), receipt) });
+  const identity = composeIdentity(options.env, getSchoolApplication, {
+    smsRouter,
+    schoolReceipt: async receipt => recordSchoolPhoneReceipt(createNotifySqlFromDrizzle((await getResolvedSchoolHandle()).db), receipt),
+    whatsappTemplateStatus: async update => recordWhatsAppTemplateStatus(await notifySql(), update),
+  });
   const identityClient = options.identityClient ?? identity.client;
 
   function getSchoolApplication(): Promise<ApiSchoolApplication> {
@@ -126,6 +141,8 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
           invitationPhones: phones.invitationPhone,
           invitationEmailEnabled: methodEnabled(options.env, "invitation", "email"),
           sms: { implemented: getSmsTransport().implemented },
+          // Previews and availability use the sending adapters; their transports are never called here.
+          adapters: schoolDeliveryAdapters(options.env, phones, previewOnlyTransport, previewOnlyTransport),
         }
       : undefined;
     return options.initSchoolApplication(db as PostgresTransactionalDb, { identityClient, notifyWriter });
@@ -143,6 +160,12 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
       if (!notify)
         throw new Error("Notification runtime unavailable");
       await sendJob(id, notify);
+    },
+    async refreshWhatsAppTemplates() {
+      const client = whatsAppClient(options.env);
+      if (!client || !options.env.WHATSAPP_BUSINESS_ACCOUNT_ID)
+        return;
+      await replaceWhatsAppTemplateCatalog(await notifySql(), await client.listTemplates(options.env.WHATSAPP_BUSINESS_ACCOUNT_ID));
     },
     async drainNotifications() {
       if (!options.runBackground && options.env.PAUSE_JOBS)

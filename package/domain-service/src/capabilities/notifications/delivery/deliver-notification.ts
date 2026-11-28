@@ -1,7 +1,9 @@
-import type { AnnouncementPriority, NotificationEnqueueInput, NotificationGatewayPort, NotificationKind, NotificationRecipient } from '@edaya/core'
+import type { AnnouncementPriority, LocalizedNotificationContent, NotificationEnqueueInput, NotificationGatewayPort, NotificationKind, NotificationRecipient } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import { AccessPolicies, createSystemActorMetadata } from '@edaya/authorization'
 import { MessageDelivery } from '@edaya/core'
+import { renderSchoolEvent } from '@edaya/notification-templates'
 import { resolveRecipientSubjectId, uniqueNotificationRecipients } from './recipient-utils'
 
 export function buildNotificationDeliveryId(schoolId: string, sourceKey: string, subjectId: string, recipient: Pick<NotificationRecipient, 'kind' | 'id'>): string {
@@ -32,6 +34,30 @@ export interface DeliverNotificationInput {
   priority?: AnnouncementPriority
   deliverAfter?: Date
   metadata?: Record<string, string>
+  /** Platform school event rendered again in each recipient's language. */
+  localized?: LocalizedNotificationContent
+  /** Inbox and push copy per language, for alerts outside the school event catalog. */
+  localize?: (locale: NotificationLocale) => { title: string, body: string }
+}
+
+type RecipientCopy = Pick<DeliverNotificationInput, 'title' | 'body' | 'emailSubject' | 'emailBody' | 'smsBody' | 'variables'>
+
+/** Account choice from School's copy of Identity, else the sending school's default language. */
+async function recipientLocales(repositories: SchoolRepositories, schoolId: string, subjectIds: readonly string[]): Promise<(subjectId: string) => NotificationLocale> {
+  const schoolDefault = (await repositories.schoolNotificationTemplates?.findById(schoolId))?.defaultLocale ?? 'fr'
+  const choices = await repositories.accountNotificationLocales?.get(subjectIds) ?? new Map<string, NotificationLocale>()
+  return subjectId => choices.get(subjectId) ?? schoolDefault
+}
+
+function copyFor(input: DeliverNotificationInput, locale: NotificationLocale | undefined): RecipientCopy {
+  if (locale && input.localized) {
+    const variables = input.localized.variables[locale]
+    const rendered = renderSchoolEvent(input.localized.templateKey, locale, variables)
+    return { title: rendered.title, body: rendered.body, emailSubject: rendered.emailSubject, emailBody: rendered.emailHtml, smsBody: rendered.smsBody, variables }
+  }
+  if (locale && input.localize)
+    return { ...input.localize(locale), emailSubject: input.emailSubject, emailBody: input.emailBody, smsBody: input.smsBody, variables: input.variables }
+  return { title: input.title, body: input.body, emailSubject: input.emailSubject, emailBody: input.emailBody, smsBody: input.smsBody, variables: input.variables }
 }
 
 export async function deliverNotification(
@@ -39,11 +65,18 @@ export async function deliverNotification(
   input: DeliverNotificationInput,
 ): Promise<void> {
   const now = new Date()
+  const resolved: Array<{ recipient: NotificationRecipient, subjectId: string }> = []
   for (const recipient of uniqueNotificationRecipients(input.recipients)) {
     const subjectId = await resolveRecipientSubjectId(deps.repositories, recipient)
-    if (!subjectId || (recipient.subjectId && recipient.subjectId !== subjectId)) {
-      continue
-    }
+    if (subjectId && (!recipient.subjectId || recipient.subjectId === subjectId))
+      resolved.push({ recipient, subjectId })
+  }
+  const localeOf = input.localized || input.localize
+    ? await recipientLocales(deps.repositories, input.schoolId, resolved.map(entry => entry.subjectId))
+    : undefined
+  for (const { recipient, subjectId } of resolved) {
+    const locale = localeOf?.(subjectId)
+    const copy = copyFor(input, locale)
 
     const access = new AccessPolicies(createSystemActorMetadata({
       systemId: 'notify-adapter',
@@ -69,8 +102,8 @@ export async function deliverNotification(
       subjectId,
       recipientKind: recipient.kind,
       recipientId: recipient.id,
-      title: input.title,
-      body: input.body,
+      title: copy.title,
+      body: copy.body,
       createdAt: now,
       updatedAt: now,
     })
@@ -84,12 +117,12 @@ export async function deliverNotification(
       kind: input.kind,
       eventKey: input.eventKey,
       announcementId: input.announcementId,
-      title: input.title,
-      body: input.body,
-      emailSubject: input.emailSubject,
-      emailBody: input.emailBody,
-      smsBody: input.smsBody,
-      variables: input.variables,
+      title: copy.title,
+      body: copy.body,
+      emailSubject: copy.emailSubject,
+      emailBody: copy.emailBody,
+      smsBody: copy.smsBody,
+      variables: copy.variables,
       enableEmail: input.enableEmail,
       enablePush: input.enablePush,
       enableSms: input.enableSms,
@@ -105,6 +138,7 @@ export async function deliverNotification(
         deliveryId,
         recipientId: recipient.id,
         recipientKind: recipient.kind,
+        ...(locale ? { locale } : {}),
       },
     })
   }
@@ -133,6 +167,7 @@ export async function deliverNotificationFromEnqueueInput(
     priority: input.priority,
     deliverAfter: input.deliverAfter,
     metadata: input.metadata,
+    localized: input.localized,
   })
 }
 

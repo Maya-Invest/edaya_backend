@@ -65,25 +65,25 @@ export async function handleAttendanceRecorded(
     const content = await renderNotificationEnqueueContent(context.templateService, {
       schoolId: payload.schoolId,
       templateKey: ATTENDANCE_RECORDED_EVENT_KEY,
-      variables: {
+      variables: locale => ({
         schoolName,
         studentName: student
           ? formatPersonName(student.firstName, student.lastName)
           : record.studentId,
         status: record.status,
-        statusLabel: labelAttendanceStatus(record.status),
+        statusLabel: labelAttendanceStatus(record.status, locale),
         sessionTitle: occurrence?.title ?? record.anchorKey,
         sessionDate: occurrence
-          ? formatNotificationDate(occurrence.startsAt, timeZone)
-          : formatNotificationDate(record.date, timeZone),
+          ? formatNotificationDate(occurrence.startsAt, timeZone, locale)
+          : formatNotificationDate(record.date, timeZone, locale),
         sessionTime: occurrence
-          ? formatNotificationTime(occurrence.startsAt, timeZone)
+          ? formatNotificationTime(occurrence.startsAt, timeZone, locale)
           : '',
         sessionTimeRange: occurrence
-          ? formatNotificationTimeRange(occurrence.startsAt, occurrence.endsAt, timeZone)
+          ? formatNotificationTimeRange(occurrence.startsAt, occurrence.endsAt, timeZone, locale)
           : '',
         classGroupName,
-      },
+      }),
     })
 
     const idempotencyKeyPrefix = `${ATTENDANCE_RECORDED_EVENT_KEY}:${record.studentId}:${record.anchorKey}:${record.status}${payload.correction ? `:${record.updatedAt.toISOString()}` : ''}`

@@ -49,7 +49,7 @@ export async function handleAssessmentResultRecorded(
   const content = await renderNotificationEnqueueContent(context.templateService, {
     schoolId: student.schoolId,
     templateKey: ASSESSMENT_RESULT_RECORDED_EVENT_KEY,
-    variables: {
+    variables: locale => ({
       schoolName,
       studentName: formatPersonName(student.firstName, student.lastName),
       assessmentTitle: assessment.title,
@@ -57,8 +57,8 @@ export async function handleAssessmentResultRecorded(
       periodName,
       score: result.score === undefined ? '' : String(result.score),
       maxScore: String(assessment.maxScore),
-      scoreDisplay: formatScoreDisplay(result.score, assessment.maxScore),
-    },
+      scoreDisplay: formatScoreDisplay(result.score, assessment.maxScore, locale),
+    }),
   })
 
   await deliverNotification({

@@ -54,6 +54,12 @@ import {
   listPlatformUsersRoute,
 } from "@/routes/platform-users.routes";
 import {
+  getPlatformNotificationDeliveryInspectionHandler,
+  getPlatformNotificationDeliveryInspectionRoute,
+  listPlatformNotificationDeliveriesHandler,
+  listPlatformNotificationDeliveriesRoute,
+} from "@/routes/platform-notification-inspection.routes";
+import {
   createS2sClientHandler,
   createS2sClientRoute,
   listS2sClientsHandler,
@@ -160,6 +166,8 @@ router
   .openapi(listPlatformUsersRoute, listPlatformUsersHandler)
   .openapi(createPlatformUserRoute, createPlatformUserHandler)
   .openapi(deactivatePlatformUserRoute, deactivatePlatformUserHandler)
+  .openapi(listPlatformNotificationDeliveriesRoute, listPlatformNotificationDeliveriesHandler)
+  .openapi(getPlatformNotificationDeliveryInspectionRoute, getPlatformNotificationDeliveryInspectionHandler)
   .openapi(listS2sClientsRoute, listS2sClientsHandler)
   .openapi(createS2sClientRoute, createS2sClientHandler)
   .openapi(revokeS2sClientRoute, revokeS2sClientHandler)

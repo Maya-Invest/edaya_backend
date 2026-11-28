@@ -2,6 +2,7 @@ import type { NotificationRecipient } from '@edaya/core'
 import type { SchoolApplication } from '../../services/school-application'
 import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createGuardianActorMetadata, createStaffActorMetadata, createSystemActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
 import { CONVERSATION_NOTIFY_KIND, MessageDeliveryRecipientKind } from '@edaya/core'
+import { conversationMessageAlert } from '@edaya/notification-templates'
 import { runDurableWorkBatch } from '../scheduling-jobs/durable-work'
 import { deliverNotification } from './delivery/deliver-notification'
 
@@ -47,8 +48,8 @@ export async function dispatchConversationNotifications(application: Pick<School
         kind: 'event',
         eventKey: CONVERSATION_NOTIFY_KIND,
         idempotencyKeyPrefix: `${CONVERSATION_NOTIFY_KIND}:${conversationId}:${sequence}`,
-        title: 'EDAYA',
-        body: 'Nouveau message / New message',
+        ...conversationMessageAlert('fr'),
+        localize: conversationMessageAlert,
         enablePush: true,
         enableEmail: false,
         enableSms: false,

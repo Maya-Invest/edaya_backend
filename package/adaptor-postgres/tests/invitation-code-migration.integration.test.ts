@@ -3,8 +3,6 @@ import { join } from 'node:path'
 import { EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_SQL_COLUMNS } from '@edaya/core'
 import { PGlite } from '@electric-sql/pglite'
 import { expect, test } from 'bun:test'
-import { drizzle } from 'drizzle-orm/pglite'
-import { PostgresSchoolNotificationTemplatesStore } from '../src/stores/school-notification-templates-store'
 import { migrationDirectory } from './support/authorization-database'
 
 test('link cutover closes queued delivery, retains membership and transport history, and issues no replacement', async () => {
@@ -40,7 +38,6 @@ test('link cutover closes queued delivery, retains membership and transport hist
 
 test('formatted legacy links migrate to readable school-authored invitation copy', async () => {
   const db = new PGlite()
-  const catalog = new PostgresSchoolNotificationTemplatesStore(drizzle(db))
   const cutover = '0064_invitation_codes.sql'
   const repair = '0065_repair_invitation_template_links.sql'
   const migrate = (name: string) => db.exec(readFileSync(join(migrationDirectory, name), 'utf8'))
@@ -61,12 +58,13 @@ test('formatted legacy links migrate to readable school-authored invitation copy
       VALUES ('s', now(), now(), $1::jsonb, ${columns.map(() => '$2::jsonb').join(',')})`, [JSON.stringify(legacy), JSON.stringify(event)])
     await migrate(cutover)
     await migrate(repair)
-    const school = await catalog.findById('s')
-    expect(school?.invitationTemplate()).toEqual({
+    // Read the stored JSON directly: the current store keeps only channel switches (migration 0076).
+    const [school] = (await db.query<{ account_invitation: unknown, announcement_published: { rich_message: { body: string } } }>('SELECT account_invitation, announcement_published FROM school_notification_templates WHERE school_id = $1', ['s'])).rows
+    expect(school?.account_invitation).toEqual({
       rich_message: { subject: legacy.rich_message.subject, body: '<p>Bonjour</p>{{invitationCode}}<p>Office hours</p>{{invitationCode}}' },
       simple_message: { body: 'School office — {{invitationCode}}' },
     })
-    expect(school?.announcementPublished.rich_message.body).toContain('{{announcementBody}}')
+    expect(school?.announcement_published.rich_message.body).toContain('{{announcementBody}}')
   }
   finally { await db.close() }
 }, 60000)

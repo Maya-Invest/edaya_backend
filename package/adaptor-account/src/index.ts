@@ -1,4 +1,5 @@
 export * from './migrate'
+export * from './notification-language'
 export * from './repository'
 export * from './security'
 export * from './teacher-quick-codes'

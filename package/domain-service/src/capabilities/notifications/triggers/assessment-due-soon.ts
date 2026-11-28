@@ -90,18 +90,18 @@ export const assessmentDueSoonTrigger: NotificationTriggerRegistration<Assessmen
       resolveClassGroupName(context.repositories, entity.classGroupId),
       resolveSubjectNameFromClassSubject(context.repositories, entity.classSubjectId),
     ])
-    const dueDateLabel = formatNotificationDueLabel(entity.dueAt, timeZone)
+    const dueAt = entity.dueAt
     const content = await renderNotificationEnqueueContent(context.templateService, {
       schoolId: classGroup.schoolId,
       templateKey: ASSESSMENT_DUE_SOON_EVENT_KEY,
-      variables: {
+      variables: locale => ({
         schoolName,
         assessmentTitle: entity.title,
-        dueDate: dueDateLabel,
-        dueDateLabel,
+        dueDate: formatNotificationDueLabel(dueAt, timeZone, locale),
+        dueDateLabel: formatNotificationDueLabel(dueAt, timeZone, locale),
         classGroupName,
         subjectName,
-      },
+      }),
     })
 
     return {

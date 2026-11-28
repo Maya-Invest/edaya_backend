@@ -28,6 +28,8 @@ export function registerAuthContract(app: AppOpenAPI) {
     ["linkIdentifier", "identifiers/start", schemas.AuthStart, schemas.PrimaryStatus],
     ["selectMessagingPrimary", "identifiers/messaging-primary", schemas.AuthUnlink, schemas.AuthSuccess],
     ["unlinkIdentifier", "identifiers/unlink", schemas.AuthUnlink, schemas.AuthSuccess],
+    ["notificationLanguage", "notification-language", schemas.AuthEmptyInput, schemas.AuthNotificationLanguage],
+    ["selectNotificationLanguage", "notification-language/select", schemas.AuthNotificationLanguage, schemas.AuthNotificationLanguage],
     ["security", "security", schemas.AuthEmptyInput, schemas.AuthSecurity],
     ["disableTotp", "totp/disable", schemas.AuthEmptyInput, schemas.AuthSuccess],
     ["getSession", "session", schemas.AuthEmptyInput, schemas.AuthSnapshot],

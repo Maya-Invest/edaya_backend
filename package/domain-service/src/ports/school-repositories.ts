@@ -3,6 +3,7 @@ import type { CronJobSchedulePort } from './platform/cron-job-schedule'
 
 export interface SchoolRepositories extends CoreEntityRepositories {
   readonly businessPreferences?: import('@edaya/core').BusinessPreferencesRepository
+  readonly accountNotificationLocales?: import('@edaya/core').AccountNotificationLocaleRepository
   advanceOnboardingProgress: (schoolId: string, staffId: string, step?: number, completedAt?: Date) => Promise<boolean>
   readonly autoBilling: import('@edaya/core').AutoBillingPort
   readonly studentHistory: import('@edaya/core').StudentHistoryPort

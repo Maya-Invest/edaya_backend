@@ -197,6 +197,18 @@ const manualClientRoutes: Pick<
       pathParams: ["id"],
       responseSchemaName: "PlatformUserResponse",
     },
+    listNotificationDeliveries: {
+      method: "POST",
+      path: "platform/notification-deliveries/list",
+      requestSchemaName: "ListPlatformNotificationDeliveriesQuery",
+      responseSchemaName: "NotificationDeliveryListResponse",
+    },
+    inspectNotificationDelivery: {
+      method: "POST",
+      path: "platform/notification-deliveries/inspect",
+      requestSchemaName: "GetPlatformNotificationDeliveryInspectionQuery",
+      responseSchemaName: "NotificationDeliveryInspectionResponse",
+    },
   },
   s2sClients: {
     list: {

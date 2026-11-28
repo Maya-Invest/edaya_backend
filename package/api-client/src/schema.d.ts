@@ -239,6 +239,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/edaya/notification-language": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.notificationLanguage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/edaya/notification-language/select": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth.selectNotificationLanguage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/edaya/security": {
         parameters: {
             query?: never;
@@ -1141,6 +1173,40 @@ export interface paths {
         put?: never;
         /** Deactivate a platform operator */
         post: operations["platformUsers.deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/platform/notification-deliveries/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List notification deliveries across schools (platform action notification_log.read; audited) */
+        post: operations["platformUsers.listNotificationDeliveries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/platform/notification-deliveries/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect one notification delivery in any school (platform action notification_log.read; audited) */
+        post: operations["platformUsers.inspectNotificationDelivery"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5528,6 +5594,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/commands/update-school-notification-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** update-school-notification-configuration */
+        post: operations["commands.updateSchoolNotificationConfiguration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/queries/get-report-configuration": {
         parameters: {
             query?: never;
@@ -6525,6 +6608,74 @@ export interface paths {
         put?: never;
         /** get-teacher-family-feedback-result */
         post: operations["queries.getTeacherFamilyFeedbackResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-school-notification-configuration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** get-school-notification-configuration */
+        post: operations["queries.getSchoolNotificationConfiguration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-notification-template-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** get-notification-template-preview */
+        post: operations["queries.getNotificationTemplatePreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/list-notification-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** list-notification-deliveries */
+        post: operations["queries.listNotificationDeliveries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-notification-delivery-inspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** get-notification-delivery-inspection */
+        post: operations["queries.getNotificationDeliveryInspection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13094,6 +13245,10 @@ export interface components {
                 prefixes?: string[];
             }[];
         };
+        AuthNotificationLanguage: {
+            /** @enum {string|null} */
+            locale: "fr" | "en" | null;
+        };
         AuthRegistrationOffer: {
             /** @enum {string} */
             state: "registration_required";
@@ -13688,7 +13843,7 @@ export interface components {
             assuranceLevel: "standard" | "verified" | "strong" | "service";
             grants: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 scopes: (({
                     /** @enum {string} */
                     kind: "school";
@@ -13751,7 +13906,7 @@ export interface components {
         };
         PermissionCatalogEntry: {
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
             scopePolicy: {
                 /** @enum {string} */
                 mode: "none";
@@ -13784,7 +13939,7 @@ export interface components {
         ScopeRenderResponse: {
             items: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 scopes: {
                     scope: {
                         /** @enum {string} */
@@ -13822,7 +13977,7 @@ export interface components {
             academicYearId: string;
             items: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 scopes: ({
                     /** @enum {string} */
                     kind: "school";
@@ -14335,7 +14490,7 @@ export interface components {
         };
         ServiceAccountPermissionAssignmentRequest: {
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
             /** @default [] */
             scopes: ({
                 /** @enum {string} */
@@ -14389,7 +14544,7 @@ export interface components {
             subjectId: string;
             /** Format: email */
             email: string;
-            permissions: ("PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             /** @enum {string} */
             assuranceLevel: "standard" | "verified" | "strong" | "service";
         };
@@ -14398,7 +14553,7 @@ export interface components {
             subjectId: string;
             /** Format: email */
             email: string;
-            permissions: ("PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             isActive: boolean;
             createdBySubjectId: string;
             /** Format: date-time */
@@ -14409,7 +14564,156 @@ export interface components {
         CreatePlatformUserRequest: {
             /** Format: email */
             email: string;
-            permissions?: ("PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions?: ("PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
+        };
+        /** @enum {string} */
+        NotificationInspectionChannel: "email" | "sms" | "whatsapp" | "push";
+        /**
+         * @description How far a channel provably got. `confirmed_delivered` and `read` need a provider receipt (WhatsApp only today); email, SMS and push stop at `accepted_only`.
+         * @enum {string}
+         */
+        NotificationConfirmationLevel: "read" | "confirmed_delivered" | "accepted_only" | "uncertain" | "failed" | "skipped" | "pending";
+        NotificationDeliveryListResponse: {
+            items: {
+                id: string;
+                schoolId: string;
+                eventKey?: string;
+                announcementId?: string;
+                sourceKey?: string;
+                /** @enum {string} */
+                recipientKind?: "staff" | "guardian" | "student" | "teacher";
+                recipientId?: string;
+                title: string;
+                /** @enum {string} */
+                status: "pending" | "sent" | "failed" | "read" | "cancelled";
+                providerMessageId?: string;
+                failureReason?: string;
+                sentAt?: string;
+                readAt?: string;
+                createdAt: string;
+                updatedAt: string;
+                /**
+                 * @description `summary_only` once attempt detail has aged out with job retention.
+                 * @enum {string}
+                 */
+                detail: "full" | "summary_only";
+                notice?: string;
+                channels: {
+                    channel: components["schemas"]["NotificationInspectionChannel"];
+                    method?: string;
+                    confirmation: components["schemas"]["NotificationConfirmationLevel"];
+                    failureCode?: string;
+                    skipReason?: string;
+                }[];
+            }[];
+            nextOffset?: number;
+        };
+        ListPlatformNotificationDeliveriesQuery: {
+            eventKey?: string;
+            announcementId?: string;
+            channel?: components["schemas"]["NotificationInspectionChannel"];
+            outcome?: components["schemas"]["NotificationConfirmationLevel"];
+            /** @enum {string} */
+            recipientKind?: "staff" | "guardian" | "student" | "teacher";
+            recipientId?: string;
+            sourceKey?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            limit?: number;
+            offset?: number;
+            schoolId?: string;
+        };
+        NotificationDeliveryInspectionResponse: {
+            delivery: {
+                id: string;
+                schoolId: string;
+                eventKey?: string;
+                announcementId?: string;
+                sourceKey?: string;
+                /** @enum {string} */
+                recipientKind?: "staff" | "guardian" | "student" | "teacher";
+                recipientId?: string;
+                title: string;
+                /** @enum {string} */
+                status: "pending" | "sent" | "failed" | "read" | "cancelled";
+                providerMessageId?: string;
+                failureReason?: string;
+                sentAt?: string;
+                readAt?: string;
+                createdAt: string;
+                updatedAt: string;
+            };
+            /**
+             * @description `summary_only` once attempt detail has aged out with job retention.
+             * @enum {string}
+             */
+            detail: "full" | "summary_only";
+            notice?: string;
+            contactsMasked: boolean;
+            job?: {
+                status: string;
+                failureReason?: string;
+                createdAt: string;
+                updatedAt: string;
+            };
+            snapshot?: {
+                language?: string;
+                content: {
+                    push: {
+                        title: string;
+                        body: string;
+                    };
+                    email: {
+                        subject: string;
+                        body: string;
+                    };
+                    sms: {
+                        body: string;
+                    };
+                };
+                whatsapp: {
+                    mappingVersion?: string;
+                    parameters: {
+                        [key: string]: string;
+                    };
+                };
+            };
+            channels: {
+                channel: components["schemas"]["NotificationInspectionChannel"];
+                method?: string;
+                confirmation: components["schemas"]["NotificationConfirmationLevel"];
+                failureCode?: string;
+                skipReason?: string;
+                adapterChannel: string;
+                status: string;
+                destination?: string;
+                providerMessageId?: string;
+                uncertain: boolean;
+                attempts: {
+                    attemptId: string;
+                    method: string;
+                    destination?: string;
+                    status: string;
+                    accepted: boolean;
+                    uncertain: boolean;
+                    providerMessageId?: string;
+                    failureCode?: string;
+                    createdAt: string;
+                    updatedAt: string;
+                    receipts: {
+                        status: string;
+                        destination?: string;
+                        providerMessageId: string;
+                        occurredAt: string;
+                    }[];
+                }[];
+            }[];
+        };
+        GetPlatformNotificationDeliveryInspectionQuery: {
+            deliveryId: string;
+            schoolId?: string;
         };
         S2sClientResponse: {
             id: string;
@@ -16133,7 +16437,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             classGroupId?: string | null;
             classSubjectId?: string | null;
             lessonSessionId?: string | null;
@@ -16146,7 +16450,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             classGroupId: string;
             createdAt?: unknown;
         };
@@ -16156,7 +16460,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             classSubjectId: string;
             createdAt?: unknown;
         };
@@ -16166,7 +16470,7 @@ export interface components {
             academicYearId: string;
             responsibility: string;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             lessonSessionId: string;
             createdAt?: unknown;
         };
@@ -16209,7 +16513,7 @@ export interface components {
                 staffName: string;
                 academicYearId: string;
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 /** @enum {string} */
                 change: "added" | "changed" | "removed";
                 beforeScopes: ({
@@ -16269,7 +16573,7 @@ export interface components {
             }[];
             warnings: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 /** @enum {string} */
                 reason: "missing_scope" | "invalid_scope" | "shadowed";
                 ownerProfileId?: string;
@@ -16325,7 +16629,7 @@ export interface components {
             staffId: string;
             academicYearId: string;
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
             /** @default [] */
             customScopes: ({
                 /** @enum {string} */
@@ -16363,7 +16667,7 @@ export interface components {
             /** @default [] */
             warnings: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 /** @enum {string} */
                 reason: "missing_scope" | "invalid_scope" | "shadowed";
                 ownerProfileId?: string;
@@ -16380,7 +16684,7 @@ export interface components {
             staffId: string;
             academicYearId: string;
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
             /** @default [] */
             customScopes: ({
                 /** @enum {string} */
@@ -16424,7 +16728,7 @@ export interface components {
             shortName?: string;
             description?: string | null;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             sourceKey?: string | null;
             createdAt?: unknown;
             updatedAt?: unknown;
@@ -16439,7 +16743,7 @@ export interface components {
             shortName?: string;
             description?: string | null;
             /** @default [] */
-            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE")[];
+            permissions: ("SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ")[];
             previewOnly?: boolean;
         };
         StaffPermissionProfileBinding: {
@@ -16478,7 +16782,7 @@ export interface components {
             /** @default [] */
             warnings: {
                 /** @enum {string} */
-                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+                permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
                 /** @enum {string} */
                 reason: "missing_scope" | "invalid_scope" | "shadowed";
                 ownerProfileId?: string;
@@ -19685,6 +19989,12 @@ export interface components {
             };
             /** @default false */
             invitationSmsEnabled: boolean;
+            /**
+             * @default fr
+             * @enum {string}
+             */
+            defaultLocale: "fr" | "en";
+            /** @default {} */
             announcementPublished: {
                 /** @default true */
                 enable_email: boolean;
@@ -19692,18 +20002,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             reportCardPublished: {
                 /** @default true */
                 enable_email: boolean;
@@ -19711,18 +20011,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             attendanceRecorded: {
                 /** @default true */
                 enable_email: boolean;
@@ -19730,18 +20020,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             assessmentResultRecorded: {
                 /** @default true */
                 enable_email: boolean;
@@ -19749,18 +20029,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             incidentRecorded: {
                 /** @default true */
                 enable_email: boolean;
@@ -19768,18 +20038,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             assessmentDueSoon: {
                 /** @default true */
                 enable_email: boolean;
@@ -19787,18 +20047,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             calendarEventReminder: {
                 /** @default true */
                 enable_email: boolean;
@@ -19806,18 +20056,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             studentPhotoApproved: {
                 /** @default true */
                 enable_email: boolean;
@@ -19825,18 +20065,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             studentPhotoRejected: {
                 /** @default true */
                 enable_email: boolean;
@@ -19844,18 +20074,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             familyFeedbackOpened: {
                 /** @default true */
                 enable_email: boolean;
@@ -19863,18 +20083,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             familyFeedbackReminder: {
                 /** @default true */
                 enable_email: boolean;
@@ -19882,18 +20092,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             familyFeedbackPublished: {
                 /** @default true */
                 enable_email: boolean;
@@ -19901,18 +20101,8 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
+            /** @default {} */
             familyFeedbackPurgeReminder: {
                 /** @default true */
                 enable_email: boolean;
@@ -19920,27 +20110,9 @@ export interface components {
                 enable_push: boolean;
                 /** @default false */
                 enable_sms: boolean;
-                base_message: {
-                    title: string;
-                    body: string;
-                };
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
             };
-            accountInvitation: {
-                rich_message: {
-                    subject: string;
-                    body: string;
-                };
-                simple_message: {
-                    body: string;
-                };
-            };
+            /** @default {} */
+            accountInvitation: Record<string, never>;
             schoolId: string;
             createdAt?: unknown;
             updatedAt?: unknown;
@@ -19970,6 +20142,45 @@ export interface components {
             schoolId: string;
             /** @enum {string} */
             templateKey?: "announcement.published" | "report_card.published" | "attendance.recorded" | "assessment.result_recorded" | "incident.recorded" | "assessment.due_soon" | "calendar.event_reminder" | "student_photo.approved" | "student_photo.rejected" | "family_feedback.opened" | "family_feedback.reminder" | "family_feedback.published" | "family_feedback.purge_reminder" | "account_invitation";
+        };
+        NotificationEventChannels: {
+            email?: boolean;
+            push?: boolean;
+            phone?: boolean;
+        };
+        UpdateSchoolNotificationConfigurationCommand: {
+            schoolId: string;
+            /** @enum {string} */
+            defaultLocale?: "fr" | "en";
+            events?: {
+                "announcement.published"?: components["schemas"]["NotificationEventChannels"];
+                "report_card.published"?: components["schemas"]["NotificationEventChannels"];
+                "attendance.recorded"?: components["schemas"]["NotificationEventChannels"];
+                "assessment.result_recorded"?: components["schemas"]["NotificationEventChannels"];
+                "incident.recorded"?: components["schemas"]["NotificationEventChannels"];
+                "assessment.due_soon"?: components["schemas"]["NotificationEventChannels"];
+                "calendar.event_reminder"?: components["schemas"]["NotificationEventChannels"];
+                "student_photo.approved"?: components["schemas"]["NotificationEventChannels"];
+                "student_photo.rejected"?: components["schemas"]["NotificationEventChannels"];
+                "family_feedback.opened"?: components["schemas"]["NotificationEventChannels"];
+                "family_feedback.reminder"?: components["schemas"]["NotificationEventChannels"];
+                "family_feedback.published"?: components["schemas"]["NotificationEventChannels"];
+                "family_feedback.purge_reminder"?: components["schemas"]["NotificationEventChannels"];
+            };
+            phonePolicy?: {
+                business: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+                invitation: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+            };
+            invitationSmsEnabled?: boolean;
+            expectedUpdatedAt?: string | null;
         };
         StudentSubjectEnrollment: {
             id: string;
@@ -21609,6 +21820,134 @@ export interface components {
         GetTeacherFamilyFeedbackResultQuery: {
             targetId: string;
         };
+        NotificationEventSwitches: {
+            enable_email: boolean;
+            enable_push: boolean;
+            enable_sms: boolean;
+        };
+        SchoolNotificationSettings: {
+            schoolId: string;
+            /** @enum {string} */
+            defaultLocale: "fr" | "en";
+            invitationSmsEnabled: boolean;
+            phonePolicy?: {
+                business: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+                invitation: {
+                    allowed: ("sms" | "whatsapp")[];
+                    /** @enum {string|null} */
+                    default: "sms" | "whatsapp" | null;
+                };
+            };
+            accountInvitation: Record<string, never>;
+            /** @description Send back as `expectedUpdatedAt` to reject a stale update. */
+            updatedAt?: string;
+            announcementPublished: components["schemas"]["NotificationEventSwitches"];
+            reportCardPublished: components["schemas"]["NotificationEventSwitches"];
+            attendanceRecorded: components["schemas"]["NotificationEventSwitches"];
+            assessmentResultRecorded: components["schemas"]["NotificationEventSwitches"];
+            incidentRecorded: components["schemas"]["NotificationEventSwitches"];
+            assessmentDueSoon: components["schemas"]["NotificationEventSwitches"];
+            calendarEventReminder: components["schemas"]["NotificationEventSwitches"];
+            studentPhotoApproved: components["schemas"]["NotificationEventSwitches"];
+            studentPhotoRejected: components["schemas"]["NotificationEventSwitches"];
+            familyFeedbackOpened: components["schemas"]["NotificationEventSwitches"];
+            familyFeedbackReminder: components["schemas"]["NotificationEventSwitches"];
+            familyFeedbackPublished: components["schemas"]["NotificationEventSwitches"];
+            familyFeedbackPurgeReminder: components["schemas"]["NotificationEventSwitches"];
+        };
+        /** @enum {string} */
+        WhatsAppTemplateStatus: "approved" | "pending" | "paused" | "rejected" | "disabled" | "unknown";
+        NotificationAvailability: {
+            adapters: {
+                /** @enum {string} */
+                purpose: "business" | "invitation";
+                /** @enum {string} */
+                channel: "email" | "push" | "sms" | "whatsapp";
+                configured: boolean;
+                healthy: boolean;
+                /** @description `DISABLED_IN_CONFIGURATION`, `PROVIDER_REJECTING`, `WHATSAPP_STATUS_UNKNOWN` or `WHATSAPP_VARIANT_UNAVAILABLE`. */
+                reason?: string;
+                recentRejections: number;
+            }[];
+            whatsappVariants: {
+                /** @enum {string} */
+                purpose: "business" | "invitation";
+                key: string;
+                /** @enum {string} */
+                locale: "fr" | "en";
+                name: string;
+                language: string;
+                status: components["schemas"]["WhatsAppTemplateStatus"];
+            }[];
+        };
+        SchoolNotificationConfiguration: {
+            settings: components["schemas"]["SchoolNotificationSettings"];
+            availability?: components["schemas"]["NotificationAvailability"];
+        };
+        GetSchoolNotificationConfigurationQuery: Record<string, never>;
+        NotificationPreviewContent: {
+            subject?: string;
+            title?: string;
+            html?: string;
+            text?: string;
+            buttons?: {
+                label?: string;
+                url?: string;
+            }[];
+            sms?: {
+                /** @enum {string} */
+                encoding: "gsm7" | "ucs2";
+                length: number;
+                segments: number;
+            };
+            whatsapp?: {
+                templateName: string;
+                language: string;
+                parameters: string[];
+                status: components["schemas"]["WhatsAppTemplateStatus"];
+            };
+        };
+        NotificationTemplatePreview: {
+            event: string;
+            /** @enum {string} */
+            channel: "inbox" | "email" | "push" | "sms" | "whatsapp";
+            /** @enum {string} */
+            locale: "fr" | "en";
+            available: boolean;
+            content?: components["schemas"]["NotificationPreviewContent"];
+            reason?: string;
+        };
+        GetNotificationTemplatePreviewQuery: {
+            /** @enum {string} */
+            event: "announcement.published" | "report_card.published" | "attendance.recorded" | "assessment.result_recorded" | "incident.recorded" | "assessment.due_soon" | "calendar.event_reminder" | "student_photo.approved" | "student_photo.rejected" | "family_feedback.opened" | "family_feedback.reminder" | "family_feedback.published" | "family_feedback.purge_reminder" | "account_invitation";
+            /** @enum {string} */
+            channel: "inbox" | "email" | "push" | "sms" | "whatsapp";
+            /** @enum {string} */
+            locale: "fr" | "en";
+        };
+        ListNotificationDeliveriesQuery: {
+            eventKey?: string;
+            announcementId?: string;
+            channel?: components["schemas"]["NotificationInspectionChannel"];
+            outcome?: components["schemas"]["NotificationConfirmationLevel"];
+            /** @enum {string} */
+            recipientKind?: "staff" | "guardian" | "student" | "teacher";
+            recipientId?: string;
+            sourceKey?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            limit?: number;
+            offset?: number;
+        };
+        GetNotificationDeliveryInspectionQuery: {
+            deliveryId: string;
+        };
         Filter_58: Record<string, never>;
         CoreEntityDelete: {
             id: string;
@@ -21705,7 +22044,7 @@ export interface components {
             schoolId: string;
             academicYearId: string;
             /** @enum {string} */
-            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE";
+            permission: "SCHOOL_STRUCTURE_READ" | "SCHOOL_CONFIGURE" | "SCHOOL_LIFECYCLE_MANAGE" | "STAFF_READ" | "STAFF_MANAGE" | "ACCESS_CONTROL_READ" | "ACCESS_CONTROL_MANAGE" | "SERVICE_ACCOUNT_READ" | "SERVICE_ACCOUNT_MANAGE" | "ACADEMIC_PROGRAM_READ" | "ACADEMIC_PROGRAM_MANAGE" | "ACADEMIC_CATALOG_MANAGE" | "ACADEMIC_CATALOG_READ" | "STUDENT_READ" | "STUDENT_CREATE" | "STUDENT_MANAGE" | "STUDENT_HEALTH_READ" | "STUDENT_HEALTH_UPDATE" | "STUDENT_NOTE_MANAGE" | "STUDENT_NOTE_READ" | "PARENT_READ" | "PARENT_MANAGE" | "ENROLLMENT_READ" | "ENROLLMENT_MANAGE" | "DISCIPLINE_READ" | "DISCIPLINE_CREATE" | "DISCIPLINE_MANAGE" | "DISCIPLINE_VALIDATE" | "ATTENDANCE_READ" | "ATTENDANCE_RECORD" | "ATTENDANCE_MANAGE" | "ATTENDANCE_VALIDATE" | "ASSESSMENT_READ" | "ASSESSMENT_MANAGE" | "GRADE_SCALE_CONFIGURE" | "GRADE_READ" | "GRADE_MANAGE" | "GRADE_VALIDATE" | "REPORT_CARD_READ" | "REPORT_CARD_CONFIGURE" | "REPORT_CARD_GENERATE" | "REPORT_CARD_PUBLISH" | "REPORT_CARD_EXPORT" | "REPORT_CARD_COMMENT" | "REPORT_CARD_REVIEW_COMMENTS" | "CLASS_LOGBOOK_READ" | "CLASS_LOGBOOK_MANAGE" | "CLASS_LOGBOOK_VALIDATE" | "TIMETABLE_READ" | "TIMETABLE_MANAGE" | "FINANCIAL_CONFIG_READ" | "FINANCIAL_CATALOG_MANAGE" | "PAYMENT_READ" | "PAYMENT_RECORD" | "PAYMENT_ALLOCATE" | "PAYMENT_CANCEL" | "PAYMENT_REVERSE" | "FINANCIAL_REPORT_READ" | "DOCUMENT_VOID" | "FAMILY_FEEDBACK_CAMPAIGN_READ" | "FAMILY_FEEDBACK_CAMPAIGN_MANAGE" | "FAMILY_FEEDBACK_MODERATE" | "FAMILY_FEEDBACK_PUBLISH" | "SCHOOL_MESSAGES_READ" | "SCHOOL_MESSAGES_REPLY" | "TEACHER_MESSAGES_REVIEW" | "COMMUNICATION_READ" | "COMMUNICATION_DRAFT_MANAGE" | "COMMUNICATION_SEND" | "COMMUNICATION_SEND_BROADCAST" | "NOTIFICATION_LOG_READ" | "RESOURCE_READ" | "RESOURCE_CONFIGURE" | "ATTACHMENT_READ" | "ATTACHMENT_CONFIGURE" | "RESOURCE_ASSIGNMENT_MANAGE" | "RESOURCE_ASSIGNMENT_READ" | "CLASS_READ" | "GUARDIAN_SELF_READ" | "OVERDUE_BALANCE_READ" | "PERSONAL_COMMUNICATIONS_READ" | "WORKSPACE_ACCESS" | "PLATFORM_REGISTER_SCHOOL" | "PLATFORM_USER_READ" | "PLATFORM_USER_MANAGE" | "S2S_CLIENT_READ" | "S2S_CLIENT_MANAGE" | "PLATFORM_NOTIFICATION_LOG_READ";
             scopes: ({
                 /** @enum {string} */
                 kind: "school";
@@ -23060,6 +23399,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuthSuccess"];
+                };
+            };
+            /** @description Invalid input or challenge */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthFailure"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Origin or security policy rejected */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Terms version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthFailure"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "auth.notificationLanguage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AuthEmptyInput"];
+            };
+        };
+        responses: {
+            /** @description Account operation result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthNotificationLanguage"];
+                };
+            };
+            /** @description Invalid input or challenge */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthFailure"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Origin or security policy rejected */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Terms version changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthFailure"];
+                };
+            };
+            /** @description Body too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "auth.selectNotificationLanguage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AuthNotificationLanguage"];
+            };
+        };
+        responses: {
+            /** @description Account operation result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthNotificationLanguage"];
                 };
             };
             /** @description Invalid input or challenge */
@@ -26461,6 +26954,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformUserResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformUsers.listNotificationDeliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Delivery filters */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ListPlatformNotificationDeliveriesQuery"];
+            };
+        };
+        responses: {
+            /** @description Deliveries with per-channel outcomes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDeliveryListResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformUsers.inspectNotificationDelivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Delivery to inspect */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetPlatformNotificationDeliveryInspectionQuery"];
+            };
+        };
+        responses: {
+            /** @description Delivery inspection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDeliveryInspectionResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -46003,6 +46652,84 @@ export interface operations {
             };
         };
     };
+    "commands.updateSchoolNotificationConfiguration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description update-school-notification-configuration payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateSchoolNotificationConfigurationCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed update-school-notification-configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolNotificationTemplates"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "queries.getReportConfiguration": {
         parameters: {
             query?: never;
@@ -50548,6 +51275,318 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeacherFamilyFeedbackResult"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getSchoolNotificationConfiguration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description get-school-notification-configuration payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetSchoolNotificationConfigurationQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved get-school-notification-configuration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchoolNotificationConfiguration"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getNotificationTemplatePreview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description get-notification-template-preview payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetNotificationTemplatePreviewQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved get-notification-template-preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationTemplatePreview"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.listNotificationDeliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description list-notification-deliveries payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ListNotificationDeliveriesQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved list-notification-deliveries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDeliveryListResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getNotificationDeliveryInspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description get-notification-delivery-inspection payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetNotificationDeliveryInspectionQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved get-notification-delivery-inspection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationDeliveryInspectionResponse"];
                 };
             };
             /** @description Invalid request payload */

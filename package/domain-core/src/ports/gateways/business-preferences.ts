@@ -23,3 +23,11 @@ export interface BusinessPreferencesRepository {
   reserve: (scope: BusinessProfileScope, kind: 'email' | 'phone', value: string, challenge: string, digest: string) => Promise<boolean>
   confirm: (scope: BusinessProfileScope, challenge: string, digest: string) => Promise<{ kind: 'email' | 'phone', value: string } | undefined>
 }
+
+/** School-side copy of each account's notification language, published by Identity. */
+export interface AccountNotificationLocaleRepository {
+  /** Explicit account choices. A subject missing from the result inherits the sending school's default. */
+  get: (subjectIds: readonly string[]) => Promise<Map<string, 'fr' | 'en'>>
+  /** Stores the choice unless a newer version is already stored; `null` returns the account to the school default. */
+  set: (subjectId: string, locale: 'fr' | 'en' | null, version: number) => Promise<boolean>
+}

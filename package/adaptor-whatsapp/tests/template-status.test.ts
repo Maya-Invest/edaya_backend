@@ -1,0 +1,87 @@
+import type { WhatsAppTemplateRecord } from "@edaya/core";
+import type { BusinessTemplates } from "../src";
+import { expect, test } from "bun:test";
+import { AccountInvitationKind, EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_VARIABLES } from "@edaya/core";
+import { normalizeTemplateStatus, WhatsAppBusinessPhone, WhatsAppClient, WhatsAppInvitationPhone } from "../src";
+
+const templates = Object.fromEntries(EVENT_NOTIFICATION_TEMPLATE_KEYS.map(key => [key, Object.fromEntries((["en", "fr"] as const).map(language => [language, { name: key.replaceAll(".", "_"), language, parameters: [...NOTIFICATION_TEMPLATE_VARIABLES[key]].slice(0, 2) }]))])) as unknown as BusinessTemplates;
+const invitationTemplates = {
+  en: { name: "invite", language: "en", parameters: ["inviteeName", "schoolName", "expiresAt"], buttonBaseUrl: "https://app.example/invite/" },
+  fr: { name: "invite", language: "fr", parameters: ["inviteeName", "schoolName", "expiresAt"], buttonBaseUrl: "https://app.example/invite/" },
+};
+const message = { destination: "+2250712345678", attemptId: "school:attempt", deliveryId: "d", locale: "fr" as const, eventKey: "report_card.published", subject: "", body: "", variables: { schoolName: "Lycée", studentName: "Awa" } };
+
+function client(sent: unknown[]) {
+  return new WhatsAppClient({ token: "t", phoneId: "p", version: "v1" }, async (_url, init) => {
+    sent.push(init.body);
+    return Response.json({ messages: [{ id: "external" }] });
+  });
+}
+
+test("variants Meta reports as not approved are neither sent nor previewed; unknown variants still send", async () => {
+  const sent: unknown[] = [];
+  const statuses = new Map<string, WhatsAppTemplateRecord>([
+    ["report_card_published\0fr", { name: "report_card_published", language: "fr", status: "paused" }],
+    ["report_card_published\0en", { name: "report_card_published", language: "en", status: "approved", bodyText: "{{1}}: {{2}}'s report card is ready." }],
+  ]);
+  const business = new WhatsAppBusinessPhone(client(sent), templates, async (name, language) => statuses.get(`${name}\0${language}`));
+
+  expect(await business.sendBusinessPhone(message)).toEqual({ status: "rejected", reason: "WHATSAPP_TEMPLATE_PAUSED", retryable: false });
+  expect(await business.previewBusinessPhone(message)).toEqual({ available: false, reason: "WHATSAPP_TEMPLATE_PAUSED" });
+  expect(sent).toHaveLength(0);
+
+  const english = { ...message, locale: "en" as const };
+  expect(await business.previewBusinessPhone(english)).toEqual({ available: true, content: {
+    text: "Lycée: Awa's report card is ready.",
+    whatsapp: { templateName: "report_card_published", language: "en", parameters: ["Lycée", "Awa"], status: "approved" },
+  } });
+  expect((await business.sendBusinessPhone(english)).status).toBe("accepted");
+
+  const unknown = { ...message, eventKey: "attendance.recorded", variables: { schoolName: "Lycée", studentName: "Awa" } };
+  expect((await business.sendBusinessPhone(unknown)).status).toBe("accepted");
+  expect(await business.previewBusinessPhone(unknown)).toMatchObject({ available: true, content: { whatsapp: { status: "unknown" } } });
+  expect(sent).toHaveLength(2);
+});
+
+test("invitation previews use the same parameters and button as the send", async () => {
+  const sent: string[] = [];
+  const invitation = new WhatsAppInvitationPhone(client(sent as unknown[]), invitationTemplates, async () => ({ name: "invite", language: "en", status: "approved", bodyText: "{{1}}, join {{2}} before {{3}}.", buttonText: "Accept" }));
+  const input = { ...message, locale: "en" as const, invitationId: "i", schoolName: "School", inviteeName: "Recipient", actorKind: AccountInvitationKind.Guardian, invitationToken: "token", inviteUrl: "https://app.example/invite/guardian/token", expiresAt: "tomorrow" };
+
+  expect(await invitation.previewInvitationPhone(input)).toEqual({ available: true, content: {
+    text: "Recipient, join School before tomorrow.",
+    buttons: [{ label: "Accept", url: "https://app.example/invite/guardian/token" }],
+    whatsapp: { templateName: "invite", language: "en", parameters: ["Recipient", "School", "tomorrow"], status: "approved" },
+  } });
+  await invitation.sendInvitationPhone(input);
+  expect(JSON.parse(sent[0]!).template.components[1].parameters[0].text).toBe("guardian/token");
+});
+
+test("adapters list every mapped variant", () => {
+  const business = new WhatsAppBusinessPhone(client([]), templates);
+  expect(business.templateVariants()).toHaveLength(EVENT_NOTIFICATION_TEMPLATE_KEYS.length * 2);
+  expect(new WhatsAppInvitationPhone(client([]), invitationTemplates).templateVariants()).toEqual([
+    { purpose: "invitation", key: "account_invitation", locale: "fr", name: "invite", language: "fr" },
+    { purpose: "invitation", key: "account_invitation", locale: "en", name: "invite", language: "en" },
+  ]);
+});
+
+test("the template catalog is read across pages with status and approved text", async () => {
+  const urls: string[] = [];
+  const pages = [
+    { data: [{ name: "invite", language: "fr", status: "APPROVED", components: [{ type: "BODY", text: "{{1}}, rejoignez {{2}}" }, { type: "BUTTONS", buttons: [{ type: "URL", text: "Accepter" }] }] }], paging: { next: "https://graph.example/next" } },
+    { data: [{ name: "invite", language: "en", status: "PAUSED" }, { name: "legacy", language: "en", status: "SOMETHING_NEW" }] },
+  ];
+  const listing = new WhatsAppClient({ token: "t", phoneId: "p", version: "v20.0" }, async (url) => {
+    urls.push(url);
+    return Response.json(pages.shift());
+  });
+
+  expect(await listing.listTemplates("waba")).toEqual([
+    { name: "invite", language: "fr", status: "approved", bodyText: "{{1}}, rejoignez {{2}}", buttonText: "Accepter" },
+    { name: "invite", language: "en", status: "paused" },
+    { name: "legacy", language: "en", status: "unknown" },
+  ]);
+  expect(urls).toEqual(["https://graph.facebook.com/v20.0/waba/message_templates?fields=name,language,status,components&limit=100", "https://graph.example/next"]);
+  expect(["APPROVED", "PAUSED", "FLAGGED", "REJECTED", "DISABLED", "PENDING", undefined].map(normalizeTemplateStatus)).toEqual(["approved", "paused", "paused", "rejected", "disabled", "pending", "unknown"]);
+});

@@ -1,5 +1,5 @@
 import { academicPeriodSchema, academicYearSchema, AccountInvitationContactChannel, AccountInvitationKind, announcementSchema, announcementTargetSchema, appendIncidentFollowUpSchema, assessmentResultSchema, assessmentSchema, AttachmentOwnerKind, attachmentPurposeSchema, attachmentSchema, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, attendanceRecordSchema, AttendanceStatus, autoBillingSchema, calendarEventSchema, classGroupSchema, classSubjectProgressSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, DeadlineComplianceStatus, decideMarksCorrectionSchema, decideTeacherCorrectionSchema, disciplinaryActionSchema, DOCUMENT_TEMPLATE_KEYS, editTeacherIncidentSchema, EnrollmentEndReason, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, IncidentInvolvementRole, incidentSchema, messageDeliverySchema, PaymentMethod, periodDefinitionSchema, permissionScopeSelectionsSchema, ProgressionDecision, rejectMarksCorrectionSchema, rejectTeacherCorrectionSchema, reportCardResultSchema, requestMarksCorrectionSchema, requestTeacherCorrectionSchema, resourceAssignmentSchema, resourceSchema, reviseMarksCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, scheduleSchema, SCHOOL_ISSUANCE_ASSET_PURPOSES, SCHOOL_PUBLIC_BRANDING_PURPOSES, schoolPhonePolicySchema, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentBaseSchema, staffMemberSchema, staffPermissionProfileSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, StudentDisciplinaryActionStatus, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentSchema, StudentStatus, subjectCategorySchema, subjectMatterSchema, subjectSchema, takeOverTeacherIncidentSchema, teacherSchema, validateTeacherLogbookSchema, zodDate } from "@edaya/core";
-import { NOTIFICATION_TEMPLATE_KEYS } from "@edaya/service";
+import { EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_KEYS } from "@edaya/service";
 import { z } from "@hono/zod-openapi";
 import { field, namedObjectSchema, objectFromSchema } from "./helpers";
 
@@ -1087,6 +1087,22 @@ export const resetSchoolNotificationTemplatesCommandSchema = z.object({
   schoolId: field.id(),
   templateKey: z.enum(NOTIFICATION_TEMPLATE_KEYS).optional(),
 }).openapi("ResetSchoolNotificationTemplatesCommand");
+
+const notificationEventChannelsSchema = z.object({
+  email: z.boolean().optional(),
+  push: z.boolean().optional(),
+  phone: z.boolean().optional(),
+}).strict().openapi("NotificationEventChannels");
+
+/** School notification settings only: message wording is owned by EDaya and cannot be written here. */
+export const updateSchoolNotificationConfigurationCommandSchema = z.object({
+  schoolId: field.id(),
+  defaultLocale: z.enum(["fr", "en"]).optional(),
+  events: z.object(Object.fromEntries(EVENT_NOTIFICATION_TEMPLATE_KEYS.map(key => [key, notificationEventChannelsSchema.optional()])) as Record<typeof EVENT_NOTIFICATION_TEMPLATE_KEYS[number], z.ZodOptional<typeof notificationEventChannelsSchema>>).strict().optional(),
+  phonePolicy: schoolPhonePolicySchema.optional(),
+  invitationSmsEnabled: z.boolean().optional(),
+  expectedUpdatedAt: field.optionalDate(),
+}).strict().openapi("UpdateSchoolNotificationConfigurationCommand");
 
 export const listClassSubjectAssessmentResultsForPeriodCommandSchema = z.object({
   classSubjectId: field.id(),

@@ -14,62 +14,43 @@ const phoneDeliveryPolicySchema = z.object({
 export const schoolPhonePolicySchema = z.object({ business: phoneDeliveryPolicySchema, invitation: phoneDeliveryPolicySchema })
 export type SchoolPhonePolicy = z.infer<typeof schoolPhonePolicySchema>
 
-export const baseMessageTemplateSchema = z.object({
-  title: z.string().min(1, 'title must not be blank'),
-  body: z.string().min(1, 'body must not be blank'),
-})
-
-export const richMessageTemplateSchema = z.object({
-  subject: z.string().min(1, 'subject must not be blank'),
-  body: z.string().min(1, 'body must not be blank'),
-})
-
-export const simpleMessageTemplateSchema = z.object({
-  body: z.string().min(1, 'body must not be blank'),
-})
-
+/**
+ * Per-event channel switches. Wording is owned by `@edaya/notification-templates`; any legacy copy
+ * keys still present on a stored row are stripped when it is parsed.
+ */
 export const eventNotificationTemplateEntrySchema = z.object({
   enable_email: z.boolean().default(true),
   enable_push: z.boolean().default(true),
   enable_sms: z.boolean().default(false),
-  base_message: baseMessageTemplateSchema,
-  rich_message: richMessageTemplateSchema,
-  simple_message: simpleMessageTemplateSchema,
 })
 
-const invitationCopy = z.string().min(1).refine(
-  text => !/<a(?:\s|>)|https?:\/\//i.test(text),
-  'Invitation messages must not contain raw links or HTML anchors; use {{inviteUrl}} or let EDaya append the invitation link.',
-)
+/** Invitations have no per-event switches; phone delivery is governed by `phonePolicy.invitation`. */
+export const invitationNotificationTemplateEntrySchema = z.object({})
 
-export const invitationNotificationTemplateEntrySchema = z.object({
-  rich_message: z.object({ subject: invitationCopy, body: invitationCopy }),
-  simple_message: z.object({ body: invitationCopy }),
-})
+export const notificationLocaleSchema = z.enum(['fr', 'en'])
 
-export type BaseMessageTemplate = z.infer<typeof baseMessageTemplateSchema>
-export type RichMessageTemplate = z.infer<typeof richMessageTemplateSchema>
-export type SimpleMessageTemplate = z.infer<typeof simpleMessageTemplateSchema>
 export type EventNotificationTemplateEntry = z.infer<typeof eventNotificationTemplateEntrySchema>
 export type InvitationNotificationTemplateEntry = z.infer<typeof invitationNotificationTemplateEntrySchema>
 
 export const schoolNotificationTemplateCatalogSchema = z.object({
   phonePolicy: schoolPhonePolicySchema.optional(),
   invitationSmsEnabled: z.boolean().default(false),
-  announcementPublished: eventNotificationTemplateEntrySchema,
-  reportCardPublished: eventNotificationTemplateEntrySchema,
-  attendanceRecorded: eventNotificationTemplateEntrySchema,
-  assessmentResultRecorded: eventNotificationTemplateEntrySchema,
-  incidentRecorded: eventNotificationTemplateEntrySchema,
-  assessmentDueSoon: eventNotificationTemplateEntrySchema,
-  calendarEventReminder: eventNotificationTemplateEntrySchema,
-  studentPhotoApproved: eventNotificationTemplateEntrySchema,
-  studentPhotoRejected: eventNotificationTemplateEntrySchema,
-  familyFeedbackOpened: eventNotificationTemplateEntrySchema,
-  familyFeedbackReminder: eventNotificationTemplateEntrySchema,
-  familyFeedbackPublished: eventNotificationTemplateEntrySchema,
-  familyFeedbackPurgeReminder: eventNotificationTemplateEntrySchema,
-  accountInvitation: invitationNotificationTemplateEntrySchema,
+  /** Language used for recipients without an account choice, and for invitations. */
+  defaultLocale: notificationLocaleSchema.default('fr'),
+  announcementPublished: eventNotificationTemplateEntrySchema.default({}),
+  reportCardPublished: eventNotificationTemplateEntrySchema.default({}),
+  attendanceRecorded: eventNotificationTemplateEntrySchema.default({}),
+  assessmentResultRecorded: eventNotificationTemplateEntrySchema.default({}),
+  incidentRecorded: eventNotificationTemplateEntrySchema.default({}),
+  assessmentDueSoon: eventNotificationTemplateEntrySchema.default({}),
+  calendarEventReminder: eventNotificationTemplateEntrySchema.default({}),
+  studentPhotoApproved: eventNotificationTemplateEntrySchema.default({}),
+  studentPhotoRejected: eventNotificationTemplateEntrySchema.default({}),
+  familyFeedbackOpened: eventNotificationTemplateEntrySchema.default({}),
+  familyFeedbackReminder: eventNotificationTemplateEntrySchema.default({}),
+  familyFeedbackPublished: eventNotificationTemplateEntrySchema.default({}),
+  familyFeedbackPurgeReminder: eventNotificationTemplateEntrySchema.default({}),
+  accountInvitation: invitationNotificationTemplateEntrySchema.default({}),
 })
 
 export type SchoolNotificationTemplateCatalog = z.infer<typeof schoolNotificationTemplateCatalogSchema>

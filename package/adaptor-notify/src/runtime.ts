@@ -8,6 +8,8 @@ import { createNotifySqlFromDrizzle } from "./store/sql";
 
 /** Enqueue and lookup share the school transaction. Delivery runs after commit. */
 export interface NotifyWriter {
+  /** All school delivery adapters, for availability and previews (no transport needed). */
+  adapters?: SchoolDeliveryAdapters;
   invitationEmailEnabled?: boolean;
   businessPhones?: SchoolDeliveryAdapters["businessPhone"];
   invitationPhones?: SchoolDeliveryAdapters["invitationPhone"];

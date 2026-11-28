@@ -271,6 +271,23 @@
           "methods"
         ]
       },
+      "AuthNotificationLanguage": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "fr",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "additionalProperties": false
+      },
       "AuthRegistrationOffer": {
         "type": "object",
         "properties": {
@@ -2781,6 +2798,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -2796,7 +2814,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "scopes": {
@@ -3163,6 +3182,7 @@
               "COMMUNICATION_DRAFT_MANAGE",
               "COMMUNICATION_SEND",
               "COMMUNICATION_SEND_BROADCAST",
+              "NOTIFICATION_LOG_READ",
               "RESOURCE_READ",
               "RESOURCE_CONFIGURE",
               "ATTACHMENT_READ",
@@ -3178,7 +3198,8 @@
               "PLATFORM_USER_READ",
               "PLATFORM_USER_MANAGE",
               "S2S_CLIENT_READ",
-              "S2S_CLIENT_MANAGE"
+              "S2S_CLIENT_MANAGE",
+              "PLATFORM_NOTIFICATION_LOG_READ"
             ]
           },
           "scopePolicy": {
@@ -3409,6 +3430,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -3424,7 +3446,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "scopes": {
@@ -3675,6 +3698,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -3690,7 +3714,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "scopes": {
@@ -6086,6 +6111,7 @@
               "COMMUNICATION_DRAFT_MANAGE",
               "COMMUNICATION_SEND",
               "COMMUNICATION_SEND_BROADCAST",
+              "NOTIFICATION_LOG_READ",
               "RESOURCE_READ",
               "RESOURCE_CONFIGURE",
               "ATTACHMENT_READ",
@@ -6101,7 +6127,8 @@
               "PLATFORM_USER_READ",
               "PLATFORM_USER_MANAGE",
               "S2S_CLIENT_READ",
-              "S2S_CLIENT_MANAGE"
+              "S2S_CLIENT_MANAGE",
+              "PLATFORM_NOTIFICATION_LOG_READ"
             ]
           },
           "scopes": {
@@ -6333,7 +6360,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             }
           },
@@ -6377,7 +6405,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             }
           },
@@ -6422,7 +6451,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "minItems": 1
@@ -6430,6 +6460,543 @@
         },
         "required": [
           "email"
+        ]
+      },
+      "NotificationInspectionChannel": {
+        "type": "string",
+        "enum": [
+          "email",
+          "sms",
+          "whatsapp",
+          "push"
+        ]
+      },
+      "NotificationConfirmationLevel": {
+        "type": "string",
+        "enum": [
+          "read",
+          "confirmed_delivered",
+          "accepted_only",
+          "uncertain",
+          "failed",
+          "skipped",
+          "pending"
+        ],
+        "description": "How far a channel provably got. `confirmed_delivered` and `read` need a provider receipt (WhatsApp only today); email, SMS and push stop at `accepted_only`."
+      },
+      "NotificationDeliveryListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "schoolId": {
+                  "type": "string"
+                },
+                "eventKey": {
+                  "type": "string"
+                },
+                "announcementId": {
+                  "type": "string"
+                },
+                "sourceKey": {
+                  "type": "string"
+                },
+                "recipientKind": {
+                  "type": "string",
+                  "enum": [
+                    "staff",
+                    "guardian",
+                    "student",
+                    "teacher"
+                  ]
+                },
+                "recipientId": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "sent",
+                    "failed",
+                    "read",
+                    "cancelled"
+                  ]
+                },
+                "providerMessageId": {
+                  "type": "string"
+                },
+                "failureReason": {
+                  "type": "string"
+                },
+                "sentAt": {
+                  "type": "string"
+                },
+                "readAt": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string",
+                  "enum": [
+                    "full",
+                    "summary_only"
+                  ],
+                  "description": "`summary_only` once attempt detail has aged out with job retention."
+                },
+                "notice": {
+                  "type": "string"
+                },
+                "channels": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "channel": {
+                        "$ref": "#/components/schemas/NotificationInspectionChannel"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "confirmation": {
+                        "$ref": "#/components/schemas/NotificationConfirmationLevel"
+                      },
+                      "failureCode": {
+                        "type": "string"
+                      },
+                      "skipReason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "channel",
+                      "confirmation"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "schoolId",
+                "title",
+                "status",
+                "createdAt",
+                "updatedAt",
+                "detail",
+                "channels"
+              ]
+            }
+          },
+          "nextOffset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ListPlatformNotificationDeliveriesQuery": {
+        "type": "object",
+        "properties": {
+          "eventKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "announcementId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "channel": {
+            "$ref": "#/components/schemas/NotificationInspectionChannel"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/NotificationConfirmationLevel"
+          },
+          "recipientKind": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "guardian",
+              "student",
+              "teacher"
+            ]
+          },
+          "recipientId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "NotificationDeliveryInspectionResponse": {
+        "type": "object",
+        "properties": {
+          "delivery": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "schoolId": {
+                "type": "string"
+              },
+              "eventKey": {
+                "type": "string"
+              },
+              "announcementId": {
+                "type": "string"
+              },
+              "sourceKey": {
+                "type": "string"
+              },
+              "recipientKind": {
+                "type": "string",
+                "enum": [
+                  "staff",
+                  "guardian",
+                  "student",
+                  "teacher"
+                ]
+              },
+              "recipientId": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "failed",
+                  "read",
+                  "cancelled"
+                ]
+              },
+              "providerMessageId": {
+                "type": "string"
+              },
+              "failureReason": {
+                "type": "string"
+              },
+              "sentAt": {
+                "type": "string"
+              },
+              "readAt": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "schoolId",
+              "title",
+              "status",
+              "createdAt",
+              "updatedAt"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "enum": [
+              "full",
+              "summary_only"
+            ],
+            "description": "`summary_only` once attempt detail has aged out with job retention."
+          },
+          "notice": {
+            "type": "string"
+          },
+          "contactsMasked": {
+            "type": "boolean"
+          },
+          "job": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "failureReason": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "createdAt",
+              "updatedAt"
+            ]
+          },
+          "snapshot": {
+            "type": "object",
+            "properties": {
+              "language": {
+                "type": "string"
+              },
+              "content": {
+                "type": "object",
+                "properties": {
+                  "push": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body"
+                    ]
+                  },
+                  "email": {
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "subject",
+                      "body"
+                    ]
+                  },
+                  "sms": {
+                    "type": "object",
+                    "properties": {
+                      "body": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "body"
+                    ]
+                  }
+                },
+                "required": [
+                  "push",
+                  "email",
+                  "sms"
+                ]
+              },
+              "whatsapp": {
+                "type": "object",
+                "properties": {
+                  "mappingVersion": {
+                    "type": "string"
+                  },
+                  "parameters": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "parameters"
+                ]
+              }
+            },
+            "required": [
+              "content",
+              "whatsapp"
+            ]
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "$ref": "#/components/schemas/NotificationInspectionChannel"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "confirmation": {
+                  "$ref": "#/components/schemas/NotificationConfirmationLevel"
+                },
+                "failureCode": {
+                  "type": "string"
+                },
+                "skipReason": {
+                  "type": "string"
+                },
+                "adapterChannel": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "destination": {
+                  "type": "string"
+                },
+                "providerMessageId": {
+                  "type": "string"
+                },
+                "uncertain": {
+                  "type": "boolean"
+                },
+                "attempts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "attemptId": {
+                        "type": "string"
+                      },
+                      "method": {
+                        "type": "string"
+                      },
+                      "destination": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "accepted": {
+                        "type": "boolean"
+                      },
+                      "uncertain": {
+                        "type": "boolean"
+                      },
+                      "providerMessageId": {
+                        "type": "string"
+                      },
+                      "failureCode": {
+                        "type": "string"
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "updatedAt": {
+                        "type": "string"
+                      },
+                      "receipts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string"
+                            },
+                            "destination": {
+                              "type": "string"
+                            },
+                            "providerMessageId": {
+                              "type": "string"
+                            },
+                            "occurredAt": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "providerMessageId",
+                            "occurredAt"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "attemptId",
+                      "method",
+                      "status",
+                      "accepted",
+                      "uncertain",
+                      "createdAt",
+                      "updatedAt",
+                      "receipts"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "channel",
+                "confirmation",
+                "adapterChannel",
+                "status",
+                "uncertain",
+                "attempts"
+              ]
+            }
+          }
+        },
+        "required": [
+          "delivery",
+          "detail",
+          "contactsMasked",
+          "channels"
+        ]
+      },
+      "GetPlatformNotificationDeliveryInspectionQuery": {
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "deliveryId"
         ]
       },
       "S2sClientResponse": {
@@ -13680,6 +14247,7 @@
                 "COMMUNICATION_DRAFT_MANAGE",
                 "COMMUNICATION_SEND",
                 "COMMUNICATION_SEND_BROADCAST",
+                "NOTIFICATION_LOG_READ",
                 "RESOURCE_READ",
                 "RESOURCE_CONFIGURE",
                 "ATTACHMENT_READ",
@@ -13695,7 +14263,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "default": []
@@ -13823,6 +14392,7 @@
                 "COMMUNICATION_DRAFT_MANAGE",
                 "COMMUNICATION_SEND",
                 "COMMUNICATION_SEND_BROADCAST",
+                "NOTIFICATION_LOG_READ",
                 "RESOURCE_READ",
                 "RESOURCE_CONFIGURE",
                 "ATTACHMENT_READ",
@@ -13838,7 +14408,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "default": []
@@ -13951,6 +14522,7 @@
                 "COMMUNICATION_DRAFT_MANAGE",
                 "COMMUNICATION_SEND",
                 "COMMUNICATION_SEND_BROADCAST",
+                "NOTIFICATION_LOG_READ",
                 "RESOURCE_READ",
                 "RESOURCE_CONFIGURE",
                 "ATTACHMENT_READ",
@@ -13966,7 +14538,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "default": []
@@ -14079,6 +14652,7 @@
                 "COMMUNICATION_DRAFT_MANAGE",
                 "COMMUNICATION_SEND",
                 "COMMUNICATION_SEND_BROADCAST",
+                "NOTIFICATION_LOG_READ",
                 "RESOURCE_READ",
                 "RESOURCE_CONFIGURE",
                 "ATTACHMENT_READ",
@@ -14094,7 +14668,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "default": []
@@ -14353,6 +14928,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -14368,7 +14944,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "change": {
@@ -14739,6 +15316,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -14754,7 +15332,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "reason": {
@@ -15075,6 +15654,7 @@
               "COMMUNICATION_DRAFT_MANAGE",
               "COMMUNICATION_SEND",
               "COMMUNICATION_SEND_BROADCAST",
+              "NOTIFICATION_LOG_READ",
               "RESOURCE_READ",
               "RESOURCE_CONFIGURE",
               "ATTACHMENT_READ",
@@ -15090,7 +15670,8 @@
               "PLATFORM_USER_READ",
               "PLATFORM_USER_MANAGE",
               "S2S_CLIENT_READ",
-              "S2S_CLIENT_MANAGE"
+              "S2S_CLIENT_MANAGE",
+              "PLATFORM_NOTIFICATION_LOG_READ"
             ]
           },
           "customScopes": {
@@ -15311,6 +15892,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -15326,7 +15908,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "reason": {
@@ -15469,6 +16052,7 @@
               "COMMUNICATION_DRAFT_MANAGE",
               "COMMUNICATION_SEND",
               "COMMUNICATION_SEND_BROADCAST",
+              "NOTIFICATION_LOG_READ",
               "RESOURCE_READ",
               "RESOURCE_CONFIGURE",
               "ATTACHMENT_READ",
@@ -15484,7 +16068,8 @@
               "PLATFORM_USER_READ",
               "PLATFORM_USER_MANAGE",
               "S2S_CLIENT_READ",
-              "S2S_CLIENT_MANAGE"
+              "S2S_CLIENT_MANAGE",
+              "PLATFORM_NOTIFICATION_LOG_READ"
             ]
           },
           "customScopes": {
@@ -15737,6 +16322,7 @@
                 "COMMUNICATION_DRAFT_MANAGE",
                 "COMMUNICATION_SEND",
                 "COMMUNICATION_SEND_BROADCAST",
+                "NOTIFICATION_LOG_READ",
                 "RESOURCE_READ",
                 "RESOURCE_CONFIGURE",
                 "ATTACHMENT_READ",
@@ -15752,7 +16338,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "default": []
@@ -15887,6 +16474,7 @@
                 "COMMUNICATION_DRAFT_MANAGE",
                 "COMMUNICATION_SEND",
                 "COMMUNICATION_SEND_BROADCAST",
+                "NOTIFICATION_LOG_READ",
                 "RESOURCE_READ",
                 "RESOURCE_CONFIGURE",
                 "ATTACHMENT_READ",
@@ -15902,7 +16490,8 @@
                 "PLATFORM_USER_READ",
                 "PLATFORM_USER_MANAGE",
                 "S2S_CLIENT_READ",
-                "S2S_CLIENT_MANAGE"
+                "S2S_CLIENT_MANAGE",
+                "PLATFORM_NOTIFICATION_LOG_READ"
               ]
             },
             "default": []
@@ -16143,6 +16732,7 @@
                     "COMMUNICATION_DRAFT_MANAGE",
                     "COMMUNICATION_SEND",
                     "COMMUNICATION_SEND_BROADCAST",
+                    "NOTIFICATION_LOG_READ",
                     "RESOURCE_READ",
                     "RESOURCE_CONFIGURE",
                     "ATTACHMENT_READ",
@@ -16158,7 +16748,8 @@
                     "PLATFORM_USER_READ",
                     "PLATFORM_USER_MANAGE",
                     "S2S_CLIENT_READ",
-                    "S2S_CLIENT_MANAGE"
+                    "S2S_CLIENT_MANAGE",
+                    "PLATFORM_NOTIFICATION_LOG_READ"
                   ]
                 },
                 "reason": {
@@ -29242,6 +29833,14 @@
             "type": "boolean",
             "default": false
           },
+          "defaultLocale": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ],
+            "default": "fr"
+          },
           "announcementPublished": {
             "type": "object",
             "properties": {
@@ -29256,59 +29855,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "reportCardPublished": {
             "type": "object",
@@ -29324,59 +29873,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "attendanceRecorded": {
             "type": "object",
@@ -29392,59 +29891,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "assessmentResultRecorded": {
             "type": "object",
@@ -29460,59 +29909,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "incidentRecorded": {
             "type": "object",
@@ -29528,59 +29927,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "assessmentDueSoon": {
             "type": "object",
@@ -29596,59 +29945,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "calendarEventReminder": {
             "type": "object",
@@ -29664,59 +29963,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "studentPhotoApproved": {
             "type": "object",
@@ -29732,59 +29981,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "studentPhotoRejected": {
             "type": "object",
@@ -29800,59 +29999,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "familyFeedbackOpened": {
             "type": "object",
@@ -29868,59 +30017,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "familyFeedbackReminder": {
             "type": "object",
@@ -29936,59 +30035,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "familyFeedbackPublished": {
             "type": "object",
@@ -30004,59 +30053,9 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "familyFeedbackPurgeReminder": {
             "type": "object",
@@ -30072,97 +30071,14 @@
               "enable_sms": {
                 "type": "boolean",
                 "default": false
-              },
-              "base_message": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "title",
-                  "body"
-                ]
-              },
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
               }
             },
-            "required": [
-              "base_message",
-              "rich_message",
-              "simple_message"
-            ]
+            "default": {}
           },
           "accountInvitation": {
             "type": "object",
-            "properties": {
-              "rich_message": {
-                "type": "object",
-                "properties": {
-                  "subject": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "subject",
-                  "body"
-                ]
-              },
-              "simple_message": {
-                "type": "object",
-                "properties": {
-                  "body": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "body"
-                ]
-              }
-            },
-            "required": [
-              "rich_message",
-              "simple_message"
-            ]
+            "properties": {},
+            "default": {}
           },
           "schoolId": {
             "type": "string",
@@ -30172,20 +30088,6 @@
           "updatedAt": {}
         },
         "required": [
-          "announcementPublished",
-          "reportCardPublished",
-          "attendanceRecorded",
-          "assessmentResultRecorded",
-          "incidentRecorded",
-          "assessmentDueSoon",
-          "calendarEventReminder",
-          "studentPhotoApproved",
-          "studentPhotoRejected",
-          "familyFeedbackOpened",
-          "familyFeedbackReminder",
-          "familyFeedbackPublished",
-          "familyFeedbackPurgeReminder",
-          "accountInvitation",
           "schoolId"
         ]
       },
@@ -30310,6 +30212,158 @@
         "required": [
           "schoolId"
         ]
+      },
+      "NotificationEventChannels": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "boolean"
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateSchoolNotificationConfigurationCommand": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "defaultLocale": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "events": {
+            "type": "object",
+            "properties": {
+              "announcement.published": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "report_card.published": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "attendance.recorded": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "assessment.result_recorded": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "incident.recorded": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "assessment.due_soon": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "calendar.event_reminder": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "student_photo.approved": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "student_photo.rejected": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "family_feedback.opened": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "family_feedback.reminder": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "family_feedback.published": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              },
+              "family_feedback.purge_reminder": {
+                "$ref": "#/components/schemas/NotificationEventChannels"
+              }
+            },
+            "additionalProperties": false
+          },
+          "phonePolicy": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sms",
+                        "whatsapp"
+                      ]
+                    },
+                    "maxItems": 2
+                  },
+                  "default": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "sms",
+                      "whatsapp"
+                    ]
+                  }
+                },
+                "required": [
+                  "allowed",
+                  "default"
+                ]
+              },
+              "invitation": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sms",
+                        "whatsapp"
+                      ]
+                    },
+                    "maxItems": 2
+                  },
+                  "default": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "sms",
+                      "whatsapp"
+                    ]
+                  }
+                },
+                "required": [
+                  "allowed",
+                  "default"
+                ]
+              }
+            },
+            "required": [
+              "business",
+              "invitation"
+            ]
+          },
+          "invitationSmsEnabled": {
+            "type": "boolean"
+          },
+          "expectedUpdatedAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "schoolId"
+        ],
+        "additionalProperties": false
       },
       "StudentSubjectEnrollment": {
         "type": "object",
@@ -37225,6 +37279,531 @@
           "targetId"
         ]
       },
+      "NotificationEventSwitches": {
+        "type": "object",
+        "properties": {
+          "enable_email": {
+            "type": "boolean"
+          },
+          "enable_push": {
+            "type": "boolean"
+          },
+          "enable_sms": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enable_email",
+          "enable_push",
+          "enable_sms"
+        ]
+      },
+      "SchoolNotificationSettings": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string"
+          },
+          "defaultLocale": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "invitationSmsEnabled": {
+            "type": "boolean"
+          },
+          "phonePolicy": {
+            "type": "object",
+            "properties": {
+              "business": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sms",
+                        "whatsapp"
+                      ]
+                    },
+                    "maxItems": 2
+                  },
+                  "default": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "sms",
+                      "whatsapp"
+                    ]
+                  }
+                },
+                "required": [
+                  "allowed",
+                  "default"
+                ]
+              },
+              "invitation": {
+                "type": "object",
+                "properties": {
+                  "allowed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sms",
+                        "whatsapp"
+                      ]
+                    },
+                    "maxItems": 2
+                  },
+                  "default": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "sms",
+                      "whatsapp"
+                    ]
+                  }
+                },
+                "required": [
+                  "allowed",
+                  "default"
+                ]
+              }
+            },
+            "required": [
+              "business",
+              "invitation"
+            ]
+          },
+          "accountInvitation": {
+            "type": "object",
+            "properties": {}
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Send back as `expectedUpdatedAt` to reject a stale update."
+          },
+          "announcementPublished": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "reportCardPublished": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "attendanceRecorded": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "assessmentResultRecorded": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "incidentRecorded": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "assessmentDueSoon": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "calendarEventReminder": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "studentPhotoApproved": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "studentPhotoRejected": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "familyFeedbackOpened": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "familyFeedbackReminder": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "familyFeedbackPublished": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          },
+          "familyFeedbackPurgeReminder": {
+            "$ref": "#/components/schemas/NotificationEventSwitches"
+          }
+        },
+        "required": [
+          "schoolId",
+          "defaultLocale",
+          "invitationSmsEnabled",
+          "accountInvitation",
+          "announcementPublished",
+          "reportCardPublished",
+          "attendanceRecorded",
+          "assessmentResultRecorded",
+          "incidentRecorded",
+          "assessmentDueSoon",
+          "calendarEventReminder",
+          "studentPhotoApproved",
+          "studentPhotoRejected",
+          "familyFeedbackOpened",
+          "familyFeedbackReminder",
+          "familyFeedbackPublished",
+          "familyFeedbackPurgeReminder"
+        ]
+      },
+      "WhatsAppTemplateStatus": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "pending",
+          "paused",
+          "rejected",
+          "disabled",
+          "unknown"
+        ]
+      },
+      "NotificationAvailability": {
+        "type": "object",
+        "properties": {
+          "adapters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "business",
+                    "invitation"
+                  ]
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "push",
+                    "sms",
+                    "whatsapp"
+                  ]
+                },
+                "configured": {
+                  "type": "boolean"
+                },
+                "healthy": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "`DISABLED_IN_CONFIGURATION`, `PROVIDER_REJECTING`, `WHATSAPP_STATUS_UNKNOWN` or `WHATSAPP_VARIANT_UNAVAILABLE`."
+                },
+                "recentRejections": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "purpose",
+                "channel",
+                "configured",
+                "healthy",
+                "recentRejections"
+              ]
+            }
+          },
+          "whatsappVariants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "business",
+                    "invitation"
+                  ]
+                },
+                "key": {
+                  "type": "string"
+                },
+                "locale": {
+                  "type": "string",
+                  "enum": [
+                    "fr",
+                    "en"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/WhatsAppTemplateStatus"
+                }
+              },
+              "required": [
+                "purpose",
+                "key",
+                "locale",
+                "name",
+                "language",
+                "status"
+              ]
+            }
+          }
+        },
+        "required": [
+          "adapters",
+          "whatsappVariants"
+        ]
+      },
+      "SchoolNotificationConfiguration": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/SchoolNotificationSettings"
+          },
+          "availability": {
+            "$ref": "#/components/schemas/NotificationAvailability"
+          }
+        },
+        "required": [
+          "settings"
+        ]
+      },
+      "GetSchoolNotificationConfigurationQuery": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "NotificationPreviewContent": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "buttons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sms": {
+            "type": "object",
+            "properties": {
+              "encoding": {
+                "type": "string",
+                "enum": [
+                  "gsm7",
+                  "ucs2"
+                ]
+              },
+              "length": {
+                "type": "integer"
+              },
+              "segments": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "encoding",
+              "length",
+              "segments"
+            ]
+          },
+          "whatsapp": {
+            "type": "object",
+            "properties": {
+              "templateName": {
+                "type": "string"
+              },
+              "language": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "status": {
+                "$ref": "#/components/schemas/WhatsAppTemplateStatus"
+              }
+            },
+            "required": [
+              "templateName",
+              "language",
+              "parameters",
+              "status"
+            ]
+          }
+        }
+      },
+      "NotificationTemplatePreview": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "email",
+              "push",
+              "sms",
+              "whatsapp"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "content": {
+            "$ref": "#/components/schemas/NotificationPreviewContent"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "channel",
+          "locale",
+          "available"
+        ]
+      },
+      "GetNotificationTemplatePreviewQuery": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "announcement.published",
+              "report_card.published",
+              "attendance.recorded",
+              "assessment.result_recorded",
+              "incident.recorded",
+              "assessment.due_soon",
+              "calendar.event_reminder",
+              "student_photo.approved",
+              "student_photo.rejected",
+              "family_feedback.opened",
+              "family_feedback.reminder",
+              "family_feedback.published",
+              "family_feedback.purge_reminder",
+              "account_invitation"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "email",
+              "push",
+              "sms",
+              "whatsapp"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "channel",
+          "locale"
+        ],
+        "additionalProperties": false
+      },
+      "ListNotificationDeliveriesQuery": {
+        "type": "object",
+        "properties": {
+          "eventKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "announcementId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "channel": {
+            "$ref": "#/components/schemas/NotificationInspectionChannel"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/NotificationConfirmationLevel"
+          },
+          "recipientKind": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "guardian",
+              "student",
+              "teacher"
+            ]
+          },
+          "recipientId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "GetNotificationDeliveryInspectionQuery": {
+        "type": "object",
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "deliveryId"
+        ]
+      },
       "Filter_58": {
         "type": "object"
       },
@@ -37681,6 +38260,7 @@
               "COMMUNICATION_DRAFT_MANAGE",
               "COMMUNICATION_SEND",
               "COMMUNICATION_SEND_BROADCAST",
+              "NOTIFICATION_LOG_READ",
               "RESOURCE_READ",
               "RESOURCE_CONFIGURE",
               "ATTACHMENT_READ",
@@ -37696,7 +38276,8 @@
               "PLATFORM_USER_READ",
               "PLATFORM_USER_MANAGE",
               "S2S_CLIENT_READ",
-              "S2S_CLIENT_MANAGE"
+              "S2S_CLIENT_MANAGE",
+              "PLATFORM_NOTIFICATION_LOG_READ"
             ]
           },
           "scopes": {
@@ -39834,6 +40415,162 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthSuccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Origin or security policy rejected"
+          },
+          "409": {
+            "description": "Terms version changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthFailure"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Authentication unavailable"
+          }
+        }
+      }
+    },
+    "/auth/edaya/notification-language": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "auth.notificationLanguage",
+        "x-edaya-kind": "auth",
+        "x-edaya-client-key": "notificationLanguage",
+        "x-edaya-client-path": "/auth/edaya/notification-language",
+        "x-edaya-request-schema": "AuthEmptyInput",
+        "x-edaya-response-schema": "AuthNotificationLanguage",
+        "x-edaya-base-path": "root",
+        "security": [
+          {
+            "accountCookie": []
+          },
+          {
+            "nativeSession": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthEmptyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthNotificationLanguage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthFailure"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Origin or security policy rejected"
+          },
+          "409": {
+            "description": "Terms version changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthFailure"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Authentication unavailable"
+          }
+        }
+      }
+    },
+    "/auth/edaya/notification-language/select": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "auth.selectNotificationLanguage",
+        "x-edaya-kind": "auth",
+        "x-edaya-client-key": "selectNotificationLanguage",
+        "x-edaya-client-path": "/auth/edaya/notification-language/select",
+        "x-edaya-request-schema": "AuthNotificationLanguage",
+        "x-edaya-response-schema": "AuthNotificationLanguage",
+        "x-edaya-base-path": "root",
+        "security": [
+          {
+            "accountCookie": []
+          },
+          {
+            "nativeSession": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthNotificationLanguage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthNotificationLanguage"
                 }
               }
             }
@@ -45329,6 +46066,266 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlatformUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/platform/notification-deliveries/list": {
+      "post": {
+        "tags": [
+          "Core Platform"
+        ],
+        "summary": "List notification deliveries across schools (platform action notification_log.read; audited)",
+        "operationId": "platformUsers.listNotificationDeliveries",
+        "x-edaya-kind": "platformUsers",
+        "x-edaya-client-key": "listNotificationDeliveries",
+        "x-edaya-client-path": "platform/notification-deliveries/list",
+        "x-edaya-request-schema": "ListPlatformNotificationDeliveriesQuery",
+        "x-edaya-response-schema": "NotificationDeliveryListResponse",
+        "requestBody": {
+          "description": "Delivery filters",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListPlatformNotificationDeliveriesQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deliveries with per-channel outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeliveryListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/platform/notification-deliveries/inspect": {
+      "post": {
+        "tags": [
+          "Core Platform"
+        ],
+        "summary": "Inspect one notification delivery in any school (platform action notification_log.read; audited)",
+        "operationId": "platformUsers.inspectNotificationDelivery",
+        "x-edaya-kind": "platformUsers",
+        "x-edaya-client-key": "inspectNotificationDelivery",
+        "x-edaya-client-path": "platform/notification-deliveries/inspect",
+        "x-edaya-request-schema": "GetPlatformNotificationDeliveryInspectionQuery",
+        "x-edaya-response-schema": "NotificationDeliveryInspectionResponse",
+        "requestBody": {
+          "description": "Delivery to inspect",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetPlatformNotificationDeliveryInspectionQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Delivery inspection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeliveryInspectionResponse"
                 }
               }
             }
@@ -78910,6 +79907,136 @@
         }
       }
     },
+    "/core/commands/update-school-notification-configuration": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "update-school-notification-configuration",
+        "operationId": "commands.updateSchoolNotificationConfiguration",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "updateSchoolNotificationConfiguration",
+        "x-edaya-command-public-name": "update-school-notification-configuration",
+        "x-edaya-request-schema": "UpdateSchoolNotificationConfigurationCommand",
+        "x-edaya-response-schema": "SchoolNotificationTemplates",
+        "requestBody": {
+          "description": "update-school-notification-configuration payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSchoolNotificationConfigurationCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed update-school-notification-configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolNotificationTemplates"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/core/queries/get-report-configuration": {
       "post": {
         "tags": [
@@ -86479,6 +87606,526 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TeacherFamilyFeedbackResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/queries/get-school-notification-configuration": {
+      "post": {
+        "tags": [
+          "Core Queries"
+        ],
+        "summary": "get-school-notification-configuration",
+        "operationId": "queries.getSchoolNotificationConfiguration",
+        "x-edaya-kind": "query",
+        "x-edaya-query-key": "getSchoolNotificationConfiguration",
+        "x-edaya-query-public-name": "get-school-notification-configuration",
+        "x-edaya-request-schema": "GetSchoolNotificationConfigurationQuery",
+        "x-edaya-response-schema": "SchoolNotificationConfiguration",
+        "requestBody": {
+          "description": "get-school-notification-configuration payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetSchoolNotificationConfigurationQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved get-school-notification-configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchoolNotificationConfiguration"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/queries/get-notification-template-preview": {
+      "post": {
+        "tags": [
+          "Core Queries"
+        ],
+        "summary": "get-notification-template-preview",
+        "operationId": "queries.getNotificationTemplatePreview",
+        "x-edaya-kind": "query",
+        "x-edaya-query-key": "getNotificationTemplatePreview",
+        "x-edaya-query-public-name": "get-notification-template-preview",
+        "x-edaya-request-schema": "GetNotificationTemplatePreviewQuery",
+        "x-edaya-response-schema": "NotificationTemplatePreview",
+        "requestBody": {
+          "description": "get-notification-template-preview payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetNotificationTemplatePreviewQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved get-notification-template-preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTemplatePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/queries/list-notification-deliveries": {
+      "post": {
+        "tags": [
+          "Core Queries"
+        ],
+        "summary": "list-notification-deliveries",
+        "operationId": "queries.listNotificationDeliveries",
+        "x-edaya-kind": "query",
+        "x-edaya-query-key": "listNotificationDeliveries",
+        "x-edaya-query-public-name": "list-notification-deliveries",
+        "x-edaya-request-schema": "ListNotificationDeliveriesQuery",
+        "x-edaya-response-schema": "NotificationDeliveryListResponse",
+        "requestBody": {
+          "description": "list-notification-deliveries payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListNotificationDeliveriesQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved list-notification-deliveries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeliveryListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/queries/get-notification-delivery-inspection": {
+      "post": {
+        "tags": [
+          "Core Queries"
+        ],
+        "summary": "get-notification-delivery-inspection",
+        "operationId": "queries.getNotificationDeliveryInspection",
+        "x-edaya-kind": "query",
+        "x-edaya-query-key": "getNotificationDeliveryInspection",
+        "x-edaya-query-public-name": "get-notification-delivery-inspection",
+        "x-edaya-request-schema": "GetNotificationDeliveryInspectionQuery",
+        "x-edaya-response-schema": "NotificationDeliveryInspectionResponse",
+        "requestBody": {
+          "description": "get-notification-delivery-inspection payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetNotificationDeliveryInspectionQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved get-notification-delivery-inspection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDeliveryInspectionResponse"
                 }
               }
             }

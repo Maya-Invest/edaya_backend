@@ -1820,6 +1820,11 @@ export const clientBindings = {
         "publicName": "reset-school-notification-templates",
         "requestSchemaName": "ResetSchoolNotificationTemplatesCommand",
         "responseSchemaName": "SchoolNotificationTemplates"
+      },
+      "updateSchoolNotificationConfiguration": {
+        "publicName": "update-school-notification-configuration",
+        "requestSchemaName": "UpdateSchoolNotificationConfigurationCommand",
+        "responseSchemaName": "SchoolNotificationTemplates"
       }
     },
     "queries": {
@@ -2312,6 +2317,26 @@ export const clientBindings = {
         "publicName": "get-teacher-family-feedback-result",
         "requestSchemaName": "GetTeacherFamilyFeedbackResultQuery",
         "responseSchemaName": "TeacherFamilyFeedbackResult"
+      },
+      "getSchoolNotificationConfiguration": {
+        "publicName": "get-school-notification-configuration",
+        "requestSchemaName": "GetSchoolNotificationConfigurationQuery",
+        "responseSchemaName": "SchoolNotificationConfiguration"
+      },
+      "getNotificationTemplatePreview": {
+        "publicName": "get-notification-template-preview",
+        "requestSchemaName": "GetNotificationTemplatePreviewQuery",
+        "responseSchemaName": "NotificationTemplatePreview"
+      },
+      "listNotificationDeliveries": {
+        "publicName": "list-notification-deliveries",
+        "requestSchemaName": "ListNotificationDeliveriesQuery",
+        "responseSchemaName": "NotificationDeliveryListResponse"
+      },
+      "getNotificationDeliveryInspection": {
+        "publicName": "get-notification-delivery-inspection",
+        "requestSchemaName": "GetNotificationDeliveryInspectionQuery",
+        "responseSchemaName": "NotificationDeliveryInspectionResponse"
       }
     },
     "auth": {
@@ -2416,6 +2441,20 @@ export const clientBindings = {
         "path": "/auth/edaya/identifiers/unlink",
         "requestSchemaName": "AuthUnlink",
         "responseSchemaName": "AuthSuccess",
+        "basePath": "root"
+      },
+      "notificationLanguage": {
+        "method": "POST",
+        "path": "/auth/edaya/notification-language",
+        "requestSchemaName": "AuthEmptyInput",
+        "responseSchemaName": "AuthNotificationLanguage",
+        "basePath": "root"
+      },
+      "selectNotificationLanguage": {
+        "method": "POST",
+        "path": "/auth/edaya/notification-language/select",
+        "requestSchemaName": "AuthNotificationLanguage",
+        "responseSchemaName": "AuthNotificationLanguage",
         "basePath": "root"
       },
       "security": {
@@ -2742,6 +2781,18 @@ export const clientBindings = {
           "id"
         ],
         "responseSchemaName": "PlatformUserResponse"
+      },
+      "listNotificationDeliveries": {
+        "method": "POST",
+        "path": "platform/notification-deliveries/list",
+        "requestSchemaName": "ListPlatformNotificationDeliveriesQuery",
+        "responseSchemaName": "NotificationDeliveryListResponse"
+      },
+      "inspectNotificationDelivery": {
+        "method": "POST",
+        "path": "platform/notification-deliveries/inspect",
+        "requestSchemaName": "GetPlatformNotificationDeliveryInspectionQuery",
+        "responseSchemaName": "NotificationDeliveryInspectionResponse"
       }
     },
     "s2sClients": {

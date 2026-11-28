@@ -1,5 +1,7 @@
 import type { AccountService, DeliveryReceipt } from "@edaya/account";
+import type { WhatsAppTemplateStatus } from "@edaya/core";
 import type { Environment } from "./env";
+import { normalizeTemplateStatus } from "@edaya/adaptor-whatsapp";
 import { Buffer } from "node:buffer";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -11,9 +13,12 @@ const receiptSchema = z.object({
   timestamp: z.string().regex(/^\d{1,12}$/),
   biz_opaque_callback_data: z.string().max(128).optional(),
 });
-const payloadSchema = z.object({ object: z.literal("whatsapp_business_account"), entry: z.array(z.object({ id: z.string(), changes: z.array(z.object({ field: z.string(), value: z.object({ metadata: z.object({ phone_number_id: z.string() }).optional(), statuses: z.array(z.unknown()).optional() }) })) })) });
+const payloadSchema = z.object({ object: z.literal("whatsapp_business_account"), entry: z.array(z.object({ id: z.string(), changes: z.array(z.object({ field: z.string(), value: z.object({ metadata: z.object({ phone_number_id: z.string() }).optional(), statuses: z.array(z.unknown()).optional(), event: z.string().max(64).optional(), message_template_name: z.string().max(512).optional(), message_template_language: z.string().max(16).optional() }) })) })) });
 
-export function createWhatsAppWebhook(service: AccountService, env: Environment, schoolReceipt?: (receipt: DeliveryReceipt) => Promise<void>) {
+/** Meta template review change for one variant, forwarded to School's template status store. */
+export interface WhatsAppTemplateStatusUpdate { name: string; language: string; status: WhatsAppTemplateStatus }
+
+export function createWhatsAppWebhook(service: AccountService, env: Environment, schoolReceipt?: (receipt: DeliveryReceipt) => Promise<void>, templateStatus?: (update: WhatsAppTemplateStatusUpdate) => Promise<void>) {
   return async (request: Request): Promise<Response> => {
     const json = (status: number) => Response.json({ success: status === 200 }, { status, headers: { "cache-control": "no-store" } });
     if (!env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || !env.WHATSAPP_APP_SECRET || !env.WHATSAPP_BUSINESS_ACCOUNT_ID || !env.WHATSAPP_PHONE_NUMBER_ID)
@@ -45,6 +50,12 @@ export function createWhatsAppWebhook(service: AccountService, env: Environment,
         if (entry.id !== env.WHATSAPP_BUSINESS_ACCOUNT_ID)
           continue;
         for (const change of entry.changes) {
+          if (change.field === "message_template_status_update") {
+            const { message_template_name: name, message_template_language: language, event } = change.value;
+            if (templateStatus && name && language)
+              await templateStatus({ name, language, status: normalizeTemplateStatus(event) });
+            continue;
+          }
           if (change.field !== "messages" || change.value.metadata?.phone_number_id !== env.WHATSAPP_PHONE_NUMBER_ID)
             continue;
           for (const rawStatus of change.value.statuses ?? []) {

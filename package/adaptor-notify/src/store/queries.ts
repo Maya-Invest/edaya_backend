@@ -221,3 +221,123 @@ export async function lookupJobRecipients(
   }
   return results;
 }
+
+export interface NotifyInspectionJobRow {
+  idempotency_key: string;
+  tenant: string;
+  delivery_id: string;
+  event_key: string;
+  title: string;
+  body: string;
+  email_subject: string | null;
+  email_body: string | null;
+  sms_body: string | null;
+  metadata: string | null;
+  status: string;
+  failure_reason: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+export interface NotifyInspectionChannelRow extends NotifyJobRecipientRow {
+  transport_status: string | null;
+}
+
+export interface NotifyDeliveryAttemptRow {
+  attempt_id: string;
+  job_id: string;
+  subject_id: string;
+  channel: string;
+  method: string;
+  destination: string;
+  status: string;
+  provider_message_id: string | null;
+  reason: string | null;
+  transport_status: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+export interface NotifyTransportReceiptRow {
+  receipt_id: string;
+  attempt_id: string;
+  message_id: string;
+  destination: string;
+  status: string;
+  occurred_at: Date | string;
+}
+
+function placeholders(count: number): string {
+  return Array.from({ length: count }, (_, index) => `$${index + 1}`).join(",");
+}
+
+/** School jobs for exact (school, delivery) pairs. Tenant is part of every match. */
+export async function lookupInspectionJobs(
+  sql: NotifySql,
+  keys: ReadonlyArray<{ deliveryId: string; schoolId: string }>,
+): Promise<NotifyInspectionJobRow[]> {
+  const results: NotifyInspectionJobRow[] = [];
+  for (const key of keys) {
+    results.push(...await sql.query<NotifyInspectionJobRow>(
+      `SELECT idempotency_key, tenant, delivery_id, event_key, title, body, email_subject, email_body, sms_body, metadata,
+         status, failure_reason, created_at, updated_at
+       FROM notify.jobs WHERE delivery_id = $1 AND tenant = $2 AND job_kind = 'school'`,
+      [key.deliveryId, key.schoolId],
+    ));
+  }
+  return results;
+}
+
+/** Per-channel rows, read separately rather than merged; the `queued` placeholder is omitted. */
+export async function listInspectionChannels(sql: NotifySql, jobIds: readonly string[]): Promise<NotifyInspectionChannelRow[]> {
+  if (!jobIds.length)
+    return [];
+  return sql.query<NotifyInspectionChannelRow>(
+    `SELECT idempotency_key, subject_id, channel, status, provider_message_id, failure_reason, attempt_id, method, destination, transport_status
+     FROM notify.job_recipients WHERE idempotency_key IN (${placeholders(jobIds.length)}) AND channel <> 'queued'
+     ORDER BY subject_id, channel`,
+    [...jobIds],
+  );
+}
+
+/** Every attempt for the jobs (served by `delivery_attempts_job_idx`). */
+export async function listDeliveryAttempts(sql: NotifySql, jobIds: readonly string[]): Promise<NotifyDeliveryAttemptRow[]> {
+  if (!jobIds.length)
+    return [];
+  return sql.query<NotifyDeliveryAttemptRow>(
+    `SELECT attempt_id, job_id, subject_id, channel, method, destination, status, provider_message_id, reason, transport_status, created_at, updated_at
+     FROM notify.delivery_attempts WHERE job_id IN (${placeholders(jobIds.length)}) ORDER BY created_at, attempt_id`,
+    [...jobIds],
+  );
+}
+
+/** Webhook receipts joined to attempts by `attempt_id` (served by `transport_receipts_attempt_idx`). */
+export async function listTransportReceipts(sql: NotifySql, attemptIds: readonly string[]): Promise<NotifyTransportReceiptRow[]> {
+  if (!attemptIds.length)
+    return [];
+  return sql.query<NotifyTransportReceiptRow>(
+    `SELECT receipt_id, attempt_id, message_id, destination, status, occurred_at
+     FROM notify.transport_receipts WHERE attempt_id IN (${placeholders(attemptIds.length)}) ORDER BY occurred_at, receipt_id`,
+    [...attemptIds],
+  );
+}
+
+export async function insertInspectionReadAudit(sql: NotifySql, row: {
+  id: string;
+  school_id: string | null;
+  delivery_id: string | null;
+  operation: string;
+  actor_id: string;
+  actor_kind: string;
+  subject_id: string;
+  filters: string | null;
+  result_count: number;
+  read_at: Date;
+}): Promise<void> {
+  await sql.execute(
+    `INSERT INTO notification_inspection_read_audit
+      (id, school_id, delivery_id, operation, actor_id, actor_kind, subject_id, filters, result_count, read_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10)`,
+    [row.id, row.school_id, row.delivery_id, row.operation, row.actor_id, row.actor_kind, row.subject_id, row.filters, row.result_count, row.read_at.toISOString()],
+  );
+}

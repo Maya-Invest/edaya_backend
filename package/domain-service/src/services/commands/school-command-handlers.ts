@@ -98,6 +98,7 @@ import type { MarksReviewInput } from '../workflows/marks-review'
 import type {
   NotificationTemplatesServiceWorkflow,
   ResetSchoolNotificationTemplatesInput,
+  UpdateSchoolNotificationConfigurationInput,
   UpdateSchoolNotificationTemplatesInput,
 } from '../workflows/notification-templates'
 import type {
@@ -383,6 +384,8 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
       workflows.notificationTemplates.updateSchoolNotificationTemplates(payload as UpdateSchoolNotificationTemplatesInput),
     resetSchoolNotificationTemplates: payload =>
       workflows.notificationTemplates.resetSchoolNotificationTemplates(payload as ResetSchoolNotificationTemplatesInput),
+    updateSchoolNotificationConfiguration: payload =>
+      workflows.notificationTemplates.updateSchoolNotificationConfiguration(payload as UpdateSchoolNotificationConfigurationInput),
     // behavior
     recordIncident: payload => workflows.behavior.recordIncident(payload as RecordIncidentInput),
     addStudentInvolvement: payload => workflows.behavior.addStudentInvolvement(payload as AddStudentInvolvementInput),

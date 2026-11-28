@@ -25,6 +25,8 @@ export interface ApiRuntime {
   schoolOpened?: () => boolean;
   sendNotificationJob?: (id: string) => Promise<void>;
   drainNotifications?: () => Promise<void>;
+  /** Hourly: copies Meta's WhatsApp template statuses and approved text into School's store. */
+  refreshWhatsAppTemplates?: () => Promise<void>;
   readonly env: Environment;
   getSchoolApplication: () => Promise<ApiSchoolApplication>;
   getIdentityClient: () => IdentityClient;

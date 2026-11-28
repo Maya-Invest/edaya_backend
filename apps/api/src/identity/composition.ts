@@ -8,7 +8,7 @@ import { verifyIdentityToken } from "./server";
 import type { ApiSchoolApplication } from "@/lib/school-api/application";
 
 /** One lazy Account connection owned by the enclosing API runtime. */
-export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSchoolApplication>, options: Pick<CreateIdentityRuntimeOptions, "delivery" | "smsRouter" | "schoolReceipt"> = {}) {
+export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSchoolApplication>, options: Pick<CreateIdentityRuntimeOptions, "delivery" | "smsRouter" | "schoolReceipt" | "whatsappTemplateStatus"> = {}) {
   let pending: Promise<IdentityRuntime> | undefined;
   const resolve = () => pending ??= Promise.resolve(attachedIdentityRuntime(env) ?? createIdentityRuntime(parseEnv({
     ...env,
@@ -25,6 +25,8 @@ export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSc
     privilegedPolicy: { async requiresTotp(accountId) {
       return env.REQUIRE_PRIVILEGED_TOTP === true && (await school()).accountRequiresPrivilegedTotp(accountId);
     } },
+    // Identity and School use separate databases; School keeps a versioned read copy keyed by subject.
+    notificationLanguageSync: async change => (await school()).setAccountNotificationLocale(change.accountId, change.locale, change.version),
   }));
   const client: IdentityClient = {
     directory: {

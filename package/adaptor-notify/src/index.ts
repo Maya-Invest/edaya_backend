@@ -11,6 +11,7 @@ export {
   buildNotifyJobId,
   normalizeEmail,
 } from "./ids";
+export { createNotifyInspectionPort, readDeliveryTrails, recordInspectionRead } from "./inspection";
 export { createNotifyInvitationDeliveryPort } from "./invitation-delivery";
 export { drainPendingSchoolNotifications } from "./jobs/drain-jobs";
 export { resolveSendChannels } from "./jobs/route-channels";
@@ -46,3 +47,5 @@ export type {
   NotifySql,
 } from "./store/types";
 export { recordSchoolPhoneReceipt } from "./whatsapp-receipts";
+export { createNotifyMessagingPort } from "./messaging";
+export { createWhatsAppTemplateStatusLookup, listWhatsAppTemplateStatuses, recordWhatsAppTemplateStatus, replaceWhatsAppTemplateCatalog } from "./whatsapp-templates";

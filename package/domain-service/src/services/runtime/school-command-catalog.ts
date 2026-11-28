@@ -149,6 +149,7 @@ export type SchoolCommandKey
     | 'unregisterPushDevice'
     | 'updateSchoolNotificationTemplates'
     | 'resetSchoolNotificationTemplates'
+    | 'updateSchoolNotificationConfiguration'
     | 'recordIncident'
     | 'addStudentInvolvement'
     | 'configureDisciplinaryAction'
@@ -364,6 +365,7 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'unregisterPushDevice',
   'updateSchoolNotificationTemplates',
   'resetSchoolNotificationTemplates',
+  'updateSchoolNotificationConfiguration',
   'recordIncident',
   'addStudentInvolvement',
   'configureDisciplinaryAction',

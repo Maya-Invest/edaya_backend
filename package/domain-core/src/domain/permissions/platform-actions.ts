@@ -5,6 +5,7 @@ export const ALL_PLATFORM_PERMISSIONS = [
   Permission.PLATFORM_USER_MANAGE,
   Permission.S2S_CLIENT_READ,
   Permission.S2S_CLIENT_MANAGE,
+  Permission.PLATFORM_NOTIFICATION_LOG_READ,
 ] as const
 
 export type PlatformAction = typeof ALL_PLATFORM_PERMISSIONS[number]

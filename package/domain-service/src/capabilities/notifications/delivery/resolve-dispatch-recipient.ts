@@ -59,9 +59,14 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
   if (settings) {
     Object.assign(enriched, effectiveBusinessContacts(settings, contact))
     Object.assign(channels, { email: settings.emailEnabled, sms: settings.phoneEnabled, push: settings.pushEnabled })
+    // Jobs created before per-recipient rendering carry no locale and keep the profile preference.
     enriched.locale = settings.locale ?? enriched.locale
     selection = settings.phoneMethod
   }
+  // The language chosen when the delivery was rendered; it drives the WhatsApp template language.
+  const { locale: renderedLocale } = request.metadata
+  if (renderedLocale === 'fr' || renderedLocale === 'en')
+    enriched.locale = renderedLocale
   const catalog = await base.templateService.resolveTemplateDocument(request.schoolId)
   const policy = catalog.phonePolicy?.business
   const method = selection === 'school_default' ? policy?.default ?? (policy ? undefined : 'sms') : selection

@@ -21,22 +21,36 @@ async function createContext() {
 }
 
 describe('templated notifications through authorized workflows', () => {
-  test('incident notifications use a saved school template document', async () => {
+  test('incident notifications render platform wording in the school default language', async () => {
     const { service, repositories, gateway } = await createContext()
-    const templates = await buildDefaultNotificationTemplateDocument()
-    await repositories.schoolNotificationTemplates.save(new SchoolNotificationTemplates({
-      schoolId: 'sch1',
-      ...templates,
-      incidentRecorded: {
-        ...templates.incidentRecorded,
-        base_message: { title: 'In-app: {{incidentTitle}}', body: 'In-app body for {{incidentTitle}}' },
-        rich_message: { subject: 'Email: {{incidentTitle}}', body: '<p>Email body for {{incidentTitle}}</p>' },
-      },
-    }))
+    await repositories.schoolNotificationTemplates.save(new SchoolNotificationTemplates({ schoolId: 'sch1', ...await buildDefaultNotificationTemplateDocument(), defaultLocale: 'en' }))
     await service.behaviorWorkflow.recordIncident({ id: 'inc1', schoolId: 'sch1', title: 'Hall incident', description: 'Incident description', date: new Date('2026-05-01'), kind: IncidentKind.MinorInfraction, classGroupId: 'cg1' })
     await service.behaviorWorkflow.addStudentInvolvement({ id: 'inv1', incidentId: 'inc1', studentId: 'stu1', role: IncidentInvolvementRole.Subject })
     expect(gateway.enqueued).toHaveLength(1)
-    expect(gateway.enqueued[0]).toMatchObject({ eventKey: INCIDENT_RECORDED_EVENT_KEY, title: 'In-app: Hall incident', body: 'In-app body for Hall incident', emailSubject: 'Email: Hall incident', emailBody: '<p>Email body for Hall incident</p>' })
+    expect(gateway.enqueued[0]).toMatchObject({ eventKey: INCIDENT_RECORDED_EVENT_KEY, title: 'Noah Martin — Hall incident', emailSubject: 'Noah Martin — Hall incident', metadata: { locale: 'en' } })
+    expect(gateway.enqueued[0]?.body).toStartWith('Minor incident on ')
+  })
+
+  test('an account language choice overrides the school default for that recipient', async () => {
+    const { service, repositories, gateway } = await createContext()
+    const guardian = (await repositories.guardians.findById('gua1'))!
+    Object.assign(repositories, { accountNotificationLocales: {
+      get: async (subjectIds: readonly string[]) => new Map(subjectIds.filter(id => id === guardian.subjectId).map(id => [id, 'en' as const])),
+      set: async () => true,
+    } })
+    await service.behaviorWorkflow.recordIncident({ id: 'inc2', schoolId: 'sch1', title: 'Retard', description: 'Trois fois', date: new Date('2026-05-01'), kind: IncidentKind.MinorInfraction, classGroupId: 'cg1' })
+    await service.behaviorWorkflow.addStudentInvolvement({ id: 'inv2', incidentId: 'inc2', studentId: 'stu1', role: IncidentInvolvementRole.Subject })
+    expect(gateway.enqueued).toHaveLength(1)
+    expect(gateway.enqueued[0]?.metadata).toMatchObject({ locale: 'en' })
+    expect(gateway.enqueued[0]?.body).toStartWith('Minor incident on ')
+  })
+
+  test('recipients without a choice get the French school default', async () => {
+    const { service, gateway } = await createContext()
+    await service.behaviorWorkflow.recordIncident({ id: 'inc3', schoolId: 'sch1', title: 'Retard', description: 'Trois fois', date: new Date('2026-05-01'), kind: IncidentKind.MinorInfraction, classGroupId: 'cg1' })
+    await service.behaviorWorkflow.addStudentInvolvement({ id: 'inv3', incidentId: 'inc3', studentId: 'stu1', role: IncidentInvolvementRole.Subject })
+    expect(gateway.enqueued[0]?.metadata).toMatchObject({ locale: 'fr' })
+    expect(gateway.enqueued[0]?.body).toStartWith('Incident mineur le ')
   })
 
   test('announcement publication enqueues one notification per materialized profile delivery', async () => {

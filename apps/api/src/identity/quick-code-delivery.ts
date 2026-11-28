@@ -2,6 +2,7 @@ import type { SmsRouterPort } from "@edaya/adaptor-sms";
 import type { Environment } from "./env";
 import { createAuthEmailSenders } from "./email";
 import { createAppLogger } from "./logger";
+import { teacherCodeMessage } from "@edaya/notification-templates";
 import { methodEnabled, otpSmsEnabled } from "@/lib/sms-config";
 
 export function quickCodeDelivery(env: Environment, sms: SmsRouterPort) {
@@ -12,8 +13,7 @@ export function quickCodeDelivery(env: Environment, sms: SmsRouterPort) {
   return { supports, async send(channel: "email" | "sms", to: string, code: string, expiry: number | null, attemptId: string, capture: boolean): Promise<"accepted" | "failed" | "uncertain"> {
     if (!supports(channel === "email" ? "email" : "phone", to, capture))
       return "failed";
-    const end = expiry === null ? "sans expiration / no expiry" : new Date(expiry).toISOString();
-    const body = `EDAYA · Code de connexion enseignant / Teacher sign-in code: ${code}. Expiration / Expiry: ${end}.`;
+    const body = teacherCodeMessage(code, expiry === null ? null : new Date(expiry).toISOString());
     if (channel === "email") {
       if (email.canDeliverEmail)
         await email.sendTeacherCode(to, body);

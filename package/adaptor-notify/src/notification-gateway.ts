@@ -5,6 +5,8 @@ import type {
   UnregisterPushDeviceInput,
 } from "@edaya/core";
 import type { NotifyWriter } from "./runtime";
+import { createNotifyInspectionPort } from "./inspection";
+import { createNotifyMessagingPort } from "./messaging";
 import {
   cancelSchoolNotification,
   enqueueSchoolNotification,
@@ -24,6 +26,8 @@ export function createNotifyNotificationGateway(
   const { runtime, onError } = options;
 
   return {
+    inspection: createNotifyInspectionPort(runtime.sql),
+    messaging: createNotifyMessagingPort(runtime.sql, runtime.adapters),
     phoneMethods: destination => (["sms", "whatsapp"] as const).filter((method) => {
       const adapter = runtime.businessPhones?.[method];
       return adapter ? !destination || adapter.supports(destination) : !runtime.businessPhones && method === "sms" && runtime.sms.implemented;

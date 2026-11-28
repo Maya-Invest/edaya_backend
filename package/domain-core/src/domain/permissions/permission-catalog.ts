@@ -95,6 +95,7 @@ export const PERMISSION_CATALOG: Readonly<Record<Permission, CorePermissionDefin
   [Permission.COMMUNICATION_DRAFT_MANAGE]: definition({ scopePolicy: { mode: 'none' }, staffAssignable: true, serviceAccountAssignable: true, s2sAccess: 'write', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
   [Permission.COMMUNICATION_SEND]: definition({ scopePolicy: { mode: 'resources', allowedKinds: ['grade_level', 'class_group'], allowAll: true }, staffAssignable: true, serviceAccountAssignable: true, s2sAccess: 'write', assignmentTargets: ['class_group'], humanOnly: false, minimumAssurance: 'standard' }),
   [Permission.COMMUNICATION_SEND_BROADCAST]: definition({ scopePolicy: { mode: 'none' }, staffAssignable: true, serviceAccountAssignable: true, s2sAccess: 'write', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
+  [Permission.NOTIFICATION_LOG_READ]: definition({ scopePolicy: { mode: 'none' }, staffAssignable: true, serviceAccountAssignable: false, s2sAccess: 'none', assignmentTargets: [], humanOnly: true, minimumAssurance: 'standard' }),
   [Permission.RESOURCE_READ]: definition({ scopePolicy: { mode: 'none' }, staffAssignable: true, serviceAccountAssignable: true, s2sAccess: 'read', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
   [Permission.RESOURCE_CONFIGURE]: definition({ scopePolicy: { mode: 'none' }, staffAssignable: true, serviceAccountAssignable: true, s2sAccess: 'write', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
   [Permission.ATTACHMENT_READ]: definition({ scopePolicy: { mode: 'none' }, staffAssignable: true, serviceAccountAssignable: true, s2sAccess: 'read', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
@@ -111,6 +112,7 @@ export const PERMISSION_CATALOG: Readonly<Record<Permission, CorePermissionDefin
   [Permission.PLATFORM_USER_MANAGE]: definition({ scopePolicy: { mode: 'platform' }, staffAssignable: false, serviceAccountAssignable: false, s2sAccess: 'none', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
   [Permission.S2S_CLIENT_READ]: definition({ scopePolicy: { mode: 'platform' }, staffAssignable: false, serviceAccountAssignable: false, s2sAccess: 'none', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
   [Permission.S2S_CLIENT_MANAGE]: definition({ scopePolicy: { mode: 'platform' }, staffAssignable: false, serviceAccountAssignable: false, s2sAccess: 'none', assignmentTargets: [], humanOnly: false, minimumAssurance: 'standard' }),
+  [Permission.PLATFORM_NOTIFICATION_LOG_READ]: definition({ scopePolicy: { mode: 'platform' }, staffAssignable: false, serviceAccountAssignable: false, s2sAccess: 'none', assignmentTargets: [], humanOnly: true, minimumAssurance: 'standard' }),
 } satisfies Record<Permission, CorePermissionDefinition>)
 
 export function corePermissionDefinition(permission: Permission): CorePermissionDefinition {

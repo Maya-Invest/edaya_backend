@@ -10,6 +10,8 @@ import * as entitySchemas from "@/lib/school-api/schemas/entities";
 import * as querySchemas from "@/lib/school-api/schemas/queries";
 import { COMMAND_ONLY, PUBLIC_CRUD, PUBLIC_DELETE } from "./public-operations";
 import * as messaging from "./schemas/conversations";
+import * as notificationConfiguration from "./schemas/notification-configuration";
+import * as notificationInspection from "./schemas/notification-inspection";
 import * as reportModules from "./schemas/report-modules";
 import * as subjectEnrollmentSchemas from "./schemas/subject-enrollment";
 import { teacherAttendanceCallResponseSchema, teacherCorrectionDetailResponseSchema, teacherCorrectionsResponseSchema, teacherWorkflowEligibilityResponseSchema } from "./schemas/teacher-corrections";
@@ -23,7 +25,7 @@ export interface CoreCommandConfig {
 
 export interface CoreQueryConfig {
   publicName: string;
-  methodName: "getStudentSessionHistory" | "getTeacherSessionHistory" | "getGuardianAssessmentResult" | "getGuardianPeriodResults" | "getTeacherSubjectPeriodSummary" | "getReportConfiguration" | "getStudentSubjectEnrollments" | "getClassSubjectRoster" | "getStudentTimetable" | "getFinanceOverview" | "getFeeFinanceOverview" | "getFinanceBillingPage" | "getFinancePaymentsPage" | "getFinanceBillingDetail" | "getAssessmentEditorContext" | "listTeacherGuardianRecipients" | "listConversationRecipients" | "listConversations" | "getConversation" | "getTeacherAttendanceCall" | "getTeacherWorkflowState" | "getTeacherCorrection" | "listTeacherCorrections" | "getAssessmentMarksReview" | "listAssessmentMarksReviews" | "getOverdueFeeCount" | "getPublishedReportCardCount" | "getSchoolOverview" | "getAppShellCounts" | "getClassGroupTimetable" | "getTeacherTimetable" | "resolveTimetableSpace" | "getStudentFinanceSummary" | "getRelatedFamilyFinanceOverview" | "getAccountStatement" | "getStudentAccountStatement" | "getSchoolFinanceAging" | "listOpenDueCharges" | "getPaymentSettlementHistory" | "getFinanceReconciliation" | "reconcileStudentYearAccount" | "reconcileSchoolFinance" | "previewAccountAllocation" | "listDocumentTemplates" | "listDocumentIssuances" | "getDocumentIssuance" | "grantDocumentDownload" | "grantDocumentBundleDownload" | "listFamilyFeedbackTemplates" | "getFamilyFeedbackTemplate" | "listFamilyFeedbackCampaigns" | "getFamilyFeedbackCampaign" | "previewFamilyFeedbackAudience" | "listGuardianFamilyFeedbackCampaigns" | "getGuardianFamilyFeedbackQuestionnaire" | "listFamilyFeedbackComments" | "getFamilyFeedbackAggregateReview" | "listTeacherFamilyFeedbackResults" | "getTeacherFamilyFeedbackResult";
+  methodName: "getStudentSessionHistory" | "getSchoolNotificationConfiguration" | "getNotificationTemplatePreview" | "getTeacherSessionHistory" | "getGuardianAssessmentResult" | "getGuardianPeriodResults" | "getTeacherSubjectPeriodSummary" | "getReportConfiguration" | "getStudentSubjectEnrollments" | "getClassSubjectRoster" | "getStudentTimetable" | "getFinanceOverview" | "getFeeFinanceOverview" | "getFinanceBillingPage" | "getFinancePaymentsPage" | "getFinanceBillingDetail" | "getAssessmentEditorContext" | "listTeacherGuardianRecipients" | "listConversationRecipients" | "listConversations" | "getConversation" | "getTeacherAttendanceCall" | "getTeacherWorkflowState" | "getTeacherCorrection" | "listTeacherCorrections" | "getAssessmentMarksReview" | "listAssessmentMarksReviews" | "getOverdueFeeCount" | "getPublishedReportCardCount" | "getSchoolOverview" | "getAppShellCounts" | "getClassGroupTimetable" | "getTeacherTimetable" | "resolveTimetableSpace" | "getStudentFinanceSummary" | "getRelatedFamilyFinanceOverview" | "getAccountStatement" | "getStudentAccountStatement" | "getSchoolFinanceAging" | "listOpenDueCharges" | "getPaymentSettlementHistory" | "getFinanceReconciliation" | "reconcileStudentYearAccount" | "reconcileSchoolFinance" | "previewAccountAllocation" | "listDocumentTemplates" | "listDocumentIssuances" | "getDocumentIssuance" | "grantDocumentDownload" | "grantDocumentBundleDownload" | "listFamilyFeedbackTemplates" | "getFamilyFeedbackTemplate" | "listFamilyFeedbackCampaigns" | "getFamilyFeedbackCampaign" | "previewFamilyFeedbackAudience" | "listGuardianFamilyFeedbackCampaigns" | "getGuardianFamilyFeedbackQuestionnaire" | "listFamilyFeedbackComments" | "getFamilyFeedbackAggregateReview" | "listTeacherFamilyFeedbackResults" | "getTeacherFamilyFeedbackResult" | "listNotificationDeliveries" | "getNotificationDeliveryInspection";
   requestSchema: AnySchema;
   responseSchema: AnySchema;
   responseShape?: "count" | "body";
@@ -356,6 +358,7 @@ export const coreCommands = [
   command("unregister-push-device", "unregisterPushDevice", commandSchemas.unregisterPushDeviceCommandSchema),
   command("update-school-notification-templates", "updateSchoolNotificationTemplates", commandSchemas.updateSchoolNotificationTemplatesCommandSchema),
   command("reset-school-notification-templates", "resetSchoolNotificationTemplates", commandSchemas.resetSchoolNotificationTemplatesCommandSchema),
+  command("update-school-notification-configuration", "updateSchoolNotificationConfiguration", commandSchemas.updateSchoolNotificationConfigurationCommandSchema),
 ] satisfies CoreCommandConfig[];
 
 export const coreQueries = [
@@ -653,6 +656,10 @@ export const coreQueries = [
     responseSchema: querySchemas.teacherFamilyFeedbackResultResponseSchema,
     responseShape: "body",
   },
+  { publicName: "get-school-notification-configuration", methodName: "getSchoolNotificationConfiguration", requestSchema: notificationConfiguration.getSchoolNotificationConfigurationQuerySchema, responseSchema: notificationConfiguration.schoolNotificationConfigurationResponseSchema, responseShape: "body" },
+  { publicName: "get-notification-template-preview", methodName: "getNotificationTemplatePreview", requestSchema: notificationConfiguration.getNotificationTemplatePreviewQuerySchema, responseSchema: notificationConfiguration.notificationTemplatePreviewResponseSchema, responseShape: "body" },
+  { publicName: "list-notification-deliveries", methodName: "listNotificationDeliveries", requestSchema: notificationInspection.listNotificationDeliveriesQuerySchema, responseSchema: notificationInspection.notificationDeliveryListResponseSchema, responseShape: "body" },
+  { publicName: "get-notification-delivery-inspection", methodName: "getNotificationDeliveryInspection", requestSchema: notificationInspection.getNotificationDeliveryInspectionQuerySchema, responseSchema: notificationInspection.notificationDeliveryInspectionResponseSchema, responseShape: "body" },
 ] satisfies CoreQueryConfig[];
 
 function command(
