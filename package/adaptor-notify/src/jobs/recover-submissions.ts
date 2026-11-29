@@ -1,4 +1,4 @@
-import type { NotifySql } from "../store/types";
+import type { NotifySql } from '../store/types'
 
 /** Claim the expired job row before recovering its submission markers; serialize with new leases. */
 export async function recoverInterruptedSubmissions(sql: NotifySql, jobId?: string): Promise<void> {
@@ -17,5 +17,5 @@ export async function recoverInterruptedSubmissions(sql: NotifySql, jobId?: stri
       WHEN recipient.channel LIKE 'push:%' THEN 'PUSH_DELIVERY_UNCERTAIN'
       ELSE 'DELIVERY_UNCERTAIN' END)
     FROM expired WHERE recipient.idempotency_key = expired.idempotency_key
-      AND recipient.status = 'sending'`, [jobId ?? null]);
+      AND recipient.status = 'sending'`, [jobId ?? null])
 }

@@ -1,37 +1,37 @@
-import { resolveTermsMode, termsModeSchema } from "@/lib/terms-mode";
-import { smsEnvironmentFields, validateSmsEnvironment } from "@/lib/sms-config";
-import type { BrowserRunBinding } from "@edaya/adaptor-docs";
-import type { CloudflareEmailBinding } from "@edaya/adaptor-notify";
-import type { RuntimeBindings, RuntimeKind } from "@/runtime/types";
-import type { CronJobsQueueBinding } from "@/runtime/worker/adapters/cloudflare-queue-cron-job-dispatcher";
-import { z } from "zod";
-import { inferRuntimeKind, prepareRuntimeBindings } from "@/runtime/shared/env/bindings";
+import { resolveTermsMode, termsModeSchema } from '@/lib/terms-mode'
+import { smsEnvironmentFields, validateSmsEnvironment } from '@/lib/sms-config'
+import type { BrowserRunBinding } from '@edaya/adaptor-docs'
+import type { CloudflareEmailBinding } from '@edaya/adaptor-notify'
+import type { RuntimeBindings, RuntimeKind } from '@/runtime/types'
+import type { CronJobsQueueBinding } from '@/runtime/worker/adapters/cloudflare-queue-cron-job-dispatcher'
+import { z } from 'zod'
+import { inferRuntimeKind, prepareRuntimeBindings } from '@/runtime/shared/env/bindings'
 
-import { envBooleanSchema } from "./boolean";
+import { envBooleanSchema } from './boolean'
 
 export const EnvSchema = z.object({
-  RUNTIME: z.enum(["in-memory", "local", "worker"]).default("local"),
-  NODE_ENV: z.string().default("development"),
+  RUNTIME: z.enum(['in-memory', 'local', 'worker']).default('local'),
+  NODE_ENV: z.string().default('development'),
   PORT: z.coerce.number().default(9999),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DATABASE_URL: z.string(),
   REQUIRE_PRIVILEGED_TOTP: envBooleanSchema.optional(),
   RUN_MIGRATIONS_ON_STARTUP: envBooleanSchema.optional(),
-  API_ORIGIN: z.string().url().default("http://localhost:9999"),
+  API_ORIGIN: z.string().url().default('http://localhost:9999'),
   TEACHER_QUICK_LOGIN_ENABLED: envBooleanSchema.optional(),
   LOCAL_OTP_CAPTURE: envBooleanSchema.default(false),
   LOCAL_OPERATIONS_ROOT: z.string().optional(),
   LOCAL_HEARTBEAT_MINUTES: z.coerce.number().int().min(1).max(35791).optional(),
   /** `active` hands work to the scheduler (required on Workers); unset or `inline` runs it within the request. */
-  SCHEDULER_MODE: z.enum(["inline", "active"]).optional(),
+  SCHEDULER_MODE: z.enum(['inline', 'active']).optional(),
   PAUSE_API: envBooleanSchema.default(false),
   PAUSE_SCHEDULER: envBooleanSchema.default(false),
   PAUSE_JOBS: envBooleanSchema.default(false),
-  AUTH_DATABASE_URL: z.string().default("pglite:.data/identity"),
+  AUTH_DATABASE_URL: z.string().default('pglite:.data/identity'),
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   ACCOUNT_SECURITY_KEYS: z.string().optional(),
-  ACCOUNT_SECURITY_KEY_VERSION: z.string().default("v1"),
-  AUTH_PROVIDER_GENERATION: z.string().default("better-auth:v1"),
+  ACCOUNT_SECURITY_KEY_VERSION: z.string().default('v1'),
+  AUTH_PROVIDER_GENERATION: z.string().default('better-auth:v1'),
   AUTH_TERMS_MODE: termsModeSchema.optional(),
   AUTH_TERMS_VERSION: z.string().optional(),
   WHATSAPP_INVITATION_TEMPLATES: z.string().min(1).optional(),
@@ -42,12 +42,12 @@ export const EnvSchema = z.object({
   WHATSAPP_BUSINESS_ACCOUNT_ID: z.string().min(1).optional(),
   WHATSAPP_APP_SECRET: z.string().min(1).optional(),
   WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().min(1).optional(),
-  PHONE_AUTH_MODE: z.enum(["disabled", "sms_only", "whatsapp_first"]).default("disabled"),
-  TRUSTED_ORIGINS: z.string().default("http://localhost:5173,http://localhost:4173,http://localhost:5174,http://localhost:5175,http://127.0.0.1:5175"),
+  PHONE_AUTH_MODE: z.enum(['disabled', 'sms_only', 'whatsapp_first']).default('disabled'),
+  TRUSTED_ORIGINS: z.string().default('http://localhost:5173,http://localhost:4173,http://localhost:5174,http://localhost:5175,http://127.0.0.1:5175'),
   /** Shared secret for EDaya Spark guardian resolution. Requests without it are rejected. */
   EDAYA_SPARK_RESOLVE_SECRET: z.string().min(1).optional(),
   /** Email transport for in-process notify (`log` local default; `cloudflare` on the API Worker) */
-  EMAIL_TRANSPORT: z.enum(["log", "cloudflare", "smtp"]).optional(),
+  EMAIL_TRANSPORT: z.enum(['log', 'cloudflare', 'smtp']).optional(),
   /** SMS transport (`log` locally; unimplemented on the API Worker until a provider is registered) */
   ...smsEnvironmentFields,
   /** From header for in-process notify, e.g. `EDAYA <noreply@edayaplus.com>` */
@@ -61,7 +61,7 @@ export const EnvSchema = z.object({
   ALLOW_PUBLIC_SCHOOL_REGISTRATION: envBooleanSchema.optional(),
   ALLOW_PUBLIC_ACCOUNT_REGISTRATION: envBooleanSchema.optional(),
   /** Comma-separated identity emails that may bootstrap the first platform operators. */
-  PLATFORM_BOOTSTRAP_EMAILS: z.string().default(""),
+  PLATFORM_BOOTSTRAP_EMAILS: z.string().default(''),
   /** Webapp origin used to build invitation accept links, e.g. http://localhost:5173 */
   WEBAPP_ORIGIN: z.string().url().optional(),
   /** When false, account invitations are disabled (auto-invite and manual send). Defaults to true. */
@@ -95,62 +95,62 @@ export const EnvSchema = z.object({
 }).catchall(z.any()).superRefine(validateSmsEnvironment).transform(env => ({
   ...env,
   AUTH_TERMS_MODE: resolveTermsMode(env.AUTH_TERMS_MODE, env.NODE_ENV),
-}));
+}))
 
 export type Environment = z.infer<typeof EnvSchema> & {
-  SCHEDULER_DB?: import("@/runtime/shared/adapters/sqlite-scheduler").SchedulerDatabase;
-  CRON_JOBS?: CronJobsQueueBinding;
-  EMAIL?: CloudflareEmailBinding;
-  BROWSER?: BrowserRunBinding;
-  HYPERDRIVE_AUTH?: { connectionString?: string };
-  AUTH_KV?: unknown;
-};
+  SCHEDULER_DB?: import('@/runtime/shared/adapters/sqlite-scheduler').SchedulerDatabase
+  CRON_JOBS?: CronJobsQueueBinding
+  EMAIL?: CloudflareEmailBinding
+  BROWSER?: BrowserRunBinding
+  HYPERDRIVE_AUTH?: { connectionString?: string }
+  AUTH_KV?: unknown
+}
 
 export function parseEnv(data: Record<string, unknown>) {
-  const { data: env, error } = EnvSchema.safeParse(data);
+  const { data: env, error } = EnvSchema.safeParse(data)
 
   if (error) {
-    const errorMessage = `❌ Invalid env - ${Object.entries(error.flatten().fieldErrors).map(([key, errors]) => `${key}: ${errors?.join(",")}`).join(" | ")}`;
-    throw new Error(errorMessage);
+    const errorMessage = `❌ Invalid env - ${Object.entries(error.flatten().fieldErrors).map(([key, errors]) => `${key}: ${errors?.join(',')}`).join(' | ')}`
+    throw new Error(errorMessage)
   }
 
-  return env;
+  return env
 }
 
 export function readCronJobsQueueBinding(source: RuntimeBindings): CronJobsQueueBinding | undefined {
-  const binding = source.CRON_JOBS;
-  if (binding && typeof binding === "object" && "send" in binding && typeof binding.send === "function") {
-    return binding as CronJobsQueueBinding;
+  const binding = source.CRON_JOBS
+  if (binding && typeof binding === 'object' && 'send' in binding && typeof binding.send === 'function') {
+    return binding as CronJobsQueueBinding
   }
-  return undefined;
+  return undefined
 }
 
 export function readEmailBinding(source: RuntimeBindings): CloudflareEmailBinding | undefined {
-  const binding = source.EMAIL;
-  if (binding && typeof binding === "object" && "send" in binding && typeof binding.send === "function") {
-    return binding as CloudflareEmailBinding;
+  const binding = source.EMAIL
+  if (binding && typeof binding === 'object' && 'send' in binding && typeof binding.send === 'function') {
+    return binding as CloudflareEmailBinding
   }
-  return undefined;
+  return undefined
 }
 
 export function readBrowserBinding(source: RuntimeBindings): BrowserRunBinding | undefined {
-  const binding = source.BROWSER;
-  if (binding && typeof binding === "object" && "quickAction" in binding
-    && typeof (binding as { quickAction?: unknown }).quickAction === "function") {
-    return binding as BrowserRunBinding;
+  const binding = source.BROWSER
+  if (binding && typeof binding === 'object' && 'quickAction' in binding
+    && typeof (binding as { quickAction?: unknown }).quickAction === 'function') {
+    return binding as BrowserRunBinding
   }
-  return undefined;
+  return undefined
 }
 
 export function parseRuntimeEnv(
   source: RuntimeBindings,
   runtime: RuntimeKind = inferRuntimeKind(source),
 ): Environment {
-  const bindings = prepareRuntimeBindings(source, runtime);
-  const env = parseEnv(bindings);
-  const cronJobs = readCronJobsQueueBinding(source);
-  const email = readEmailBinding(source);
-  const browser = readBrowserBinding(source);
+  const bindings = prepareRuntimeBindings(source, runtime)
+  const env = parseEnv(bindings)
+  const cronJobs = readCronJobsQueueBinding(source)
+  const email = readEmailBinding(source)
+  const browser = readBrowserBinding(source)
 
   return {
     ...env,
@@ -158,5 +158,5 @@ export function parseRuntimeEnv(
     ...(email ? { EMAIL: email } : {}),
     ...(browser ? { BROWSER: browser } : {}),
 
-  };
+  }
 }

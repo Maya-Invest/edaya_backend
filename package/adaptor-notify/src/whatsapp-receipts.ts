@@ -1,12 +1,12 @@
-import type { NotifySql } from "./store/types";
+import type { NotifySql } from './store/types'
 
 export interface SchoolPhoneReceipt {
-  id: string;
-  attemptId?: string;
-  messageId: string;
-  destination: string;
-  status: "sent" | "delivered" | "read" | "failed";
-  timestamp: number;
+  id: string
+  attemptId?: string
+  messageId: string
+  destination: string
+  status: 'sent' | 'delivered' | 'read' | 'failed'
+  timestamp: number
 }
 export async function recordSchoolPhoneReceipt(sql: NotifySql, receipt: SchoolPhoneReceipt): Promise<void> {
   await sql.execute(`WITH recorded AS (
@@ -27,5 +27,5 @@ export async function recordSchoolPhoneReceipt(sql: NotifySql, receipt: SchoolPh
     AND (recipient.provider_message_id IS NULL OR recipient.provider_message_id=recorded.message_id)
     AND (recipient.transport_status IS NULL OR
       array_position(ARRAY['sent','failed','delivered','read'],recorded.status) >
-      array_position(ARRAY['sent','failed','delivered','read'],recipient.transport_status))`, [receipt.id, receipt.attemptId, receipt.messageId, receipt.destination, receipt.status, receipt.timestamp]);
+      array_position(ARRAY['sent','failed','delivered','read'],recipient.transport_status))`, [receipt.id, receipt.attemptId, receipt.messageId, receipt.destination, receipt.status, receipt.timestamp])
 }

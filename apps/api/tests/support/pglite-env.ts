@@ -1,28 +1,28 @@
 /* eslint-disable node/no-process-env -- test harness may load optional dotenv files */
-import { parseEnv } from "@/runtime";
-import type { Environment } from "@/runtime";
-import { loadDotenvFiles } from "@/runtime/shared/env/local-loader";
+import { parseEnv } from '@/runtime'
+import type { Environment } from '@/runtime'
+import { loadDotenvFiles } from '@/runtime/shared/env/local-loader'
 
-if (typeof process !== "undefined" && process.env.NODE_ENV !== "production") {
-  loadDotenvFiles();
+if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') {
+  loadDotenvFiles()
 }
 
 export const pgliteTestEnvInput = {
-  RUNTIME: "in-memory",
-  NODE_ENV: "test",
+  RUNTIME: 'in-memory',
+  NODE_ENV: 'test',
   PORT: 9999,
-  LOG_LEVEL: "silent",
-  DATABASE_URL: "pglite",
-  AUTH_DATABASE_URL: "pglite:memory",
-  API_ORIGIN: process.env.EDAYA_TEST_API_URL ?? "http://localhost:9999",
-  LOCAL_FILES_SECRET: "test-local-files-secret",
+  LOG_LEVEL: 'silent',
+  DATABASE_URL: 'pglite',
+  AUTH_DATABASE_URL: 'pglite:memory',
+  API_ORIGIN: process.env.EDAYA_TEST_API_URL ?? 'http://localhost:9999',
+  LOCAL_FILES_SECRET: 'test-local-files-secret',
   ACCOUNT_INVITATIONS_ENABLED: false,
   ALLOW_PUBLIC_SCHOOL_REGISTRATION: true,
-} as const;
+} as const
 
 export function createPgliteTestEnv(overrides: Record<string, unknown> = {}): Environment {
-  return parseEnv({ ...pgliteTestEnvInput, ...overrides });
+  return parseEnv({ ...pgliteTestEnvInput, ...overrides })
 }
 
 /** Default in-memory test environment for API integration and seed tests. */
-export const pgliteEnv = createPgliteTestEnv();
+export const pgliteEnv = createPgliteTestEnv()

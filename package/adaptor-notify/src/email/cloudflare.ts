@@ -1,1 +1,1 @@
-export * from "@edaya/adaptor-cloudflare-email";
+export * from '@edaya/adaptor-cloudflare-email'

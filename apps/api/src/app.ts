@@ -1,17 +1,17 @@
-import configureOpenAPI from "@/http/openapi";
-import createApp from "@/http/create-app";
-import appRouter from "@/app-router";
+import configureOpenAPI from '@/http/openapi'
+import createApp from '@/http/create-app'
+import appRouter from '@/app-router'
 
-const app = createApp();
+const app = createApp()
 
-configureOpenAPI(app);
+configureOpenAPI(app)
 
-const routes = [appRouter] as const;
+const routes = [appRouter] as const
 
 routes.forEach((route) => {
-  app.route("/", route);
-});
+  app.route('/', route)
+})
 
-export type AppType = typeof routes[number];
+export type AppType = typeof routes[number]
 
-export default app;
+export default app

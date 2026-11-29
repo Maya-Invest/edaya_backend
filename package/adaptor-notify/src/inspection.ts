@@ -5,47 +5,47 @@ import type {
   NotificationDeliveryTrailKey,
   NotificationInspectionPort,
   NotificationInspectionReadAuditEntry,
-} from "@edaya/core";
-import type { NotifySql } from "./store/types";
+} from '@edaya/core'
+import type { NotifySql } from './store/types'
 import {
   insertInspectionReadAudit,
   listDeliveryAttempts,
   listInspectionChannels,
   listTransportReceipts,
   lookupInspectionJobs,
-} from "./store/queries";
+} from './store/queries'
 
 function asDate(value: Date | string): Date {
-  return value instanceof Date ? value : new Date(value);
+  return value instanceof Date ? value : new Date(value)
 }
 
 function optional(value: string | null | undefined): string | undefined {
-  return value ?? undefined;
+  return value ?? undefined
 }
 
 function parseMetadata(raw: string | null): Record<string, unknown> {
   if (!raw)
-    return {};
+    return {}
   try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {};
+    const parsed: unknown = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {}
   }
   catch {
-    return {};
+    return {}
   }
 }
 
 function parseVariables(raw: unknown): Record<string, string> | undefined {
-  if (typeof raw !== "string")
-    return undefined;
+  if (typeof raw !== 'string')
+    return undefined
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-      return undefined;
-    return Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, String(value)]));
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      return undefined
+    return Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, String(value)]))
   }
   catch {
-    return undefined;
+    return undefined
   }
 }
 
@@ -55,16 +55,16 @@ export async function readDeliveryTrails(
   keys: ReadonlyArray<NotificationDeliveryTrailKey>,
 ): Promise<NotificationDeliveryTrail[]> {
   if (!keys.length)
-    return [];
-  const jobs = await lookupInspectionJobs(sql, keys);
-  const jobIds = jobs.map(job => job.idempotency_key);
-  const [channels, attempts] = await Promise.all([listInspectionChannels(sql, jobIds), listDeliveryAttempts(sql, jobIds)]);
-  const receipts = await listTransportReceipts(sql, attempts.map(attempt => attempt.attempt_id));
+    return []
+  const jobs = await lookupInspectionJobs(sql, keys)
+  const jobIds = jobs.map(job => job.idempotency_key)
+  const [channels, attempts] = await Promise.all([listInspectionChannels(sql, jobIds), listDeliveryAttempts(sql, jobIds)])
+  const receipts = await listTransportReceipts(sql, attempts.map(attempt => attempt.attempt_id))
 
-  const attemptsByChannel = new Map<string, NotificationAttemptTrail[]>();
+  const attemptsByChannel = new Map<string, NotificationAttemptTrail[]>()
   for (const attempt of attempts) {
-    const key = `${attempt.job_id}\u0000${attempt.subject_id}\u0000${attempt.channel}`;
-    const list = attemptsByChannel.get(key) ?? [];
+    const key = `${attempt.job_id}\u0000${attempt.subject_id}\u0000${attempt.channel}`
+    const list = attemptsByChannel.get(key) ?? []
     list.push({
       attemptId: attempt.attempt_id,
       method: attempt.method,
@@ -82,12 +82,12 @@ export async function readDeliveryTrails(
         providerMessageId: receipt.message_id,
         occurredAt: asDate(receipt.occurred_at),
       })),
-    });
-    attemptsByChannel.set(key, list);
+    })
+    attemptsByChannel.set(key, list)
   }
 
   return jobs.map((job) => {
-    const { templateVariables, locale } = parseMetadata(job.metadata);
+    const { templateVariables, locale } = parseMetadata(job.metadata)
     const jobChannels: NotificationChannelTrail[] = channels
       .filter(row => row.idempotency_key === job.idempotency_key)
       .map(row => ({
@@ -101,7 +101,7 @@ export async function readDeliveryTrails(
         transportStatus: optional(row.transport_status),
         currentAttemptId: optional(row.attempt_id),
         attempts: attemptsByChannel.get(`${job.idempotency_key}\u0000${row.subject_id}\u0000${row.channel}`) ?? [],
-      }));
+      }))
     return {
       schoolId: job.tenant,
       deliveryId: job.delivery_id,
@@ -118,10 +118,10 @@ export async function readDeliveryTrails(
         smsBody: optional(job.sms_body),
       },
       templateVariables: parseVariables(templateVariables),
-      locale: typeof locale === "string" ? locale : undefined,
+      locale: typeof locale === 'string' ? locale : undefined,
       channels: jobChannels,
-    };
-  });
+    }
+  })
 }
 
 export async function recordInspectionRead(sql: NotifySql, entry: NotificationInspectionReadAuditEntry): Promise<void> {
@@ -136,12 +136,12 @@ export async function recordInspectionRead(sql: NotifySql, entry: NotificationIn
     filters: entry.filters ? JSON.stringify(entry.filters) : null,
     result_count: entry.resultCount,
     read_at: entry.readAt,
-  });
+  })
 }
 
 export function createNotifyInspectionPort(sql: NotifySql): NotificationInspectionPort {
   return {
     readDeliveryTrails: keys => readDeliveryTrails(sql, keys),
     recordInspectionRead: entry => recordInspectionRead(sql, entry),
-  };
+  }
 }

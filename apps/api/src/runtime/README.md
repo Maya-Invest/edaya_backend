@@ -7,12 +7,12 @@ See [docs/reference/runtime-boundaries.md](../../../../docs/reference/runtime-bo
 ## Public API
 
 ```typescript
-import type { ApiRuntime, Environment } from "@/runtime";
-import { getApiRuntime, resetApiRuntimesForTests } from "@/runtime/local/registry";
+import type { ApiRuntime, Environment } from '@/runtime'
+import { getApiRuntime, resetApiRuntimesForTests } from '@/runtime/local/registry'
 import {
   loadLocalProcessEnv,
   parseRuntimeEnv,
-} from "@/runtime";
+} from '@/runtime'
 ```
 
 Middleware imports `@/runtime/resolve-api-runtime` (tsconfig defaults to `local/`; Wrangler aliases to `worker/`).

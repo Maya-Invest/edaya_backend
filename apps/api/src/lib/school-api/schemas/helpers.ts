@@ -1,43 +1,43 @@
-import { z } from "@hono/zod-openapi";
-import { timeOfDaySchema } from "@edaya/core";
+import { z } from '@hono/zod-openapi'
+import { timeOfDaySchema } from '@edaya/core'
 
-export type AnySchema = z.ZodTypeAny;
-export type ObjectSchema = z.ZodObject<z.ZodRawShape>;
+export type AnySchema = z.ZodTypeAny
+export type ObjectSchema = z.ZodObject<z.ZodRawShape>
 
 /**
  * Accepts a raw shape from either plain zod or @hono/zod-openapi.
  * Uses Record<string, unknown> to bridge the structural incompatibility
  * between the two zod module augmentations.
  */
-type AnyZodRawShape = Record<string, unknown>;
+type AnyZodRawShape = Record<string, unknown>
 
 interface SchemaWithInnerType {
-  innerType: () => unknown;
+  innerType: () => unknown
 }
 
 interface SchemaWithShape {
-  shape: unknown;
+  shape: unknown
 }
 
 function hasInnerType(schema: unknown): schema is SchemaWithInnerType {
-  return typeof schema === "object"
+  return typeof schema === 'object'
     && schema !== null
-    && "innerType" in schema
-    && typeof schema.innerType === "function";
+    && 'innerType' in schema
+    && typeof schema.innerType === 'function'
 }
 
 function hasShape(schema: unknown): schema is SchemaWithShape {
-  return typeof schema === "object"
+  return typeof schema === 'object'
     && schema !== null
-    && "shape" in schema;
+    && 'shape' in schema
 }
 
 function schemaDescription(schema: unknown): string {
-  if (typeof schema !== "object" || schema === null) {
-    return typeof schema;
+  if (typeof schema !== 'object' || schema === null) {
+    return typeof schema
   }
-  const constructorName = (schema as { constructor?: { name?: string } }).constructor?.name;
-  return constructorName ?? "unknown schema";
+  const constructorName = (schema as { constructor?: { name?: string } }).constructor?.name
+  return constructorName ?? 'unknown schema'
 }
 
 /**
@@ -48,41 +48,41 @@ function schemaDescription(schema: unknown): string {
 export function unwrapShape(schema: unknown): AnyZodRawShape {
   // Duck-type check for ZodEffects (works across zod module instances)
   if (hasInnerType(schema)) {
-    return unwrapShape(schema.innerType());
+    return unwrapShape(schema.innerType())
   }
   // Duck-type check for ZodObject
   if (hasShape(schema)) {
-    return schema.shape as AnyZodRawShape;
+    return schema.shape as AnyZodRawShape
   }
-  throw new Error(`Cannot unwrap shape from ${schemaDescription(schema)}`);
+  throw new Error(`Cannot unwrap shape from ${schemaDescription(schema)}`)
 }
 
 export function objectShape(schema: unknown): z.ZodRawShape {
-  return unwrapShape(schema) as z.ZodRawShape;
+  return unwrapShape(schema) as z.ZodRawShape
 }
 
 export function objectFromSchema(schema: unknown): z.ZodObject<z.ZodRawShape> {
-  return z.object(objectShape(schema));
+  return z.object(objectShape(schema))
 }
 
 export function lazySchema<T>(schemaFactory: () => unknown): z.ZodType<T> {
-  return z.lazy(() => schemaFactory() as z.ZodTypeAny) as z.ZodType<T>;
+  return z.lazy(() => schemaFactory() as z.ZodTypeAny) as z.ZodType<T>
 }
 
 export function responseSchema<T>(openApiName: string, shape: AnyZodRawShape): z.ZodType<T> {
-  return z.object(shape as z.ZodRawShape).openapi(openApiName) as unknown as z.ZodType<T>;
+  return z.object(shape as z.ZodRawShape).openapi(openApiName) as unknown as z.ZodType<T>
 }
 
 export function valueSchema<T>(shape: AnyZodRawShape): z.ZodType<T> {
-  return z.object(shape as z.ZodRawShape) as unknown as z.ZodType<T>;
+  return z.object(shape as z.ZodRawShape) as unknown as z.ZodType<T>
 }
 
 export function namedObjectSchema(openApiName: string, shape: AnyZodRawShape): z.ZodObject<z.ZodRawShape> {
-  return z.object(shape as z.ZodRawShape).openapi(openApiName) as unknown as z.ZodObject<z.ZodRawShape>;
+  return z.object(shape as z.ZodRawShape).openapi(openApiName) as unknown as z.ZodObject<z.ZodRawShape>
 }
 
 export function arraySchema(itemSchema: AnySchema): AnySchema {
-  return z.array(itemSchema);
+  return z.array(itemSchema)
 }
 
 export const field = {
@@ -110,17 +110,17 @@ export const field = {
   nullablePositiveNumber: () => z.number().positive().nullable().optional(),
   timeOfDay: () => timeOfDaySchema,
   enumValue: <T extends z.EnumLike>(values: T) => z.nativeEnum(values),
-};
+}
 
-const queryOptionFields = new WeakMap<z.ZodTypeAny, readonly string[]>();
-const queryOptionFieldSchemas = new WeakMap<z.ZodTypeAny, Record<string, z.ZodTypeAny>>();
+const queryOptionFields = new WeakMap<z.ZodTypeAny, readonly string[]>()
+const queryOptionFieldSchemas = new WeakMap<z.ZodTypeAny, Record<string, z.ZodTypeAny>>()
 
 export function getQueryOptionFields(schema: z.ZodTypeAny): readonly string[] {
-  return queryOptionFields.get(schema) ?? [];
+  return queryOptionFields.get(schema) ?? []
 }
 
 export function getQueryOptionFieldSchemas(schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> {
-  return queryOptionFieldSchemas.get(schema) ?? {};
+  return queryOptionFieldSchemas.get(schema) ?? {}
 }
 
 function createFieldFilterSchema(valueSchema: z.ZodTypeAny, searchable = false) {
@@ -138,27 +138,27 @@ function createFieldFilterSchema(valueSchema: z.ZodTypeAny, searchable = false) 
       $lt: valueSchema.optional(),
       $lte: valueSchema.optional(),
     }),
-  ]);
+  ])
 }
 
 const sortOptionSchema = z.object({
   field: z.string(),
-  direction: z.enum(["asc", "desc"]),
-});
+  direction: z.enum(['asc', 'desc']),
+})
 
-let filterCounter = 0;
+let filterCounter = 0
 
 export function createQueryOptionsSchema<T extends Record<string, unknown>>(
   allowedFields: Record<keyof T, z.ZodTypeAny>,
   entityName?: string,
   searchableFields: readonly string[] = [],
 ) {
-  const filterShape: Record<string, z.ZodTypeAny> = {};
+  const filterShape: Record<string, z.ZodTypeAny> = {}
   for (const key of Object.keys(allowedFields) as Array<keyof T>) {
-    filterShape[key as string] = createFieldFilterSchema(allowedFields[key], searchableFields.includes(key as string)).optional();
+    filterShape[key as string] = createFieldFilterSchema(allowedFields[key], searchableFields.includes(key as string)).optional()
   }
 
-  const schemaName = entityName ?? `Filter_${++filterCounter}`;
+  const schemaName = entityName ?? `Filter_${++filterCounter}`
 
   const baseFilterSchema: z.ZodTypeAny = z.lazy(() =>
     z.object({
@@ -167,7 +167,7 @@ export function createQueryOptionsSchema<T extends Record<string, unknown>>(
       $or: z.array(baseFilterSchema).optional(),
       $not: baseFilterSchema.optional(),
     }),
-  ).openapi(schemaName, { type: "object" });
+  ).openapi(schemaName, { type: 'object' })
 
   const queryOptionsSchema = baseFilterSchema.and(
     z.object({
@@ -175,10 +175,10 @@ export function createQueryOptionsSchema<T extends Record<string, unknown>>(
       $limit: z.number().int().positive().optional(),
       $offset: z.number().int().nonnegative().optional(),
     }),
-  );
+  )
 
-  queryOptionFields.set(queryOptionsSchema, Object.keys(allowedFields));
-  queryOptionFieldSchemas.set(queryOptionsSchema, allowedFields as Record<string, z.ZodTypeAny>);
+  queryOptionFields.set(queryOptionsSchema, Object.keys(allowedFields))
+  queryOptionFieldSchemas.set(queryOptionsSchema, allowedFields as Record<string, z.ZodTypeAny>)
 
-  return queryOptionsSchema;
+  return queryOptionsSchema
 }

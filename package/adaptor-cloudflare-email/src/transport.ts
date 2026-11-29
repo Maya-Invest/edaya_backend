@@ -1,17 +1,17 @@
-import type { EmailSendInput, EmailTransportPort } from "@edaya/core";
+import type { EmailSendInput, EmailTransportPort } from '@edaya/core'
 
 export class EmailSubmissionRejected extends Error {
-  constructor(message: string, readonly retryable = false) { super(message); }
+  constructor(message: string, readonly retryable = false) { super(message) }
 }
 
 export interface CloudflareEmailBinding {
   send: (message: {
-    to: string;
-    from: { email: string; name?: string } | string;
-    subject: string;
-    html?: string;
-    text?: string;
-  }) => Promise<void | { messageId?: string }>;
+    to: string
+    from: { email: string, name?: string } | string
+    subject: string
+    html?: string
+    text?: string
+  }) => Promise<void | { messageId?: string }>
 }
 
 export function createCloudflareEmailTransport(binding: CloudflareEmailBinding): EmailTransportPort {
@@ -23,8 +23,8 @@ export function createCloudflareEmailTransport(binding: CloudflareEmailBinding):
         subject: input.subject,
         html: input.html,
         text: input.text,
-      });
-      return { providerMessageId: response?.messageId };
+      })
+      return { providerMessageId: response?.messageId }
     },
-  };
+  }
 }

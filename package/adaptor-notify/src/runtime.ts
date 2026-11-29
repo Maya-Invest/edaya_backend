@@ -1,59 +1,59 @@
-import type { EmailTransportPort, NormalizedDeliveryEvent, ResolveInvitationDispatchRecipient, ResolveNotificationDispatchRecipient, SchoolDeliveryAdapters, SmsTransportPort } from "@edaya/core";
-import type { NotifyTransportEnv } from "./env";
-import type { FcmTransport } from "./push/fcm";
-import type { NotifySql } from "./store/types";
-import { resolveEmailFrom } from "./env";
-import { resolveFcmTransport } from "./push/fcm";
-import { createNotifySqlFromDrizzle } from "./store/sql";
+import type { EmailTransportPort, NormalizedDeliveryEvent, ResolveInvitationDispatchRecipient, ResolveNotificationDispatchRecipient, SchoolDeliveryAdapters, SmsTransportPort } from '@edaya/core'
+import type { NotifyTransportEnv } from './env'
+import type { FcmTransport } from './push/fcm'
+import type { NotifySql } from './store/types'
+import { resolveEmailFrom } from './env'
+import { resolveFcmTransport } from './push/fcm'
+import { createNotifySqlFromDrizzle } from './store/sql'
 
 /** Enqueue and lookup share the school transaction. Delivery runs after commit. */
 export interface NotifyWriter {
   /** All school delivery adapters, for availability and previews (no transport needed). */
-  adapters?: SchoolDeliveryAdapters;
-  invitationEmailEnabled?: boolean;
-  businessPhones?: SchoolDeliveryAdapters["businessPhone"];
-  invitationPhones?: SchoolDeliveryAdapters["invitationPhone"];
-  sql: NotifySql;
-  sms: Pick<SmsTransportPort, "implemented">;
+  adapters?: SchoolDeliveryAdapters
+  invitationEmailEnabled?: boolean
+  businessPhones?: SchoolDeliveryAdapters['businessPhone']
+  invitationPhones?: SchoolDeliveryAdapters['invitationPhone']
+  sql: NotifySql
+  sms: Pick<SmsTransportPort, 'implemented'>
 }
 
 export interface NotifyRuntime extends NotifyWriter {
-  openInvitationToken?: (id: string, envelope: string) => string;
-  webappOrigin?: string;
-  adapters?: SchoolDeliveryAdapters;
-  deliverySql?: NotifySql;
-  email: EmailTransportPort;
-  sms: SmsTransportPort;
-  fcm: FcmTransport;
-  from: { email: string; name?: string };
-  log: (message: string, extra?: Record<string, unknown>) => void;
-  onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>;
-  resolveSchoolRecipient?: ResolveNotificationDispatchRecipient;
-  resolveInvitationRecipient?: ResolveInvitationDispatchRecipient;
+  openInvitationToken?: (id: string, envelope: string) => string
+  webappOrigin?: string
+  adapters?: SchoolDeliveryAdapters
+  deliverySql?: NotifySql
+  email: EmailTransportPort
+  sms: SmsTransportPort
+  fcm: FcmTransport
+  from: { email: string, name?: string }
+  log: (message: string, extra?: Record<string, unknown>) => void
+  onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>
+  resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
+  resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
 }
 
 export interface CreateNotifyRuntimeOptions {
-  sql: NotifySql;
-  openInvitationToken?: (id: string, envelope: string) => string;
-  webappOrigin?: string;
-  adapters?: SchoolDeliveryAdapters;
-  deliverySql?: NotifySql;
-  env: NotifyTransportEnv;
-  email: EmailTransportPort;
-  sms: SmsTransportPort;
-  log?: (message: string, extra?: Record<string, unknown>) => void;
-  onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>;
-  resolveSchoolRecipient?: ResolveNotificationDispatchRecipient;
-  resolveInvitationRecipient?: ResolveInvitationDispatchRecipient;
-  fcm?: FcmTransport;
+  sql: NotifySql
+  openInvitationToken?: (id: string, envelope: string) => string
+  webappOrigin?: string
+  adapters?: SchoolDeliveryAdapters
+  deliverySql?: NotifySql
+  env: NotifyTransportEnv
+  email: EmailTransportPort
+  sms: SmsTransportPort
+  log?: (message: string, extra?: Record<string, unknown>) => void
+  onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>
+  resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
+  resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
+  fcm?: FcmTransport
 }
 
 export function silentNotifyLog(): (message: string, extra?: Record<string, unknown>) => void {
-  return () => {};
+  return () => {}
 }
 
 export function createNotifyRuntime(options: CreateNotifyRuntimeOptions): NotifyRuntime {
-  const log = options.log ?? silentNotifyLog();
+  const log = options.log ?? silentNotifyLog()
   return {
     sql: options.sql,
     openInvitationToken: options.openInvitationToken,
@@ -71,23 +71,23 @@ export function createNotifyRuntime(options: CreateNotifyRuntimeOptions): Notify
     onDeliveryEvent: options.onDeliveryEvent,
     resolveSchoolRecipient: options.resolveSchoolRecipient,
     resolveInvitationRecipient: options.resolveInvitationRecipient,
-  };
+  }
 }
 
 export function createNotifyRuntimeFromDrizzle(options: {
-  db: unknown;
-  openInvitationToken?: (id: string, envelope: string) => string;
-  webappOrigin?: string;
-  adapters?: SchoolDeliveryAdapters;
-  getExecutor?: () => unknown;
-  env: NotifyTransportEnv;
-  email: EmailTransportPort;
-  sms: SmsTransportPort;
-  log?: CreateNotifyRuntimeOptions["log"];
-  onDeliveryEvent?: CreateNotifyRuntimeOptions["onDeliveryEvent"];
-  resolveSchoolRecipient?: ResolveNotificationDispatchRecipient;
-  resolveInvitationRecipient?: ResolveInvitationDispatchRecipient;
-  fcm?: FcmTransport;
+  db: unknown
+  openInvitationToken?: (id: string, envelope: string) => string
+  webappOrigin?: string
+  adapters?: SchoolDeliveryAdapters
+  getExecutor?: () => unknown
+  env: NotifyTransportEnv
+  email: EmailTransportPort
+  sms: SmsTransportPort
+  log?: CreateNotifyRuntimeOptions['log']
+  onDeliveryEvent?: CreateNotifyRuntimeOptions['onDeliveryEvent']
+  resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
+  resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
+  fcm?: FcmTransport
 }): NotifyRuntime {
   return createNotifyRuntime({
     sql: createNotifySqlFromDrizzle(options.db, options.getExecutor),
@@ -103,5 +103,5 @@ export function createNotifyRuntimeFromDrizzle(options: {
     resolveSchoolRecipient: options.resolveSchoolRecipient,
     resolveInvitationRecipient: options.resolveInvitationRecipient,
     fcm: options.fcm,
-  });
+  })
 }

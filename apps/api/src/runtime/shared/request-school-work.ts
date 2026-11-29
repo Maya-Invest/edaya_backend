@@ -1,11 +1,11 @@
-import type { Context, MiddlewareHandler } from "hono";
-import type { AppBindings } from "@/http/bindings";
-import type { ApiRuntime } from "@/runtime/types";
+import type { Context, MiddlewareHandler } from 'hono'
+import type { AppBindings } from '@/http/bindings'
+import type { ApiRuntime } from '@/runtime/types'
 
-import { observeSchoolWork } from "@edaya/adaptor-postgres";
+import { observeSchoolWork } from '@edaya/adaptor-postgres'
 
 export function trackRequestSchoolWork(handler: MiddlewareHandler<AppBindings>): MiddlewareHandler<AppBindings> {
-  return (c, next) => observeSchoolWork(() => c.set("schoolWorkCommitted", true), () => handler(c, next));
+  return (c, next) => observeSchoolWork(() => c.set('schoolWorkCommitted', true), () => handler(c, next))
 }
 
 /** Send queued school notifications and invitations after the request has committed. */
@@ -14,13 +14,13 @@ export async function drainRequestNotifications(
   c: Context<AppBindings>,
 ): Promise<void> {
   if (!runtime?.drainNotifications) {
-    return;
+    return
   }
 
   try {
-    await runtime.drainNotifications();
+    await runtime.drainNotifications()
   }
   catch (error) {
-    c.var.logger?.error?.({ err: error }, "notification drain failed");
+    c.var.logger?.error?.({ err: error }, 'notification drain failed')
   }
 }

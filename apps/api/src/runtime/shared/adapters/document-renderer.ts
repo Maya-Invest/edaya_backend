@@ -1,12 +1,12 @@
-import { createDocumentRenderer, resolvePdfRenderer } from "@edaya/adaptor-docs";
-import type { DocumentRendererPort, LoggerPort } from "@edaya/core";
-import type { Environment } from "@/runtime/shared/env/schema";
+import { createDocumentRenderer, resolvePdfRenderer } from '@edaya/adaptor-docs'
+import type { DocumentRendererPort, LoggerPort } from '@edaya/core'
+import type { Environment } from '@/runtime/shared/env/schema'
 
 export function isDocumentRendererConfigured(env: Environment | undefined): boolean {
-  if (!env || env.LOG_LEVEL === "silent" || env.RUNTIME === "in-memory") {
-    return false;
+  if (!env || env.LOG_LEVEL === 'silent' || env.RUNTIME === 'in-memory') {
+    return false
   }
-  return resolvePdfRenderer(env) !== undefined;
+  return resolvePdfRenderer(env) !== undefined
 }
 
 export function resolveDocumentRenderer(
@@ -14,20 +14,20 @@ export function resolveDocumentRenderer(
   logger?: LoggerPort,
 ): DocumentRendererPort | undefined {
   if (!isDocumentRendererConfigured(env) || !env) {
-    return undefined;
+    return undefined
   }
 
-  const resolved = resolvePdfRenderer(env);
+  const resolved = resolvePdfRenderer(env)
   if (!resolved) {
-    return undefined;
+    return undefined
   }
 
-  if (resolved.kind === "stub") {
-    logger?.info({}, "document renderer using stub PDF; set GOTENBERG_URL or install Chrome for real PDFs");
+  if (resolved.kind === 'stub') {
+    logger?.info({}, 'document renderer using stub PDF; set GOTENBERG_URL or install Chrome for real PDFs')
   }
-  else if (resolved.kind === "chrome") {
-    logger?.info({}, "document renderer using local Chrome print-to-pdf");
+  else if (resolved.kind === 'chrome') {
+    logger?.info({}, 'document renderer using local Chrome print-to-pdf')
   }
 
-  return createDocumentRenderer({ pdfRenderer: resolved.renderer });
+  return createDocumentRenderer({ pdfRenderer: resolved.renderer })
 }

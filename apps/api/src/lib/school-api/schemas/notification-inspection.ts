@@ -1,11 +1,11 @@
-import { MessageDeliveryRecipientKind, MessageDeliveryStatus } from "@edaya/core";
-import { NOTIFICATION_CONFIRMATION_LEVELS, NOTIFICATION_INSPECTION_CHANNELS } from "@edaya/service";
-import { z } from "@hono/zod-openapi";
+import { MessageDeliveryRecipientKind, MessageDeliveryStatus } from '@edaya/core'
+import { NOTIFICATION_CONFIRMATION_LEVELS, NOTIFICATION_INSPECTION_CHANNELS } from '@edaya/service'
+import { z } from '@hono/zod-openapi'
 
-const confirmationLevelSchema = z.enum(NOTIFICATION_CONFIRMATION_LEVELS).openapi("NotificationConfirmationLevel", {
-  description: "How far a channel provably got. `confirmed_delivered` and `read` need a provider receipt (WhatsApp only today); email, SMS and push stop at `accepted_only`.",
-});
-const inspectionChannelSchema = z.enum(NOTIFICATION_INSPECTION_CHANNELS).openapi("NotificationInspectionChannel");
+const confirmationLevelSchema = z.enum(NOTIFICATION_CONFIRMATION_LEVELS).openapi('NotificationConfirmationLevel', {
+  description: 'How far a channel provably got. `confirmed_delivered` and `read` need a provider receipt (WhatsApp only today); email, SMS and push stop at `accepted_only`.',
+})
+const inspectionChannelSchema = z.enum(NOTIFICATION_INSPECTION_CHANNELS).openapi('NotificationInspectionChannel')
 
 const listFilterShape = {
   eventKey: z.string().min(1).optional(),
@@ -19,13 +19,13 @@ const listFilterShape = {
   to: z.string().datetime().optional(),
   limit: z.number().int().min(1).max(200).optional(),
   offset: z.number().int().min(0).optional(),
-};
+}
 
-export const listNotificationDeliveriesQuerySchema = z.object(listFilterShape).openapi("ListNotificationDeliveriesQuery");
-export const getNotificationDeliveryInspectionQuerySchema = z.object({ deliveryId: z.string().min(1) }).openapi("GetNotificationDeliveryInspectionQuery");
+export const listNotificationDeliveriesQuerySchema = z.object(listFilterShape).openapi('ListNotificationDeliveriesQuery')
+export const getNotificationDeliveryInspectionQuerySchema = z.object({ deliveryId: z.string().min(1) }).openapi('GetNotificationDeliveryInspectionQuery')
 
-export const listPlatformNotificationDeliveriesQuerySchema = z.object({ ...listFilterShape, schoolId: z.string().min(1).optional() }).openapi("ListPlatformNotificationDeliveriesQuery");
-export const getPlatformNotificationDeliveryInspectionQuerySchema = z.object({ deliveryId: z.string().min(1), schoolId: z.string().min(1).optional() }).openapi("GetPlatformNotificationDeliveryInspectionQuery");
+export const listPlatformNotificationDeliveriesQuerySchema = z.object({ ...listFilterShape, schoolId: z.string().min(1).optional() }).openapi('ListPlatformNotificationDeliveriesQuery')
+export const getPlatformNotificationDeliveryInspectionQuerySchema = z.object({ deliveryId: z.string().min(1), schoolId: z.string().min(1).optional() }).openapi('GetPlatformNotificationDeliveryInspectionQuery')
 
 const deliverySummarySchema = z.object({
   id: z.string(),
@@ -43,7 +43,7 @@ const deliverySummarySchema = z.object({
   readAt: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-});
+})
 
 const channelOutcomeSchema = z.object({
   channel: inspectionChannelSchema,
@@ -51,9 +51,9 @@ const channelOutcomeSchema = z.object({
   confirmation: confirmationLevelSchema,
   failureCode: z.string().optional(),
   skipReason: z.string().optional(),
-});
+})
 
-const detailLevelSchema = z.enum(["full", "summary_only"]).openapi({ description: "`summary_only` once attempt detail has aged out with job retention." });
+const detailLevelSchema = z.enum(['full', 'summary_only']).openapi({ description: '`summary_only` once attempt detail has aged out with job retention.' })
 
 export const notificationDeliveryListResponseSchema = z.object({
   items: z.array(deliverySummarySchema.extend({
@@ -62,14 +62,14 @@ export const notificationDeliveryListResponseSchema = z.object({
     channels: z.array(channelOutcomeSchema),
   })),
   nextOffset: z.number().int().optional(),
-}).openapi("NotificationDeliveryListResponse");
+}).openapi('NotificationDeliveryListResponse')
 
 const receiptSchema = z.object({
   status: z.string(),
   destination: z.string().optional(),
   providerMessageId: z.string(),
   occurredAt: z.string(),
-});
+})
 
 const attemptSchema = z.object({
   attemptId: z.string(),
@@ -83,7 +83,7 @@ const attemptSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   receipts: z.array(receiptSchema),
-});
+})
 
 export const notificationDeliveryInspectionResponseSchema = z.object({
   delivery: deliverySummarySchema,
@@ -108,9 +108,9 @@ export const notificationDeliveryInspectionResponseSchema = z.object({
     uncertain: z.boolean(),
     attempts: z.array(attemptSchema),
   })),
-}).openapi("NotificationDeliveryInspectionResponse");
+}).openapi('NotificationDeliveryInspectionResponse')
 
 /** Parse JSON filters into the service's typed input. */
 export function notificationDeliveryFilters(payload: z.infer<typeof listNotificationDeliveriesQuerySchema>) {
-  return { ...payload, from: payload.from ? new Date(payload.from) : undefined, to: payload.to ? new Date(payload.to) : undefined };
+  return { ...payload, from: payload.from ? new Date(payload.from) : undefined, to: payload.to ? new Date(payload.to) : undefined }
 }

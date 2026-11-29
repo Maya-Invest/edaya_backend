@@ -1,9 +1,9 @@
-import type { OpenAPIHono, RouteConfig, RouteHandler } from "@hono/zod-openapi";
+import type { OpenAPIHono, RouteConfig, RouteHandler } from '@hono/zod-openapi'
 
-import type { AppBindings } from "@/http/bindings";
+import type { AppBindings } from '@/http/bindings'
 
-export type { AppBindings } from "@/http/bindings";
+export type { AppBindings } from '@/http/bindings'
 
-export type AppOpenAPI = OpenAPIHono<AppBindings>;
+export type AppOpenAPI = OpenAPIHono<AppBindings>
 
-export type AppRouteHandler<R extends RouteConfig> = RouteHandler<R, AppBindings>;
+export type AppRouteHandler<R extends RouteConfig> = RouteHandler<R, AppBindings>

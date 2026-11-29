@@ -1,10 +1,10 @@
-import type { DocumentRendererPort, DocumentRenderInput } from "@edaya/core";
-import { DocumentRenderError } from "./errors";
-import type { PdfRenderer } from "./ports/pdf-renderer";
-import { renderDocument } from "./services/render-document";
+import type { DocumentRendererPort, DocumentRenderInput } from '@edaya/core'
+import { DocumentRenderError } from './errors'
+import type { PdfRenderer } from './ports/pdf-renderer'
+import { renderDocument } from './services/render-document'
 
 export interface CreateDocumentRendererOptions {
-  readonly pdfRenderer: PdfRenderer;
+  readonly pdfRenderer: PdfRenderer
 }
 
 export function createDocumentRenderer(options: CreateDocumentRendererOptions): DocumentRendererPort {
@@ -17,10 +17,10 @@ export function createDocumentRenderer(options: CreateDocumentRendererOptions): 
         options: input.options,
       }, {
         pdfRenderer: options.pdfRenderer,
-      });
+      })
 
-      if (result.kind === "failure") {
-        throw new DocumentRenderError(result.code, result.message);
+      if (result.kind === 'failure') {
+        throw new DocumentRenderError(result.code, result.message)
       }
 
       return {
@@ -28,7 +28,7 @@ export function createDocumentRenderer(options: CreateDocumentRendererOptions): 
         contentType: result.value.contentType,
         sha256: result.value.sha256,
         renderId: result.value.renderId,
-      };
+      }
     },
-  };
+  }
 }

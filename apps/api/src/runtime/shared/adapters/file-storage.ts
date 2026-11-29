@@ -1,65 +1,65 @@
-import { createInMemoryFileStorage, noOpFileStorage } from "@edaya/core";
+import { createInMemoryFileStorage, noOpFileStorage } from '@edaya/core'
 import {
   createLocalFileStorageFromEnv,
   resolveLocalFileStorageConfig,
-} from "@edaya/adaptor-local-fs";
+} from '@edaya/adaptor-local-fs'
 import {
   createR2FileStorageFromEnv,
   isR2FileStorageConfigured,
   resolveR2EndpointFromEnv,
-} from "@edaya/adaptor-r2";
-import type { FileStoragePort, LoggerPort } from "@edaya/core";
-import type { Environment } from "@/runtime/shared/env/schema";
-import { isPersistedLocalDataDeployment } from "@/dev/persisted-local-data";
-import { createLocalDevFileStorage } from "@/runtime/shared/adapters/local-dev-file-storage";
-import { resolveRepoLocalDataPath } from "@/runtime/shared/env/repo-root";
+} from '@edaya/adaptor-r2'
+import type { FileStoragePort, LoggerPort } from '@edaya/core'
+import type { Environment } from '@/runtime/shared/env/schema'
+import { isPersistedLocalDataDeployment } from '@/dev/persisted-local-data'
+import { createLocalDevFileStorage } from '@/runtime/shared/adapters/local-dev-file-storage'
+import { resolveRepoLocalDataPath } from '@/runtime/shared/env/repo-root'
 
 export function resolveFileStorage(
   env: Environment | undefined,
   logger?: LoggerPort,
 ): FileStoragePort {
   if (!env) {
-    return noOpFileStorage;
+    return noOpFileStorage
   }
 
   switch (env.RUNTIME) {
-    case "local": {
+    case 'local': {
       if (isPersistedLocalDataDeployment(env)) {
-        const persistDir = resolveRepoLocalDataPath(env.LOCAL_FILES_ROOT ?? ".data/files");
-        if (env.LOG_LEVEL !== "silent") {
+        const persistDir = resolveRepoLocalDataPath(env.LOCAL_FILES_ROOT ?? '.data/files')
+        if (env.LOG_LEVEL !== 'silent') {
           logger?.info(
             {
               baseUrl: env.API_ORIGIN,
               rootDir: persistDir,
             },
-            "Using persisted local dev file storage",
-          );
+            'Using persisted local dev file storage',
+          )
         }
-        return createLocalDevFileStorage(env.API_ORIGIN, { persistDir });
+        return createLocalDevFileStorage(env.API_ORIGIN, { persistDir })
       }
 
-      const localConfig = resolveLocalFileStorageConfig(env);
-      if (env.LOG_LEVEL !== "silent") {
+      const localConfig = resolveLocalFileStorageConfig(env)
+      if (env.LOG_LEVEL !== 'silent') {
         logger?.info(
           {
             baseUrl: localConfig.baseUrl,
             rootDir: localConfig.rootDir,
           },
-          "Using local file storage",
-        );
+          'Using local file storage',
+        )
       }
-      return createLocalFileStorageFromEnv({ env });
+      return createLocalFileStorageFromEnv({ env })
     }
-    case "in-memory":
-      return createInMemoryFileStorage();
-    case "worker": {
+    case 'in-memory':
+      return createInMemoryFileStorage()
+    case 'worker': {
       if (!isR2FileStorageConfigured(env)) {
-        if (env.LOG_LEVEL === "silent") {
-          return noOpFileStorage;
+        if (env.LOG_LEVEL === 'silent') {
+          return noOpFileStorage
         }
         throw new Error(
-          "RUNTIME=worker requires R2 file storage (R2_BUCKET_NAME, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_ENDPOINT or R2_ACCOUNT_ID).",
-        );
+          'RUNTIME=worker requires R2 file storage (R2_BUCKET_NAME, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_ENDPOINT or R2_ACCOUNT_ID).',
+        )
       }
       logger?.info(
         {
@@ -67,11 +67,11 @@ export function resolveFileStorage(
           endpoint: resolveR2EndpointFromEnv(env),
           ...(env.R2_ACCOUNT_ID ? { accountId: env.R2_ACCOUNT_ID } : {}),
         },
-        "Using R2 file storage",
-      );
-      return createR2FileStorageFromEnv({ env });
+        'Using R2 file storage',
+      )
+      return createR2FileStorageFromEnv({ env })
     }
     default:
-      return noOpFileStorage;
+      return noOpFileStorage
   }
 }

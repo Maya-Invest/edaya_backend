@@ -1,1 +1,1 @@
-export { createLocalEmailBinding } from "@edaya/adaptor-cloudflare-email";
+export { createLocalEmailBinding } from '@edaya/adaptor-cloudflare-email'

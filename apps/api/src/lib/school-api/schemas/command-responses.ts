@@ -1,6 +1,6 @@
-import { grantScopeSchema, Permission, permissionResolutionWarningSchema } from "@edaya/core";
-import { z } from "@hono/zod-openapi";
-import { conversationResponseSchema, markConversationReadResponseSchema } from "./conversations";
+import { grantScopeSchema, Permission, permissionResolutionWarningSchema } from '@edaya/core'
+import { z } from '@hono/zod-openapi'
+import { conversationResponseSchema, markConversationReadResponseSchema } from './conversations'
 import {
   academicDisciplineResponseSchema,
   academicPeriodResponseSchema,
@@ -56,11 +56,11 @@ import {
   subjectResponseSchema,
   teacherAcademicYearProfileResponseSchema,
   teacherResponseSchema,
-} from "./entities";
-import { marksCorrectionResponseSchema } from "./marks-corrections";
-import { reportConfigurationResponseSchema } from "./report-modules";
-import { manageSubjectEnrollmentsResponseSchema } from "./subject-enrollment";
-import { teacherCorrectionResponseSchema, teacherWorkflowStateListResponseSchema, teacherWorkflowStateResponseSchema } from "./teacher-corrections";
+} from './entities'
+import { marksCorrectionResponseSchema } from './marks-corrections'
+import { reportConfigurationResponseSchema } from './report-modules'
+import { manageSubjectEnrollmentsResponseSchema } from './subject-enrollment'
+import { teacherCorrectionResponseSchema, teacherWorkflowStateListResponseSchema, teacherWorkflowStateResponseSchema } from './teacher-corrections'
 
 const familyFeedbackTemplateCommandResponseSchema = z.object({
   id: z.string().min(1),
@@ -77,7 +77,7 @@ const familyFeedbackTemplateCommandResponseSchema = z.object({
   archivedAt: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-}).openapi("FamilyFeedbackTemplateCommandResponse");
+}).openapi('FamilyFeedbackTemplateCommandResponse')
 
 const familyFeedbackCampaignCommandResponseSchema = z.object({
   id: z.string().min(1),
@@ -103,7 +103,7 @@ const familyFeedbackCampaignCommandResponseSchema = z.object({
   answersPurgedAt: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-}).openapi("FamilyFeedbackCampaignCommandResponse");
+}).openapi('FamilyFeedbackCampaignCommandResponse')
 
 const familyFeedbackTargetCommandResponseSchema = z.object({
   id: z.string().min(1),
@@ -122,51 +122,51 @@ const familyFeedbackTargetCommandResponseSchema = z.object({
   commentCount: z.number().int().nonnegative(),
   hasSnapshot: z.boolean(),
   canModerate: z.boolean(),
-}).openapi("FamilyFeedbackTargetCommandResponse");
+}).openapi('FamilyFeedbackTargetCommandResponse')
 
 const permissionResolutionReportSchema = z.object({
-  changes: z.array(z.object({ staffId: z.string(), staffName: z.string(), academicYearId: z.string(), permission: z.nativeEnum(Permission), change: z.enum(["added", "changed", "removed"]), beforeScopes: z.array(grantScopeSchema), afterScopes: z.array(grantScopeSchema) })),
+  changes: z.array(z.object({ staffId: z.string(), staffName: z.string(), academicYearId: z.string(), permission: z.nativeEnum(Permission), change: z.enum(['added', 'changed', 'removed']), beforeScopes: z.array(grantScopeSchema), afterScopes: z.array(grantScopeSchema) })),
   warnings: z.array(permissionResolutionWarningSchema.extend({ staffId: z.string(), staffName: z.string(), academicYearId: z.string(), assignmentId: z.string() })),
-}).openapi("PermissionResolutionReport");
+}).openapi('PermissionResolutionReport')
 
 export const resolveIncidentWithOutcomesResponseSchema = z.object({
   incident: incidentResponseSchema,
   involvements: z.array(studentIncidentInvolvementResponseSchema),
   sanctions: z.array(studentDisciplinaryActionResponseSchema),
-}).openapi("ResolveIncidentWithOutcomesResponse");
+}).openapi('ResolveIncidentWithOutcomesResponse')
 
 export const commandMessageResponseSchema = z.object({
   message: z.string(),
-}).openapi("CommandMessageResponse");
+}).openapi('CommandMessageResponse')
 
-export const lessonSessionCommandListResponseSchema = z.array(lessonSessionResponseSchema).openapi("LessonSessionCommandListResponse");
-export const materializedOccurrenceCommandResponseSchema = lessonSessionResponseSchema.openapi("MaterializedOccurrenceCommandResponse");
+export const lessonSessionCommandListResponseSchema = z.array(lessonSessionResponseSchema).openapi('LessonSessionCommandListResponse')
+export const materializedOccurrenceCommandResponseSchema = lessonSessionResponseSchema.openapi('MaterializedOccurrenceCommandResponse')
 export const materializedOccurrenceCommandListResponseSchema = z.array(
   materializedOccurrenceCommandResponseSchema,
-).openapi("MaterializedOccurrenceCommandListResponse");
+).openapi('MaterializedOccurrenceCommandListResponse')
 /** A mark after an arrival or a staff correction, with the mark's new correction version. */
-export const attendanceMarkResponseSchema = z.object({ version: z.number().int(), record: attendanceResponseSchema }).openapi("AttendanceMarkResponse");
-export const attendanceDepartureResponseSchema = z.object({ version: z.number().int(), departedAt: z.string().datetime() }).openapi("TeacherAttendanceDepartureResponse");
-export const attendanceCommandListResponseSchema = z.array(attendanceResponseSchema).openapi("AttendanceCommandListResponse");
-export const assessmentResultCommandListResponseSchema = z.array(assessmentResultResponseSchema).openapi("AssessmentResultCommandListResponse");
-export const messageDeliveryCommandListResponseSchema = z.array(messageDeliveryResponseSchema).openapi("MessageDeliveryCommandListResponse");
+export const attendanceMarkResponseSchema = z.object({ version: z.number().int(), record: attendanceResponseSchema }).openapi('AttendanceMarkResponse')
+export const attendanceDepartureResponseSchema = z.object({ version: z.number().int(), departedAt: z.string().datetime() }).openapi('TeacherAttendanceDepartureResponse')
+export const attendanceCommandListResponseSchema = z.array(attendanceResponseSchema).openapi('AttendanceCommandListResponse')
+export const assessmentResultCommandListResponseSchema = z.array(assessmentResultResponseSchema).openapi('AssessmentResultCommandListResponse')
+export const messageDeliveryCommandListResponseSchema = z.array(messageDeliveryResponseSchema).openapi('MessageDeliveryCommandListResponse')
 export const autoBillingOptionsResponseSchema = z.object({
   canConfigureAutomatic: z.boolean(),
   gradeLevels: z.array(z.object({ id: z.string(), label: z.string() })),
   placementStatuses: z.array(z.object({ id: z.string(), label: z.string(), isActive: z.boolean() })),
-}).openapi("AutoBillingOptions");
+}).openapi('AutoBillingOptions')
 export const feeAutoBillingResponseSchema = z.object({ runs: z.array(z.object({
   id: z.string(),
-  status: z.enum(["pending", "running", "completed", "failed"]),
+  status: z.enum(['pending', 'running', 'completed', 'failed']),
   createdCount: z.number().int(),
   skippedCount: z.number().int(),
   failureCode: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-})) }).openapi("FeeAutoBilling");
-export const retryAutoBillingResponseSchema = z.object({ id: z.string() }).openapi("RetryAutoBillingResult");
+})) }).openapi('FeeAutoBilling')
+export const retryAutoBillingResponseSchema = z.object({ id: z.string() }).openapi('RetryAutoBillingResult')
 
-export const studentServiceEnrollmentCommandListResponseSchema = z.array(studentServiceEnrollmentResponseSchema).openapi("StudentServiceEnrollmentCommandListResponse");
+export const studentServiceEnrollmentCommandListResponseSchema = z.array(studentServiceEnrollmentResponseSchema).openapi('StudentServiceEnrollmentCommandListResponse')
 export const allocationPreviewResponseSchema = z.object({
   accountId: z.string().min(1),
   availableBefore: z.number().int().nonnegative(),
@@ -176,11 +176,11 @@ export const allocationPreviewResponseSchema = z.object({
     amount: z.number().positive(),
     label: z.string().min(1),
   })),
-}).openapi("AllocationPreviewResponse");
+}).openapi('AllocationPreviewResponse')
 export const retiredFinanceCommandResponseSchema = z.object({
   code: z.string().min(1),
   message: z.string().min(1),
-}).openapi("RetiredFinanceCommandResponse");
+}).openapi('RetiredFinanceCommandResponse')
 
 const timetablePlacementSchema = z.object({
   classSubjectId: z.string().min(1),
@@ -194,43 +194,43 @@ const timetablePlacementSchema = z.object({
     startsAt: z.string().datetime(),
     endsAt: z.string().datetime(),
   }),
-}).openapi("TimetablePlacement");
+}).openapi('TimetablePlacement')
 
 const unmetTimetableWorkloadSchema = z.object({
   classSubjectId: z.string().min(1),
   weekKey: z.string().date(),
   required: z.number().int().positive(),
   placed: z.number().int().nonnegative(),
-}).openapi("UnmetTimetableWorkload");
+}).openapi('UnmetTimetableWorkload')
 
 export const generateClassGroupTimetableResponseSchema = z.object({
   classGroupId: z.string().min(1),
   sessions: z.array(lessonSessionResponseSchema),
   placements: z.array(timetablePlacementSchema),
   unmetWorkloads: z.array(unmetTimetableWorkloadSchema),
-}).openapi("GenerateClassGroupTimetableResponse");
+}).openapi('GenerateClassGroupTimetableResponse')
 
 export const generateSchoolTimetableResponseSchema = z.object({
   academicYearId: z.string().min(1),
   classGroups: z.array(generateClassGroupTimetableResponseSchema),
   skippedClassGroupIds: z.array(z.string().min(1)),
-}).openapi("GenerateSchoolTimetableResponse");
+}).openapi('GenerateSchoolTimetableResponse')
 
 export const renderClassLogbookResponseSchema = z.object({
   fileName: z.string().min(1),
-  contentType: z.literal("application/pdf"),
+  contentType: z.literal('application/pdf'),
   downloadUrl: z.string().min(1),
   expiresAt: z.string().datetime(),
   subjectCount: z.number().int().nonnegative(),
   sessionCount: z.number().int().nonnegative(),
-}).openapi("RenderClassLogbookResponse");
+}).openapi('RenderClassLogbookResponse')
 
 export const documentIssuanceProjectionResponseSchema = z.object({
   id: z.string().min(1),
   templateKey: z.string().min(1),
   templateVersion: z.string().min(1),
   title: z.string().min(1),
-  locale: z.enum(["fr", "en"]),
+  locale: z.enum(['fr', 'en']),
   academicYearId: z.string().min(1),
   sourceType: z.string().min(1),
   sourceId: z.string().min(1),
@@ -247,17 +247,17 @@ export const documentIssuanceProjectionResponseSchema = z.object({
   voidReason: z.string().min(1).optional(),
   createdAt: z.string().datetime(),
   familyDownload: z.boolean(),
-}).openapi("DocumentIssuanceProjectionResponse");
+}).openapi('DocumentIssuanceProjectionResponse')
 
 export const documentIssuanceBatchResponseSchema = z.object({
   items: z.array(z.object({
     sourceId: z.string().min(1),
     requestId: z.string().min(1),
-    status: z.enum(["requested", "denied"]),
+    status: z.enum(['requested', 'denied']),
     issuanceId: z.string().min(1).optional(),
     failureCode: z.string().min(1).optional(),
   })),
-}).openapi("DocumentIssuanceBatchResponse");
+}).openapi('DocumentIssuanceBatchResponse')
 
 /** Default OpenAPI response schema per SchoolService command method. */
 export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
@@ -274,84 +274,84 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   configureResource: resourceResponseSchema,
   createClassGroup: classGroupResponseSchema,
   updateClassGroupConfiguration: classGroupResponseSchema,
-  correctHumanIdentifier: z.object({ id: z.string(), identifier: z.string().nullable() }).openapi("CorrectedHumanIdentifier"),
+  correctHumanIdentifier: z.object({ id: z.string(), identifier: z.string().nullable() }).openapi('CorrectedHumanIdentifier'),
   registerStaffMember: staffMemberResponseSchema,
   registerTeacher: teacherResponseSchema,
   updateStaffMemberStatus: staffMemberResponseSchema,
   updateStaffMemberProfile: staffMemberResponseSchema,
   updateTeacherSelfProfile: teacherResponseSchema,
-  linkActorSubject: z.discriminatedUnion("kind", [
+  linkActorSubject: z.discriminatedUnion('kind', [
     z.object({
-      kind: z.literal("staff"),
+      kind: z.literal('staff'),
       entity: staffMemberResponseSchema,
     }),
     z.object({
-      kind: z.literal("guardian"),
+      kind: z.literal('guardian'),
       entity: guardianResponseSchema,
     }),
     z.object({
-      kind: z.literal("student"),
+      kind: z.literal('student'),
       entity: studentResponseSchema,
     }),
     z.object({
-      kind: z.literal("teacher"),
+      kind: z.literal('teacher'),
       entity: teacherResponseSchema,
     }),
-  ]).openapi("LinkActorSubjectResponse"),
-  relinkActorSubject: z.discriminatedUnion("kind", [
+  ]).openapi('LinkActorSubjectResponse'),
+  relinkActorSubject: z.discriminatedUnion('kind', [
     z.object({
-      kind: z.literal("staff"),
+      kind: z.literal('staff'),
       entity: staffMemberResponseSchema,
     }),
     z.object({
-      kind: z.literal("guardian"),
+      kind: z.literal('guardian'),
       entity: guardianResponseSchema,
     }),
     z.object({
-      kind: z.literal("student"),
+      kind: z.literal('student'),
       entity: studentResponseSchema,
     }),
     z.object({
-      kind: z.literal("teacher"),
+      kind: z.literal('teacher'),
       entity: teacherResponseSchema,
     }),
-  ]).openapi("RelinkActorSubjectResponse"),
-  unlinkActorSubject: z.discriminatedUnion("kind", [
+  ]).openapi('RelinkActorSubjectResponse'),
+  unlinkActorSubject: z.discriminatedUnion('kind', [
     z.object({
-      kind: z.literal("staff"),
+      kind: z.literal('staff'),
       entity: staffMemberResponseSchema,
     }),
     z.object({
-      kind: z.literal("guardian"),
+      kind: z.literal('guardian'),
       entity: guardianResponseSchema,
     }),
     z.object({
-      kind: z.literal("student"),
+      kind: z.literal('student'),
       entity: studentResponseSchema,
     }),
     z.object({
-      kind: z.literal("teacher"),
+      kind: z.literal('teacher'),
       entity: teacherResponseSchema,
     }),
-  ]).openapi("UnlinkActorSubjectResponse"),
-  assignStaffPermission: staffManualPermissionAssignmentResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi("AssignStaffPermissionResponse"),
-  configureStaffPermissionScopeDefaults: staffPermissionScopeDefaultsResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi("ConfigureStaffPermissionScopeDefaultsResponse"),
-  removeStaffPermission: z.object({ assignmentId: z.string(), resolution: permissionResolutionReportSchema }).openapi("RemoveStaffPermissionResponse"),
-  configurePermissionProfile: staffPermissionProfileResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi("ConfigurePermissionProfileResponse"),
-  applyStaffPermissionProfile: staffPermissionProfileBindingResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi("ApplyStaffPermissionProfileResponse"),
-  reorderStaffPermissionProfiles: z.object({ bindings: z.array(staffPermissionProfileBindingResponseSchema), resolution: permissionResolutionReportSchema }).openapi("ReorderStaffPermissionProfilesResponse"),
+  ]).openapi('UnlinkActorSubjectResponse'),
+  assignStaffPermission: staffManualPermissionAssignmentResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi('AssignStaffPermissionResponse'),
+  configureStaffPermissionScopeDefaults: staffPermissionScopeDefaultsResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi('ConfigureStaffPermissionScopeDefaultsResponse'),
+  removeStaffPermission: z.object({ assignmentId: z.string(), resolution: permissionResolutionReportSchema }).openapi('RemoveStaffPermissionResponse'),
+  configurePermissionProfile: staffPermissionProfileResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi('ConfigurePermissionProfileResponse'),
+  applyStaffPermissionProfile: staffPermissionProfileBindingResponseSchema.and(z.object({ resolution: permissionResolutionReportSchema })).openapi('ApplyStaffPermissionProfileResponse'),
+  reorderStaffPermissionProfiles: z.object({ bindings: z.array(staffPermissionProfileBindingResponseSchema), resolution: permissionResolutionReportSchema }).openapi('ReorderStaffPermissionProfilesResponse'),
   removeStaffPermissionProfile: z.object({
     resolution: permissionResolutionReportSchema,
     staffId: z.string().min(1),
     profileId: z.string().min(1),
-  }).openapi("RemoveStaffPermissionProfileResponse"),
+  }).openapi('RemoveStaffPermissionProfileResponse'),
   configureSubject: subjectResponseSchema,
   configureAcademicDiscipline: academicDisciplineResponseSchema,
   configurePlacementStatus: placementStatusResponseSchema,
   upsertStudentAcademicYearProfile: studentAcademicYearProfileResponseSchema,
   upsertTeacherAcademicYearProfile: teacherAcademicYearProfileResponseSchema,
-  removeStudentAcademicYearProfile: z.object({ id: z.string() }).openapi("RemoveStudentAcademicYearProfileResponse"),
-  removeTeacherAcademicYearProfile: z.object({ id: z.string() }).openapi("RemoveTeacherAcademicYearProfileResponse"),
+  removeStudentAcademicYearProfile: z.object({ id: z.string() }).openapi('RemoveStudentAcademicYearProfileResponse'),
+  removeTeacherAcademicYearProfile: z.object({ id: z.string() }).openapi('RemoveTeacherAcademicYearProfileResponse'),
   configureSubjectCategory: subjectCategoryResponseSchema,
   configureSubjectMatter: subjectMatterResponseSchema,
   configureDisciplinaryAction: disciplinaryActionResponseSchema,
@@ -360,10 +360,10 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   generateSchoolTimetable: generateSchoolTimetableResponseSchema,
   sendAccountInvitation: z.object({
     invitation: accountInvitationResponseSchema,
-  }).openapi("SendAccountInvitationResponse"),
+  }).openapi('SendAccountInvitationResponse'),
   resendAccountInvitation: z.object({
     invitation: accountInvitationResponseSchema,
-  }).openapi("ResendAccountInvitationResponse"),
+  }).openapi('ResendAccountInvitationResponse'),
   revokeAccountInvitation: accountInvitationResponseSchema,
   assignStaffToClass: staffAssignmentResponseSchema,
   assignStaffToClassSubject: staffAssignmentResponseSchema,
@@ -429,7 +429,7 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   rejectAssessmentMarksCorrection: marksCorrectionResponseSchema,
   withdrawAssessmentMarksCorrection: marksCorrectionResponseSchema,
   completeAssessment: assessmentResponseSchema,
-  recordAssessmentResults: z.array(assessmentResultResponseSchema).openapi("RecordAssessmentResultsResponse"),
+  recordAssessmentResults: z.array(assessmentResultResponseSchema).openapi('RecordAssessmentResultsResponse'),
   recordAssessmentResult: assessmentResultResponseSchema,
   recordAssessmentResultCompliance: assessmentResultResponseSchema,
   listClassSubjectAssessmentResultsForPeriod: assessmentResultCommandListResponseSchema,
@@ -450,8 +450,8 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
     uploadUrl: z.string().url(),
     expiresAt: z.coerce.date(),
     headers: z.record(z.string()).optional(),
-    status: z.literal("pending_upload"),
-  }).openapi("CreateSchoolIssuanceAssetUploadResponse"),
+    status: z.literal('pending_upload'),
+  }).openapi('CreateSchoolIssuanceAssetUploadResponse'),
   completeSchoolIssuanceAssetUpload: attachmentResponseSchema,
   clearSchoolIssuanceAsset: schoolResponseSchema,
   recordIncident: incidentResponseSchema,
@@ -488,7 +488,7 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
     chargeId: z.string().min(1),
     amount: z.number(),
     kind: z.string().min(1),
-  }).openapi("AllocationResponse"),
+  }).openapi('AllocationResponse'),
   refundAvailableBalance: paymentResponseSchema,
   createProfilePhotoUpload: z.object({
     attachmentId: z.string(),
@@ -496,16 +496,16 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
     uploadUrl: z.string().url(),
     expiresAt: z.coerce.date(),
     headers: z.record(z.string()).optional(),
-    status: z.literal("pending_upload"),
-  }).openapi("CreateProfilePhotoUploadResponse"),
+    status: z.literal('pending_upload'),
+  }).openapi('CreateProfilePhotoUploadResponse'),
   createTeacherSignatureUpload: z.object({
     attachmentId: z.string(),
     storageKey: z.string(),
     uploadUrl: z.string().url(),
     expiresAt: z.coerce.date(),
     headers: z.record(z.string()).optional(),
-    status: z.literal("pending_upload"),
-  }).openapi("CreateTeacherSignatureUploadResponse"),
+    status: z.literal('pending_upload'),
+  }).openapi('CreateTeacherSignatureUploadResponse'),
   completeTeacherSignatureUpload: teacherResponseSchema,
   clearTeacherSignature: teacherResponseSchema,
   completeProfilePhotoUpload: attachmentResponseSchema,
@@ -527,9 +527,9 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
     targetId: z.string().min(1),
     slotId: z.string().min(1),
     studentId: z.string().min(1),
-    status: z.literal("completed"),
+    status: z.literal('completed'),
     alreadyCompleted: z.boolean(),
-  }).openapi("FamilyFeedbackSubmitReceipt"),
+  }).openapi('FamilyFeedbackSubmitReceipt'),
   saveFamilyFeedbackThemeDraft: familyFeedbackTargetCommandResponseSchema,
   publishFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
   archiveFamilyFeedbackCampaign: familyFeedbackCampaignCommandResponseSchema,
@@ -562,8 +562,8 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   updateSchoolNotificationTemplates: schoolNotificationTemplatesResponseSchema,
   resetSchoolNotificationTemplates: schoolNotificationTemplatesResponseSchema,
   updateSchoolNotificationConfiguration: schoolNotificationTemplatesResponseSchema,
-};
+}
 
 export function resolveCommandResponseSchema(methodName: string): z.ZodTypeAny {
-  return commandResponseByMethod[methodName] ?? commandMessageResponseSchema;
+  return commandResponseByMethod[methodName] ?? commandMessageResponseSchema
 }

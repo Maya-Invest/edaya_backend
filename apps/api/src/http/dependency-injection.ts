@@ -1,12 +1,12 @@
-import type { Context, Env, MiddlewareHandler } from "hono";
+import type { Context, Env, MiddlewareHandler } from 'hono'
 
 export interface DependencyModule<E extends Env = Env> {
-  name: string;
-  resolve: (c: Context<E>) => Promise<void> | void;
+  name: string
+  resolve: (c: Context<E>) => Promise<void> | void
 }
 
 export interface DependenciesInjectionOptions<E extends Env> {
-  onRequestComplete?: (c: Context<E>) => Promise<void> | void;
+  onRequestComplete?: (c: Context<E>) => Promise<void> | void
 }
 
 export function createDependenciesInjection<E extends Env>(
@@ -16,12 +16,12 @@ export function createDependenciesInjection<E extends Env>(
   return async (c, next) => {
     try {
       for (const dependency of dependencies) {
-        await dependency.resolve(c);
+        await dependency.resolve(c)
       }
-      await next();
+      await next()
     }
     finally {
-      await options.onRequestComplete?.(c);
+      await options.onRequestComplete?.(c)
     }
-  };
+  }
 }

@@ -1,17 +1,17 @@
-import { guardianAssessmentResultResponseSchema } from "@/lib/school-api/schemas/queries";
-import { createRoute, z } from "@hono/zod-openapi";
-import { jsonContent } from "stoker/openapi/helpers";
-import { queryRouteOperation } from "@/lib/school-api/openapi/client-extensions";
-import { coreRouteErrorResponses } from "@/lib/school-api/routes/shared";
-import { actorQueryHandler } from "@/lib/school-api/routes/actor-query-handler";
+import { guardianAssessmentResultResponseSchema } from '@/lib/school-api/schemas/queries'
+import { createRoute, z } from '@hono/zod-openapi'
+import { jsonContent } from 'stoker/openapi/helpers'
+import { queryRouteOperation } from '@/lib/school-api/openapi/client-extensions'
+import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
+import { actorQueryHandler } from '@/lib/school-api/routes/actor-query-handler'
 
-const kind = z.enum(["lesson", "assessment"]);
+const kind = z.enum(['lesson', 'assessment'])
 export const occurrenceQuery = z.object({
   studentId: z.string().min(1),
   academicYearId: z.string().min(1),
   occurrenceId: z.string().min(1),
   kind: kind.optional(),
-}).openapi("GuardianOccurrenceQuery");
+}).openapi('GuardianOccurrenceQuery')
 const response = z.object({
   occurrence: z.object({
     id: z.string(),
@@ -34,14 +34,14 @@ const response = z.object({
     logbook: z.object({ content: z.string(), chapters: z.array(z.object({ name: z.string().nullable(), completed: z.boolean().nullable(), notes: z.string().nullable() })) }).nullable(),
     assessment: z.object({ description: z.string().nullable(), maxScore: z.number(), coefficient: z.number(), mark: guardianAssessmentResultResponseSchema.shape.mark.unwrap().extend({ designation: z.string().optional() }).nullable() }).nullable(),
   }).nullable(),
-}).openapi("GuardianOccurrenceDetail");
+}).openapi('GuardianOccurrenceDetail')
 export const guardianOccurrenceRoute = createRoute({
-  method: "get",
-  path: "/core/guardian/calendar/occurrence",
-  tags: ["Core Queries"],
-  ...queryRouteOperation({ methodName: "getGuardianOccurrenceDetail", publicName: "guardian-occurrence-detail", requestSchema: occurrenceQuery, responseSchema: response }),
+  method: 'get',
+  path: '/core/guardian/calendar/occurrence',
+  tags: ['Core Queries'],
+  ...queryRouteOperation({ methodName: 'getGuardianOccurrenceDetail', publicName: 'guardian-occurrence-detail', requestSchema: occurrenceQuery, responseSchema: response }),
   request: { query: occurrenceQuery },
-  responses: { 200: jsonContent(response, "Selected calendar occurrence with pupil attendance and family-visible details"), ...coreRouteErrorResponses },
-});
+  responses: { 200: jsonContent(response, 'Selected calendar occurrence with pupil attendance and family-visible details'), ...coreRouteErrorResponses },
+})
 
-export const guardianOccurrenceHandler = actorQueryHandler(guardianOccurrenceRoute, (service, query) => service.getGuardianOccurrenceDetail(query));
+export const guardianOccurrenceHandler = actorQueryHandler(guardianOccurrenceRoute, (service, query) => service.getGuardianOccurrenceDetail(query))

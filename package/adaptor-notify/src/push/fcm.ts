@@ -1,1 +1,1 @@
-export * from "@edaya/adaptor-fcm";
+export * from '@edaya/adaptor-fcm'
