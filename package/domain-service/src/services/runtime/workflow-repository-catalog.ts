@@ -1,7 +1,7 @@
 import type { SchoolRepositories } from '../../ports/school-repositories'
 
 export const WORKFLOW_REPOSITORY_KEYS = {
-  setup: ['schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels'],
+  setup: ['schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels', 'schoolNotificationTemplates', 'staffMembers', 'teachers'],
   accessControl: ['staffMembers', 'guardians', 'students', 'guardianLinks', 'teachers', 'staffPermissionProfiles', 'staffPermissionProfileBindings', 'staffPermissionAssignments', 'staffPermissionScopeDefaults', 'staffManualPermissionAssignments', 'academicYears', 'classGroups', 'gradeLevels', 'subjects'],
   academics: [
     'subjects',
@@ -14,6 +14,9 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'classSubjectMatters',
     'classSubjects',
     'gradeLevels',
+    'teacherCorrections',
+    'incidents',
+    'studentDisciplinaryActions',
   ],
   assessments: [
     'gradeScales',
@@ -50,6 +53,9 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'classGroups',
     'studentPhotoSubmissions',
     'attachments',
+    'classSubjects',
+    'subjects',
+    'businessPreferences',
   ],
   scheduling: [
     'assessments',
@@ -135,6 +141,11 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'guardians',
     'guardianLinks',
   ],
+  workflowBase: ['students', 'academicPeriods', 'classGroups'],
+  gradingConfiguration: ['gradeLevels', 'academicYears', 'gradeScales'],
+  reportConfiguration: ['gradeLevels', 'academicYears', 'subjects', 'reportModules', 'subjectCategories', 'results'],
+  notificationTemplates: ['schoolNotificationTemplates', 'schools'],
+  teacherCorrections: ['assessments', 'attendance', 'attendanceSheets', 'classGroups', 'classSubjectMatters', 'classSubjectProgress', 'documentIssuances', 'gradeLevels', 'incidents', 'lessonSessions', 'marksCorrections', 'results', 'staffMembers', 'studentDisciplinaryActions', 'studentIncidentInvolvements', 'students', 'subjectMatters', 'teacherCorrections', 'teachers'],
   attendance: ['attendance', 'attendanceSheets', 'lessonSessions', 'classGroups', 'students', 'enrollments', 'subjectEnrollments', 'teacherCorrections'],
   businessPreferences: ['businessPreferences', 'teachers', 'guardians'],
   conversations: ['conversations', 'staffMembers', 'schools', 'students', 'guardians', 'teachers'],
@@ -225,6 +236,16 @@ export type BehaviorWorkflowRepositories = WorkflowRepositoryDeps<'behavior'>
 export type FinanceWorkflowRepositories = WorkflowRepositoryDeps<'finance'>
 
 export type DocumentsWorkflowRepositories = WorkflowRepositoryDeps<'documents'>
+
+export type WorkflowBaseRepositories = WorkflowRepositoryDeps<'workflowBase'>
+
+export type GradingConfigurationWorkflowRepositories = WorkflowRepositoryDeps<'gradingConfiguration'>
+
+export type ReportConfigurationWorkflowRepositories = WorkflowRepositoryDeps<'reportConfiguration'>
+
+export type NotificationTemplatesWorkflowRepositories = WorkflowRepositoryDeps<'notificationTemplates'>
+
+export type TeacherCorrectionsWorkflowRepositories = WorkflowRepositoryDeps<'teacherCorrections'>
 
 export type AttendanceWorkflowRepositories = WorkflowRepositoryDeps<'attendance'>
 

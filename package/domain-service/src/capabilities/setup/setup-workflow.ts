@@ -1,22 +1,22 @@
 import type { AcademicPeriod, AcademicPeriodInput, AcademicYear, Attachment, AttachmentInput, ClassGroupInput, GradeLevel, GradeLevelInput, HumanIdentifierGroup, PeriodDefinition, PeriodDefinitionInput, Resource, ResourceAssignmentInput, ResourceInput, School, SchoolInput, StaffAssignment, StaffAssignmentInput, StaffMember, StaffMemberInput, StaffProfileRole, Teacher, TeacherInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
-import type { SetupWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { SetupWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
 import { AcademicPeriod as AcademicPeriodEntity, AcademicYear as AcademicYearEntity, AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, ClassGroup, GradeLevel as GradeLevelEntity, PeriodDefinition as PeriodDefinitionEntity, ResourceAssignment, Resource as ResourceEntity, School as SchoolEntity, StaffAssignment as StaffAssignmentEntity, StaffMember as StaffMemberEntity, Teacher as TeacherEntity, withShortName } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { ensureSchoolPermissionProfiles } from '../../capabilities/access-control/seed-staff-permission-profiles'
-import { completeAttachmentUpload } from '../../capabilities/files/attachment-uploads'
-import { assertImmediatePortraitPhotoUrl } from '../../capabilities/files/profile-photo-access'
-import { assertGenericAttachmentIsNotPortrait } from '../../capabilities/files/profile-photo-uploads'
-import { removeAttachment } from '../../capabilities/files/remove-attachment'
-import { scheduleAccountInvitationIfEligible } from '../../capabilities/invitations'
-import { seedSchoolNotificationTemplates } from '../../capabilities/notifications/templates/seed-school-notification-templates'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { requireSchool } from '../../services/require-school'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { academicStateLock } from '../academics/marks-state'
+import { syncSubjectsToClassGroup } from '../academics/subject-sync'
+import { ensureSchoolPermissionProfiles } from '../access-control/seed-staff-permission-profiles'
+import { completeAttachmentUpload } from '../files/attachment-uploads'
+import { assertImmediatePortraitPhotoUrl } from '../files/profile-photo-access'
+import { assertGenericAttachmentIsNotPortrait } from '../files/profile-photo-uploads'
 
-import { requireSchool } from '../require-school'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
-import { syncSubjectsToClassGroup } from './subject-sync'
+import { removeAttachment } from '../files/remove-attachment'
+import { scheduleAccountInvitationIfEligible } from '../invitations'
+import { seedSchoolNotificationTemplates } from '../notifications/templates/seed-school-notification-templates'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 
 export interface CreateAcademicYearInput {
   id: string
@@ -148,8 +148,8 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
       await this.baseService.access.school.assertRegister()
       const school = new SchoolEntity(withShortName(input))
       await this.baseService.entities.schools.save(school)
-      await seedSchoolNotificationTemplates(this.baseService.repositories, school.id)
-      await ensureSchoolPermissionProfiles(this.baseService.repositories, school.id)
+      await seedSchoolNotificationTemplates(this.repositories, school.id)
+      await ensureSchoolPermissionProfiles(this.repositories, school.id)
       return school
     })
   }
@@ -361,7 +361,7 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
     return this.createHuman('staff', staffMemberInput, async (staffMemberInput) => {
       const { sendAccountInvitation, ...entityInput } = staffMemberInput
       const id = await this.allocateNewEntityId(
-        candidate => this.baseService.repositories.staffMembers.findById(candidate),
+        candidate => this.repositories.staffMembers.findById(candidate),
         entityInput.id,
         'STAFF_MEMBER_ID_ALREADY_EXISTS',
         'Staff member',
@@ -388,7 +388,7 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
   async registerTeacher(teacherInput: RegisterTeacherInput): Promise<Teacher> {
     return this.createHuman('teachers', teacherInput, async (teacherInput) => {
       const id = await this.allocateNewEntityId(
-        candidate => this.baseService.repositories.teachers.findById(candidate),
+        candidate => this.repositories.teachers.findById(candidate),
         teacherInput.id,
         'TEACHER_ID_ALREADY_EXISTS',
         'Teacher',

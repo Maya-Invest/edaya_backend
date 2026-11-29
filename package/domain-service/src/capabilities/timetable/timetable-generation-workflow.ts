@@ -5,10 +5,10 @@ import type { OccupiedInterval, ResolveTimetableSpaceInput, SolveTimetableInput,
 import { randomUUID } from 'node:crypto'
 import { AssessmentKind, BusinessRuleViolationError, LessonSession, normalizeDate, OccurrenceStatus, TeacherAssignmentKind, TeacherAssignmentStatus, TeacherUnavailabilityRecurrence, TimetableGenerationMode } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from '../../services/workflows/base-service-workflow'
-
-import { expandTeacherUnavailability } from '../../services/workflows/teacher-unavailability'
 import { academicStateLock } from '../academics/marks-state'
+
+import { expandTeacherUnavailability } from '../scheduling/teacher-unavailability'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { schoolBound } from '../shared/school-bound'
 import { buildTimetableSpace, buildWeeklyTemplateSpace, collectNonSchoolDates, countSessionPeriodSlots, endExclusive, occurrenceOverlaps, placementOccupiedIntervals, referenceDateForDayOfWeek, resolveWeeklyTemplateSpace, solveTimetable, spreadWeeklyTemplate, validateRange, weekKey } from './index'
 import { TimetableOccupancyIndex } from './occupancy-index'

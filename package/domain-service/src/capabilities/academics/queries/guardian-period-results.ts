@@ -1,12 +1,12 @@
 import type { Assessment, AssessmentResult } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, calculateModuleReport, describeGrade, DomainValidationError, ReportCardAggregationSource, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus } from '@edaya/core'
-import { evaluationRankings, subjectStandings, subjectStandingsFromReports } from '../../capabilities/academics/live-rankings'
-import { enrollmentEffectiveAt } from '../../capabilities/academics/marks-state'
-import { loadReportAssessmentContext, scopeReportAssessmentContext } from '../../capabilities/academics/report-assessment-context'
-import { loadInBatches } from '../../capabilities/shared/bounded-reads'
-import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards, loadReportAggregationContext } from '../workflows/report-card-aggregation'
+import { loadInBatches } from '../../shared/bounded-reads'
+import { evaluationRankings, subjectStandings, subjectStandingsFromReports } from '../live-rankings'
+import { enrollmentEffectiveAt } from '../marks-state'
+import { loadReportAssessmentContext, scopeReportAssessmentContext } from '../report-assessment-context'
+import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards, loadReportAggregationContext } from '../report-card-aggregation'
 
 interface PeriodInput { studentId: string, periodId: string }
 

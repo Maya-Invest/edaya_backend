@@ -1,12 +1,14 @@
 import type { SchoolNotificationTemplates } from '@edaya/core'
-import type { EventNotificationTemplateKey, NotificationTemplateKey } from '../../capabilities/notifications/templates/keys'
-import type { SchoolNotificationTemplateDocumentPatch } from '../../capabilities/notifications/templates/merge-school-notification-templates'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { NotificationTemplatesWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import type { EventNotificationTemplateKey, NotificationTemplateKey } from './templates/keys'
+import type { SchoolNotificationTemplateDocumentPatch } from './templates/merge-school-notification-templates'
 import { BusinessRuleViolationError, SchoolNotificationTemplates as SchoolNotificationTemplatesEntity } from '@edaya/core'
 
-import { mergeSchoolNotificationTemplateDocument } from '../../capabilities/notifications/templates/merge-school-notification-templates'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { mergeSchoolNotificationTemplateDocument } from './templates/merge-school-notification-templates'
 
 export interface UpdateSchoolNotificationTemplatesInput {
   schoolId: string
@@ -40,8 +42,11 @@ export interface UpdateSchoolNotificationConfigurationInput {
 const TEMPLATES_REMOVED = 'NOTIFICATION_TEMPLATES_REMOVED'
 
 export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
+  private readonly repositories: NotificationTemplatesWorkflowRepositories
+
   constructor(base: BaseSchoolService) {
     super(base)
+    this.repositories = pickWorkflowRepositories('notificationTemplates', base.repositories)
   }
 
   /** @deprecated Kept for one release so cached clients fail clearly. */
@@ -92,7 +97,7 @@ export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
   }
 
   private async requireTemplateDocument(schoolId: string): Promise<SchoolNotificationTemplates> {
-    const existing = await this.baseService.repositories.schoolNotificationTemplates.findById(schoolId)
+    const existing = await this.repositories.schoolNotificationTemplates.findById(schoolId)
     if (!existing) {
       throw new BusinessRuleViolationError(
         'NOTIFICATION_TEMPLATES_NOT_FOUND',
@@ -114,7 +119,7 @@ export class NotificationTemplatesServiceWorkflow extends BaseServiceWorkflow {
       updatedAt: now,
     })
     const scope = await this.baseService.access.notificationTemplates.assertUpdate(updated, existing)
-    await this.baseService.repositories.schoolNotificationTemplates.forAccess(scope).save(updated)
+    await this.repositories.schoolNotificationTemplates.forAccess(scope).save(updated)
     return updated
   }
 }

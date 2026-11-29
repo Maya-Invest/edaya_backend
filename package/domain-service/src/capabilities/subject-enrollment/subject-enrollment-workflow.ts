@@ -1,12 +1,12 @@
 import type { ManageStudentSubjectEnrollmentsInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, manageStudentSubjectEnrollmentsSchema, StudentSubjectEnrollment } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
-import { enrollmentBounds, persistSubjectEnrollment, withdrawSubjectEnrollment } from '../../capabilities/subject-enrollment/persistence'
-import { loadSubjectWork } from '../../capabilities/subject-enrollment/work'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { academicStateLock } from '../academics/marks-state'
+import { schoolDayStart } from './dates'
+import { enrollmentBounds, persistSubjectEnrollment, withdrawSubjectEnrollment } from './persistence'
+import { loadSubjectWork } from './work'
 
 export async function manageSubjectEnrollments(base: BaseSchoolService, raw: ManageStudentSubjectEnrollmentsInput) {
   const input = manageStudentSubjectEnrollmentsSchema.parse(raw)

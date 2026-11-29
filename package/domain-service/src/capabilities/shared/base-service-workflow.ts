@@ -1,14 +1,21 @@
 import type { AcademicPeriod, ClassGroup, CoreEntityKey, HumanIdentifierGroup, Student } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { WorkflowBaseRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { randomUUID } from 'node:crypto'
 import { AuthorizationError, AuthorizationErrorCode, denyResourceAccess, requireActorSchoolId } from '@edaya/authorization'
 import { BusinessRuleViolationError, shortNameSchema, withShortName } from '@edaya/core'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 
 export class BaseServiceWorkflow {
+  /** Lookups shared by the helpers below; subclasses declare their own repositories. */
+  private readonly lookups: WorkflowBaseRepositories
+
   constructor(
     readonly baseService: BaseSchoolService,
-  ) {}
+  ) {
+    this.lookups = pickWorkflowRepositories('workflowBase', baseService.repositories)
+  }
 
   protected async namedInput<T extends { id: string, name: string, shortName?: string | null }>(key: CoreEntityKey, input: T): Promise<T & { shortName: string }> {
     const previous = await this.baseService.entities[key].findById(input.id)
@@ -63,7 +70,7 @@ export class BaseServiceWorkflow {
   }
 
   protected async requireStudent(studentId: string): Promise<Student> {
-    const student = await this.baseService.repositories.students.findById(studentId)
+    const student = await this.lookups.students.findById(studentId)
     if (!student) {
       denyResourceAccess()
     }
@@ -71,7 +78,7 @@ export class BaseServiceWorkflow {
   }
 
   protected async requirePeriod(periodId: string): Promise<AcademicPeriod> {
-    const period = await this.baseService.repositories.academicPeriods.findById(periodId)
+    const period = await this.lookups.academicPeriods.findById(periodId)
     if (!period) {
       throw new BusinessRuleViolationError('UNKNOWN_PERIOD', `Unknown period: ${periodId}`)
     }
@@ -79,7 +86,7 @@ export class BaseServiceWorkflow {
   }
 
   protected async requireClassGroup(classGroupId: string): Promise<ClassGroup> {
-    const classGroup = await this.baseService.repositories.classGroups.findById(classGroupId)
+    const classGroup = await this.lookups.classGroups.findById(classGroupId)
     if (!classGroup) {
       denyResourceAccess()
     }

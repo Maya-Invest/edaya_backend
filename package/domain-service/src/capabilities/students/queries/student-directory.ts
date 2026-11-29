@@ -1,5 +1,5 @@
 import type { ClassRosterMembersInput, StudentDirectoryInput, StudentDirectoryPage, StudentDirectoryScopes } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, studentDirectoryRelations } from '@edaya/core'
 

@@ -1,11 +1,13 @@
 import type { GradingPolicy } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { GradingConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, GradeLevel, gradingPolicySchema, withShortName } from '@edaya/core'
-import { GRADING_RECALCULATE_KIND } from '../../capabilities/academics/grading'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { normalizeCommandRequest } from '../commands/command-execution'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { normalizeCommandRequest } from '../../services/commands/command-execution'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { GRADING_RECALCULATE_KIND } from './grading'
+import { academicStateLock } from './marks-state'
 
 export interface ConfigureGradingInput {
   requestId: string
@@ -24,17 +26,21 @@ function calculationSettings(policy: Pick<GradingPolicy, 'scale'>): string {
 }
 
 export class GradingConfigurationWorkflow {
-  constructor(private readonly base: BaseSchoolService) {}
+  private readonly repositories: GradingConfigurationWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('gradingConfiguration', base.repositories)
+  }
 
   private async level(id: string): Promise<GradeLevel> {
-    const level = await this.base.repositories.gradeLevels.findById(id)
+    const level = await this.repositories.gradeLevels.findById(id)
     if (!level || level.schoolId !== this.base.actor.schoolId)
       denyResourceAccess()
     return level
   }
 
   private async currentYear(id: string): Promise<void> {
-    const year = await this.base.repositories.academicYears.findById(id)
+    const year = await this.repositories.academicYears.findById(id)
     if (!year || year.schoolId !== this.base.actor.schoolId)
       denyResourceAccess()
     if (year.status !== 'published' || !year.contains(new Date()))
@@ -58,7 +64,7 @@ export class GradingConfigurationWorkflow {
         const previous = level.gradingPolicyFor(input.academicYearId)
         if ((previous?.revision ?? 0) !== input.expectedRevision)
           throw new BusinessRuleViolationError('GRADING_REVISION_CONFLICT', 'Reload this grading configuration before saving')
-        const scale = await this.base.repositories.gradeScales.findById(input.scaleId)
+        const scale = await this.repositories.gradeScales.findById(input.scaleId)
         if (!scale || scale.schoolId !== level.schoolId)
           denyResourceAccess()
         if (input.expectedScaleRevision !== undefined && input.expectedScaleRevision !== scale.revision)
@@ -74,7 +80,7 @@ export class GradingConfigurationWorkflow {
         }
         const updated = new GradeLevel(withShortName({ ...level.data, gradingPolicies: policies }))
         const scope = await this.base.access.reportCards.assertConfigureGrading(updated, level)
-        await this.base.repositories.gradeLevels.forAccess(scope).save(updated)
+        await this.repositories.gradeLevels.forAccess(scope).save(updated)
         return updated
       },
       persistResult: result => ({ id: result.id }),
@@ -103,7 +109,7 @@ export class GradingConfigurationWorkflow {
           throw new BusinessRuleViolationError('GRADING_RETRY_CONFLICT', 'This configuration no longer requires an update')
         queued = crypto.randomUUID()
         const updated = new GradeLevel(withShortName({ ...level.data, gradingPolicies: level.gradingPolicies.map(row => row === policy ? { ...row, status: 'updating', failureCode: undefined, workId: queued } : row) }))
-        await this.base.repositories.gradeLevels.forSchool!(level.schoolId).save(updated)
+        await this.repositories.gradeLevels.forSchool!(level.schoolId).save(updated)
         return updated
       },
       persistResult: result => ({ id: result.id }),

@@ -1,8 +1,8 @@
 import type { IncidentLessonOptionsInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { incidentLessonOptionsPageSize } from '@edaya/core'
-import { scopedIdCursor } from './scoped-id-cursor'
+import { scopedIdCursor } from '../../shared/scoped-id-cursor'
 
 export function readIncidentLessonOptions(base: BaseSchoolService, input: IncidentLessonOptionsInput) {
   return base.atomicExecution.execute(async () => {

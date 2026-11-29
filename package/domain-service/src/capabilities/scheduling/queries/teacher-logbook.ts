@@ -1,5 +1,5 @@
 import type { TeacherLogbookInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { DomainValidationError, teacherLogbookInput, teacherLogbookPageSize } from '@edaya/core'
 import { z } from 'zod'
 

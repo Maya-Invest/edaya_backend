@@ -1,10 +1,10 @@
 import type { CommandJson, DocumentIssuance, DocumentTemplateKey, PresignedDownload } from '@edaya/core'
-import type { AssembleDocumentInput } from '../../capabilities/documents/assemble-document-source'
-import type { DocumentLocale } from '../../capabilities/documents/catalog'
-import type { DocumentIssuanceProjection } from '../../capabilities/documents/document-projection'
-import type { AttachmentReadPolicy } from '../../capabilities/files/attachment-purpose-access'
-import type { BaseSchoolService } from '../base-school-service'
-import type { SchoolCommandKey } from '../runtime/school-command-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { SchoolCommandKey } from '../../services/runtime/school-command-catalog'
+import type { AttachmentReadPolicy } from '../files/attachment-purpose-access'
+import type { AssembleDocumentInput } from './assemble-document-source'
+import type { DocumentLocale } from './catalog'
+import type { DocumentIssuanceProjection } from './document-projection'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import {
   BusinessRuleViolationError,
@@ -12,18 +12,18 @@ import {
   DOCUMENT_FAILURES,
   DocumentIssuanceStatus,
 } from '@edaya/core'
-import { assembleDocumentSource } from '../../capabilities/documents/assemble-document-source'
-import { documentTemplatesVisibleTo, getDocumentTemplateCatalogEntry } from '../../capabilities/documents/catalog'
-import { documentArtifactReadPolicy } from '../../capabilities/documents/document-artifact-access'
-import { documentArtifactFileName, projectDocumentIssuance } from '../../capabilities/documents/document-projection'
-import { DOCUMENT_PREVIEW_KIND, DOCUMENT_RENDER_KIND } from '../../capabilities/documents/durable-document-render'
-import { clearSchoolIssuanceAsset, completeSchoolIssuanceAssetUpload, createSchoolIssuanceAssetUpload } from '../../capabilities/documents/issuance-asset-uploads'
-import { documentNumberLockKey, documentRenderOutbox, persistRequestedIssuance } from '../../capabilities/documents/persist-requested-issuance'
-import { grantAttachmentDownload } from '../../capabilities/files/grant-attachment-download'
-import { clearTeacherSignature, completeTeacherSignatureUpload, createTeacherSignatureUpload } from '../../capabilities/files/teacher-signatures'
-import { schoolCommandScope } from '../commands/school-command-scope'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { grantAttachmentDownload } from '../files/grant-attachment-download'
+import { clearTeacherSignature, completeTeacherSignatureUpload, createTeacherSignatureUpload } from '../files/teacher-signatures'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { assembleDocumentSource } from './assemble-document-source'
+import { documentTemplatesVisibleTo, getDocumentTemplateCatalogEntry } from './catalog'
+import { documentArtifactReadPolicy } from './document-artifact-access'
+import { documentArtifactFileName, projectDocumentIssuance } from './document-projection'
+import { DOCUMENT_PREVIEW_KIND, DOCUMENT_RENDER_KIND } from './durable-document-render'
+import { clearSchoolIssuanceAsset, completeSchoolIssuanceAssetUpload, createSchoolIssuanceAssetUpload } from './issuance-asset-uploads'
+import { documentNumberLockKey, documentRenderOutbox, persistRequestedIssuance } from './persist-requested-issuance'
 
 function fail(code: string, message: string): never {
   throw new BusinessRuleViolationError(code, message)

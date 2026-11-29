@@ -1,10 +1,12 @@
 import type { ReportModuleInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { ReportConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, GradeLevel, ReportModule, withShortName } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { invalidateReportConfiguration } from '../../capabilities/academics/report-configuration'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { academicStateLock } from './marks-state'
+import { invalidateReportConfiguration } from './report-configuration'
 
 export interface ReportConfigurationScope { gradeLevelId: string, academicYearId: string }
 export interface ConfigureReportModulesInput extends ReportConfigurationScope {
@@ -22,11 +24,15 @@ export interface ConfigureReportSettingsInput extends ReportConfigurationScope {
 }
 
 export class ReportConfigurationWorkflow {
-  constructor(private readonly base: BaseSchoolService) {}
+  private readonly repositories: ReportConfigurationWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('reportConfiguration', base.repositories)
+  }
 
   private async level(input: ReportConfigurationScope) {
-    const level = await this.base.repositories.gradeLevels.findById(input.gradeLevelId)
-    const year = await this.base.repositories.academicYears.findById(input.academicYearId)
+    const level = await this.repositories.gradeLevels.findById(input.gradeLevelId)
+    const year = await this.repositories.academicYears.findById(input.academicYearId)
     if (!level || !year || level.schoolId !== this.base.actor.schoolId || year.schoolId !== level.schoolId)
       denyResourceAccess()
     return level
@@ -35,10 +41,10 @@ export class ReportConfigurationWorkflow {
   async read(input: ReportConfigurationScope) {
     const level = await this.level(input)
     const scopes = await this.base.access.reportCards.configurationScopes(level.id)
-    const subjects = await this.base.repositories.subjects.forAccess(scopes.subjects).list({ gradeLevelId: level.id, academicYearId: input.academicYearId })
-    const modules = await this.base.repositories.reportModules.forAccess(scopes.modules).list({ gradeLevelId: level.id, academicYearId: input.academicYearId, $orderBy: [{ field: 'order', direction: 'asc' }] })
+    const subjects = await this.repositories.subjects.forAccess(scopes.subjects).list({ gradeLevelId: level.id, academicYearId: input.academicYearId })
+    const modules = await this.repositories.reportModules.forAccess(scopes.modules).list({ gradeLevelId: level.id, academicYearId: input.academicYearId, $orderBy: [{ field: 'order', direction: 'asc' }] })
     const categoryIds = [...new Set(subjects.map(subject => subject.categoryId))]
-    const categories = categoryIds.length ? await this.base.repositories.subjectCategories.forSchool!(level.schoolId).list({ id: { $in: categoryIds } }) : []
+    const categories = categoryIds.length ? await this.repositories.subjectCategories.forSchool!(level.schoolId).list({ id: { $in: categoryIds } }) : []
     const categoryNames = new Map(categories.map(row => [row.id, row.name]))
     // Only curriculum fields: chapter/logbook access remains independently authorized.
     return { gradeLevelId: level.id, academicYearId: input.academicYearId, settings: level.reportSettingsFor(input.academicYearId), modules: modules.map(row => row.data), subjects: subjects.map(row => ({ ...row.data, categoryName: categoryNames.get(row.categoryId) })) }
@@ -60,7 +66,7 @@ export class ReportConfigurationWorkflow {
         const settings = level.reportSettingsFor(input.academicYearId)
         if (settings.revision !== input.expectedRevision)
           throw new BusinessRuleViolationError('REPORT_CONFIGURATION_REVISION_CONFLICT', 'Reload the subjects and modules before saving')
-        const repositories = this.base.repositories
+        const repositories = this.repositories
         const scoped = repositories.reportModules.forSchool!(level.schoolId)
         const requireModule = async (id: string) => {
           const module = await scoped.findById(id)

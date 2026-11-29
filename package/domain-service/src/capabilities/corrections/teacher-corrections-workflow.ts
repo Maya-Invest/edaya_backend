@@ -1,20 +1,22 @@
 import type { AttendanceStatus, CommandJson, CommandOutboxFact, CorrectionProposal, CorrectionWorkflow, IncidentKind, MarksCorrection, TeacherCorrection, TeacherWorkflowState } from '@edaya/core'
 import type { z } from 'zod'
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { TeacherCorrectionsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { AuthorizationError, denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { appendIncidentFollowUpSchema, AttendanceJustificationStatus, BusinessRuleViolationError, ClassSubjectProgress, decideTeacherCorrectionSchema, DocumentIssuanceStatus, editTeacherIncidentSchema, Incident, IncidentInvolvementRole, LessonSession, Permission, rejectTeacherCorrectionSchema, ReportCardResult, ReportCardResultSection, ReportCardResultStatus, requestTeacherCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, StudentIncidentInvolvement, takeOverTeacherIncidentSchema, teacherCorrectionSchema, teacherCorrectionsQuerySchema, validateTeacherLogbookSchema } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { visibleReportRevision } from '../../capabilities/academics/report-comment-revisions'
-import { correctAttendanceMark } from '../../capabilities/attendance/marks'
-import { assembleDocumentSource } from '../../capabilities/documents/assemble-document-source'
-import { REPORT_CARD_TEMPLATE_KEY } from '../../capabilities/documents/catalog'
-import { DOCUMENT_RENDER_KIND } from '../../capabilities/documents/durable-document-render'
-import { persistRequestedIssuance } from '../../capabilities/documents/persist-requested-issuance'
-import { notifyTeacherCorrection } from '../../capabilities/notifications/teacher-correction-notifications'
-import { normalizeCommandRequest } from '../commands/command-execution'
-import { schoolCommandScope } from '../commands/school-command-scope'
-import { getAssessmentMarksReview } from '../queries/marks-review'
+import { normalizeCommandRequest } from '../../services/commands/command-execution'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { academicStateLock } from '../academics/marks-state'
+import { visibleReportRevision } from '../academics/report-comment-revisions'
+import { getAssessmentMarksReview } from '../assessments/queries/marks-review'
+import { correctAttendanceMark } from '../attendance/marks'
+import { assembleDocumentSource } from '../documents/assemble-document-source'
+import { REPORT_CARD_TEMPLATE_KEY } from '../documents/catalog'
+import { DOCUMENT_RENDER_KIND } from '../documents/durable-document-render'
+import { persistRequestedIssuance } from '../documents/persist-requested-issuance'
+import { notifyTeacherCorrection } from '../notifications/teacher-correction-notifications'
 
 const permissions = { attendance: Permission.ATTENDANCE_VALIDATE, report_comments: Permission.REPORT_CARD_REVIEW_COMMENTS, logbook: Permission.CLASS_LOGBOOK_VALIDATE, discipline: Permission.DISCIPLINE_VALIDATE } as const
 const equal = (a: unknown, b: unknown) => normalizeCommandRequest(JSON.parse(JSON.stringify(a ?? null))) === normalizeCommandRequest(JSON.parse(JSON.stringify(b ?? null)))
@@ -23,8 +25,12 @@ function fail(code: string, message: string): never {
 }
 /** Explicit adapters constrain editable fields; approvals never execute arbitrary entity patches. */
 export class TeacherCorrectionsWorkflow {
-  constructor(private readonly base: BaseSchoolService) {}
-  private get repositories() { return this.base.repositories }
+  private readonly repositories: TeacherCorrectionsWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('teacherCorrections', base.repositories)
+  }
+
   private get actor() { return this.base.actor }
   private human() {
     if (this.actor.kind !== 'teacher' && this.actor.kind !== 'staff')

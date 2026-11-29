@@ -1,10 +1,10 @@
 import type { ClassGroup, Subject, SubjectMatter } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
 import { randomUUID } from 'node:crypto'
 import { BusinessRuleViolationError, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { reconcileOffering } from '../../capabilities/subject-enrollment/reconcile'
-import { assertClassSubjectGradingMutable, assertClassSubjectUnused } from '../entities/config/academics/class-subject'
+import { assertClassSubjectGradingMutable, assertClassSubjectUnused } from '../../services/entities/config/academics/class-subject'
+import { reconcileOffering } from '../subject-enrollment/reconcile'
+import { academicStateLock } from './marks-state'
 
 export interface SyncClassSubjectOptions {
   classSubjectId?: string

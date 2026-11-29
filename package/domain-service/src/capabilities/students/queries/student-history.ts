@@ -1,5 +1,5 @@
 import type { CoreEntityKey, StudentAttendanceHistoryInput, StudentGradeHistoryInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, studentAttendanceHistoryInput, studentGradeHistoryInput } from '@edaya/core'
 import { z } from 'zod'

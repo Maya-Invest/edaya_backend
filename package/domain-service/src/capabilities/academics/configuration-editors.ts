@@ -1,9 +1,11 @@
 import type { GradeScaleInput, GradeScaleRange } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { GradingConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, GradeScale, rangesFromThresholds, withShortName } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { academicStateLock } from './marks-state'
 
 export interface ConfigureGradeScaleInput {
   requestId: string
@@ -15,7 +17,11 @@ export interface ConfigureGradeScaleInput {
   intervalId?: string
 }
 export class ConfigurationEditorsWorkflow {
-  constructor(private readonly base: BaseSchoolService) {}
+  private readonly repositories: GradingConfigurationWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('gradingConfiguration', base.repositories)
+  }
 
   async configureScale(input: ConfigureGradeScaleInput): Promise<GradeScale> {
     return this.base.commandExecution.execute({
@@ -26,7 +32,7 @@ export class ConfigurationEditorsWorkflow {
       // Managed writes below authorize their existing and proposed targets in this transaction.
       authorize: async () => {},
       execute: async () => {
-        const existing = await this.base.repositories.gradeScales.findById(input.id)
+        const existing = await this.repositories.gradeScales.findById(input.id)
         if (existing && existing.schoolId !== this.base.actor.schoolId)
           denyResourceAccess()
         if ((existing?.revision ?? 0) !== input.expectedRevision)
@@ -77,7 +83,7 @@ export class ConfigurationEditorsWorkflow {
         if (data.intervalConvention === 'continuous')
           data.ranges = rangesFromThresholds(data.ranges.map(row => ({ ...row, interpretation: row.interpretation ?? undefined })), data.maxScore)
         await this.base.entities.gradeScales.save(new GradeScale(withShortName(data)))
-        return (await this.base.repositories.gradeScales.findById(input.id))!
+        return (await this.repositories.gradeScales.findById(input.id))!
       },
       persistResult: result => ({ id: result.id, deleted: input.action === 'delete' ? JSON.stringify(result.data) : null }),
       replay: async stored => stored.deleted ? new GradeScale(withShortName(JSON.parse(stored.deleted))) : (await this.base.entities.gradeScales.findById(stored.id))!,

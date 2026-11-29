@@ -4,9 +4,9 @@ import type { AttendanceWorkflowRepositories } from '../../services/runtime/work
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceSheetKind, AttendanceSheetStatus, BusinessRuleViolationError, OccurrenceStatus, StudentClassEnrollmentStatus } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from '../../services/workflows/base-service-workflow'
 import { academicStateLock } from '../academics/marks-state'
 import { ATTENDANCE_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { resolveAttendanceOccurrence, startSheet } from './occurrence'
 
 export interface RecordAttendanceInput {

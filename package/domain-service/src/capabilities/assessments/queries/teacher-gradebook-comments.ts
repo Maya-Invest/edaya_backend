@@ -1,9 +1,9 @@
 import type { AccessPolicies } from '@edaya/authorization'
 import type { ActiveReportComment, ReportCardResult, ReportCardResultSection } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
-import { applyReportCommentRevision } from '../../capabilities/academics/report-comment-revisions'
-import { loadInBatches } from '../../capabilities/shared/bounded-reads'
+import { applyReportCommentRevision } from '../../academics/report-comment-revisions'
+import { loadInBatches } from '../../shared/bounded-reads'
 
 type Teaching = Awaited<ReturnType<AccessPolicies['teacherReportCommentTargets']>>
 

@@ -1,6 +1,6 @@
-import type { BaseSchoolService } from '../base-school-service'
-import { assessmentDate } from '../../capabilities/academics/marks-state'
-import { loadParticipation, subjectRoster } from '../../capabilities/subject-enrollment/participation'
+import type { BaseSchoolService } from '../../../services/base-school-service'
+import { assessmentDate } from '../../academics/marks-state'
+import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 
 /** Supporting data for one authorized assessment workspace, never a general directory grant. */
 export async function getAssessmentEditorContext(base: BaseSchoolService, input: { classGroupId: string, periodId: string }) {

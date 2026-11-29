@@ -1,4 +1,4 @@
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { deliveryInboxQuery, DomainValidationError, Permission } from '@edaya/core'
 import { z } from 'zod'

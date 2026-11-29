@@ -1,14 +1,14 @@
 import type { AccessPolicies } from '@edaya/authorization'
 import type { StudentClassEnrollment, StudentSubjectEnrollment } from '@edaya/core'
-import type { TimetableEvent } from '../../capabilities/timetable/queries/timetable'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
+import type { TimetableEvent } from '../../timetable/queries/timetable'
 import { denyResourceAccess } from '@edaya/authorization'
-import { assessmentDate } from '../../capabilities/academics/marks-state'
-import { lessonIdOfSheet, recordsForLessons } from '../../capabilities/attendance/sheets'
-import { groupByKey, loadInBatches } from '../../capabilities/shared/bounded-reads'
-import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
-import { placementEffectiveAt, subjectRoster } from '../../capabilities/subject-enrollment/participation'
-import { buildClassGroupTimetable } from '../../capabilities/timetable/queries/timetable'
+import { assessmentDate } from '../../academics/marks-state'
+import { lessonIdOfSheet, recordsForLessons } from '../../attendance/sheets'
+import { groupByKey, loadInBatches } from '../../shared/bounded-reads'
+import { buildClassGroupTimetable } from '../../timetable/queries/timetable'
+import { schoolDayStart } from '../dates'
+import { placementEffectiveAt, subjectRoster } from '../participation'
 
 export async function getStudentSubjectEnrollments(base: BaseSchoolService, input: { studentId: string, academicYearId?: string }) {
   const scoped = await base.access.subjectParticipation.context()

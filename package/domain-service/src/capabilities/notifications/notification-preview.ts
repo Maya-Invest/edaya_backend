@@ -1,15 +1,17 @@
 import type { AdapterPreview, BusinessMessage, InvitationMessage, NotificationAvailability, NotificationPreviewChannel, SchoolNotificationTemplateCatalog } from '@edaya/core'
 import type { NotificationLocale } from '@edaya/notification-templates'
-import type { NotificationPreviewEvent } from '../../capabilities/notifications/templates/sample-variables'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { NotificationTemplatesWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import type { NotificationPreviewEvent } from './templates/sample-variables'
 import { AccountInvitationKind, BusinessRuleViolationError } from '@edaya/core'
 import { invitationTemplate, isEventNotificationTemplateKey, renderSchoolEvent, renderTemplateString } from '@edaya/notification-templates'
-import { resolveSchoolContext } from '../../capabilities/notifications/templates/resolve-school-context'
-import { SAMPLE_INVITE_URL, sampleVariables } from '../../capabilities/notifications/templates/sample-variables'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { resolveSchoolContext } from './templates/resolve-school-context'
+import { SAMPLE_INVITE_URL, sampleVariables } from './templates/sample-variables'
 
 export const NOTIFICATION_PREVIEW_CHANNELS = ['inbox', 'email', 'push', 'sms', 'whatsapp'] as const satisfies readonly NotificationPreviewChannel[]
-export type { NotificationPreviewEvent } from '../../capabilities/notifications/templates/sample-variables'
+export type { NotificationPreviewEvent } from './templates/sample-variables'
 
 export interface NotificationTemplatePreviewInput {
   event: NotificationPreviewEvent
@@ -27,15 +29,18 @@ export interface SchoolNotificationConfiguration {
 
 /** School notification settings with adapter availability, and read-only channel previews. */
 export class NotificationPreviewWorkflow extends BaseServiceWorkflow {
+  private readonly repositories: NotificationTemplatesWorkflowRepositories
+
   constructor(base: BaseSchoolService) {
     super(base)
+    this.repositories = pickWorkflowRepositories('notificationTemplates', base.repositories)
   }
 
   async getSchoolNotificationConfiguration(): Promise<SchoolNotificationConfiguration> {
     await this.baseService.access.school.assertManageLifecycle()
     const schoolId = this.baseService.actor.schoolId
     const settings = await this.baseService.templateService.resolveTemplateDocument(schoolId)
-    const stored = await this.baseService.repositories.schoolNotificationTemplates.findById(schoolId)
+    const stored = await this.repositories.schoolNotificationTemplates.findById(schoolId)
     const availability = await this.baseService.notificationGateway.messaging?.availability()
     return { settings: { ...settings, schoolId, ...(stored ? { updatedAt: stored.updatedAt.toISOString() } : {}) }, ...(availability ? { availability } : {}) }
   }
@@ -44,7 +49,7 @@ export class NotificationPreviewWorkflow extends BaseServiceWorkflow {
   async getNotificationTemplatePreview(input: NotificationTemplatePreviewInput): Promise<NotificationTemplatePreview> {
     await this.baseService.access.school.assertManageLifecycle()
     const schoolId = this.baseService.actor.schoolId
-    const { schoolName, timeZone } = await resolveSchoolContext(this.baseService.repositories, schoolId)
+    const { schoolName, timeZone } = await resolveSchoolContext(this.repositories, schoolId)
     const variables = sampleVariables(input.event, input.locale, schoolName, timeZone)
     const result = (preview: AdapterPreview): NotificationTemplatePreview => ({ event: input.event, channel: input.channel, locale: input.locale, ...preview })
 

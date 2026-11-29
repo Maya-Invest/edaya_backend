@@ -1,11 +1,11 @@
 import type { AttendanceRecord } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { AttendanceSheetKind, BusinessRuleViolationError } from '@edaya/core'
-import { lessonIdOfSheet, lessonSheetId, recordsForLessons } from '../../capabilities/attendance/sheets'
-import { loadInBatches } from '../../capabilities/shared/bounded-reads'
-import { buildTeacherTimetable } from '../../capabilities/timetable/queries/timetable'
-import { getStudentTimetable } from './subject-enrollment'
+import { lessonIdOfSheet, lessonSheetId, recordsForLessons } from '../../attendance/sheets'
+import { loadInBatches } from '../../shared/bounded-reads'
+import { getStudentTimetable } from '../../subject-enrollment/queries/subject-enrollment'
+import { buildTeacherTimetable } from '../../timetable/queries/timetable'
 
 export interface SessionHistoryInput {
   academicYearId: string

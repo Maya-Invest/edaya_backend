@@ -1,8 +1,8 @@
 import type { ClassReportRosterInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { classReportRosterPageSize, DomainValidationError } from '@edaya/core'
 import { z } from 'zod'
-import { scopedIdCursor } from './scoped-id-cursor'
+import { scopedIdCursor } from '../../shared/scoped-id-cursor'
 
 const position = z.object({ name: z.string(), id: z.string().min(1) })
 export function readClassReportRoster(base: BaseSchoolService, input: ClassReportRosterInput) {

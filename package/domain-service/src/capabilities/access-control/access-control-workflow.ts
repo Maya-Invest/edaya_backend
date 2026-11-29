@@ -8,7 +8,7 @@ import { BusinessRuleViolationError, corePermissionDefinition, findPublishedAcad
 import { linkSubjectToActor, relinkSubjectToActor, unlinkSubjectFromActor } from '../../services/account-linking/link-subject-to-actor'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 
-import { BaseServiceWorkflow } from '../../services/workflows/base-service-workflow'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { planStaffPermissionGrants, resolveStaffProfileGrants, validateScopeSelections } from './resolve-staff-profile-grants'
 
 export interface LinkActorSubjectInput {

@@ -1,8 +1,8 @@
 import type { BaseSchoolService } from '../../../src/services/base-school-service'
 import { DayOfWeek, DomainValidationError } from '@edaya/core'
 import { expect, mock, test } from 'bun:test'
-import { ReportConfigurationWorkflow } from '../../../src/services/workflows/report-configuration'
-import { SchedulingServiceWorkflow } from '../../../src/services/workflows/scheduling'
+import { ReportConfigurationWorkflow } from '../../../src/capabilities/academics/report-configuration-workflow'
+import { SchedulingServiceWorkflow } from '../../../src/capabilities/scheduling/scheduling-workflow'
 import { createTestStaffActor } from '../../support/test-actor'
 
 test('scheduling rejects ambiguous targets and invalid schedule kinds before a write', async () => {

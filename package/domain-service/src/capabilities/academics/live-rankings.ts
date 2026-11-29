@@ -1,7 +1,7 @@
 import type { Assessment, AssessmentResult, ClassSubject, GradingPolicy, ReportCardAggregation, ReportCardResult } from '@edaya/core'
 import { roundGrade } from '@edaya/core'
-import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards } from '../../services/workflows/report-card-aggregation'
 import { groupByKey } from '../shared/bounded-reads'
+import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards } from './report-card-aggregation'
 
 interface Ranking { rank: number, participantCount: number }
 

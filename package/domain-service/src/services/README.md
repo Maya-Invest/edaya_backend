@@ -14,14 +14,13 @@ src/
       managed-entity-service.ts
       config/             # Per-entity *Config factories
       entity-config/      # Tenant, auth, and config DSL
-    workflows/            # Multi-entity service workflows
     commands/             # School command handlers (catalog dispatch)
-    queries/              # Read models (e.g. school overview)
     account-linking/      # Link platform subjects to actors
     school-service.ts     # Per-school facade
     school-application.ts # Multi-school application shell
     base-school-service.ts
-  capabilities/           # notifications, invitations, files, documents, onboarding, cron, timetable
+  capabilities/           # One folder per business area: <area>-workflow.ts, queries/, entity-configs/, helpers
+    shared/               # BaseServiceWorkflow, school-bound repositories, bounded reads, cursors
   ports/                  # SchoolRepositories + cron platform ports
   adapters/               # Inline cron dispatcher (in-process)
 ```
@@ -33,14 +32,13 @@ src/
 | New entity or command catalog entry | `services/runtime/` |
 | Managed-entity CRUD orchestration | `services/entities/managed-entity-service.ts` |
 | Entity tenant and business validation config | `services/entities/config/<context>/` |
-| Multi-step business process | `capabilities/<context>/<context>-workflow.ts` (migrated: finance, timetable, access-control, conversations); legacy `services/workflows/<context>.ts` until moved |
+| Multi-step business process | `capabilities/<context>/<context>-workflow.ts`, reading only the repositories its scope declares in `services/runtime/workflow-repository-catalog.ts` |
 | Capability read model | `capabilities/<context>/queries/` |
 | Capability entity configs | `capabilities/<context>/entity-configs/` |
 | Command handler wired to catalog | `services/commands/school-command-handlers.ts` |
-| Aggregated read/query surface | `services/queries/` |
 | Actor ↔ subject linking | `services/account-linking/` |
 
-Workflows extend `BaseServiceWorkflow` and receive a `BaseSchoolService` for repositories, authorization, and gateways.
+Workflows receive a `BaseSchoolService` for authorization, entities and gateways, and pick their repositories with `pickWorkflowRepositories(<scope>, base.repositories)`; the boundary check rejects `this.base.repositories` inside `capabilities/`. Workflows that need the creation helpers extend `capabilities/shared/base-service-workflow.ts`. The boundary check also rejects new `services/workflows` or `services/queries` modules.
 
 ## Teacher correction lifecycle
 

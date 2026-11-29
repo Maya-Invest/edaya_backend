@@ -1,6 +1,6 @@
-import type { NotificationDeliveryListFilters } from '../../capabilities/notifications/inspection/read-model'
-import { inspectDelivery, listInspectedDeliveries } from '../../capabilities/notifications/inspection/read-model'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import type { NotificationDeliveryListFilters } from './inspection/read-model'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { inspectDelivery, listInspectedDeliveries } from './inspection/read-model'
 
 /**
  * School-scoped delivery inspection (NOTIFICATION_LOG_READ). Read-only: re-sending

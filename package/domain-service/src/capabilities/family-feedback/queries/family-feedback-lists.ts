@@ -5,16 +5,16 @@ import type {
   StaffFeedbackOptionsInput,
   TeacherFeedbackSelection,
 } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import {
   FamilyFeedbackCampaignStatus,
   familyFeedbackSnapshotId,
   StudentClassEnrollmentStatus,
 } from '@edaya/core'
-import { assertFamilyFeedbackManage, assertFamilyFeedbackRead } from '../../capabilities/family-feedback/access'
-import { formatPersonName } from '../../capabilities/notifications/templates/format-notification-variables'
-import { groupByKey, loadInBatches } from '../../capabilities/shared/bounded-reads'
+import { formatPersonName } from '../../notifications/templates/format-notification-variables'
+import { groupByKey, loadInBatches } from '../../shared/bounded-reads'
+import { assertFamilyFeedbackManage, assertFamilyFeedbackRead } from '../access'
 
 export type FamilyFeedbackSlotState = 'open' | 'completed' | 'already_completed' | 'closed' | 'revoked'
 

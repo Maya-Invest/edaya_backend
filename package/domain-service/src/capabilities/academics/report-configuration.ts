@@ -3,7 +3,7 @@ import type { SchoolRepositories } from '../../ports/school-repositories'
 import { BusinessRuleViolationError, GradeLevel, ReportCardResult, withShortName } from '@edaya/core'
 
 /** Called under the school academic lock, including by curriculum/import hooks. */
-export async function invalidateReportConfiguration(repositories: SchoolRepositories, gradeLevelId: string, academicYearId: string) {
+export async function invalidateReportConfiguration(repositories: Pick<SchoolRepositories, 'gradeLevels' | 'results'>, gradeLevelId: string, academicYearId: string) {
   const level = await repositories.gradeLevels.findById(gradeLevelId)
   if (!level)
     throw new BusinessRuleViolationError('REPORT_LEVEL_REQUIRED', 'The report grade level no longer exists')

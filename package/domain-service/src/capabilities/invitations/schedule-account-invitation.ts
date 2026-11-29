@@ -3,7 +3,7 @@ import type { BaseSchoolService } from '../../services/base-school-service'
 import { AuthorizationError } from '@edaya/authorization'
 import { AccountInvitationContactChannel } from '@edaya/core'
 
-import { AccountInvitationServiceWorkflow } from '../../services/workflows/account-invitation'
+import { AccountInvitationServiceWorkflow } from './account-invitation-workflow'
 import { normalizeInvitationEmail } from './resolve-invitation-contact'
 
 export interface ScheduleAccountInvitationInput {

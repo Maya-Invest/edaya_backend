@@ -1,18 +1,20 @@
 import type { Attachment, AttachmentInput, ClassGroup, GuardianInput, GuardianStudentLink as GuardianStudentLinkType, ManageStudentSubjectEnrollmentsInput, StudentHealthProfile, StudentHealthProfileInput, StudentInput, StudentNote, StudentNoteInput, StudentPhotoSubmission } from '@edaya/core'
+import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { StudentWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type {
   CreateProfilePhotoUploadInput,
-} from '../../capabilities/files/profile-photo-uploads'
+} from '../files/profile-photo-uploads'
 import type {
   PublishStudentPhotoInput,
   ReviewStudentPhotoInput,
   SubmitStudentPhotoInput,
   WithdrawStudentPhotoSubmissionInput,
-} from '../../capabilities/files/student-photos'
-import type { BaseSchoolService } from '../base-school-service'
-import type { StudentWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+} from '../files/student-photos'
 import { randomUUID } from 'node:crypto'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, EnrollmentEndReason, Guardian, GuardianStudentLink, ProgressionDecision, Student, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentHealthProfile as StudentHealthProfileEntity, StudentNote as StudentNoteEntity, StudentStatus } from '@edaya/core'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import {
   completeProfilePhotoUpload,
   createProfilePhotoUpload,
@@ -20,14 +22,13 @@ import {
   reviewStudentPhoto,
   submitStudentPhoto,
   withdrawStudentPhotoSubmission,
-} from '../../capabilities/files'
-import { assertImmediatePortraitPhotoUrl } from '../../capabilities/files/profile-photo-access'
-import { scheduleAccountInvitationIfEligible } from '../../capabilities/invitations'
-import { initialBusinessPreferences } from '../../capabilities/notifications/delivery/business-preferences'
-import { carrySubjectChoices, subjectTransferImpact } from '../../capabilities/subject-enrollment/transfer'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
-import { manageSubjectEnrollments } from './subject-enrollment'
+} from '../files'
+import { assertImmediatePortraitPhotoUrl } from '../files/profile-photo-access'
+import { scheduleAccountInvitationIfEligible } from '../invitations'
+import { initialBusinessPreferences } from '../notifications/delivery/business-preferences'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { manageSubjectEnrollments } from '../subject-enrollment/subject-enrollment-workflow'
+import { carrySubjectChoices, subjectTransferImpact } from '../subject-enrollment/transfer'
 
 export interface EnrollStudentInput {
   enrolledAt?: Date
@@ -136,27 +137,30 @@ export interface UpdateGuardianStudentLinkInput extends Partial<ConstructorParam
 
 export type {
   CreateProfilePhotoUploadInput,
-} from '../../capabilities/files/profile-photo-uploads'
+} from '../files/profile-photo-uploads'
 export type {
   PublishStudentPhotoInput,
   ReviewStudentPhotoInput,
   SubmitStudentPhotoInput,
   WithdrawStudentPhotoSubmissionInput,
-} from '../../capabilities/files/student-photos'
+} from '../files/student-photos'
 
 export class StudentServiceWorkflow extends BaseServiceWorkflow {
   manageStudentSubjectEnrollments(input: ManageStudentSubjectEnrollmentsInput) { return manageSubjectEnrollments(this.baseService, input) }
   private readonly repositories: StudentWorkflowRepositories
+  /** Subject-enrollment persistence (used when a pupil changes class) still takes the full bundle. */
+  private readonly subjectEnrollmentRepositories: SchoolRepositories
 
   constructor(base: BaseSchoolService) {
     super(base)
     this.repositories = pickWorkflowRepositories('student', base.repositories)
+    this.subjectEnrollmentRepositories = base.repositories
   }
 
   async registerStudent(input: RegisterStudentInput): Promise<Student> {
     return this.createHuman('students', input, async (input) => {
       const id = await this.allocateNewEntityId(
-        candidate => this.baseService.repositories.students.findById(candidate),
+        candidate => this.repositories.students.findById(candidate),
         input.id,
         'STUDENT_ID_ALREADY_EXISTS',
         'Student',
@@ -171,7 +175,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
     return this.createHuman('guardians', input, async (input) => {
       const { sendAccountInvitation, ...entityInput } = input
       const id = await this.allocateNewEntityId(
-        candidate => this.baseService.repositories.guardians.findById(candidate),
+        candidate => this.repositories.guardians.findById(candidate),
         entityInput.id,
         'GUARDIAN_ID_ALREADY_EXISTS',
         'Guardian',
@@ -341,7 +345,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       const enrollment = await this.requireManagedEnrollment(enrollmentId)
       await this.requireCurrentActiveEnrollment(enrollment)
       const nextClassGroup = await this.requireTransitionTarget(enrollment, nextClassGroupId)
-      const impact = await subjectTransferImpact(this.baseService.repositories, enrollment, nextClassGroupId, effectiveAt)
+      const impact = await subjectTransferImpact(this.subjectEnrollmentRepositories, enrollment, nextClassGroupId, effectiveAt)
       const unsupported = impact.filter(choice => !choice.destinationClassSubjectId)
       if (unsupported.some(choice => !acknowledgedDroppedSubjectIds.includes(choice.subjectId)))
         throw new BusinessRuleViolationError('TRANSFER_OPTIONAL_CHOICES_ACKNOWLEDGMENT_REQUIRED', 'Confirm the optional subjects unavailable in the destination class', { unsupportedChoices: unsupported.map(choice => ({ subjectId: choice.subjectId, subjectName: choice.subjectName, enrollmentId: choice.enrollment.id })) })
@@ -358,7 +362,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       })
       await this.baseService.entities.enrollments.save(transferred)
       await this.baseService.entities.enrollments.save(successor)
-      await carrySubjectChoices(this.baseService.repositories, impact, successor, this.baseService.actor)
+      await carrySubjectChoices(this.subjectEnrollmentRepositories, impact, successor, this.baseService.actor)
       return successor
     }, { lockKeys: [`academic-state:${this.baseService.actor.schoolId}`] })
   }
@@ -537,7 +541,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
         createdAt: existing.createdAt,
       })
       await this.baseService.entities.guardians.save(guardian)
-      const store = this.baseService.repositories.businessPreferences
+      const store = this.repositories.businessPreferences
       if (store && guardian.subjectId && (
         guardian.emailNotificationsEnabled !== existing.emailNotificationsEnabled
         || guardian.smsNotificationsEnabled !== existing.smsNotificationsEnabled

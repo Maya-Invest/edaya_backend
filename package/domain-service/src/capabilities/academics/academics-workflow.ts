@@ -1,18 +1,18 @@
 import type { ClassSubjectMatter, Subject, SubjectCategoryEntity, SubjectCategoryInput, SubjectInput, SubjectMatter, SubjectMatterInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
-import type { AcademicsWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { AcademicsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type { SyncClassSubjectOptions } from './subject-sync'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, ClassSubject, ClassSubjectProgress, SubjectCategoryEntity as SubjectCategoryRecord, Subject as SubjectEntity, SubjectMatter as SubjectMatterEntity, withShortName } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { assertTeacherWorkflowWrite } from '../../capabilities/academics/teacher-workflow-boundaries'
-import { assertParticipationRevision, saveSubjectPolicy } from '../../capabilities/subject-enrollment/policy'
+import { assertClassSubjectGradingMutable } from '../../services/entities/config/academics/class-subject'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 
-import { assertClassSubjectGradingMutable } from '../entities/config/academics/class-subject'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
-import * as intake from './intake'
+import * as intake from '../students/intake'
+import { assertParticipationRevision, saveSubjectPolicy } from '../subject-enrollment/policy'
+import { academicStateLock } from './marks-state'
 import { removeMirroredClassSubjects, syncSubjectMatterToClassSubject, syncSubjectsToClassGroup, syncSubjectToAllClassGroups } from './subject-sync'
+import { assertTeacherWorkflowWrite } from './teacher-workflow-boundaries'
 
 export interface RecordLessonSessionProgressInput {
   id: string
@@ -66,7 +66,7 @@ export class AcademicsServiceWorkflow extends BaseServiceWorkflow {
   private async assertReportRevision(gradeLevelId: string, academicYearId: string, expected: number | undefined, required: boolean) {
     if (expected === undefined && !required)
       return
-    const level = await this.baseService.repositories.gradeLevels.findById(gradeLevelId)
+    const level = await this.repositories.gradeLevels.findById(gradeLevelId)
     if (!level || expected !== level.reportSettingsFor(academicYearId).revision)
       throw new BusinessRuleViolationError('REPORT_CONFIGURATION_REVISION_CONFLICT', 'Reload subjects and modules before saving')
   }
@@ -238,7 +238,7 @@ export class AcademicsServiceWorkflow extends BaseServiceWorkflow {
     recordedAt,
   }: RecordLessonSessionProgressInput): Promise<ClassSubjectProgress> {
     return this.baseService.atomicExecution.execute(async () => {
-      await assertTeacherWorkflowWrite(this.baseService.actor, 'classSubjectProgress', { lessonSessionId }, undefined, this.baseService.repositories)
+      await assertTeacherWorkflowWrite(this.baseService.actor, 'classSubjectProgress', { lessonSessionId }, undefined, this.repositories)
       const matter = await this.requireClassSubjectMatter(classSubjectMatterId)
       const classSubject = await this.requireClassSubject(matter.classSubjectId)
       const lessonSession = await this.repositories.lessonSessions.findById(lessonSessionId)
@@ -267,14 +267,14 @@ export class AcademicsServiceWorkflow extends BaseServiceWorkflow {
         notes,
         recordedAt,
       })
-      const state = await this.baseService.repositories.teacherCorrections.state(this.baseService.actor.schoolId, 'logbook', lessonSessionId)
+      const state = await this.repositories.teacherCorrections.state(this.baseService.actor.schoolId, 'logbook', lessonSessionId)
       if (state?.locked)
         throw new BusinessRuleViolationError('CORRECTION_REQUIRED', 'Request a correction to change a validated logbook')
       const scopes = await this.baseService.access.logbook.assertProgress({ snapshot, previousMatter: matter, matter, previousSubject: classSubject, subject: classSubject })
       await this.repositories.classSubjectProgress.forAccess(scopes.snapshot).save(snapshot)
       const version = (state?.version ?? 0) + 1
       const actorId = resolveAuditActorId(this.baseService.actor)
-      await this.baseService.repositories.teacherCorrections.saveState({
+      await this.repositories.teacherCorrections.saveState({
         schoolId: this.baseService.actor.schoolId,
         workflow: 'logbook',
         targetId: lessonSessionId,

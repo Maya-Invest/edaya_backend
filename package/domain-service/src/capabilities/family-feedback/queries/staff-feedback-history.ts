@@ -1,8 +1,8 @@
 import type { StaffFeedbackHistoryFilter, StaffFeedbackHistoryInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { DomainValidationError } from '@edaya/core'
 import { z } from 'zod'
-import { actorSubjectId, assertFamilyFeedbackRead } from '../../capabilities/family-feedback/access'
+import { actorSubjectId, assertFamilyFeedbackRead } from '../access'
 
 const fields = z.tuple([z.string(), z.string().datetime(), z.string().min(1)])
 

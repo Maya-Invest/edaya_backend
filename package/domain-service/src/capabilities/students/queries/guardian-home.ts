@@ -1,10 +1,10 @@
 import type { GuardianHighlightsInput, GuardianHomeScopes } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { guardianHomeResources } from '@edaya/core'
-import { familyPaperTemplates } from '../../capabilities/documents/catalog'
-import { requireCurrentGuardianStudentLink } from '../../capabilities/files/profile-photo-access'
-import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
+import { familyPaperTemplates } from '../../documents/catalog'
+import { requireCurrentGuardianStudentLink } from '../../files/profile-photo-access'
+import { schoolDayStart } from '../../subject-enrollment/dates'
 
 export async function readGuardianHighlights(base: BaseSchoolService, input: GuardianHighlightsInput) {
   const actor = base.actor

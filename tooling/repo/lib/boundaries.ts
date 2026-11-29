@@ -47,11 +47,17 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /\bBaseSchoolService\b|repositories\s*:\s*SchoolRepositories\b|DocumentAssemblyContext<\s*keyof\s+SchoolRepositories/,
     searchPath: `package/domain-service/src/capabilities/${path}`,
   })),
-  ...['services/workflows/assessments.ts', 'services/workflows/scheduling.ts', 'services/workflows/family-feedback.ts', 'services/workflows/documents.ts'].map(path => ({
-    label: 'migrated workflow bypasses its explicit repository dependencies',
-    pattern: /this\.baseService\.repositories|this\.base\.repositories/,
-    searchPath: `package/domain-service/src/${path}`,
-  })),
+  // Use cases live in capabilities/<area>/; the service layer keeps only wiring (commands, entities, runtime).
+  {
+    label: 'code imports a legacy services workflow or query module',
+    pattern: /from ['"][^'"]*\bsrc\/services\/(?:workflows|queries)\/|from ['"](?:\.\.\/)+services\/(?:workflows|queries)\//,
+    searchPath: 'package/domain-service/src',
+  },
+  {
+    label: 'service layer reintroduces a workflow or query module',
+    pattern: /from ['"]\.{1,2}\/(?:workflows|queries)\//,
+    searchPath: 'package/domain-service/src/services',
+  },
   {
     // Capabilities declare their repositories; only the generic import engine addresses repositories by key.
     label: 'capability bypasses its explicit repository dependencies',

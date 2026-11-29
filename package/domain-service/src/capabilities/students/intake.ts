@@ -1,8 +1,8 @@
 import type { AcademicDisciplineInput, PlacementStatusInput, StudentAcademicYearProfileInput, TeacherAcademicYearProfileInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
 import { randomUUID } from 'node:crypto'
 import { AcademicDiscipline, PlacementStatus, StudentAcademicYearProfile, TeacherAcademicYearProfile, withShortName } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
+import { academicStateLock } from '../academics/marks-state'
 
 export type ConfigureAcademicDisciplineInput = Omit<AcademicDisciplineInput, 'schoolId' | 'createdAt' | 'updatedAt'>
 export type ConfigurePlacementStatusInput = Omit<PlacementStatusInput, 'schoolId' | 'createdAt' | 'updatedAt'>

@@ -1,13 +1,13 @@
 import type { CalendarEventInput, ClassGroup, ScheduleInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
-import type { SchedulingWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { SchedulingWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { materializeOccurrences } from '../../capabilities/scheduling/materialize-occurrences'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { academicStateLock } from '../academics/marks-state'
 
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { materializeOccurrences } from './materialize-occurrences'
 import { assertNoSessionConflict } from './schedule-conflicts'
 
 function nextUtcCalendarDate(date: Date): Date {

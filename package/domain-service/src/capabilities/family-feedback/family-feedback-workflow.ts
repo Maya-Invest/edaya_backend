@@ -7,7 +7,7 @@ import type {
   FamilyFeedbackTemplateQuestion,
   FamilyFeedbackTemplateSnapshot,
 } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import {
   BusinessRuleViolationError,
@@ -37,6 +37,12 @@ import {
   TeacherAssignmentStatus,
   validateFamilyFeedbackAnswersForQuestions,
 } from '@edaya/core'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { requireCurrentGuardianStudentLink } from '../files/profile-photo-access'
+import { formatPersonName } from '../notifications/templates/format-notification-variables'
+import { groupByKey, loadInBatches } from '../shared/bounded-reads'
+import { loadParticipation } from '../subject-enrollment/participation'
 import {
   assertFamilyFeedbackManage,
   assertFamilyFeedbackModerateTarget,
@@ -44,8 +50,8 @@ import {
   assertFamilyFeedbackRead,
   isEvaluatedSubject,
   isFamilyFeedbackSystemActor,
-} from '../../capabilities/family-feedback/access'
-import { computeTargetAggregates } from '../../capabilities/family-feedback/compute-campaign-aggregates'
+} from './access'
+import { computeTargetAggregates } from './compute-campaign-aggregates'
 import {
   cancelFamilyFeedbackCampaignNotifications,
   notifyFamilyFeedbackOpened,
@@ -53,19 +59,13 @@ import {
   notifyFamilyFeedbackPurgeWarning,
   notifyFamilyFeedbackReminder,
   staffIdsWithCampaignManage,
-} from '../../capabilities/family-feedback/notifications'
-import { requireCurrentGuardianStudentLink } from '../../capabilities/files/profile-photo-access'
-import { formatPersonName } from '../../capabilities/notifications/templates/format-notification-variables'
-import { groupByKey, loadInBatches } from '../../capabilities/shared/bounded-reads'
-import { loadParticipation } from '../../capabilities/subject-enrollment/participation'
-import { schoolCommandScope } from '../commands/school-command-scope'
+} from './notifications'
 import {
   feedbackSlotState,
   readGuardianFeedbackCampaigns,
   readStaffFeedbackTeacherTargets,
   readTeacherFeedbackResults,
-} from '../queries/family-feedback-lists'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+} from './queries/family-feedback-lists'
 
 function fail(code: string, message: string): never {
   throw new BusinessRuleViolationError(code, message)

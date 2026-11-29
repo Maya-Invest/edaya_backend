@@ -1,12 +1,12 @@
 import type { DisciplinaryAction, DisciplinaryActionInput, Incident, IncidentInput, IncidentInvolvementRole } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
-import type { BehaviorWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { BehaviorWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, DisciplinaryAction as DisciplinaryActionEntity, DisciplinaryActionKind, Incident as IncidentEntity, IncidentStatus, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentIncidentInvolvement } from '@edaya/core'
-import { INCIDENT_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../../capabilities/notifications'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { INCIDENT_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 
 export interface AddStudentInvolvementInput {
   id: string

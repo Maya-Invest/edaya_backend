@@ -1,7 +1,7 @@
 import { AssessmentKind, BusinessRuleViolationError, DayOfWeek, LessonSession, OccurrenceStatus, TeacherAssignmentKind, TeacherAssignmentStatus, TeacherUnavailability, TeacherUnavailabilityRecurrence } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
+import { assertNoClassGroupScheduleConflict, assertNoSessionConflict } from '../../../src/capabilities/scheduling/schedule-conflicts'
 import { validateLessonSessionSave } from '../../../src/services/entities/config/scheduling/lesson-session'
-import { assertNoClassGroupScheduleConflict, assertNoSessionConflict } from '../../../src/services/workflows/schedule-conflicts'
 
 describe('assertNoClassGroupScheduleConflict', () => {
   test('ignores cancelled lesson sessions and excluded ids', async () => {

@@ -1,9 +1,9 @@
 import type { GuardianChildInput, GuardianPapersInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { guardianPapersPageSize } from '@edaya/core'
-import { familyPaperTemplates } from '../../capabilities/documents/catalog'
-import { scopedIdCursor } from './scoped-id-cursor'
+import { familyPaperTemplates } from '../../documents/catalog'
+import { scopedIdCursor } from '../../shared/scoped-id-cursor'
 
 async function guardianChildContext(base: BaseSchoolService, input: GuardianChildInput) {
   const actor = base.actor

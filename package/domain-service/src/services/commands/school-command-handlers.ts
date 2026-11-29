@@ -1,9 +1,78 @@
 import type { appendIncidentFollowUpSchema, AttachmentInput, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, validateTeacherLogbookSchema } from '@edaya/core'
 import type { z } from 'zod'
+import type {
+  AcademicsServiceWorkflow,
+  ConfigureClassSubjectTimetableInput,
+  ConfigureSubjectCategoryInput,
+  ConfigureSubjectInput,
+  ConfigureSubjectMatterInput,
+  RecordLessonSessionProgressInput,
+  RemoveSubjectInput,
+  RemoveSubjectMatterInput,
+  SetClassSubjectOfferedInput,
+  UpdateSubjectInput,
+} from '../../capabilities/academics/academics-workflow'
 import type { AccessControlServiceWorkflow, ApplyStaffPermissionProfileInput, ConfigurePermissionProfileInput, LinkActorSubjectInput, RemoveStaffPermissionProfileInput, ReorderStaffPermissionProfilesInput } from '../../capabilities/access-control/access-control-workflow'
+import type {
+  AssessmentsServiceWorkflow,
+  CompleteAssessmentInput,
+  CreateAssessmentInput,
+  CreateGradeScaleInput,
+  GenerateReportCardResultInput,
+  ListClassSubjectAssessmentResultsForPeriodInput,
+  PublishReportCardResultInput,
+  RecordAssessmentResultInput,
+  RecordAssessmentResultsInput,
+  WriteHomeroomReportCommentInput,
+  WriteReportCardSectionCommentsInput,
+} from '../../capabilities/assessments/assessments-workflow'
+import type { MarksReviewInput } from '../../capabilities/assessments/marks-review-workflow'
 import type { AttendanceWorkflow, RequestAttendanceJustificationInput, ReviewAttendanceJustificationInput } from '../../capabilities/attendance/attendance-workflow'
 import type { LegacyStaffAttendanceMarks, RecordAttendanceInput, RecordClassDailyAttendanceInput, RecordDailyAttendanceInput, RecordLessonSessionAttendanceInput } from '../../capabilities/attendance/legacy-staff-marks'
+import type {
+  AddStudentInvolvementInput,
+  ApplyDisciplinaryActionInput,
+  BehaviorServiceWorkflow,
+  ConfigureDisciplinaryActionInput,
+  RecordIncidentInput,
+  ResolveIncidentInput,
+  ResolveIncidentWithOutcomesInput,
+  UpdateStudentDisciplinaryActionStatusInput,
+} from '../../capabilities/behavior/behavior-workflow'
+import type {
+  AddAnnouncementTargetInput,
+  ApplyDeliveryEventInput,
+  CommunicationsServiceWorkflow,
+  CreateAnnouncementInput,
+  MarkDeliveryReadInput,
+  MaterializeDeliveriesInput,
+  PublishAnnouncementInput,
+  RecordDeliveryInput,
+  RegisterPushDeviceInput,
+  UnregisterPushDeviceInput,
+  UpdateNotificationContactInput,
+} from '../../capabilities/communications/communications-workflow'
 import type { ConversationsWorkflow } from '../../capabilities/conversations/conversations-workflow'
+import type { TeacherCorrectionsWorkflow } from '../../capabilities/corrections/teacher-corrections-workflow'
+import type {
+  CorrectDocumentIssuanceInput,
+  DocumentsServiceWorkflow,
+  RequestDocumentIssuanceBatchInput,
+  RequestDocumentIssuanceInput,
+  RetryDocumentIssuanceInput,
+  VoidDocumentIssuanceInput,
+} from '../../capabilities/documents/documents-workflow'
+import type {
+  ArchiveFamilyFeedbackTemplateInput,
+  CreateFamilyFeedbackCampaignInput,
+  CreateFamilyFeedbackTemplateInput,
+  FamilyFeedbackCampaignIdInput,
+  FamilyFeedbackServiceWorkflow,
+  SaveFamilyFeedbackThemeDraftInput,
+  SubmitFamilyFeedbackResponseInput,
+  UpdateFamilyFeedbackCampaignInput,
+  UpdateFamilyFeedbackTemplateInput,
+} from '../../capabilities/family-feedback/family-feedback-workflow'
 import type { ClearTeacherSignatureInput, CompleteTeacherSignatureUploadInput, CreateTeacherSignatureUploadInput } from '../../capabilities/files/teacher-signatures'
 import type {
   AdjustStudentChargeInput,
@@ -22,92 +91,17 @@ import type {
   WaiveStudentChargeInput,
 } from '../../capabilities/finance/finance-workflow'
 import type {
-  GenerateClassGroupTimetableInput,
-  GenerateSchoolTimetableInput,
-  TimetableGenerationServiceWorkflow,
-} from '../../capabilities/timetable/timetable-generation-workflow'
-import type { SchoolCommandKey } from '../runtime/school-command-catalog'
-import type {
-  AcademicsServiceWorkflow,
-  ConfigureClassSubjectTimetableInput,
-  ConfigureSubjectCategoryInput,
-  ConfigureSubjectInput,
-  ConfigureSubjectMatterInput,
-  RecordLessonSessionProgressInput,
-  RemoveSubjectInput,
-  RemoveSubjectMatterInput,
-  SetClassSubjectOfferedInput,
-  UpdateSubjectInput,
-} from '../workflows/academics'
-import type {
   AccountInvitationServiceWorkflow,
   ResendAccountInvitationInput,
   RevokeAccountInvitationInput,
   SendAccountInvitationInput,
-} from '../workflows/account-invitation'
-import type {
-  AssessmentsServiceWorkflow,
-  CompleteAssessmentInput,
-  CreateAssessmentInput,
-  CreateGradeScaleInput,
-  GenerateReportCardResultInput,
-  ListClassSubjectAssessmentResultsForPeriodInput,
-  PublishReportCardResultInput,
-  RecordAssessmentResultInput,
-  RecordAssessmentResultsInput,
-  WriteHomeroomReportCommentInput,
-  WriteReportCardSectionCommentsInput,
-} from '../workflows/assessments'
-import type {
-  AddStudentInvolvementInput,
-  ApplyDisciplinaryActionInput,
-  BehaviorServiceWorkflow,
-  ConfigureDisciplinaryActionInput,
-  RecordIncidentInput,
-  ResolveIncidentInput,
-  ResolveIncidentWithOutcomesInput,
-  UpdateStudentDisciplinaryActionStatusInput,
-} from '../workflows/behavior'
-import type {
-  AddAnnouncementTargetInput,
-  ApplyDeliveryEventInput,
-  CommunicationsServiceWorkflow,
-  CreateAnnouncementInput,
-  MarkDeliveryReadInput,
-  MaterializeDeliveriesInput,
-  PublishAnnouncementInput,
-  RecordDeliveryInput,
-  RegisterPushDeviceInput,
-  UnregisterPushDeviceInput,
-  UpdateNotificationContactInput,
-} from '../workflows/communications'
-import type {
-  CorrectDocumentIssuanceInput,
-  DocumentsServiceWorkflow,
-  RequestDocumentIssuanceBatchInput,
-  RequestDocumentIssuanceInput,
-  RetryDocumentIssuanceInput,
-  VoidDocumentIssuanceInput,
-} from '../workflows/documents'
-import type {
-  ArchiveFamilyFeedbackTemplateInput,
-  CreateFamilyFeedbackCampaignInput,
-  CreateFamilyFeedbackTemplateInput,
-  FamilyFeedbackCampaignIdInput,
-  FamilyFeedbackServiceWorkflow,
-  SaveFamilyFeedbackThemeDraftInput,
-  SubmitFamilyFeedbackResponseInput,
-  UpdateFamilyFeedbackCampaignInput,
-  UpdateFamilyFeedbackTemplateInput,
-} from '../workflows/family-feedback'
-import type * as intake from '../workflows/intake'
-import type { MarksReviewInput } from '../workflows/marks-review'
+} from '../../capabilities/invitations/account-invitation-workflow'
 import type {
   NotificationTemplatesServiceWorkflow,
   ResetSchoolNotificationTemplatesInput,
   UpdateSchoolNotificationConfigurationInput,
   UpdateSchoolNotificationTemplatesInput,
-} from '../workflows/notification-templates'
+} from '../../capabilities/notifications/notification-templates-workflow'
 import type {
   CancelLessonSessionInput,
   CreateCalendarEventInput,
@@ -116,7 +110,7 @@ import type {
   RescheduleOccurrenceInput,
   SaveScheduleInput,
   SchedulingServiceWorkflow,
-} from '../workflows/scheduling'
+} from '../../capabilities/scheduling/scheduling-workflow'
 import type {
   ArchiveAcademicYearInput,
   AssignResourceInput,
@@ -141,7 +135,8 @@ import type {
   UpdateStaffMemberProfileInput,
   UpdateStaffMemberStatusInput,
   UpdateTeacherSelfProfileInput,
-} from '../workflows/setup'
+} from '../../capabilities/setup/setup-workflow'
+import type * as intake from '../../capabilities/students/intake'
 import type {
   CloseEnrollmentInput,
   CreateProfilePhotoUploadInput,
@@ -165,8 +160,13 @@ import type {
   UpdateStudentStatusInput,
   UpsertStudentHealthProfileInput,
   WithdrawStudentPhotoSubmissionInput,
-} from '../workflows/student'
-import type { TeacherCorrectionsWorkflow } from '../workflows/teacher-corrections'
+} from '../../capabilities/students/student-workflow'
+import type {
+  GenerateClassGroupTimetableInput,
+  GenerateSchoolTimetableInput,
+  TimetableGenerationServiceWorkflow,
+} from '../../capabilities/timetable/timetable-generation-workflow'
+import type { SchoolCommandKey } from '../runtime/school-command-catalog'
 
 export interface SchoolWorkflowHandlers {
   readonly conversations: ConversationsWorkflow
@@ -277,8 +277,8 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     configureClassSubjectTimetable: payload => workflows.academics.configureClassSubjectTimetable(payload as ConfigureClassSubjectTimetableInput),
     recordLessonSessionProgress: payload => workflows.academics.recordLessonSessionProgress(payload as RecordLessonSessionProgressInput),
     // assessments
-    configureGrading: payload => workflows.assessments.configureGrading(payload as import('../workflows/grading-configuration').ConfigureGradingInput),
-    retryGrading: payload => workflows.assessments.retryGrading(payload as import('../workflows/grading-configuration').RetryGradingInput),
+    configureGrading: payload => workflows.assessments.configureGrading(payload as import('../../capabilities/academics/grading-configuration-workflow').ConfigureGradingInput),
+    retryGrading: payload => workflows.assessments.retryGrading(payload as import('../../capabilities/academics/grading-configuration-workflow').RetryGradingInput),
     configureGradeScale: payload => workflows.assessments.configureGradeScale(payload as Parameters<AssessmentsServiceWorkflow['configureGradeScale']>[0]),
     configureReportModules: payload => workflows.assessments.configureReportModules(payload as Parameters<AssessmentsServiceWorkflow['configureReportModules']>[0]),
     createGradeScale: payload => workflows.assessments.createGradeScale(payload as CreateGradeScaleInput),

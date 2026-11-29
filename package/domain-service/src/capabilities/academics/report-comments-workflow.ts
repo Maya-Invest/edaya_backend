@@ -1,7 +1,7 @@
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
 import { BusinessRuleViolationError, ReportCardResult, ReportCardResultSection } from '@edaya/core'
-import { academicStateLock } from '../../capabilities/academics/marks-state'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { academicStateLock } from './marks-state'
 
 export interface ReportCommentInput {
   requestId: string

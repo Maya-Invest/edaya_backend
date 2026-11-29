@@ -1,13 +1,13 @@
 import type { Assessment, AssessmentResult, DecideMarksCorrectionInput, MarksCorrection, RejectMarksCorrectionInput, RequestMarksCorrectionInput, ReviseMarksCorrectionInput } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { Assessment as AssessmentEntity, BusinessRuleViolationError, decideMarksCorrectionSchema, Permission, rejectMarksCorrectionSchema, requestMarksCorrectionSchema, AssessmentResult as ResultEntity, reviseMarksCorrectionSchema } from '@edaya/core'
-import { assessmentGradingPolicy, captureGradeEntry } from '../../capabilities/academics/grading'
-import { academicStateLock, assertMarkDesignation, assertMarksRevision } from '../../capabilities/academics/marks-state'
-import { ASSESSMENT_RESULT_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../../capabilities/notifications'
-import { notifyTeacherCorrection } from '../../capabilities/notifications/teacher-correction-notifications'
-import { schoolCommandScope } from '../commands/school-command-scope'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { assessmentGradingPolicy, captureGradeEntry } from '../academics/grading'
+import { academicStateLock, assertMarkDesignation, assertMarksRevision } from '../academics/marks-state'
+import { ASSESSMENT_RESULT_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
+import { notifyTeacherCorrection } from '../notifications/teacher-correction-notifications'
 
 function values(mark: AssessmentResult) {
   return { score: mark.score ?? null, designation: mark.designation ?? 'scored' as const, notes: mark.notes ?? null, status: mark.status ?? null }

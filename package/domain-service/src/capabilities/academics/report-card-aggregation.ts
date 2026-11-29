@@ -7,7 +7,7 @@ import {
   ReportCardResultStatus,
   weightForPeriod,
 } from '@edaya/core'
-import { hydrateReportRevision } from '../../capabilities/academics/report-comment-revisions'
+import { hydrateReportRevision } from './report-comment-revisions'
 
 type AggregationRepositories = Pick<SchoolRepositories, 'academicPeriods' | 'assessments' | 'assessmentResults' | 'results'>
 

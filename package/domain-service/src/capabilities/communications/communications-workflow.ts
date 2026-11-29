@@ -1,12 +1,12 @@
 import type { AnnouncementInput, AnnouncementTarget, AnnouncementTargetInput, MessageDeliveryRecipientKind, MessageDeliveryStatus, StaffMember } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
-import type { CommunicationsWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { CommunicationsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess, isInteractiveActor } from '@edaya/authorization'
 import { Announcement, AnnouncementStatus, AnnouncementTarget as AnnouncementTargetEntity, BusinessRuleViolationError, MessageDeliveryStatus as DeliveryStatus, MessageDelivery, StaffMember as StaffMemberEntity } from '@edaya/core'
-import { ANNOUNCEMENT_PUBLISHED_EVENT_KEY, buildNotificationDeliveryId, runWorkflowNotifications } from '../../capabilities/notifications'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { ANNOUNCEMENT_PUBLISHED_EVENT_KEY, buildNotificationDeliveryId, runWorkflowNotifications } from '../notifications'
+import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 
 export interface PublishAnnouncementInput {
   announcementId: string

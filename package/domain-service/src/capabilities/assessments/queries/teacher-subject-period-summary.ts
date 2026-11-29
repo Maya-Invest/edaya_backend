@@ -1,10 +1,10 @@
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { describeGrade } from '@edaya/core'
-import { evaluationRankings, subjectStandings } from '../../capabilities/academics/live-rankings'
-import { groupByKey } from '../../capabilities/shared/bounded-reads'
-import { loadParticipation, subjectRoster } from '../../capabilities/subject-enrollment/participation'
-import { buildSubjectAverageFromAssessments } from '../workflows/report-card-aggregation'
+import { evaluationRankings, subjectStandings } from '../../academics/live-rankings'
+import { buildSubjectAverageFromAssessments } from '../../academics/report-card-aggregation'
+import { groupByKey } from '../../shared/bounded-reads'
+import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 import { gradebookComments } from './teacher-gradebook-comments'
 
 /** Exact teaching scope. Homeroom membership alone never admits this reader. */

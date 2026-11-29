@@ -1,10 +1,10 @@
 import type { MarksCorrection } from '@edaya/core'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
-import { assessmentGradingPolicy } from '../../capabilities/academics/grading'
-import { evaluationRankings } from '../../capabilities/academics/live-rankings'
-import { assessmentRoster } from '../../capabilities/academics/marks-state'
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import { pickWorkflowRepositories } from '../../../services/runtime/workflow-repository-catalog'
+import { assessmentGradingPolicy } from '../../academics/grading'
+import { evaluationRankings } from '../../academics/live-rankings'
+import { assessmentRoster } from '../../academics/marks-state'
 
 export interface MarksQueueInput {
   status?: MarksCorrection['status']

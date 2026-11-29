@@ -41,7 +41,7 @@ describe('workflow repository catalog', () => {
     expect(accessControl.staffMembers).toBe(repositories.staffMembers)
 
     const setup = pickWorkflowRepositories('setup', repositories)
-    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'gradeLevels', 'schools', 'staffPermissionProfiles'])
+    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'gradeLevels', 'schoolNotificationTemplates', 'schools', 'staffMembers', 'staffPermissionProfiles', 'teachers'])
 
     expect(setup.gradeLevels).toBe(repositories.gradeLevels)
 
