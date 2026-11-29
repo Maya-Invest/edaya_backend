@@ -182,7 +182,7 @@ describeIntegration('Shared-repository multi-actor concurrency safeguards', () =
       }
     }
     const [attendanceRecord, paymentRecord, _studentDetailResult, feeSummaryResult] = await Promise.all([
-      label('teacher attendance', teacherApp.schedulingWorkflow.recordAttendance({
+      label('teacher attendance', teacherApp.legacyStaffAttendanceWorkflow.recordAttendance({
         id: 'concurrent-attendance',
         studentId: 'student',
         lessonSessionId: session.id,

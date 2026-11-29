@@ -31,10 +31,10 @@ export function createInProcessAttendanceSeedPort(
       return { lessonSessionId: lessonSession.id }
     }),
     recordAttendance: record => withSeedPortError('attendance.recordAttendance', async () => {
-      await service.schedulingWorkflow.recordAttendance(record)
+      await service.legacyStaffAttendanceWorkflow.recordAttendance(record)
     }),
     recordClassDailyAttendance: input => withSeedPortError('attendance.recordClassDailyAttendance', async () => {
-      await service.schedulingWorkflow.recordClassDailyAttendance(input)
+      await service.legacyStaffAttendanceWorkflow.recordClassDailyAttendance(input)
     }),
     markJustificationPending: (recordId, fallbackReason) =>
       withSeedPortError('attendance.markJustificationPending', async () => {

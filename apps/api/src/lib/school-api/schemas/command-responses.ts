@@ -12,6 +12,7 @@ import {
   assessmentResultResponseSchema,
   attachmentResponseSchema,
   attendanceResponseSchema,
+  attendanceSheetResponseSchema,
   calendarEventResponseSchema,
   catalogServiceResponseSchema,
   classGroupResponseSchema,
@@ -143,6 +144,9 @@ export const materializedOccurrenceCommandResponseSchema = lessonSessionResponse
 export const materializedOccurrenceCommandListResponseSchema = z.array(
   materializedOccurrenceCommandResponseSchema,
 ).openapi("MaterializedOccurrenceCommandListResponse");
+/** A mark after an arrival or a staff correction, with the mark's new correction version. */
+export const attendanceMarkResponseSchema = z.object({ version: z.number().int(), record: attendanceResponseSchema }).openapi("AttendanceMarkResponse");
+export const attendanceDepartureResponseSchema = z.object({ version: z.number().int(), departedAt: z.string().datetime() }).openapi("TeacherAttendanceDepartureResponse");
 export const attendanceCommandListResponseSchema = z.array(attendanceResponseSchema).openapi("AttendanceCommandListResponse");
 export const assessmentResultCommandListResponseSchema = z.array(assessmentResultResponseSchema).openapi("AssessmentResultCommandListResponse");
 export const messageDeliveryCommandListResponseSchema = z.array(messageDeliveryResponseSchema).openapi("MessageDeliveryCommandListResponse");
@@ -399,10 +403,15 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   configureReportSettings: reportConfigurationResponseSchema,
   createAssessment: assessmentResponseSchema,
   submitAssessmentMarks: assessmentResponseSchema,
+  saveAttendanceDraft: attendanceSheetResponseSchema,
+  submitAttendance: attendanceSheetResponseSchema,
+  recordAttendanceArrival: attendanceMarkResponseSchema,
+  recordAttendanceDeparture: attendanceDepartureResponseSchema,
+  correctAttendanceMark: attendanceMarkResponseSchema,
   saveTeacherAttendanceDraft: teacherWorkflowStateResponseSchema,
   submitTeacherAttendance: teacherWorkflowStateResponseSchema,
   recordTeacherAttendanceArrival: teacherWorkflowStateResponseSchema,
-  recordTeacherAttendanceDeparture: z.object({ version: z.number().int(), departedAt: z.string().datetime() }).openapi("TeacherAttendanceDepartureResponse"),
+  recordTeacherAttendanceDeparture: attendanceDepartureResponseSchema,
   requestTeacherCorrection: teacherCorrectionResponseSchema,
   reviseTeacherCorrection: teacherCorrectionResponseSchema,
   publishReportCommentCorrection: teacherCorrectionResponseSchema,

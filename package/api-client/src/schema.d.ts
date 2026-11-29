@@ -3486,6 +3486,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/commands/save-attendance-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** save-attendance-draft */
+        post: operations["commands.saveAttendanceDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/commands/submit-attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** submit-attendance */
+        post: operations["commands.submitAttendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/commands/record-attendance-arrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** record-attendance-arrival */
+        post: operations["commands.recordAttendanceArrival"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/commands/record-attendance-departure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** record-attendance-departure */
+        post: operations["commands.recordAttendanceDeparture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/commands/correct-attendance-mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** correct-attendance-mark */
+        post: operations["commands.correctAttendanceMark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/commands/save-teacher-attendance-draft": {
         parameters: {
             query?: never;
@@ -5673,6 +5758,23 @@ export interface paths {
         put?: never;
         /** get-student-timetable */
         post: operations["queries.getStudentTimetable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/queries/get-attendance-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** get-attendance-call */
+        post: operations["queries.getAttendanceCall"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17522,6 +17624,139 @@ export interface components {
             assessmentId: string;
             expectedRevision: number;
         };
+        AttendanceSheet: {
+            id: string;
+            schoolId: string;
+            classGroupId: string;
+            /** @enum {string} */
+            kind: "lesson" | "daily";
+            lessonSessionId?: string | null;
+            date: unknown;
+            /**
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "submitted";
+            /** @default 0 */
+            version: number;
+            /** @default [] */
+            draftEntries: {
+                studentId: string;
+                /** @enum {string} */
+                status: "present" | "absent" | "late";
+                notes?: string | null;
+                teacherExplanation?: string | null;
+            }[];
+            /** @default [] */
+            rosterStudentIds: string[];
+            submittedAt?: unknown;
+            submittedBy?: string | null;
+            /** @default [] */
+            history: {
+                at: string;
+                subjectId: string;
+                action: string;
+                payload: {
+                    [key: string]: unknown;
+                };
+            }[];
+            createdAt?: unknown;
+            updatedAt?: unknown;
+        };
+        SaveAttendanceDraftCommand: {
+            requestId: string;
+            expectedVersion: number;
+            occurrence: {
+                /** @enum {string} */
+                kind: "lesson";
+                lessonSessionId: string;
+            } | {
+                /** @enum {string} */
+                kind: "daily";
+                classGroupId: string;
+                date: unknown;
+            };
+            entries: {
+                studentId: string;
+                /** @enum {string} */
+                status: "present" | "absent" | "late";
+                notes?: string | null;
+                teacherExplanation?: string | null;
+            }[];
+        };
+        SubmitAttendanceCommand: {
+            requestId: string;
+            expectedVersion: number;
+            occurrence: {
+                /** @enum {string} */
+                kind: "lesson";
+                lessonSessionId: string;
+            } | {
+                /** @enum {string} */
+                kind: "daily";
+                classGroupId: string;
+                date: unknown;
+            };
+            entries: {
+                studentId: string;
+                /** @enum {string} */
+                status: "present" | "absent" | "late";
+                notes?: string | null;
+                teacherExplanation?: string | null;
+            }[];
+        };
+        Attendance: {
+            id: string;
+            schoolId: string;
+            sheetId: string;
+            studentId: string;
+            /** @enum {string} */
+            status: "present" | "absent" | "late";
+            /**
+             * @default none
+             * @enum {string}
+             */
+            justificationStatus: "none" | "pending" | "excused" | "rejected";
+            reason?: string | null;
+            notes?: string | null;
+            justifiedAt?: unknown;
+            justifiedByStaffId?: string | null;
+            correctedAt?: unknown;
+            correctedByStaffId?: string | null;
+            createdBy?: string | null;
+            createdAt?: unknown;
+            updatedAt?: unknown;
+        };
+        AttendanceMarkResponse: {
+            version: number;
+            record: components["schemas"]["Attendance"];
+        };
+        RecordAttendanceArrivalCommand: {
+            requestId: string;
+            recordId: string;
+            occurredAt: unknown;
+            expectedVersion: number;
+        };
+        TeacherAttendanceDepartureResponse: {
+            version: number;
+            /** Format: date-time */
+            departedAt: string;
+        };
+        RecordAttendanceDepartureCommand: {
+            requestId: string;
+            recordId: string;
+            occurredAt: unknown;
+            expectedVersion: number;
+        };
+        CorrectAttendanceMarkCommand: {
+            requestId: string;
+            recordId: string;
+            expectedVersion: number;
+            /** @enum {string} */
+            status: "present" | "absent" | "late";
+            notes?: string | null;
+            reason?: string | null;
+        };
         TeacherWorkflowStateResponse: {
             schoolId: string;
             /** @enum {string} */
@@ -17588,11 +17823,6 @@ export interface components {
             recordId: string;
             occurredAt: unknown;
             expectedVersion: number;
-        };
-        TeacherAttendanceDepartureResponse: {
-            version: number;
-            /** Format: date-time */
-            departedAt: string;
         };
         RecordTeacherAttendanceDepartureCommand: {
             requestId: string;
@@ -19484,28 +19714,6 @@ export interface components {
             startsAt: string | null;
             endsAt: string | null;
         };
-        Attendance: {
-            id: string;
-            schoolId: string;
-            sheetId: string;
-            studentId: string;
-            /** @enum {string} */
-            status: "present" | "absent" | "late";
-            /**
-             * @default none
-             * @enum {string}
-             */
-            justificationStatus: "none" | "pending" | "excused" | "rejected";
-            reason?: string | null;
-            notes?: string | null;
-            justifiedAt?: unknown;
-            justifiedByStaffId?: string | null;
-            correctedAt?: unknown;
-            correctedByStaffId?: string | null;
-            createdBy?: string | null;
-            createdAt?: unknown;
-            updatedAt?: unknown;
-        };
         RecordAttendanceCommand: {
             id: string;
             studentId: string;
@@ -20120,6 +20328,41 @@ export interface components {
             studentId: string;
             startDate: string | null;
             endDate: string | null;
+        };
+        AttendanceCallResponse: {
+            key: string;
+            version: number;
+            submitted: boolean;
+            entries: {
+                studentId: string;
+                /** @enum {string} */
+                status: "present" | "absent" | "late";
+                notes?: string | null;
+                teacherExplanation?: string | null;
+            }[];
+            records: ({
+                /** Format: date-time */
+                departedAt?: string | null;
+            } & {
+                [key: string]: unknown;
+            })[];
+            students: {
+                id: string;
+                firstName: string;
+                lastName: string;
+            }[];
+        };
+        GetAttendanceCallQuery: {
+            occurrence: {
+                /** @enum {string} */
+                kind: "lesson";
+                lessonSessionId: string;
+            } | {
+                /** @enum {string} */
+                kind: "daily";
+                classGroupId: string;
+                date: unknown;
+            };
         };
         TeacherAttendanceCallResponse: {
             key: string;
@@ -21916,45 +22159,6 @@ export interface components {
         Filter_24: Record<string, never>;
         LessonSessionsBatchSave: {
             entities: components["schemas"]["LessonSession"][];
-        };
-        AttendanceSheet: {
-            id: string;
-            schoolId: string;
-            classGroupId: string;
-            /** @enum {string} */
-            kind: "lesson" | "daily";
-            lessonSessionId?: string | null;
-            date: unknown;
-            /**
-             * @default draft
-             * @enum {string}
-             */
-            status: "draft" | "submitted";
-            /** @default 0 */
-            version: number;
-            /** @default [] */
-            draftEntries: {
-                studentId: string;
-                /** @enum {string} */
-                status: "present" | "absent" | "late";
-                notes?: string | null;
-                teacherExplanation?: string | null;
-            }[];
-            /** @default [] */
-            rosterStudentIds: string[];
-            submittedAt?: unknown;
-            submittedBy?: string | null;
-            /** @default [] */
-            history: {
-                at: string;
-                subjectId: string;
-                action: string;
-                payload: {
-                    [key: string]: unknown;
-                };
-            }[];
-            createdAt?: unknown;
-            updatedAt?: unknown;
         };
         Filter_25: Record<string, never>;
         Filter_26: Record<string, never>;
@@ -36795,6 +36999,396 @@ export interface operations {
             };
         };
     };
+    "commands.saveAttendanceDraft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description save-attendance-draft payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveAttendanceDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed save-attendance-draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceSheet"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "commands.submitAttendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description submit-attendance payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SubmitAttendanceCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed submit-attendance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceSheet"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "commands.recordAttendanceArrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description record-attendance-arrival payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordAttendanceArrivalCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed record-attendance-arrival */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceMarkResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "commands.recordAttendanceDeparture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description record-attendance-departure payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordAttendanceDepartureCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed record-attendance-departure */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherAttendanceDepartureResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "commands.correctAttendanceMark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description correct-attendance-mark payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CorrectAttendanceMarkCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed correct-attendance-mark */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceMarkResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "commands.saveTeacherAttendanceDraft": {
         parameters: {
             query?: never;
@@ -46800,6 +47394,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StudentTimetableResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "queries.getAttendanceCall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description get-attendance-call payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetAttendanceCallQuery"];
+            };
+        };
+        responses: {
+            /** @description Resolved get-attendance-call */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceCallResponse"];
                 };
             };
             /** @description Invalid request payload */

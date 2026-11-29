@@ -343,6 +343,8 @@ export function buildQueryRoutes(): SchoolApiRoutePair[] {
           return c.json(await service.getTeacherCorrection(payload as unknown as Parameters<typeof service.getTeacherCorrection>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "listTeacherCorrections")
           return c.json(await service.listTeacherCorrections(payload as unknown as Parameters<typeof service.listTeacherCorrections>[0]) as never, HttpStatusCodes.OK);
+        if (queryConfig.methodName === "getAttendanceCall")
+          return c.json(await service.getAttendanceCall(payload as unknown as Parameters<typeof service.getAttendanceCall>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "getTeacherAttendanceCall")
           return c.json(await service.getTeacherAttendanceCall(payload as unknown as Parameters<typeof service.getTeacherAttendanceCall>[0]) as never, HttpStatusCodes.OK);
         if (queryConfig.methodName === "getTeacherWorkflowState")

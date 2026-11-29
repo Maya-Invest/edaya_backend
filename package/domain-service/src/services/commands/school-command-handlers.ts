@@ -1,6 +1,8 @@
-import type { appendIncidentFollowUpSchema, AttachmentInput, attendanceArrivalSchema, attendanceCallSchema, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, validateTeacherLogbookSchema } from '@edaya/core'
+import type { appendIncidentFollowUpSchema, AttachmentInput, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, validateTeacherLogbookSchema } from '@edaya/core'
 import type { z } from 'zod'
 import type { AccessControlServiceWorkflow, ApplyStaffPermissionProfileInput, ConfigurePermissionProfileInput, LinkActorSubjectInput, RemoveStaffPermissionProfileInput, ReorderStaffPermissionProfilesInput } from '../../capabilities/access-control/access-control-workflow'
+import type { AttendanceWorkflow, RequestAttendanceJustificationInput, ReviewAttendanceJustificationInput } from '../../capabilities/attendance/attendance-workflow'
+import type { LegacyStaffAttendanceMarks, RecordAttendanceInput, RecordClassDailyAttendanceInput, RecordDailyAttendanceInput, RecordLessonSessionAttendanceInput } from '../../capabilities/attendance/legacy-staff-marks'
 import type { ConversationsWorkflow } from '../../capabilities/conversations/conversations-workflow'
 import type { ClearTeacherSignatureInput, CompleteTeacherSignatureUploadInput, CreateTeacherSignatureUploadInput } from '../../capabilities/files/teacher-signatures'
 import type {
@@ -111,13 +113,7 @@ import type {
   CreateCalendarEventInput,
   CreateScheduleInput,
   MaterializeScheduleInput,
-  RecordAttendanceInput,
-  RecordClassDailyAttendanceInput,
-  RecordDailyAttendanceInput,
-  RecordLessonSessionAttendanceInput,
-  RequestAttendanceJustificationInput,
   RescheduleOccurrenceInput,
-  ReviewAttendanceJustificationInput,
   SaveScheduleInput,
   SchedulingServiceWorkflow,
 } from '../workflows/scheduling'
@@ -175,6 +171,8 @@ import type { TeacherCorrectionsWorkflow } from '../workflows/teacher-correction
 export interface SchoolWorkflowHandlers {
   readonly conversations: ConversationsWorkflow
   readonly teacherCorrections: TeacherCorrectionsWorkflow
+  readonly attendance: AttendanceWorkflow
+  readonly legacyStaffAttendance: LegacyStaffAttendanceMarks
   readonly setup: SetupServiceWorkflow
   readonly accessControl: AccessControlServiceWorkflow
   readonly accountInvitation: AccountInvitationServiceWorkflow
@@ -213,10 +211,15 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     editTeacherIncident: payload => workflows.teacherCorrections.editIncident(payload as z.input<typeof editTeacherIncidentSchema>),
     takeOverTeacherIncident: payload => workflows.teacherCorrections.takeOverIncident(payload as z.input<typeof takeOverTeacherIncidentSchema>),
     appendIncidentFollowUp: payload => workflows.teacherCorrections.appendFollowUp(payload as z.input<typeof appendIncidentFollowUpSchema>),
-    saveTeacherAttendanceDraft: payload => workflows.teacherCorrections.attendanceCall('save', payload as z.input<typeof attendanceCallSchema>),
-    submitTeacherAttendance: payload => workflows.teacherCorrections.attendanceCall('submit', payload as z.input<typeof attendanceCallSchema>),
-    recordTeacherAttendanceArrival: payload => workflows.teacherCorrections.recordArrival(payload as z.input<typeof attendanceArrivalSchema>),
-    recordTeacherAttendanceDeparture: payload => workflows.teacherCorrections.recordDeparture(payload as z.input<typeof attendanceArrivalSchema>),
+    saveAttendanceDraft: payload => workflows.attendance.saveDraft(payload as Parameters<AttendanceWorkflow['saveDraft']>[0]),
+    submitAttendance: payload => workflows.attendance.submit(payload as Parameters<AttendanceWorkflow['submit']>[0]),
+    recordAttendanceArrival: payload => workflows.attendance.recordArrival(payload as Parameters<AttendanceWorkflow['recordArrival']>[0]),
+    recordAttendanceDeparture: payload => workflows.attendance.recordDeparture(payload as Parameters<AttendanceWorkflow['recordDeparture']>[0]),
+    correctAttendanceMark: payload => workflows.attendance.correctMark(payload as Parameters<AttendanceWorkflow['correctMark']>[0]),
+    saveTeacherAttendanceDraft: payload => workflows.attendance.legacyCall('save', payload as Parameters<AttendanceWorkflow['legacyCall']>[1]),
+    submitTeacherAttendance: payload => workflows.attendance.legacyCall('submit', payload as Parameters<AttendanceWorkflow['legacyCall']>[1]),
+    recordTeacherAttendanceArrival: payload => workflows.attendance.legacyArrival(payload as Parameters<AttendanceWorkflow['legacyArrival']>[0]),
+    recordTeacherAttendanceDeparture: payload => workflows.attendance.recordDeparture(payload as Parameters<AttendanceWorkflow['recordDeparture']>[0], 'recordTeacherAttendanceDeparture'),
     // setup
     registerSchool: payload => workflows.setup.registerSchool(payload as RegisterSchoolInput),
     updateSchoolConfiguration: payload => workflows.setup.updateSchoolConfiguration(payload as UpdateSchoolConfigurationInput),
@@ -361,12 +364,12 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     createCalendarEvent: payload => workflows.scheduling.createCalendarEvent(payload as CreateCalendarEventInput),
     cancelLessonSession: payload => workflows.scheduling.cancelLessonSession(payload as CancelLessonSessionInput),
     rescheduleOccurrence: payload => workflows.scheduling.rescheduleOccurrence(payload as RescheduleOccurrenceInput),
-    recordAttendance: payload => workflows.scheduling.recordAttendance(payload as RecordAttendanceInput),
-    recordDailyAttendance: payload => workflows.scheduling.recordDailyAttendance(payload as RecordDailyAttendanceInput),
-    recordLessonSessionAttendance: payload => workflows.scheduling.recordLessonSessionAttendance(payload as RecordLessonSessionAttendanceInput),
-    recordClassDailyAttendance: payload => workflows.scheduling.recordClassDailyAttendance(payload as RecordClassDailyAttendanceInput),
-    reviewAttendanceJustification: payload => workflows.scheduling.reviewAttendanceJustification(payload as ReviewAttendanceJustificationInput),
-    requestAttendanceJustification: payload => workflows.scheduling.requestAttendanceJustification(payload as RequestAttendanceJustificationInput),
+    recordAttendance: payload => workflows.legacyStaffAttendance.recordAttendance(payload as RecordAttendanceInput),
+    recordDailyAttendance: payload => workflows.legacyStaffAttendance.recordDailyAttendance(payload as RecordDailyAttendanceInput),
+    recordLessonSessionAttendance: payload => workflows.legacyStaffAttendance.recordLessonSessionAttendance(payload as RecordLessonSessionAttendanceInput),
+    recordClassDailyAttendance: payload => workflows.legacyStaffAttendance.recordClassDailyAttendance(payload as RecordClassDailyAttendanceInput),
+    reviewAttendanceJustification: payload => workflows.attendance.reviewJustification(payload as ReviewAttendanceJustificationInput),
+    requestAttendanceJustification: payload => workflows.attendance.requestJustification(payload as RequestAttendanceJustificationInput),
     generateClassGroupTimetable: payload => workflows.timetableGeneration.generateClassGroupTimetable(payload as GenerateClassGroupTimetableInput),
     generateSchoolTimetable: payload => workflows.timetableGeneration.generateSchoolTimetable(payload as GenerateSchoolTimetableInput),
     // communications

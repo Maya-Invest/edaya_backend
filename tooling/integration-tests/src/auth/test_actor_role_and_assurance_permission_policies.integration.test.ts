@@ -230,7 +230,7 @@ describeIntegration('Actor Role and Assurance Permission Policies', () => {
     }))
 
     // Teachers can record attendance for their sessions
-    const attendance = await teacherApp.schedulingWorkflow.recordAttendance({
+    const attendance = await teacherApp.legacyStaffAttendanceWorkflow.recordAttendance({
       id: 'attendance-1',
       studentId: 'active-student',
       lessonSessionId: 'active-session',

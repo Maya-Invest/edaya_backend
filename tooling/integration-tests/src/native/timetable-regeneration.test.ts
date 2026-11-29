@@ -25,7 +25,7 @@ for (const mode of [TimetableGenerationMode.Weekly, TimetableGenerationMode.Free
           await f.editor.teacherCorrectionsWorkflow.validateLogbook({ requestId: f.id('validate'), lessonSessionIds: [lesson.id] })
         }
         else {
-          await f.editor.teacherCorrectionsWorkflow.attendanceCall(work === 'attendance-draft' ? 'save' : 'submit', { requestId: f.id('attendance'), expectedVersion: 0, anchor: { kind: 'lesson', lessonSessionId: lesson.id }, entries: [{ studentId: f.id('student'), status: 'present' }] })
+          await f.editor.attendanceWorkflow.legacyCall(work === 'attendance-draft' ? 'save' : 'submit', { requestId: f.id('attendance'), expectedVersion: 0, anchor: { kind: 'lesson', lessonSessionId: lesson.id }, entries: [{ studentId: f.id('student'), status: 'present' }] })
         }
         ready.resolve()
         await release.promise

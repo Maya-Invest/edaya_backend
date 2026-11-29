@@ -2,7 +2,7 @@ import type { CoreEntityKey, SchoolCommandKey } from "@edaya/service";
 import type { PublicEntityOperations } from "./public-operations";
 import type { ApiSchoolApplication } from "@/lib/school-api/application";
 import type { AnySchema } from "@/lib/school-api/schemas/helpers";
-import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, attendanceCallSchema, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from "@edaya/core";
+import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, attendanceCallQuerySchema, attendanceCallSchema, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from "@edaya/core";
 import { CORE_ENTITY_KEYS } from "@edaya/service";
 import { z } from "@hono/zod-openapi";
 import * as commandResponseSchemas from "@/lib/school-api/schemas/command-responses";
@@ -15,7 +15,7 @@ import * as notificationConfiguration from "./schemas/notification-configuration
 import * as notificationInspection from "./schemas/notification-inspection";
 import * as reportModules from "./schemas/report-modules";
 import * as subjectEnrollmentSchemas from "./schemas/subject-enrollment";
-import { teacherAttendanceCallResponseSchema, teacherCorrectionDetailResponseSchema, teacherCorrectionsResponseSchema, teacherWorkflowEligibilityResponseSchema } from "./schemas/teacher-corrections";
+import { attendanceCallResponseSchema, teacherAttendanceCallResponseSchema, teacherCorrectionDetailResponseSchema, teacherCorrectionsResponseSchema, teacherWorkflowEligibilityResponseSchema } from "./schemas/teacher-corrections";
 
 export interface CoreCommandConfig {
   publicName: string;
@@ -242,6 +242,11 @@ export const coreCommands = [
   command("create-grade-scale", "createGradeScale", commandSchemas.createGradeScaleCommandSchema),
   command("create-assessment", "createAssessment", commandSchemas.createAssessmentCommandSchema),
   command("submit-assessment-marks", "submitAssessmentMarks", commandSchemas.submitAssessmentMarksCommandSchema),
+  command("save-attendance-draft", "saveAttendanceDraft", commandSchemas.saveAttendanceDraftCommandSchema),
+  command("submit-attendance", "submitAttendance", commandSchemas.submitAttendanceCommandSchema),
+  command("record-attendance-arrival", "recordAttendanceArrival", commandSchemas.recordAttendanceArrivalCommandSchema),
+  command("record-attendance-departure", "recordAttendanceDeparture", commandSchemas.recordAttendanceDepartureCommandSchema),
+  command("correct-attendance-mark", "correctAttendanceMark", commandSchemas.correctAttendanceMarkCommandSchema),
   command("save-teacher-attendance-draft", "saveTeacherAttendanceDraft", commandSchemas.saveTeacherAttendanceDraftCommandSchema),
   command("submit-teacher-attendance", "submitTeacherAttendance", commandSchemas.submitTeacherAttendanceCommandSchema),
   command("record-teacher-attendance-arrival", "recordTeacherAttendanceArrival", commandSchemas.recordTeacherAttendanceArrivalCommandSchema),
@@ -374,6 +379,7 @@ export const coreQueries = [
   { publicName: "get-student-subject-enrollments", methodName: "getStudentSubjectEnrollments", requestSchema: subjectEnrollmentSchemas.studentSubjectEnrollmentsQuerySchema, responseSchema: subjectEnrollmentSchemas.studentSubjectEnrollmentsResponseSchema, responseShape: "body" },
   { publicName: "get-class-subject-roster", methodName: "getClassSubjectRoster", requestSchema: subjectEnrollmentSchemas.classSubjectRosterQuerySchema, responseSchema: subjectEnrollmentSchemas.classSubjectRosterResponseSchema, responseShape: "body" },
   { publicName: "get-student-timetable", methodName: "getStudentTimetable", requestSchema: subjectEnrollmentSchemas.studentTimetableQuerySchema, responseSchema: subjectEnrollmentSchemas.studentTimetableResponseSchema, responseShape: "body" },
+  { publicName: "get-attendance-call", methodName: "getAttendanceCall", requestSchema: attendanceCallQuerySchema.openapi("GetAttendanceCallQuery"), responseSchema: attendanceCallResponseSchema, responseShape: "body" },
   { publicName: "get-teacher-attendance-call", methodName: "getTeacherAttendanceCall", requestSchema: z.object({ anchor: attendanceCallSchema.shape.anchor }).openapi("GetTeacherAttendanceCallQuery"), responseSchema: teacherAttendanceCallResponseSchema, responseShape: "body" },
   { publicName: "get-teacher-workflow-state", methodName: "getTeacherWorkflowState", requestSchema: z.object({ proposal: commandSchemas.requestTeacherCorrectionCommandSchema.shape.proposal, legacyReceipt: z.object({ command: z.enum(["saveTeacherLogbook", "requestTeacherCorrection", "reviseTeacherCorrection"]), body: z.record(z.unknown()) }).optional() }).openapi("GetTeacherWorkflowStateQuery"), responseSchema: teacherWorkflowEligibilityResponseSchema, responseShape: "body" },
   { publicName: "list-teacher-guardian-recipients", methodName: "listTeacherGuardianRecipients", requestSchema: messaging.teacherGuardianQuery, responseSchema: messaging.teacherGuardianResponse, responseShape: "body" },

@@ -67,6 +67,11 @@ export type SchoolCommandKey
     | 'configureReportSettings'
     | 'createAssessment'
     | 'submitAssessmentMarks'
+    | 'saveAttendanceDraft'
+    | 'submitAttendance'
+    | 'recordAttendanceArrival'
+    | 'recordAttendanceDeparture'
+    | 'correctAttendanceMark'
     | 'saveTeacherAttendanceDraft'
     | 'submitTeacherAttendance'
     | 'recordTeacherAttendanceArrival'
@@ -283,6 +288,11 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'configureReportSettings',
   'createAssessment',
   'submitAssessmentMarks',
+  'saveAttendanceDraft',
+  'submitAttendance',
+  'recordAttendanceArrival',
+  'recordAttendanceDeparture',
+  'correctAttendanceMark',
   'saveTeacherAttendanceDraft',
   'submitTeacherAttendance',
   'recordTeacherAttendanceArrival',

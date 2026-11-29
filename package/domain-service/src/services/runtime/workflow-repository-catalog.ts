@@ -135,6 +135,7 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'guardians',
     'guardianLinks',
   ],
+  attendance: ['attendance', 'attendanceSheets', 'lessonSessions', 'classGroups', 'students', 'enrollments', 'subjectEnrollments', 'teacherCorrections'],
   businessPreferences: ['businessPreferences', 'teachers', 'guardians'],
   conversations: ['conversations', 'staffMembers', 'schools', 'students', 'guardians', 'teachers'],
   timetableGeneration: [
@@ -224,6 +225,8 @@ export type BehaviorWorkflowRepositories = WorkflowRepositoryDeps<'behavior'>
 export type FinanceWorkflowRepositories = WorkflowRepositoryDeps<'finance'>
 
 export type DocumentsWorkflowRepositories = WorkflowRepositoryDeps<'documents'>
+
+export type AttendanceWorkflowRepositories = WorkflowRepositoryDeps<'attendance'>
 
 export type BusinessPreferencesWorkflowRepositories = WorkflowRepositoryDeps<'businessPreferences'>
 

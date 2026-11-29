@@ -20347,6 +20347,553 @@
           "expectedRevision"
         ]
       },
+      "AttendanceSheet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classGroupId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lesson",
+              "daily"
+            ]
+          },
+          "lessonSessionId": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "date": {},
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted"
+            ],
+            "default": "draft"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "draftEntries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "present",
+                    "absent",
+                    "late"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                },
+                "teacherExplanation": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                }
+              },
+              "required": [
+                "studentId",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "rosterStudentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "submittedAt": {
+            "nullable": true
+          },
+          "submittedBy": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "subjectId": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "payload": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "nullable": true
+                  }
+                }
+              },
+              "required": [
+                "at",
+                "subjectId",
+                "action",
+                "payload"
+              ]
+            },
+            "default": []
+          },
+          "createdAt": {},
+          "updatedAt": {}
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "classGroupId",
+          "kind",
+          "date"
+        ]
+      },
+      "SaveAttendanceDraftCommand": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "occurrence": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lesson"
+                    ]
+                  },
+                  "lessonSessionId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "kind",
+                  "lessonSessionId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "daily"
+                    ]
+                  },
+                  "classGroupId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {}
+                },
+                "required": [
+                  "kind",
+                  "classGroupId",
+                  "date"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "present",
+                    "absent",
+                    "late"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                },
+                "teacherExplanation": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                }
+              },
+              "required": [
+                "studentId",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "requestId",
+          "expectedVersion",
+          "occurrence",
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "SubmitAttendanceCommand": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "occurrence": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lesson"
+                    ]
+                  },
+                  "lessonSessionId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "kind",
+                  "lessonSessionId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "daily"
+                    ]
+                  },
+                  "classGroupId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {}
+                },
+                "required": [
+                  "kind",
+                  "classGroupId",
+                  "date"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "present",
+                    "absent",
+                    "late"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                },
+                "teacherExplanation": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                }
+              },
+              "required": [
+                "studentId",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "requestId",
+          "expectedVersion",
+          "occurrence",
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "Attendance": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sheetId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "studentId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ]
+          },
+          "justificationStatus": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "excused",
+              "rejected"
+            ],
+            "default": "none"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "justifiedAt": {
+            "nullable": true
+          },
+          "justifiedByStaffId": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "correctedAt": {
+            "nullable": true
+          },
+          "correctedByStaffId": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "createdAt": {},
+          "updatedAt": {}
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "sheetId",
+          "studentId",
+          "status"
+        ]
+      },
+      "AttendanceMarkResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "record": {
+            "$ref": "#/components/schemas/Attendance"
+          }
+        },
+        "required": [
+          "version",
+          "record"
+        ]
+      },
+      "RecordAttendanceArrivalCommand": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "occurredAt": {},
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "requestId",
+          "recordId",
+          "occurredAt",
+          "expectedVersion"
+        ],
+        "additionalProperties": false
+      },
+      "TeacherAttendanceDepartureResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "departedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version",
+          "departedAt"
+        ]
+      },
+      "RecordAttendanceDepartureCommand": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "occurredAt": {},
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "requestId",
+          "recordId",
+          "occurredAt",
+          "expectedVersion"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectAttendanceMarkCommand": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "recordId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "late"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "requestId",
+          "recordId",
+          "expectedVersion",
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "TeacherWorkflowStateResponse": {
         "type": "object",
         "properties": {
@@ -20648,22 +21195,6 @@
           "expectedVersion"
         ],
         "additionalProperties": false
-      },
-      "TeacherAttendanceDepartureResponse": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "integer"
-          },
-          "departedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "version",
-          "departedAt"
-        ]
       },
       "RecordTeacherAttendanceDepartureCommand": {
         "type": "object",
@@ -28660,85 +29191,6 @@
           "endsAt"
         ]
       },
-      "Attendance": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "schoolId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "sheetId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "studentId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "present",
-              "absent",
-              "late"
-            ]
-          },
-          "justificationStatus": {
-            "type": "string",
-            "enum": [
-              "none",
-              "pending",
-              "excused",
-              "rejected"
-            ],
-            "default": "none"
-          },
-          "reason": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "notes": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "justifiedAt": {
-            "nullable": true
-          },
-          "justifiedByStaffId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "correctedAt": {
-            "nullable": true
-          },
-          "correctedByStaffId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "createdBy": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "createdAt": {},
-          "updatedAt": {}
-        },
-        "required": [
-          "id",
-          "schoolId",
-          "sheetId",
-          "studentId",
-          "status"
-        ]
-      },
       "RecordAttendanceCommand": {
         "type": "object",
         "properties": {
@@ -30901,6 +31353,152 @@
           "startDate",
           "endDate"
         ]
+      },
+      "AttendanceCallResponse": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "submitted": {
+            "type": "boolean"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentId": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "present",
+                    "absent",
+                    "late"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "teacherExplanation": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "studentId",
+                "status"
+              ]
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "departedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": {
+                "nullable": true
+              }
+            }
+          },
+          "students": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "firstName": {
+                  "type": "string"
+                },
+                "lastName": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "firstName",
+                "lastName"
+              ]
+            }
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "submitted",
+          "entries",
+          "records",
+          "students"
+        ]
+      },
+      "GetAttendanceCallQuery": {
+        "type": "object",
+        "properties": {
+          "occurrence": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "lesson"
+                    ]
+                  },
+                  "lessonSessionId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "kind",
+                  "lessonSessionId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "daily"
+                    ]
+                  },
+                  "classGroupId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date": {}
+                },
+                "required": [
+                  "kind",
+                  "classGroupId",
+                  "date"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "occurrence"
+        ],
+        "additionalProperties": false
       },
       "TeacherAttendanceCallResponse": {
         "type": "object",
@@ -38591,142 +39189,6 @@
         },
         "required": [
           "entities"
-        ]
-      },
-      "AttendanceSheet": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "schoolId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "classGroupId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "lesson",
-              "daily"
-            ]
-          },
-          "lessonSessionId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "date": {},
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft",
-              "submitted"
-            ],
-            "default": "draft"
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 0,
-            "default": 0
-          },
-          "draftEntries": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "studentId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "present",
-                    "absent",
-                    "late"
-                  ]
-                },
-                "notes": {
-                  "type": "string",
-                  "nullable": true,
-                  "maxLength": 20000
-                },
-                "teacherExplanation": {
-                  "type": "string",
-                  "nullable": true,
-                  "maxLength": 20000
-                }
-              },
-              "required": [
-                "studentId",
-                "status"
-              ],
-              "additionalProperties": false
-            },
-            "maxItems": 500,
-            "default": []
-          },
-          "rosterStudentIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            },
-            "maxItems": 500,
-            "default": []
-          },
-          "submittedAt": {
-            "nullable": true
-          },
-          "submittedBy": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "history": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "at": {
-                  "type": "string"
-                },
-                "subjectId": {
-                  "type": "string"
-                },
-                "action": {
-                  "type": "string"
-                },
-                "payload": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "nullable": true
-                  }
-                }
-              },
-              "required": [
-                "at",
-                "subjectId",
-                "action",
-                "payload"
-              ]
-            },
-            "default": []
-          },
-          "createdAt": {},
-          "updatedAt": {}
-        },
-        "required": [
-          "id",
-          "schoolId",
-          "classGroupId",
-          "kind",
-          "date"
         ]
       },
       "Filter_25": {
@@ -63835,6 +64297,656 @@
         }
       }
     },
+    "/core/commands/save-attendance-draft": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "save-attendance-draft",
+        "operationId": "commands.saveAttendanceDraft",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "saveAttendanceDraft",
+        "x-edaya-command-public-name": "save-attendance-draft",
+        "x-edaya-request-schema": "SaveAttendanceDraftCommand",
+        "x-edaya-response-schema": "AttendanceSheet",
+        "requestBody": {
+          "description": "save-attendance-draft payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAttendanceDraftCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed save-attendance-draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSheet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/commands/submit-attendance": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "submit-attendance",
+        "operationId": "commands.submitAttendance",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "submitAttendance",
+        "x-edaya-command-public-name": "submit-attendance",
+        "x-edaya-request-schema": "SubmitAttendanceCommand",
+        "x-edaya-response-schema": "AttendanceSheet",
+        "requestBody": {
+          "description": "submit-attendance payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitAttendanceCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed submit-attendance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceSheet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/commands/record-attendance-arrival": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "record-attendance-arrival",
+        "operationId": "commands.recordAttendanceArrival",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "recordAttendanceArrival",
+        "x-edaya-command-public-name": "record-attendance-arrival",
+        "x-edaya-request-schema": "RecordAttendanceArrivalCommand",
+        "x-edaya-response-schema": "AttendanceMarkResponse",
+        "requestBody": {
+          "description": "record-attendance-arrival payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAttendanceArrivalCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed record-attendance-arrival",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMarkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/commands/record-attendance-departure": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "record-attendance-departure",
+        "operationId": "commands.recordAttendanceDeparture",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "recordAttendanceDeparture",
+        "x-edaya-command-public-name": "record-attendance-departure",
+        "x-edaya-request-schema": "RecordAttendanceDepartureCommand",
+        "x-edaya-response-schema": "TeacherAttendanceDepartureResponse",
+        "requestBody": {
+          "description": "record-attendance-departure payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAttendanceDepartureCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed record-attendance-departure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherAttendanceDepartureResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/commands/correct-attendance-mark": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "correct-attendance-mark",
+        "operationId": "commands.correctAttendanceMark",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "correctAttendanceMark",
+        "x-edaya-command-public-name": "correct-attendance-mark",
+        "x-edaya-request-schema": "CorrectAttendanceMarkCommand",
+        "x-edaya-response-schema": "AttendanceMarkResponse",
+        "requestBody": {
+          "description": "correct-attendance-mark payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectAttendanceMarkCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed correct-attendance-mark",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMarkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/core/commands/save-teacher-attendance-draft": {
       "post": {
         "tags": [
@@ -80504,6 +81616,136 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StudentTimetableResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/queries/get-attendance-call": {
+      "post": {
+        "tags": [
+          "Core Queries"
+        ],
+        "summary": "get-attendance-call",
+        "operationId": "queries.getAttendanceCall",
+        "x-edaya-kind": "query",
+        "x-edaya-query-key": "getAttendanceCall",
+        "x-edaya-query-public-name": "get-attendance-call",
+        "x-edaya-request-schema": "GetAttendanceCallQuery",
+        "x-edaya-response-schema": "AttendanceCallResponse",
+        "requestBody": {
+          "description": "get-attendance-call payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetAttendanceCallQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved get-attendance-call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceCallResponse"
                 }
               }
             }

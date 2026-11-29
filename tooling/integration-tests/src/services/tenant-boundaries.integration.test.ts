@@ -212,7 +212,7 @@ describeIntegration('tenant boundary safeguards', () => {
       startsAt: new Date('2026-09-01T08:00:00Z'),
       endsAt: new Date('2026-09-01T09:00:00Z'),
     })
-    await schoolBApp.schedulingWorkflow.recordAttendance({
+    await schoolBApp.legacyStaffAttendanceWorkflow.recordAttendance({
       id: 'attendance-b',
       studentId: 'student-b',
       lessonSessionId: sessionB.id,

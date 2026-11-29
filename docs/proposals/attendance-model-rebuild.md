@@ -1,6 +1,6 @@
 # Attendance model rebuild
 
-Status: backend implemented (2026-11-29) with Option B and archive handling; web and mobile adaptation is the remaining step. Part of the [November 2026 architecture review](./backend-architecture-review-2026-11.md).
+Status: backend implemented (2026-11-29) with Option B and archive handling, including the shared call commands; web and mobile adaptation is the remaining step. Part of the [November 2026 architecture review](./backend-architecture-review-2026-11.md).
 
 ## Problem
 
@@ -75,8 +75,25 @@ One forward migration that preserves data. Record IDs are kept, so existing corr
 | Service | `capabilities/attendance/` holds the occurrence resolver, `startSheet`, legacy anchor translation and lesson-sheet invalidation. The teacher call (draft, submit, arrival, departure) and the four staff commands write through sheets. Sheets have save and delete gates, and marks a delete gate. Read models (history, dashboard, guardian home, session history, occurrence detail, subject-enrollment evidence, report attendance summary, notifications) read the sheet. |
 | API | The `attendances` entity is replaced by read-only `attendance-sheets`. `attendance` records expose `schoolId` and `sheetId` instead of anchors and `date`. `recordAttendance` now requires `lessonSessionId`. History rows drop the `assessment` event kind. Call commands keep their state-shaped responses. |
 
+## Shared call commands (backend, 2026-11-29)
+
+Staff and teachers now use one command family. The call is named by its occurrence (`{ kind: 'lesson', lessonSessionId }` or `{ kind: 'daily', classGroupId, date }`).
+
+| Command or query | Who | Input | Response |
+| --- | --- | --- | --- |
+| `get-attendance-call` | Staff and teachers with `ATTENDANCE_RECORD` for the occurrence | `{ occurrence }` | Roster, draft or official marks, per-mark state (same shape as the teacher query) |
+| `save-attendance-draft`, `submit-attendance` | Same | `{ requestId, expectedVersion, occurrence, entries }` | The attendance sheet |
+| `record-attendance-arrival` | Same | `{ requestId, recordId, expectedVersion, occurredAt }` | `{ version, record }` |
+| `record-attendance-departure` | Same | Same as arrival | `{ version, departedAt }` |
+| `correct-attendance-mark` | Staff with `ATTENDANCE_VALIDATE` for the class | `{ requestId, recordId, expectedVersion, status, notes?, reason? }` | `{ version, record }` |
+
+- Permissions decide the path after submission: staff who validate attendance correct a mark directly (history action `staff_corrected`), and everyone else requests a correction. A pending request must be decided first (`CORRECTION_PENDING`).
+- The teacher commands (`save-teacher-attendance-draft`, `submit-teacher-attendance`, `record-teacher-attendance-arrival`, `record-teacher-attendance-departure`), `get-teacher-attendance-call` and `teacher-daily-attendance-status` run the same code with their old inputs and responses.
+- Code lives in `capabilities/attendance/`: `attendance-workflow.ts` (call, arrivals, departures, staff corrections, justifications) with an explicit `attendance` repository scope, `marks.ts` (the correction shared with approved requests), and `legacy-staff-marks.ts` (the four deprecated staff record commands, moved out of the scheduling workflow).
+
 ## Client step (remaining)
 
 1. Web and mobile: read `attendance-sheets` instead of `attendances`, and read record dates and lessons through the sheet.
-2. Rename the public `attendance` entity to `attendance-records`, and expose one shared call command family (`saveAttendanceDraft` / `submitAttendance` with an occurrence) for staff and teachers.
-3. Remove `recordAttendance`, `recordDailyAttendance`, `recordLessonSessionAttendance` and `recordClassDailyAttendance` once no client calls them.
+2. Mobile and web: switch to the shared call commands and `get-attendance-call`. Seeding: replace the four staff record commands with `submit-attendance`.
+3. Remove the teacher-named commands and queries, and `recordAttendance`, `recordDailyAttendance`, `recordLessonSessionAttendance` and `recordClassDailyAttendance` (delete `legacy-staff-marks.ts`), once no client calls them.
+4. Rename the public `attendance` entity to `attendance-records`.

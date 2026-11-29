@@ -120,7 +120,7 @@ describe('SchoolService scheduling workflows', () => {
   test('recordDailyAttendance creates a daily attendance occurrence and record through managed services', async () => {
     const { repositories, attendanceSheets, service } = await createSchedulingContext()
 
-    const result = await service.schedulingWorkflow.recordDailyAttendance({
+    const result = await service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
       id: 'att1',
       classGroupId: 'cg_daily',
       studentId: 'stu1',
@@ -138,7 +138,7 @@ describe('SchoolService scheduling workflows', () => {
   test('recordDailyAttendance reuses an existing daily attendance occurrence', async () => {
     const { repositories, service } = await createSchedulingContext({ existingDailyAttendance: true })
 
-    const result = await service.schedulingWorkflow.recordDailyAttendance({
+    const result = await service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
       id: 'att1',
       classGroupId: 'cg_daily',
       studentId: 'stu1',
@@ -154,7 +154,7 @@ describe('SchoolService scheduling workflows', () => {
   test('recordDailyAttendance rejects non-daily class groups', async () => {
     const { service } = await createSchedulingContext({ classGroupAttendanceMode: AttendanceMode.Session })
 
-    await expect(service.schedulingWorkflow.recordDailyAttendance({
+    await expect(service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
       id: 'att1',
       classGroupId: 'cg_daily',
       studentId: 'stu1',
@@ -175,7 +175,7 @@ describe('SchoolService scheduling workflows', () => {
       },
     })
 
-    await expect(service.schedulingWorkflow.recordAttendance({
+    await expect(service.legacyStaffAttendanceWorkflow.recordAttendance({
       id: 'stu1-ses1',
       studentId: 'stu1',
       lessonSessionId: 'ses1',
@@ -187,7 +187,7 @@ describe('SchoolService scheduling workflows', () => {
     const gateway = new RecordingNotificationGateway()
     const { service } = await createSchedulingContext({ notificationGateway: gateway })
 
-    await service.schedulingWorkflow.recordAttendance({
+    await service.legacyStaffAttendanceWorkflow.recordAttendance({
       id: 'stu1-ses1',
       studentId: 'stu1',
       lessonSessionId: 'ses1',
@@ -207,7 +207,7 @@ describe('SchoolService scheduling workflows', () => {
     const gateway = new RecordingNotificationGateway()
     const { service } = await createSchedulingContext({ notificationGateway: gateway })
 
-    await service.schedulingWorkflow.recordDailyAttendance({
+    await service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
       id: 'stu1-cg_daily:2026-05-28',
       classGroupId: 'cg_daily',
       studentId: 'stu1',
@@ -224,7 +224,7 @@ describe('SchoolService scheduling workflows', () => {
     const gateway = new RecordingNotificationGateway()
     const { service } = await createSchedulingContext({ notificationGateway: gateway })
 
-    await service.schedulingWorkflow.recordLessonSessionAttendance({
+    await service.legacyStaffAttendanceWorkflow.recordLessonSessionAttendance({
       lessonSessionId: 'ses1',
       attendanceByStudent: { stu1: AttendanceStatus.Absent },
     })
@@ -241,7 +241,7 @@ describe('SchoolService scheduling workflows', () => {
   test('recordLessonSessionAttendance records each student through managed attendance', async () => {
     const { repositories, service } = await createSchedulingContext()
 
-    const result = await service.schedulingWorkflow.recordLessonSessionAttendance({
+    const result = await service.legacyStaffAttendanceWorkflow.recordLessonSessionAttendance({
       lessonSessionId: 'ses1',
       attendanceByStudent: { stu1: AttendanceStatus.Late },
     })
@@ -282,7 +282,7 @@ describe('SchoolService scheduling workflows', () => {
   test('recordClassDailyAttendance records class attendance through a daily occurrence', async () => {
     const { repositories, service } = await createSchedulingContext()
 
-    const result = await service.schedulingWorkflow.recordClassDailyAttendance({
+    const result = await service.legacyStaffAttendanceWorkflow.recordClassDailyAttendance({
       classGroupId: 'cg_daily',
       date: new Date('2026-05-28T12:00:00Z'),
       attendanceByStudent: { stu1: AttendanceStatus.Absent },
@@ -444,14 +444,14 @@ describe('SchoolService scheduling workflows', () => {
     }
     const { service } = await createSchedulingContext({ existingAttendance: attendance })
 
-    const requested = await service.schedulingWorkflow.requestAttendanceJustification({
+    const requested = await service.attendanceWorkflow.requestJustification({
       studentId: 'stu1',
       attendanceId: 'stu1-ses1',
       reason: 'Medical appointment',
     })
     expect(requested.justificationStatus).toBe(AttendanceJustificationStatus.Pending)
 
-    const reviewed = await service.schedulingWorkflow.reviewAttendanceJustification({
+    const reviewed = await service.attendanceWorkflow.reviewJustification({
       studentId: 'stu1',
       lessonSessionId: 'ses1',
       decision: AttendanceJustificationStatus.Excused,
@@ -464,7 +464,7 @@ describe('SchoolService scheduling workflows', () => {
   test('recordClassDailyAttendance rejects students without active enrollments', async () => {
     const { service } = await createSchedulingContext({ activeEnrollment: false })
 
-    await expect(service.schedulingWorkflow.recordClassDailyAttendance({
+    await expect(service.legacyStaffAttendanceWorkflow.recordClassDailyAttendance({
       classGroupId: 'cg_daily',
       date: new Date('2026-05-28T12:00:00.000Z'),
       attendanceByStudent: { stu1: AttendanceStatus.Present },
@@ -481,12 +481,12 @@ describe('SchoolService scheduling workflows', () => {
     for (const [index, anchor] of [{ attendanceId: 'cg_daily:2026-05-28' }, { lessonSessionId: 'ses1' }, { attendanceId: 'daily:cg_daily:2026-05-28' }].entries()) {
       if (index === 2)
         await repositories.attendance.save((await repositories.attendance.findById('review-daily'))!.copyWith({ justificationStatus: AttendanceJustificationStatus.None, justifiedAt: undefined, justifiedByStaffId: undefined, reason: undefined, notes: 'Retained note' }))
-      const reviewed = await service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', ...anchor, decision: AttendanceJustificationStatus.Excused, reason: 'Reviewed reason', ...(index % 2 ? { notes: null } : {}), ...{ reviewedAt: new Date('1900-01-01') } })
+      const reviewed = await service.attendanceWorkflow.reviewJustification({ studentId: 'stu1', ...anchor, decision: AttendanceJustificationStatus.Excused, reason: 'Reviewed reason', ...(index % 2 ? { notes: null } : {}), ...{ reviewedAt: new Date('1900-01-01') } })
       expect(reviewed.notes).toBe(index % 2 ? undefined : 'Retained note')
       expect(reviewed.justifiedByStaffId).toBe('user1')
       expect(reviewed.justifiedAt!.getFullYear()).toBeGreaterThan(1900)
     }
-    await expect(service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', lessonSessionId: 'ses1', assessmentId: 'assessment-review', reason: 'Ambiguous' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
-    await expect(service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', assessmentId: 'assessment-review', reason: 'No call' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
+    await expect(service.attendanceWorkflow.reviewJustification({ studentId: 'stu1', lessonSessionId: 'ses1', assessmentId: 'assessment-review', reason: 'Ambiguous' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
+    await expect(service.attendanceWorkflow.reviewJustification({ studentId: 'stu1', assessmentId: 'assessment-review', reason: 'No call' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
   })
 })

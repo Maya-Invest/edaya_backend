@@ -173,7 +173,7 @@ describeIntegration('atomic workflow safeguards', () => {
       startsAt: new Date('2026-09-01T08:00:00Z'),
       endsAt: new Date('2026-09-01T09:00:00Z'),
     })
-    await expect(app.schedulingWorkflow.recordLessonSessionAttendance({
+    await expect(app.legacyStaffAttendanceWorkflow.recordLessonSessionAttendance({
       lessonSessionId: 'lesson',
       attendanceByStudent: { student: AttendanceStatus.Present, missing: AttendanceStatus.Absent },
     })).rejects.toMatchObject({ code: AuthorizationErrorCode.Forbidden })

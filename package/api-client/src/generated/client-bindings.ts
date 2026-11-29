@@ -1201,6 +1201,31 @@ export const clientBindings = {
         "requestSchemaName": "SubmitAssessmentMarksCommand",
         "responseSchemaName": "Assessment"
       },
+      "saveAttendanceDraft": {
+        "publicName": "save-attendance-draft",
+        "requestSchemaName": "SaveAttendanceDraftCommand",
+        "responseSchemaName": "AttendanceSheet"
+      },
+      "submitAttendance": {
+        "publicName": "submit-attendance",
+        "requestSchemaName": "SubmitAttendanceCommand",
+        "responseSchemaName": "AttendanceSheet"
+      },
+      "recordAttendanceArrival": {
+        "publicName": "record-attendance-arrival",
+        "requestSchemaName": "RecordAttendanceArrivalCommand",
+        "responseSchemaName": "AttendanceMarkResponse"
+      },
+      "recordAttendanceDeparture": {
+        "publicName": "record-attendance-departure",
+        "requestSchemaName": "RecordAttendanceDepartureCommand",
+        "responseSchemaName": "TeacherAttendanceDepartureResponse"
+      },
+      "correctAttendanceMark": {
+        "publicName": "correct-attendance-mark",
+        "requestSchemaName": "CorrectAttendanceMarkCommand",
+        "responseSchemaName": "AttendanceMarkResponse"
+      },
       "saveTeacherAttendanceDraft": {
         "publicName": "save-teacher-attendance-draft",
         "requestSchemaName": "SaveTeacherAttendanceDraftCommand",
@@ -2042,6 +2067,11 @@ export const clientBindings = {
         "publicName": "get-student-timetable",
         "requestSchemaName": "GetStudentTimetableQuery",
         "responseSchemaName": "StudentTimetableResponse"
+      },
+      "getAttendanceCall": {
+        "publicName": "get-attendance-call",
+        "requestSchemaName": "GetAttendanceCallQuery",
+        "responseSchemaName": "AttendanceCallResponse"
       },
       "getTeacherAttendanceCall": {
         "publicName": "get-teacher-attendance-call",

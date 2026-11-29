@@ -30,11 +30,11 @@ describe('teacher attendance and logbook writes use current subject and homeroom
 
   test('subject teacher submits a private complete call; unrelated students and removed assignments are denied', async () => {
     const input = { requestId: 'draft', expectedVersion: 0, anchor: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' as const }] }
-    await service.teacherCorrectionsWorkflow.attendanceCall('save', input)
+    await service.attendanceWorkflow.legacyCall('save', input)
     expect(await fixture.repositories.attendance.count()).toBe(0)
-    await expect(service.schedulingWorkflow.recordAttendance({ id: 'legacy', studentId: 'student-a', lessonSessionId: 'lesson', status: AttendanceStatus.Present })).rejects.toMatchObject({ code: 'ATTENDANCE_CALL_COMMAND_REQUIRED' })
-    await expect(service.teacherCorrectionsWorkflow.attendanceCall('save', { ...input, requestId: 'other', expectedVersion: 1, entries: [{ studentId: 'student-other', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
-    await service.teacherCorrectionsWorkflow.attendanceCall('submit', { ...input, requestId: 'finish', expectedVersion: 1 })
+    await expect(service.legacyStaffAttendanceWorkflow.recordAttendance({ id: 'legacy', studentId: 'student-a', lessonSessionId: 'lesson', status: AttendanceStatus.Present })).rejects.toMatchObject({ code: 'ATTENDANCE_CALL_COMMAND_REQUIRED' })
+    await expect(service.attendanceWorkflow.legacyCall('save', { ...input, requestId: 'other', expectedVersion: 1, entries: [{ studentId: 'student-other', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
+    await service.attendanceWorkflow.legacyCall('submit', { ...input, requestId: 'finish', expectedVersion: 1 })
     expect(await fixture.repositories.attendance.count()).toBe(1)
     await fixture.repositories.teacherAssignments.delete('teaching')
     await expect(service.getTeacherAttendanceCall({ anchor: input.anchor })).rejects.toBeInstanceOf(AuthorizationError)
@@ -43,7 +43,7 @@ describe('teacher attendance and logbook writes use current subject and homeroom
   test('homeroom assignment cannot submit subject lesson attendance', async () => {
     await fixture.repositories.teacherAssignments.delete('teaching')
     await fixture.repositories.teacherAssignments.save(new TeacherAssignment({ id: 'homeroom', teacherId: 'teacher-a', academicYearId: 'year-a', classGroupId: 'class-a', kind: TeacherAssignmentKind.Homeroom }))
-    await expect(service.teacherCorrectionsWorkflow.attendanceCall('submit', { requestId: 'denied', expectedVersion: 0, anchor: { kind: 'lesson', lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
+    await expect(service.attendanceWorkflow.legacyCall('submit', { requestId: 'denied', expectedVersion: 0, anchor: { kind: 'lesson', lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
     expect(await fixture.repositories.attendance.count()).toBe(0)
   })
 

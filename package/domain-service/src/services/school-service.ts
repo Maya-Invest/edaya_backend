@@ -11,6 +11,8 @@ import type { NotificationTemplatePreviewInput } from './workflows/notification-
 import { AuthorizationError, AuthorizationErrorCode, requireActorSchoolId } from '@edaya/authorization'
 import { ReportCardResultStatus, StudentPhotoSubmissionStatus } from '@edaya/core'
 import { AccessControlServiceWorkflow } from '../capabilities/access-control/access-control-workflow'
+import { AttendanceWorkflow } from '../capabilities/attendance/attendance-workflow'
+import { LegacyStaffAttendanceMarks } from '../capabilities/attendance/legacy-staff-marks'
 import { ConversationsWorkflow } from '../capabilities/conversations/conversations-workflow'
 import { FinanceServiceWorkflow } from '../capabilities/finance/finance-workflow'
 import { getGuardianFeesSummary, getGuardianPaymentDetail, getGuardianSettlements } from '../capabilities/finance/queries/guardian-payment'
@@ -97,6 +99,8 @@ export class SchoolService {
   get documentsWorkflow(): DocumentsServiceWorkflow { return this.workflow('documentsWorkflow', base => new DocumentsServiceWorkflow(base)) }
   get familyFeedbackWorkflow(): FamilyFeedbackServiceWorkflow { return this.workflow('familyFeedbackWorkflow', base => new FamilyFeedbackServiceWorkflow(base)) }
   get teacherCorrectionsWorkflow(): TeacherCorrectionsWorkflow { return this.workflow('teacherCorrectionsWorkflow', base => new TeacherCorrectionsWorkflow(base)) }
+  get attendanceWorkflow(): AttendanceWorkflow { return this.workflow('attendanceWorkflow', base => new AttendanceWorkflow(base)) }
+  get legacyStaffAttendanceWorkflow(): LegacyStaffAttendanceMarks { return this.workflow('legacyStaffAttendanceWorkflow', base => new LegacyStaffAttendanceMarks(base)) }
   get conversationsWorkflow(): ConversationsWorkflow { return this.workflow('conversationsWorkflow', base => new ConversationsWorkflow(base)) }
 
   /** Command handlers resolve their workflow when invoked, not when the map is built. */
@@ -121,8 +125,11 @@ export class SchoolService {
   listConversations(input: Parameters<ConversationsWorkflow['list']>[0]) { return this.conversationsWorkflow.list(input) }
   getConversation(input: Parameters<ConversationsWorkflow['detail']>[0]) { return this.conversationsWorkflow.detail(input) }
 
-  async getTeacherAttendanceCall(input: Parameters<TeacherCorrectionsWorkflow['getAttendanceCall']>[0]) { return this.teacherCorrectionsWorkflow.getAttendanceCall(input) }
-  getTeacherDailyAttendanceStatus(input: Parameters<TeacherCorrectionsWorkflow['getDailyAttendanceStatus']>[0]) { return this.teacherCorrectionsWorkflow.getDailyAttendanceStatus(input) }
+  getAttendanceCall(input: Parameters<AttendanceWorkflow['getCall']>[0]) { return this.attendanceWorkflow.getCall(input) }
+  /** @deprecated Use `getAttendanceCall`. */
+  getTeacherAttendanceCall(input: Parameters<AttendanceWorkflow['getLegacyCall']>[0]) { return this.attendanceWorkflow.getLegacyCall(input) }
+  /** @deprecated `getAttendanceCall` returns `submitted` for any occurrence. */
+  getTeacherDailyAttendanceStatus(input: Parameters<AttendanceWorkflow['getDailyStatus']>[0]) { return this.attendanceWorkflow.getDailyStatus(input) }
   async getTeacherWorkflowState(input: Parameters<TeacherCorrectionsWorkflow['getWorkflowState']>[0]) { return this.teacherCorrectionsWorkflow.getWorkflowState(input) }
   async listTeacherCorrections(input: Parameters<TeacherCorrectionsWorkflow['list']>[0]) { return this.teacherCorrectionsWorkflow.list(input) }
   async getTeacherCorrection(input: { correctionId: string }) { return this.teacherCorrectionsWorkflow.detail(input) }
@@ -403,6 +410,8 @@ function lazyWorkflowHandlers(service: SchoolService): Parameters<typeof createS
   return {
     get conversations() { return service.conversationsWorkflow },
     get teacherCorrections() { return service.teacherCorrectionsWorkflow },
+    get attendance() { return service.attendanceWorkflow },
+    get legacyStaffAttendance() { return service.legacyStaffAttendanceWorkflow },
     get setup() { return service.setupWorkflow },
     get accessControl() { return service.accessControlWorkflow },
     get accountInvitation() { return service.accountInvitationWorkflow },
