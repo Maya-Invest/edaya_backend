@@ -26,8 +26,8 @@ import {
   withShortName,
 } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
+import { TimetableGenerationServiceWorkflow } from '../../../src/capabilities/timetable/timetable-generation-workflow'
 import { BaseSchoolService } from '../../../src/services/base-school-service'
-import { TimetableGenerationServiceWorkflow } from '../../../src/services/workflows/timetable-generation'
 import { createCurriculumTestApp as createTestApp } from '../../support/create-test-app'
 import { createTestStaffActor } from '../../support/test-actor'
 

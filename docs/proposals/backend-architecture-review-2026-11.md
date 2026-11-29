@@ -181,6 +181,10 @@ As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the wor
 | 3.3 | `SchoolService` builds workflows and command handlers on first use. |
 | 3.4 | `AuthorizationError`, the cron expression rules and the reminder lead-time constants moved to `@edaya/core`, with re-exports kept. `@edaya/adaptor-postgres` has no runtime import from the service, and `@edaya/authorization` is now only a dev dependency. |
 | 3.1 (pilot) | Finance is consolidated under `capabilities/finance/` (`finance-workflow.ts`, `queries/`, `entity-configs/`), and the explicit-dependency guard now covers that folder. |
+| 3.1 + 3.2 timetable | `capabilities/timetable/` now holds `timetable-generation-workflow.ts` and `queries/timetable.ts`. The workflow receives 19 named repositories through the `timetableGeneration` scope instead of 30 reaches into the shared bundle. The shared helpers (`collectNonSchoolDates`, `resolveWeeklyTemplateSpace`, `regeneratableSessionIds`) declare the repositories they read. Homeroom lookups use school-bound reads instead of `AccessFacts`. The guard covers the folder. |
+| 3.1 + 3.2 access control | `capabilities/access-control/` now holds `access-control-workflow.ts` and the five staff-permission entity configs. The grant planner takes named `GrantPlanRepositories` for its own reads plus an optional `delegation` input (the actor and the authorization policy's repositories) for delegation checks, so data access and authorization stay separate. The workflow has no remaining reach into the shared bundle, and the guard covers the folder. |
+| 3.1 + 3.2 conversations | `capabilities/conversations/conversations-workflow.ts` uses a six-repository `conversations` scope. School-bound reads go through the shared `capabilities/shared/school-bound.ts`, which fails closed with `AuthorizationError` instead of the old `forSchool!` assertions (now used by timetable too). The business-preferences workflow got its own scope. One guard rule now covers all of `capabilities/`, except the generic import engine, which addresses repositories by key. |
+| Config linter | `tests/services/managed-entities/config-linter.test.ts` now scans every `capabilities/<area>/entity-configs/` folder as well as the legacy config root. Moving the finance configs in the pilot had quietly removed them from its checks; they are covered again. |
 
 ### Deferred, with reasons
 
@@ -189,7 +193,7 @@ As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the wor
 | 1.5 formatting | One repo-wide reformat touches about 400 files. Do it in its own commit, with `.git-blame-ignore-revs`, when no branches are in flight. |
 | 2.5 command schemas | Lower value than assumed (see the F5 correction) and high churn (121 schemas). Do it per capability, alongside the 3.1 moves. |
 | 3.1 remaining capabilities | One capability per PR, using the finance pilot as the pattern, so each move stays reviewable and doesn't collide with concurrent work. |
-| 3.2 explicit dependencies | `timetable-generation` (31 uses of `base.repositories`), `access-control` (11) and `conversations` (10) need real refactors, not moves. Do each with its capability move. |
+| 3.2 explicit dependencies | Done for timetable generation, access control and conversations. Smaller leftovers remain in legacy `services/workflows/` (`report-configuration`, `student`, `grading-configuration`, `setup`, `academics`, `notification-*`, `configuration-editors`) and move with their capabilities. |
 | 4.1 CRUD review | Product decision; see the table below. Changing exposure breaks clients. `message-deliveries` is done. |
 | 4.2 authorization containment | Do per capability, with 3.1. |
 | 4.3 performance | Benchmark first. `accountRequiresPrivilegedTotp` makes up to three small queries per membership, on sign-in only, so it is not worth changing unmeasured. |

@@ -1,15 +1,15 @@
 import type { Guardian, StaffManualPermissionAssignmentInput, StaffMember, StaffPermissionProfile, Student, Teacher, UserScopeSelection } from '@edaya/core'
-import type { PermissionResolutionReport } from '../../capabilities/access-control/resolve-staff-profile-grants'
-import type { BaseSchoolService } from '../base-school-service'
-import type { AccessControlWorkflowRepositories } from '../runtime/workflow-repository-catalog'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { AccessControlWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import type { PermissionResolutionReport, StaffGrantPlanInput } from './resolve-staff-profile-grants'
 import { randomUUID } from 'node:crypto'
 import { BusinessRuleViolationError, corePermissionDefinition, findPublishedAcademicYear, grantScopesEquivalent, StaffManualPermissionAssignment as StaffManualPermissionAssignmentEntity, StaffPermissionProfileBinding as StaffPermissionProfileBindingEntity, StaffPermissionProfile as StaffPermissionProfileEntity, StaffPermissionScopeDefaults as StaffPermissionScopeDefaultsEntity, validatePermissionScopes, withShortName } from '@edaya/core'
 
-import { planStaffPermissionGrants, resolveStaffProfileGrants, validateScopeSelections } from '../../capabilities/access-control/resolve-staff-profile-grants'
-import { linkSubjectToActor, relinkSubjectToActor, unlinkSubjectFromActor } from '../account-linking/link-subject-to-actor'
+import { linkSubjectToActor, relinkSubjectToActor, unlinkSubjectFromActor } from '../../services/account-linking/link-subject-to-actor'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 
-import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
-import { BaseServiceWorkflow } from './base-service-workflow'
+import { BaseServiceWorkflow } from '../../services/workflows/base-service-workflow'
+import { planStaffPermissionGrants, resolveStaffProfileGrants, validateScopeSelections } from './resolve-staff-profile-grants'
 
 export interface LinkActorSubjectInput {
   subjectId: string
@@ -70,6 +70,11 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
   constructor(base: BaseSchoolService) {
     super(base)
     this.repositories = pickWorkflowRepositories('accessControl', base.repositories)
+  }
+
+  /** Grant planning reads this workflow's repositories; the delegation check uses the authorization policy's own. */
+  private grantPlanContext(): Pick<StaffGrantPlanInput, 'delegation' | 'repositories'> {
+    return { delegation: { actor: this.baseService.actor, repositories: this.baseService.access.repositories }, repositories: this.repositories }
   }
 
   async linkActorSubject(input: LinkActorSubjectInput): Promise<LinkActorSubjectResult> {
@@ -139,7 +144,7 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
     const academicYearId = requestedYear ?? (await findPublishedAcademicYear(this.repositories.academicYears, staff.schoolId))?.id
     if (!academicYearId)
       throw new BusinessRuleViolationError('STAFF_PROFILE_ACADEMIC_YEAR_REQUIRED', 'An academic year is required')
-    await validateScopeSelections(this.baseService.repositories, staff.schoolId, academicYearId, [])
+    await validateScopeSelections(this.repositories, staff.schoolId, academicYearId, [])
     return { staff, academicYearId }
   }
 
@@ -157,8 +162,8 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
       if (!corePermissionDefinition(assignment.permission).staffAssignable)
         throw new BusinessRuleViolationError('PERMISSION_SCOPE_INVALID', 'Platform actions cannot be staff permissions')
       for (const scope of assignment.customScopes) validatePermissionScopes(assignment.permission, [scope])
-      await validateScopeSelections(this.baseService.repositories, staff.schoolId, academicYearId, assignment.customScopes)
-      const args = { actor: this.baseService.actor, repositories: this.baseService.repositories, staffId: staff.id, academicYearId, manual: assignment }
+      await validateScopeSelections(this.repositories, staff.schoolId, academicYearId, assignment.customScopes)
+      const args = { ...this.grantPlanContext(), staffId: staff.id, academicYearId, manual: assignment }
       const plan = await planStaffPermissionGrants(args)
       const own = plan.desired.find(grant => grant.sourceManualAssignmentId === assignment.id)
       if (own && plan.desired.some(grant => grant.sourceProfileId && grant.permission === own.permission && grantScopesEquivalent(grant.scopes, own.scopes)))
@@ -178,8 +183,8 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
       const { staff, academicYearId } = await this.staffYear(input.staffId, input.academicYearId)
       const existing = await this.repositories.staffPermissionScopeDefaults.findOne({ staffId: staff.id, academicYearId })
       const defaults = new StaffPermissionScopeDefaultsEntity({ id: existing?.id ?? randomUUID(), schoolId: staff.schoolId, staffId: staff.id, academicYearId, scopes: [...input.scopes], createdAt: existing?.createdAt, updatedAt: new Date() })
-      await validateScopeSelections(this.baseService.repositories, staff.schoolId, academicYearId, defaults.scopes)
-      const args = { actor: this.baseService.actor, repositories: this.baseService.repositories, staffId: staff.id, academicYearId, defaults }
+      await validateScopeSelections(this.repositories, staff.schoolId, academicYearId, defaults.scopes)
+      const args = { ...this.grantPlanContext(), staffId: staff.id, academicYearId, defaults }
       if (input.previewOnly)
         return { ...defaults.data, resolution: (await planStaffPermissionGrants(args)).report }
       await this.repositories.staffPermissionScopeDefaults.save(defaults)
@@ -198,7 +203,7 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
       const profile = new StaffPermissionProfileEntity(withShortName({ id: input.id, schoolId, name: input.name, shortName: input.shortName ?? existing?.shortName, description: input.description, permissions: input.permissions, sourceKey: existing?.sourceKey, createdAt: existing?.createdAt, updatedAt: new Date() }))
       const bindings = await this.repositories.staffPermissionProfileBindings.list({ profileId: profile.id })
       const staffIds = [...new Set(bindings.map(binding => binding.staffId))]
-      const args = (staffId: string) => ({ actor: this.baseService.actor, repositories: this.baseService.repositories, staffId, profile })
+      const args = (staffId: string) => ({ ...this.grantPlanContext(), staffId, profile })
       const resolution: PermissionResolutionReport = { changes: [], warnings: [] }
       if (!input.previewOnly)
         await this.repositories.staffPermissionProfiles.save(profile)
@@ -222,8 +227,8 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
       const existing = await this.repositories.staffPermissionProfileBindings.findOne({ staffId: staff.id, profileId: profile.id, academicYearId })
       const yearBindings = await this.repositories.staffPermissionProfileBindings.list({ staffId: staff.id, academicYearId })
       const binding = new StaffPermissionProfileBindingEntity({ id: existing?.id ?? randomUUID(), schoolId: staff.schoolId, staffId: staff.id, profileId: profile.id, academicYearId, customScopes: [...input.customScopes], useDefaultScopes: input.useDefaultScopes, sortOrder: existing?.sortOrder ?? Math.max(-1, ...yearBindings.map(row => row.sortOrder)) + 1, createdAt: existing?.createdAt, updatedAt: new Date() })
-      await validateScopeSelections(this.baseService.repositories, staff.schoolId, academicYearId, binding.customScopes)
-      const args = { actor: this.baseService.actor, repositories: this.baseService.repositories, staffId: staff.id, academicYearId, binding }
+      await validateScopeSelections(this.repositories, staff.schoolId, academicYearId, binding.customScopes)
+      const args = { ...this.grantPlanContext(), staffId: staff.id, academicYearId, binding }
       if (input.previewOnly)
         return { ...binding.data, resolution: (await planStaffPermissionGrants(args)).report }
       await this.repositories.staffPermissionProfileBindings.save(binding)
@@ -257,7 +262,7 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
           updatedAt: new Date(),
         }))
       }
-      const resolution = await resolveStaffProfileGrants({ actor: this.baseService.actor, repositories: this.baseService.repositories, staffId: staff.id, academicYearId })
+      const resolution = await resolveStaffProfileGrants({ ...this.grantPlanContext(), staffId: staff.id, academicYearId })
       return { bindings: (await this.repositories.staffPermissionProfileBindings.list({ staffId: staff.id, academicYearId })).map(row => row.data), resolution }
     }, this.permissionLock())
   }
@@ -271,8 +276,7 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
         throw new BusinessRuleViolationError('UNKNOWN_PERMISSION_PROFILE_BINDING', 'This staff member does not have that permission profile in this year')
       await this.repositories.staffPermissionProfileBindings.delete(binding.id)
       return { staffId: staff.id, profileId: input.profileId, resolution: await resolveStaffProfileGrants({
-        actor: this.baseService.actor,
-        repositories: this.baseService.repositories,
+        ...this.grantPlanContext(),
         staffId: staff.id,
         academicYearId,
       }) }
@@ -288,7 +292,7 @@ export class AccessControlServiceWorkflow extends BaseServiceWorkflow {
       this.checkActorSchool(assignment.schoolId)
       await this.baseService.access.assertStaffAdministrationTarget(assignment.staffId)
       await this.repositories.staffManualPermissionAssignments.delete(assignment.id)
-      return { assignmentId: assignment.id, resolution: await resolveStaffProfileGrants({ actor: this.baseService.actor, repositories: this.baseService.repositories, staffId: assignment.staffId, academicYearId: assignment.academicYearId }) }
+      return { assignmentId: assignment.id, resolution: await resolveStaffProfileGrants({ ...this.grantPlanContext(), staffId: assignment.staffId, academicYearId: assignment.academicYearId }) }
     }, this.permissionLock())
   }
 }

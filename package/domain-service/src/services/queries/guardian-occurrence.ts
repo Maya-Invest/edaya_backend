@@ -1,14 +1,14 @@
 import type { AccessPolicies } from '@edaya/authorization'
 import type { Assessment } from '@edaya/core'
+import type { TimetableEvent, TimetableEventKind } from '../../capabilities/timetable/queries/timetable'
 import type { BaseSchoolService } from '../base-school-service'
-import type { TimetableEvent, TimetableEventKind } from './timetable'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { guardianLogbookText } from '../../capabilities/academics/guardian-logbook-text'
 import { loadInBatches } from '../../capabilities/shared/bounded-reads'
 import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
+import { isInClassTimetableAssessment, lessonEventFromSession, selectedAssessmentEvent } from '../../capabilities/timetable/queries/timetable'
 import { getGuardianAssessmentResult } from './guardian-period-results'
 import { filterStudentTimetableEvents } from './subject-enrollment'
-import { isInClassTimetableAssessment, lessonEventFromSession, selectedAssessmentEvent } from './timetable'
 
 interface GuardianOccurrenceInput { studentId: string, academicYearId: string, occurrenceId: string, kind?: TimetableEventKind }
 interface SelectedOccurrence { event: TimetableEvent, sessionNote?: string, assessment?: Assessment }

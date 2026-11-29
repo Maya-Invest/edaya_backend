@@ -2,7 +2,7 @@ import type { SchoolRepositories } from '../../ports/school-repositories'
 
 export const WORKFLOW_REPOSITORY_KEYS = {
   setup: ['schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels'],
-  accessControl: ['staffMembers', 'guardians', 'students', 'guardianLinks', 'teachers', 'staffPermissionProfiles', 'staffPermissionProfileBindings', 'staffPermissionAssignments', 'staffPermissionScopeDefaults', 'staffManualPermissionAssignments', 'academicYears'],
+  accessControl: ['staffMembers', 'guardians', 'students', 'guardianLinks', 'teachers', 'staffPermissionProfiles', 'staffPermissionProfileBindings', 'staffPermissionAssignments', 'staffPermissionScopeDefaults', 'staffManualPermissionAssignments', 'academicYears', 'classGroups', 'gradeLevels', 'subjects'],
   academics: [
     'subjects',
     'subjectMatters',
@@ -133,6 +133,30 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'guardians',
     'guardianLinks',
   ],
+  businessPreferences: ['businessPreferences', 'teachers', 'guardians'],
+  conversations: ['conversations', 'staffMembers', 'schools', 'students', 'guardians', 'teachers'],
+  timetableGeneration: [
+    'academicYears',
+    'classGroups',
+    'gradeLevels',
+    'schools',
+    'classSubjects',
+    'subjects',
+    'teachers',
+    'teacherAssignments',
+    'teacherUnavailabilities',
+    'lessonSessions',
+    'calendarEvents',
+    'periodDefinitions',
+    'assessments',
+    // Regeneration protection: references that keep a generated session in place.
+    'attendance',
+    'classSubjectProgress',
+    'incidents',
+    'staffAssignments',
+    'resourceAssignments',
+    'teacherCorrections',
+  ],
   familyFeedback: [
     'familyFeedbackTemplates',
     'familyFeedbackCampaigns',
@@ -198,5 +222,11 @@ export type BehaviorWorkflowRepositories = WorkflowRepositoryDeps<'behavior'>
 export type FinanceWorkflowRepositories = WorkflowRepositoryDeps<'finance'>
 
 export type DocumentsWorkflowRepositories = WorkflowRepositoryDeps<'documents'>
+
+export type BusinessPreferencesWorkflowRepositories = WorkflowRepositoryDeps<'businessPreferences'>
+
+export type ConversationsWorkflowRepositories = WorkflowRepositoryDeps<'conversations'>
+
+export type TimetableGenerationWorkflowRepositories = WorkflowRepositoryDeps<'timetableGeneration'>
 
 export type FamilyFeedbackWorkflowRepositories = WorkflowRepositoryDeps<'familyFeedback'>

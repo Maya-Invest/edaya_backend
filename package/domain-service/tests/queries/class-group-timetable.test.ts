@@ -1,7 +1,7 @@
 import type { SchoolRepositories } from '@edaya/service'
 import { Assessment, AssessmentKind, LessonSession, OccurrenceStatus, Teacher, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
-import { buildClassGroupTimetable } from '../../src/services/queries/timetable'
+import { buildClassGroupTimetable } from '../../src/capabilities/timetable/queries/timetable'
 
 function lessonSession(overrides: Partial<ConstructorParameters<typeof LessonSession>[0]> & { id: string }): LessonSession {
   return new LessonSession({

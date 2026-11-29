@@ -4,7 +4,7 @@ import { OccurrenceStatus } from '@edaya/core'
 import { loadInBatches } from '../shared/bounded-reads'
 
 /** Called under the academic-state lock, before deleting any generated sessions. */
-export async function regeneratableSessionIds(repositories: SchoolRepositories, schoolId: string, sessions: readonly LessonSession[]): Promise<string[]> {
+export async function regeneratableSessionIds(repositories: Pick<SchoolRepositories, 'attendance' | 'classSubjectProgress' | 'assessments' | 'incidents' | 'staffAssignments' | 'resourceAssignments' | 'teacherCorrections'>, schoolId: string, sessions: readonly LessonSession[]): Promise<string[]> {
   const candidates = sessions.filter(session => session.timetableGenerated
     && session.schoolId === schoolId
     && session.status === OccurrenceStatus.Pending

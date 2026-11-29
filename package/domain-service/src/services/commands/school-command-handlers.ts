@@ -1,5 +1,7 @@
 import type { appendIncidentFollowUpSchema, AttachmentInput, attendanceArrivalSchema, attendanceCallSchema, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, validateTeacherLogbookSchema } from '@edaya/core'
 import type { z } from 'zod'
+import type { AccessControlServiceWorkflow, ApplyStaffPermissionProfileInput, ConfigurePermissionProfileInput, LinkActorSubjectInput, RemoveStaffPermissionProfileInput, ReorderStaffPermissionProfilesInput } from '../../capabilities/access-control/access-control-workflow'
+import type { ConversationsWorkflow } from '../../capabilities/conversations/conversations-workflow'
 import type { ClearTeacherSignatureInput, CompleteTeacherSignatureUploadInput, CreateTeacherSignatureUploadInput } from '../../capabilities/files/teacher-signatures'
 import type {
   AdjustStudentChargeInput,
@@ -17,6 +19,11 @@ import type {
   UpdateCatalogServiceInput,
   WaiveStudentChargeInput,
 } from '../../capabilities/finance/finance-workflow'
+import type {
+  GenerateClassGroupTimetableInput,
+  GenerateSchoolTimetableInput,
+  TimetableGenerationServiceWorkflow,
+} from '../../capabilities/timetable/timetable-generation-workflow'
 import type { SchoolCommandKey } from '../runtime/school-command-catalog'
 import type {
   AcademicsServiceWorkflow,
@@ -30,7 +37,6 @@ import type {
   SetClassSubjectOfferedInput,
   UpdateSubjectInput,
 } from '../workflows/academics'
-import type { AccessControlServiceWorkflow, ApplyStaffPermissionProfileInput, ConfigurePermissionProfileInput, LinkActorSubjectInput, RemoveStaffPermissionProfileInput, ReorderStaffPermissionProfilesInput } from '../workflows/access-control'
 import type {
   AccountInvitationServiceWorkflow,
   ResendAccountInvitationInput,
@@ -73,7 +79,6 @@ import type {
   UnregisterPushDeviceInput,
   UpdateNotificationContactInput,
 } from '../workflows/communications'
-import type { ConversationsWorkflow } from '../workflows/conversations'
 import type {
   CorrectDocumentIssuanceInput,
   DocumentsServiceWorkflow,
@@ -166,11 +171,6 @@ import type {
   WithdrawStudentPhotoSubmissionInput,
 } from '../workflows/student'
 import type { TeacherCorrectionsWorkflow } from '../workflows/teacher-corrections'
-import type {
-  GenerateClassGroupTimetableInput,
-  GenerateSchoolTimetableInput,
-  TimetableGenerationServiceWorkflow,
-} from '../workflows/timetable-generation'
 
 export interface SchoolWorkflowHandlers {
   readonly conversations: ConversationsWorkflow

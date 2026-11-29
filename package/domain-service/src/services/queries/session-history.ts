@@ -3,8 +3,8 @@ import type { BaseSchoolService } from '../base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { loadInBatches } from '../../capabilities/shared/bounded-reads'
+import { buildTeacherTimetable } from '../../capabilities/timetable/queries/timetable'
 import { getStudentTimetable } from './subject-enrollment'
-import { buildTeacherTimetable } from './timetable'
 
 export interface SessionHistoryInput {
   academicYearId: string

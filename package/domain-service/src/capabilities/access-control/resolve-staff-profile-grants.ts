@@ -1,4 +1,4 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
+import type { AuthorizationRepositories, SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { GrantScope, Permission, PermissionResolutionWarning, StaffManualPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import { AccessFacts, assertGrantDelegation, validateGrantTargets } from '@edaya/authorization'
@@ -17,9 +17,16 @@ export interface PermissionResolutionReport {
   changes: PermissionGrantChange[]
   warnings: (PermissionResolutionWarning & { staffId: string, staffName: string, academicYearId: string, assignmentId: string })[]
 }
+/** Repositories that scope validation reads to check a selection belongs to the school and year. */
+export type ScopeSelectionRepositories = Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'gradeLevels' | 'students' | 'subjects'>
+
+/** Repositories the grant planner reads and writes. */
+export type GrantPlanRepositories = ScopeSelectionRepositories & Pick<SchoolRepositories, 'staffMembers' | 'staffPermissionProfiles' | 'staffPermissionProfileBindings' | 'staffPermissionAssignments' | 'staffPermissionScopeDefaults' | 'staffManualPermissionAssignments'>
+
 export interface StaffGrantPlanInput {
-  actor?: SchoolScopedActorMetadata
-  repositories: SchoolRepositories
+  /** When present, the acting caller must be allowed to grant every changed permission to its targets. */
+  delegation?: { actor: SchoolScopedActorMetadata, repositories: AuthorizationRepositories }
+  repositories: GrantPlanRepositories
   staffId: string
   academicYearId?: string
   profile?: StaffPermissionProfile
@@ -40,7 +47,7 @@ function grantsUnchanged(before: StaffPermissionAssignment, after: StaffPermissi
 }
 
 /** Validate saved references independently of the permission catalog. */
-export async function scopeSelectionIsValid(repositories: SchoolRepositories, schoolId: string, academicYearId: string, scope: GrantScope): Promise<boolean> {
+export async function scopeSelectionIsValid(repositories: ScopeSelectionRepositories, schoolId: string, academicYearId: string, scope: GrantScope): Promise<boolean> {
   const sameSchool = (entity: { schoolId?: string } | undefined) => Boolean(entity && (!entity.schoolId || entity.schoolId === schoolId))
   switch (scope.kind) {
     case 'school': case 'all': return true
@@ -68,7 +75,7 @@ export async function scopeSelectionIsValid(repositories: SchoolRepositories, sc
   }
 }
 
-export async function validateScopeSelections(repositories: SchoolRepositories, schoolId: string, academicYearId: string, scopes: readonly GrantScope[]): Promise<void> {
+export async function validateScopeSelections(repositories: ScopeSelectionRepositories, schoolId: string, academicYearId: string, scopes: readonly GrantScope[]): Promise<void> {
   const year = await repositories.academicYears.findById(academicYearId)
   if (!year || year.schoolId !== schoolId)
     throw new BusinessRuleViolationError('PERMISSION_SCOPE_YEAR_INVALID', 'Academic year belongs to a different school or does not exist')
@@ -79,7 +86,7 @@ export async function validateScopeSelections(repositories: SchoolRepositories, 
 }
 
 export async function planStaffPermissionGrants(args: StaffGrantPlanInput) {
-  const { actor, repositories, staffId } = args
+  const { delegation, repositories, staffId } = args
   const staff = await repositories.staffMembers.findById(staffId)
   if (!staff)
     throw new BusinessRuleViolationError('UNKNOWN_STAFF', `Unknown staff: ${staffId}`)
@@ -166,8 +173,8 @@ export async function planStaffPermissionGrants(args: StaffGrantPlanInput) {
   const existing = (await repositories.staffPermissionAssignments.list(filter)).filter(grant => grant.sourceProfileId || grant.sourceManualAssignmentId)
   const existingById = new Map(existing.map(grant => [grant.id, grant]))
   const desiredById = new Map(desired.map(grant => [grant.id, grant]))
-  if (actor) {
-    const facts = new AccessFacts(actor, repositories)
+  if (delegation) {
+    const facts = new AccessFacts(delegation.actor, delegation.repositories)
     for (const grant of desired) await validateGrantTargets(facts, grant)
     const changed = desired.filter((grant) => {
       const before = existingById.get(grant.id)

@@ -1,14 +1,22 @@
 import type { Conversation, ConversationPlacement, ConversationReadScope } from '@edaya/core'
 import type { z } from 'zod'
-import type { BaseSchoolService } from '../base-school-service'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { ConversationsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createStaffActorMetadata, denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, CONVERSATION_NOTIFY_KIND, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, markConversationReadSchema, Permission, replyConversationSchema, resolveConversationSchema, startConversationSchema, startTeacherConversationSchema, teacherGuardianRecipientsQuerySchema } from '@edaya/core'
-import { schoolCommandScope } from '../commands/school-command-scope'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { schoolBound } from '../shared/school-bound'
 
 export class ConversationsWorkflow {
-  constructor(private readonly base: BaseSchoolService) {}
+  private readonly repositories: ConversationsWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('conversations', base.repositories)
+  }
+
   private get actor() { return this.base.actor }
-  private get store() { return this.base.repositories.conversations }
+  private get store() { return this.repositories.conversations }
   private get access() { return this.base.access.conversations }
   private human() {
     const actor = this.actor
@@ -54,13 +62,13 @@ export class ConversationsWorkflow {
   }
 
   async schoolRecipients() {
-    const members = await this.base.repositories.staffMembers.forSchool!(this.actor.schoolId).list({ isActive: true })
+    const members = await schoolBound(this.repositories.staffMembers, this.actor.schoolId).list({ isActive: true })
     const result: typeof members = []
     for (const member of members) {
       if (member.accountKind !== 'human' || !member.subjectId)
         continue
       const actor = createStaffActorMetadata({ schoolId: this.actor.schoolId, staffMemberId: member.id, subjectId: member.subjectId, requestId: this.actor.requestId, authenticatedAt: new Date(), assuranceLevel: ActorAssuranceLevel.Verified })
-      const policy = createAccessPolicies({ actor, repositories: this.base.repositories }).conversations
+      const policy = createAccessPolicies({ actor, repositories: this.base.access.repositories }).conversations
       if (await policy.staffCan(Permission.SCHOOL_MESSAGES_READ) && await policy.staffCan(Permission.SCHOOL_MESSAGES_REPLY))
         result.push(member)
     }
@@ -70,7 +78,7 @@ export class ConversationsWorkflow {
   async recipients(input: z.input<typeof conversationRecipientsQuerySchema>) {
     const parsed = conversationRecipientsQuerySchema.parse(input)
     await this.access.assertStart({ destination: 'school', studentId: parsed.studentId })
-    const school = await this.base.repositories.schools.forSchool!(this.actor.schoolId).findById(this.actor.schoolId)
+    const school = await schoolBound(this.repositories.schools, this.actor.schoolId).findById(this.actor.schoolId)
     return { schoolAvailable: (await this.schoolRecipients()).length > 0, schoolName: school?.name ?? '', teachers: parsed.studentId ? (await this.access.eligibleTeachers(parsed.studentId)).map(({ assignmentIds: _, ...teacher }) => teacher) : [] }
   }
 
@@ -94,8 +102,8 @@ export class ConversationsWorkflow {
     }, async () => {
       const { guardian, assignmentIds } = await recipient()
       const author = await this.author()
-      const school = await this.base.repositories.schools.forSchool!(this.actor.schoolId).findById(this.actor.schoolId)
-      const student = await this.base.repositories.students.forSchool!(this.actor.schoolId).findById(parsed.studentId)
+      const school = await schoolBound(this.repositories.schools, this.actor.schoolId).findById(this.actor.schoolId)
+      const student = await schoolBound(this.repositories.students, this.actor.schoolId).findById(parsed.studentId)
       if (!student || this.actor.kind !== 'teacher')
         return denyResourceAccess()
       const now = new Date().toISOString()
@@ -156,8 +164,11 @@ export class ConversationsWorkflow {
 
   private async author() {
     const actor = this.human()
-    const repo = actor.kind === 'guardian' ? this.base.repositories.guardians : actor.kind === 'teacher' ? this.base.repositories.teachers : this.base.repositories.staffMembers
-    const profile = await repo.forSchool!(actor.schoolId).findById(actor.actorId)
+    const profile = actor.kind === 'guardian'
+      ? await schoolBound(this.repositories.guardians, actor.schoolId).findById(actor.actorId)
+      : actor.kind === 'teacher'
+        ? await schoolBound(this.repositories.teachers, actor.schoolId).findById(actor.actorId)
+        : await schoolBound(this.repositories.staffMembers, actor.schoolId).findById(actor.actorId)
     if (!profile)
       denyResourceAccess()
     return { authorKind: actor.kind, authorId: actor.actorId, authorSubjectId: actor.subjectId, authorName: `${profile.firstName} ${profile.lastName}`.trim() }
@@ -188,9 +199,9 @@ export class ConversationsWorkflow {
         throw new BusinessRuleViolationError('SCHOOL_MESSAGES_UNAVAILABLE', 'School messaging is currently unavailable')
       const assignmentIds = await this.access.assertStart(parsed)
       const author = await this.author()
-      const school = await this.base.repositories.schools.forSchool!(this.actor.schoolId).findById(this.actor.schoolId)
-      const student = parsed.studentId ? await this.base.repositories.students.forSchool!(this.actor.schoolId).findById(parsed.studentId) : undefined
-      const teacher = parsed.teacherId ? await this.base.repositories.teachers.forSchool!(this.actor.schoolId).findById(parsed.teacherId) : undefined
+      const school = await schoolBound(this.repositories.schools, this.actor.schoolId).findById(this.actor.schoolId)
+      const student = parsed.studentId ? await schoolBound(this.repositories.students, this.actor.schoolId).findById(parsed.studentId) : undefined
+      const teacher = parsed.teacherId ? await schoolBound(this.repositories.teachers, this.actor.schoolId).findById(parsed.teacherId) : undefined
       const now = new Date().toISOString()
       const row: Conversation = { id: crypto.randomUUID(), schoolId: this.actor.schoolId, guardianId: this.human().actorId, destination: parsed.destination, teacherId: parsed.teacherId, studentId: parsed.studentId, assignmentIds, subject: parsed.subject, schoolName: school?.name ?? '', guardianName: author.authorName, teacherName: teacher?.fullName, studentName: student ? `${student.firstName} ${student.lastName}`.trim() : undefined, status: 'awaiting_school', version: 1, lastSequence: 1, lastMessage: parsed.body.slice(0, 160), createdAt: now, updatedAt: now, awaitingSince: now }
       await this.store.save(row)

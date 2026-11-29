@@ -1,9 +1,9 @@
 import type { StaffPermissionAssignment } from '@edaya/core'
-import type { SchoolRepositories } from '../../../../ports/school-repositories'
-import type { EntityConfigFactory } from '../../entity-config'
+import type { SchoolRepositories } from '../../../ports/school-repositories'
+import type { EntityConfigFactory } from '../../../services/entities/entity-config'
 import { BusinessRuleViolationError, grantScopesEquivalent } from '@edaya/core'
-import { config } from '../../entity-config'
-import { directSchoolTenant } from '../../entity-config/tenant'
+import { config } from '../../../services/entities/entity-config'
+import { directSchoolTenant } from '../../../services/entities/entity-config/tenant'
 
 export const staffPermissionAssignmentConfig: EntityConfigFactory<StaffPermissionAssignment> = ({ repositories, atomicExecution }) =>
   config({

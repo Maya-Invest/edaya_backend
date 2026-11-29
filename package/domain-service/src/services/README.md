@@ -33,7 +33,9 @@ src/
 | New entity or command catalog entry | `services/runtime/` |
 | Managed-entity CRUD orchestration | `services/entities/managed-entity-service.ts` |
 | Entity tenant and business validation config | `services/entities/config/<context>/` |
-| Multi-step business process | `services/workflows/<context>.ts` |
+| Multi-step business process | `capabilities/<context>/<context>-workflow.ts` (migrated: finance, timetable, access-control, conversations); legacy `services/workflows/<context>.ts` until moved |
+| Capability read model | `capabilities/<context>/queries/` |
+| Capability entity configs | `capabilities/<context>/entity-configs/` |
 | Command handler wired to catalog | `services/commands/school-command-handlers.ts` |
 | Aggregated read/query surface | `services/queries/` |
 | Actor ↔ subject linking | `services/account-linking/` |

@@ -1,8 +1,10 @@
 import type { AuthContact, BusinessPreferences, BusinessProfileScope, PhoneMethod } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
+import type { BusinessPreferencesWorkflowRepositories } from '../../../services/runtime/workflow-repository-catalog'
 import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
+import { pickWorkflowRepositories } from '../../../services/runtime/workflow-repository-catalog'
 
 export const initialBusinessPreferences: BusinessPreferences = {
   emailSource: 'use_sign_in',
@@ -18,14 +20,19 @@ export function effectiveBusinessContacts(settings: BusinessPreferences, signIn?
   return { email: settings.emailSource === 'custom' ? settings.customEmail ?? undefined : signIn?.email, phone: settings.phoneSource === 'custom' ? settings.customPhone ?? undefined : signIn?.phone }
 }
 export class BusinessPreferenceWorkflow {
-  constructor(private readonly base: BaseSchoolService) {}
+  private readonly repositories: BusinessPreferencesWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('businessPreferences', base.repositories)
+  }
+
   private async scope(): Promise<BusinessProfileScope> {
     const actor = this.base.actor
     if (actor.kind !== 'teacher' && actor.kind !== 'guardian')
       return denyResourceAccess()
     const teacher = actor.kind === 'teacher'
     const id = teacher ? actor.teacherId : actor.guardianId
-    const active = teacher ? await this.base.repositories.teachers.findById(id) : await this.base.repositories.guardians.findById(id)
+    const active = teacher ? await this.repositories.teachers.findById(id) : await this.repositories.guardians.findById(id)
     if (!active || active.schoolId !== actor.schoolId || active.subjectId !== actor.subjectId
       || ('isActive' in active ? !active.isActive : !active.hasAccess)) {
       return denyResourceAccess()
@@ -34,7 +41,7 @@ export class BusinessPreferenceWorkflow {
   }
 
   private get store() {
-    const store = this.base.repositories.businessPreferences
+    const store = this.repositories.businessPreferences
     if (!store)
       throw new BusinessRuleViolationError('preferences_unavailable', 'Messaging settings unavailable')
     return store

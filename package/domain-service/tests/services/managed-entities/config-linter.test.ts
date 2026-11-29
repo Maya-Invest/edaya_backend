@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
-const configRoot = join(import.meta.dir, '../../../src/services/entities/config')
+const sourceRoot = join(import.meta.dir, '../../../src')
+const configRoot = join(sourceRoot, 'services/entities/config')
+const capabilitiesRoot = join(sourceRoot, 'capabilities')
 
 const indirectParentGateExceptions = new Set([
   'scheduling/attendance.ts',
@@ -16,14 +18,14 @@ const directDeleteGateExceptions = new Set([
   'scheduling/period-definition.ts',
   'school/attachment.ts',
   'school/school.ts',
-  'school/staff-manual-permission-assignment.ts',
-  'school/staff-permission-profile-binding.ts',
-  'school/staff-permission-scope-defaults.ts',
   'students/disciplinary-action.ts',
   'students/guardian-student-link.ts',
   'students/student-health-profile.ts',
   'students/student-note.ts',
   'students/student-photo-submission.ts',
+  'capabilities/access-control/entity-configs/staff-manual-permission-assignment.ts',
+  'capabilities/access-control/entity-configs/staff-permission-profile-binding.ts',
+  'capabilities/access-control/entity-configs/staff-permission-scope-defaults.ts',
 ])
 
 interface ConfigSource {
@@ -31,19 +33,27 @@ interface ConfigSource {
   source: string
 }
 
-function listConfigSources(directory = configRoot): ConfigSource[] {
+function readConfigTree(directory: string, base: string, prefix = ''): ConfigSource[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = join(directory, entry.name)
     if (entry.isDirectory())
-      return listConfigSources(entryPath)
+      return readConfigTree(entryPath, base, prefix)
     if (!entry.name.endsWith('.ts'))
       return []
 
     return [{
-      path: relative(configRoot, entryPath).replaceAll('\\', '/'),
+      path: `${prefix}${relative(base, entryPath).replaceAll('\\', '/')}`,
       source: readFileSync(entryPath, 'utf8'),
     }]
   })
+}
+
+/** Legacy configs (paths relative to the config root) plus every `capabilities/<area>/entity-configs/` folder. */
+function listConfigSources(): ConfigSource[] {
+  const capabilityConfigs = readdirSync(capabilitiesRoot, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(capabilitiesRoot, entry.name, 'entity-configs')))
+    .flatMap(entry => readConfigTree(join(capabilitiesRoot, entry.name, 'entity-configs'), sourceRoot))
+  return [...readConfigTree(configRoot, configRoot), ...capabilityConfigs]
 }
 
 describe('entity config linter', () => {
