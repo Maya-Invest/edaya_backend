@@ -25,7 +25,7 @@ export const studentHealthProfileConfig: EntityConfigFactory<StudentHealthProfil
 async function validateStudentHealthProfileSave(
   profile: StudentHealthProfile,
   existing: StudentHealthProfile | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'studentHealthProfiles' | 'students'>,
 ): Promise<void> {
   const student = await repositories.students.findById(profile.studentId)
   if (!student || student.schoolId !== profile.schoolId) {

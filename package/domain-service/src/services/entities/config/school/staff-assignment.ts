@@ -1,4 +1,5 @@
 import type { StaffAssignment } from '@edaya/core'
+import type { AccessRepositories } from '../../../../capabilities/shared/repositories'
 import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory, EntityTenantResolver } from '../../entity-config'
 import { denyResourceAccess, resolveStaffAssignmentTarget, validateStaffAssignmentPermissionSelection } from '@edaya/authorization'
@@ -20,7 +21,7 @@ export const staffAssignmentConfig: EntityConfigFactory<StaffAssignment> = ({ re
   })
 
 function staffAssignmentTenant(): EntityTenantResolver<StaffAssignment> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'assessments' | 'classGroups' | 'classSubjects' | 'lessonSessions'>) => {
     if (entity.classGroupId)
       return (await repositories.classGroups.findById(entity.classGroupId))?.schoolId
     if (entity.classSubjectId)
@@ -41,7 +42,7 @@ function staffAssignmentTenant(): EntityTenantResolver<StaffAssignment> {
 export async function validateStaffAssignmentSave(
   assignment: StaffAssignment,
   _existing: StaffAssignment | undefined,
-  repositories: SchoolRepositories,
+  repositories: AccessRepositories,
 ): Promise<void> {
   const staffMember = await repositories.staffMembers.findById(assignment.staffId)
   if (!staffMember) {
@@ -65,7 +66,7 @@ export async function validateStaffAssignmentSave(
 
 async function resolveStaffAssignmentTargetSchoolId(
   assignment: StaffAssignment,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'assessments' | 'classGroups' | 'classSubjects' | 'lessonSessions'>,
 ): Promise<string | undefined> {
   if (assignment.classGroupId) {
     return (await repositories.classGroups.findById(assignment.classGroupId))?.schoolId

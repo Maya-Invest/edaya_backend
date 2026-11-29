@@ -23,7 +23,7 @@ export const announcementTargetConfig: EntityConfigFactory<AnnouncementTarget> =
 export async function validateAnnouncementTargetSave(
   target: AnnouncementTarget,
   _existing: AnnouncementTarget | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'announcements' | 'classGroups' | 'gradeLevels' | 'guardians' | 'staffMembers' | 'students'>,
 ): Promise<void> {
   const announcement = await repositories.announcements.findById(target.announcementId)
   if (!announcement) {
@@ -58,7 +58,7 @@ export async function validateAnnouncementTargetSave(
 
 export async function validateAnnouncementTargetDelete(
   target: AnnouncementTarget,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'announcements'>,
 ): Promise<void> {
   const announcement = await repositories.announcements.findById(target.announcementId)
   if (!announcement) {

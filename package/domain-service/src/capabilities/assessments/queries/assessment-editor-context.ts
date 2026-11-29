@@ -1,9 +1,11 @@
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import { assessmentDate } from '../../academics/marks-state'
+import { repositoriesOf } from '../../shared/repositories'
 import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 
 /** Supporting data for one authorized assessment workspace, never a general directory grant. */
 export async function getAssessmentEditorContext(base: BaseSchoolService, input: { classGroupId: string, periodId: string }) {
+  const repositories = repositoriesOf(base, ['enrollments', 'lessonSessions', 'subjectEnrollments'])
   const context = await base.access.assessmentEditor.context(input)
   const { group, period } = context
   const [assessments, classSubjects, enrollments] = await Promise.all([
@@ -19,8 +21,8 @@ export async function getAssessmentEditorContext(base: BaseSchoolService, input:
     ? await marks.results.list({ assessmentId: { $in: readableAssessments.map(row => row.id) }, studentId: { $in: studentIds } })
     : []
   // An empty results collection means zero progress only for an explicitly readable assessment.
-  const participation = await loadParticipation(base.repositories, [group.id])
-  const rosterCounts = new Map(await Promise.all(assessments.map(async assessment => [assessment.id, assessment.marksStatus === 'draft' ? new Set([...subjectRoster(participation, assessment.classSubjectId, await assessmentDate(assessment, base.repositories)), ...results.filter(row => row.assessmentId === assessment.id).map(row => row.studentId)]).size : assessment.marksReview.rosterStudentIds.length] as const)))
+  const participation = await loadParticipation(repositories, [group.id])
+  const rosterCounts = new Map(await Promise.all(assessments.map(async assessment => [assessment.id, assessment.marksStatus === 'draft' ? new Set([...subjectRoster(participation, assessment.classSubjectId, await assessmentDate(assessment, repositories)), ...results.filter(row => row.assessmentId === assessment.id).map(row => row.studentId)]).size : assessment.marksReview.rosterStudentIds.length] as const)))
   const markResults = readableAssessments.map(assessment => ({ assessmentId: assessment.id, rosterCount: rosterCounts.get(assessment.id) ?? 0, results: results.filter(row => row.assessmentId === assessment.id).map(row => row.data) }))
   return { assessmentsRaw: assessments.map(row => row.data), classSubjectsRaw: classSubjects.map(row => row.data), subjectsRaw: subjects.map(row => row.data), classSize: studentIds.length, markResults }
 }

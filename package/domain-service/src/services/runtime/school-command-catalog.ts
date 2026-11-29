@@ -66,6 +66,8 @@ export type SchoolCommandKey
     | 'createGradeScale'
     | 'configureReportSettings'
     | 'createAssessment'
+    | 'updateAssessment'
+    | 'removeAssessment'
     | 'submitAssessmentMarks'
     | 'saveAttendanceDraft'
     | 'submitAttendance'
@@ -133,6 +135,7 @@ export type SchoolCommandKey
     | 'materializeSchedule'
     | 'createCalendarEvent'
     | 'cancelLessonSession'
+    | 'updateLessonSession'
     | 'rescheduleOccurrence'
     | 'recordAttendance'
     | 'recordDailyAttendance'
@@ -158,6 +161,9 @@ export type SchoolCommandKey
     | 'recordIncident'
     | 'addStudentInvolvement'
     | 'configureDisciplinaryAction'
+    | 'removeDisciplinaryAction'
+    | 'updateIncident'
+    | 'removeIncident'
     | 'applyDisciplinaryAction'
     | 'updateStudentDisciplinaryActionStatus'
     | 'resolveIncident'
@@ -287,6 +293,8 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'createGradeScale',
   'configureReportSettings',
   'createAssessment',
+  'updateAssessment',
+  'removeAssessment',
   'submitAssessmentMarks',
   'saveAttendanceDraft',
   'submitAttendance',
@@ -354,6 +362,7 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'materializeSchedule',
   'createCalendarEvent',
   'cancelLessonSession',
+  'updateLessonSession',
   'rescheduleOccurrence',
   'recordAttendance',
   'recordDailyAttendance',
@@ -379,6 +388,9 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'recordIncident',
   'addStudentInvolvement',
   'configureDisciplinaryAction',
+  'removeDisciplinaryAction',
+  'updateIncident',
+  'removeIncident',
   'applyDisciplinaryAction',
   'updateStudentDisciplinaryActionStatus',
   'resolveIncident',

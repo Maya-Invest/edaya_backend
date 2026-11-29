@@ -4,6 +4,7 @@ import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createGu
 import { CONVERSATION_NOTIFY_KIND, MessageDeliveryRecipientKind } from '@edaya/core'
 import { conversationMessageAlert } from '@edaya/notification-templates'
 import { runDurableWorkBatch } from '../scheduling-jobs/durable-work'
+import { accessRepositoriesOf } from '../shared/repositories'
 import { deliverNotification } from './delivery/deliver-notification'
 
 /** Persisted message references are resolved only by this admitted durable handler. */
@@ -15,9 +16,10 @@ export async function dispatchConversationNotifications(application: Pick<School
         throw new Error('Invalid conversation notification reference')
       const sequence = Number(sequenceText)
       const base = application.forActor(createSystemActorMetadata({ schoolId: work.schoolId, systemId: 'notify-adapter', requestId: work.id, reason: CONVERSATION_NOTIFY_KIND })).baseService
+      const baseRepositories = accessRepositoriesOf(base, ['accountNotificationLocales', 'conversations'])
       const internal = { schoolId: work.schoolId, ids: [conversationId], profileKind: 'staff' as const, profileId: 'notify-adapter' }
-      const conversation = await base.repositories.conversations.find(internal, conversationId)
-      const message = (await base.repositories.conversations.messages(internal, conversationId, sequence + 1, 1))[0]
+      const conversation = await baseRepositories.conversations.find(internal, conversationId)
+      const message = (await baseRepositories.conversations.messages(internal, conversationId, sequence + 1, 1))[0]
       if (!conversation || !message || message.sequence !== sequence)
         return
       const candidates: NotificationRecipient[] = []
@@ -28,14 +30,14 @@ export async function dispatchConversationNotifications(application: Pick<School
       else candidates.push(...(await application.forActor(createSystemActorMetadata({ schoolId: work.schoolId, systemId: 'notify-adapter', requestId: work.id, reason: CONVERSATION_NOTIFY_KIND })).conversationsWorkflow.schoolRecipients()).map(staff => ({ kind: MessageDeliveryRecipientKind.Staff, id: staff.id })))
       const recipients: NotificationRecipient[] = []
       for (const recipient of candidates) {
-        const repo = recipient.kind === 'guardian' ? base.repositories.guardians : recipient.kind === 'teacher' ? base.repositories.teachers : base.repositories.staffMembers
+        const repo = recipient.kind === 'guardian' ? baseRepositories.guardians : recipient.kind === 'teacher' ? baseRepositories.teachers : baseRepositories.staffMembers
         const profile = await repo.forSchool!(work.schoolId).findById(recipient.id)
         if (!profile?.subjectId)
           continue
         const context = { schoolId: work.schoolId, subjectId: profile.subjectId, authenticatedAt: new Date(), requestId: work.id, assuranceLevel: ActorAssuranceLevel.Verified }
         const actor = recipient.kind === 'guardian' ? createGuardianActorMetadata({ ...context, guardianId: recipient.id }) : recipient.kind === 'teacher' ? createTeacherActorMetadata({ ...context, teacherId: recipient.id }) : createStaffActorMetadata({ ...context, staffMemberId: recipient.id })
         try {
-          await createAccessPolicies({ actor, repositories: base.repositories }).conversations.assertRead(conversation)
+          await createAccessPolicies({ actor, repositories: baseRepositories }).conversations.assertRead(conversation)
           recipients.push({ ...recipient, subjectId: profile.subjectId })
         }
         catch (error) {
@@ -43,7 +45,7 @@ export async function dispatchConversationNotifications(application: Pick<School
             throw error
         }
       }
-      await deliverNotification({ repositories: base.repositories, notificationGateway: base.notificationGateway }, {
+      await deliverNotification({ repositories: baseRepositories, notificationGateway: base.notificationGateway }, {
         schoolId: work.schoolId,
         kind: 'event',
         eventKey: CONVERSATION_NOTIFY_KIND,

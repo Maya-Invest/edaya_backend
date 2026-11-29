@@ -1,5 +1,6 @@
 import type { FamilyFeedbackCampaign, FamilyFeedbackSlot, FamilyFeedbackTarget, NotificationRecipient } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
+import type { DeliverNotificationDeps } from '../notifications/delivery/deliver-notification'
 import {
   MessageDeliveryRecipientKind,
   Permission,
@@ -8,6 +9,7 @@ import { cancelNotificationDeliveries } from '../notifications/delivery/deliver-
 import { enqueueTemplatedNotification } from '../notifications/templates/enqueue-templated-notification'
 import { labelSchoolFallback } from '../notifications/templates/format-notification-variables'
 import { loadInBatches } from '../shared/bounded-reads'
+import { accessRepositoriesOf, repositoriesOf } from '../shared/repositories'
 
 export function familyFeedbackOpenedSourceKey(campaignId: string): string {
   return `family_feedback.opened:${campaignId}`
@@ -29,7 +31,8 @@ export async function cancelFamilyFeedbackCampaignNotifications(
   base: BaseSchoolService,
   campaign: Pick<FamilyFeedbackCampaign, 'id'>,
 ): Promise<void> {
-  const deps = { notificationGateway: base.notificationGateway, repositories: base.repositories }
+  const baseRepositories = accessRepositoriesOf(base, ['accountNotificationLocales'])
+  const deps: DeliverNotificationDeps = { notificationGateway: base.notificationGateway, repositories: baseRepositories }
   const schoolId = base.actor.schoolId
   await cancelNotificationDeliveries(deps, schoolId, familyFeedbackOpenedSourceKey(campaign.id))
   await cancelNotificationDeliveries(deps, schoolId, familyFeedbackReminderSourceKey(campaign.id, 'mid'))
@@ -37,7 +40,8 @@ export async function cancelFamilyFeedbackCampaignNotifications(
 }
 
 async function resolveSchoolName(base: BaseSchoolService, schoolId: string): Promise<string> {
-  const school = await base.repositories.schools.findById(schoolId)
+  const repositories = repositoriesOf(base, ['schools'])
+  const school = await repositories.schools.findById(schoolId)
   return school?.name ?? labelSchoolFallback()
 }
 
@@ -50,6 +54,7 @@ async function resolveGuardianSlotCounts(
   schoolId: string,
   slots: readonly FamilyFeedbackSlot[],
 ): Promise<Array<{ recipient: NotificationRecipient, slotCount: number }>> {
+  const repositories = repositoriesOf(base, ['guardianLinks', 'guardians'])
   const openSlots = slots.filter(slot => !slot.isCompleted)
   if (!openSlots.length)
     return []
@@ -61,7 +66,7 @@ async function resolveGuardianSlotCounts(
   const studentIds = [...slotCountByStudent.keys()]
   const links = await loadInBatches(
     studentIds,
-    ids => base.repositories.guardianLinks.forSchool!(schoolId).list({ studentId: { $in: ids } }),
+    ids => repositories.guardianLinks.forSchool!(schoolId).list({ studentId: { $in: ids } }),
   )
   if (!links.length)
     return []
@@ -69,7 +74,7 @@ async function resolveGuardianSlotCounts(
   const guardianIds = [...new Set(links.map(link => link.guardianId))]
   const guardians = await loadInBatches(
     guardianIds,
-    ids => base.repositories.guardians.forSchool!(schoolId).findByIds(ids),
+    ids => repositories.guardians.forSchool!(schoolId).findByIds(ids),
   )
   const accessibleGuardians = new Map(
     guardians
@@ -186,6 +191,7 @@ export async function notifyFamilyFeedbackPublished(
   campaign: FamilyFeedbackCampaign,
   targets: readonly FamilyFeedbackTarget[],
 ): Promise<void> {
+  const repositories = repositoriesOf(base, ['teachers'])
   if (!targets.length)
     return
   const targetCountByTeacher = new Map<string, number>()
@@ -194,7 +200,7 @@ export async function notifyFamilyFeedbackPublished(
   }
   const teachers = await loadInBatches(
     [...targetCountByTeacher.keys()],
-    ids => base.repositories.teachers.forSchool!(campaign.schoolId).findByIds(ids),
+    ids => repositories.teachers.forSchool!(campaign.schoolId).findByIds(ids),
   )
   const schoolName = await resolveSchoolName(base, campaign.schoolId)
   const idempotencyKey = familyFeedbackPublishedSourceKey(campaign.id)
@@ -231,10 +237,11 @@ export async function notifyFamilyFeedbackPurgeWarning(
   purgeAtLabel: string,
   staffIds: readonly string[],
 ): Promise<void> {
+  const repositories = repositoriesOf(base, ['staffMembers'])
   const recipients: NotificationRecipient[] = []
   const staffMembers = await loadInBatches(
     staffIds,
-    ids => base.repositories.staffMembers.forSchool!(campaign.schoolId).findByIds(ids),
+    ids => repositories.staffMembers.forSchool!(campaign.schoolId).findByIds(ids),
   )
   for (const staff of staffMembers) {
     if (!staff.isActive || staff.accountKind !== 'human' || !staff.subjectId || staff.schoolId !== campaign.schoolId)
@@ -266,14 +273,15 @@ export async function staffIdsWithCampaignManage(
   base: BaseSchoolService,
   academicYearId: string,
 ): Promise<string[]> {
-  const grants = await base.repositories.staffPermissionAssignments.forSchool!(base.actor.schoolId).list({
+  const repositories = repositoriesOf(base, ['schools', 'staffMembers', 'staffPermissionAssignments'])
+  const grants = await repositories.staffPermissionAssignments.forSchool!(base.actor.schoolId).list({
     permission: Permission.FAMILY_FEEDBACK_CAMPAIGN_MANAGE,
     academicYearId,
   })
   const ids = new Set(grants.map(grant => grant.staffId))
-  const school = await base.repositories.schools.findById(base.actor.schoolId)
+  const school = await repositories.schools.findById(base.actor.schoolId)
   if (school?.ownerSubjectId) {
-    const owners = await base.repositories.staffMembers.forSchool!(base.actor.schoolId).list({ subjectId: school.ownerSubjectId })
+    const owners = await repositories.staffMembers.forSchool!(base.actor.schoolId).list({ subjectId: school.ownerSubjectId })
     for (const owner of owners)
       ids.add(owner.id)
   }

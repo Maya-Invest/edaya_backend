@@ -2,6 +2,7 @@ import type { ClassRosterMembersInput, StudentDirectoryInput, StudentDirectoryPa
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, studentDirectoryRelations } from '@edaya/core'
+import { repositoriesOf } from '../../shared/repositories'
 
 async function directoryScopes(base: BaseSchoolService, input: StudentDirectoryInput) {
   if (base.actor.kind !== 'staff' || base.actor.accountKind !== 'human')
@@ -31,13 +32,15 @@ async function directoryScopes(base: BaseSchoolService, input: StudentDirectoryI
 }
 
 export async function readStudentDirectory(base: BaseSchoolService, input: StudentDirectoryInput) {
-  return base.atomicExecution.execute(async () => base.repositories.studentDirectory.page(input, (await directoryScopes(base, input)).scopes), { readSnapshot: true })
+  const repositories = repositoriesOf(base, ['studentDirectory'])
+  return base.atomicExecution.execute(async () => repositories.studentDirectory.page(input, (await directoryScopes(base, input)).scopes), { readSnapshot: true })
 }
 
 export async function revalidateStudentDirectory(base: BaseSchoolService, input: StudentDirectoryInput, ifNoneMatch?: string): Promise<{ etag: string, page?: StudentDirectoryPage }> {
+  const repositories = repositoriesOf(base, ['studentDirectory'])
   return base.atomicExecution.execute(async () => {
     const { actor, scopes } = await directoryScopes(base, input)
-    const store = base.repositories.studentDirectory
+    const store = repositories.studentDirectory
     const revision = await store.revision(base.actor.schoolId)
     const signature = [
       'student-directory-v2',
@@ -68,12 +71,13 @@ export async function revalidateStudentDirectory(base: BaseSchoolService, input:
 
 /** Freeze the complete authorized selection for a user-initiated class export. */
 export async function readClassRosterMemberIds(base: BaseSchoolService, input: ClassRosterMembersInput) {
+  const repositories = repositoriesOf(base, ['studentDirectory'])
   if (base.actor.kind !== 'staff' || base.actor.accountKind !== 'human')
     denyResourceAccess()
   return base.atomicExecution.execute(async () => {
     const access = base.access.forOperation()
     const [students, enrollments] = await Promise.all([access.entity('students').readScope(), access.entity('enrollments').readScope()])
-    const studentIds = await base.repositories.studentDirectory.classRosterMemberIds(input, { students, enrollments })
+    const studentIds = await repositories.studentDirectory.classRosterMemberIds(input, { students, enrollments })
     return { studentIds }
   }, { readSnapshot: true })
 }

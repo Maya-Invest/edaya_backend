@@ -21,14 +21,14 @@ export const subjectCategoryConfig: EntityConfigFactory<SubjectCategoryEntity> =
 async function validateSubjectCategorySave(
   category: SubjectCategoryEntity,
   _existing: SubjectCategoryEntity | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'schools'>,
 ): Promise<void> {
   await requireSchool(repositories.schools, category.schoolId)
 }
 
 async function validateSubjectCategoryDelete(
   category: SubjectCategoryEntity,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'subjects'>,
 ): Promise<void> {
   const subject = await repositories.subjects.findOne({ categoryId: category.id })
   if (subject) {

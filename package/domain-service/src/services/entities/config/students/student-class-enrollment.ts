@@ -4,14 +4,16 @@ import type { EntityConfigFactory, EntityTenantResolver } from '../../entity-con
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, StudentClassEnrollmentStatus, StudentStatus } from '@edaya/core'
 import { enrollmentBillingHooks } from '../../../../capabilities/finance/auto-billing-hooks'
+import { repositoriesOf } from '../../../../capabilities/shared/repositories'
 import { config } from '../../entity-config'
 import { dateTime } from '../../entity-config/helper-utils'
 import { indirectTenant } from '../../entity-config/tenant'
 
 // Extracted from domain/students/student-class-enrollment.ts (PR3)
-export const studentClassEnrollmentConfig: EntityConfigFactory<StudentClassEnrollment> = context =>
-  config({
-    repository: context.repositories.enrollments,
+export const studentClassEnrollmentConfig: EntityConfigFactory<StudentClassEnrollment> = (context) => {
+  const repositories = repositoriesOf(context, ['enrollments'])
+  return config({
+    repository: repositories.enrollments,
     tenant: studentLinkedTenant(),
     resource: 'enrollments',
     writeLockGroup: 'academic-state',
@@ -23,9 +25,10 @@ export const studentClassEnrollmentConfig: EntityConfigFactory<StudentClassEnrol
     hooks: enrollmentBillingHooks(context),
     atomicExecution: context.atomicExecution,
   })
+}
 
 function studentLinkedTenant(): EntityTenantResolver<StudentClassEnrollment> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'students'>) => {
     const student = await repositories.students.findById(entity.studentId)
     return student?.schoolId
   })
@@ -34,7 +37,7 @@ function studentLinkedTenant(): EntityTenantResolver<StudentClassEnrollment> {
 export async function validateEnrollmentSave(
   entity: StudentClassEnrollment,
   existing: StudentClassEnrollment | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'enrollments' | 'students'>,
 ): Promise<void> {
   const [student, classGroup] = await Promise.all([
     repositories.students.findById(entity.studentId),
@@ -102,7 +105,7 @@ export async function validateEnrollmentSave(
 
 async function validateEnrollmentDelete(
   entity: StudentClassEnrollment,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'subjectEnrollments'>,
 ): Promise<void> {
   if (await repositories.subjectEnrollments.count({ studentClassEnrollmentId: entity.id }))
     throw new BusinessRuleViolationError('PLACEMENT_PARTICIPATION_HISTORY', 'Class placements with subject history cannot be deleted')

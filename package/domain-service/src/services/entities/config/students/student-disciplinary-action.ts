@@ -24,7 +24,7 @@ export const studentDisciplinaryActionConfig: EntityConfigFactory<StudentDiscipl
 async function validateStudentDisciplinaryActionSave(
   entity: StudentDisciplinaryAction,
   existing: StudentDisciplinaryAction | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'disciplinaryActions' | 'incidents' | 'studentIncidentInvolvements' | 'students'>,
 ): Promise<void> {
   if (existing && entity.status !== existing.status && existing.status !== StudentDisciplinaryActionStatus.Active) {
     throw new BusinessRuleViolationError('DISCIPLINARY_ACTION_STATUS_FINAL', `Disciplinary action ${existing.id} status cannot be changed from ${existing.status}`)

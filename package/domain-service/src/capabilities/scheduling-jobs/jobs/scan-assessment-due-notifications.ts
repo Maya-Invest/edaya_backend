@@ -8,11 +8,13 @@ import {
   assessmentDueSoonDeliverAfter,
   assessmentDueSoonIdempotencyKey,
 } from '../../notifications/triggers/assessment-due-soon'
+import { repositoriesOf } from '../../shared/repositories'
 import { isInJobNotificationWindow } from '../due-window'
 
 export async function scanAssessmentDueNotifications(
   context: SchoolCronJobContext,
 ): Promise<CronJobResult> {
+  const repositories = repositoriesOf(context.service.baseService, ['classGroups', 'enrollments', 'schools'])
   const assessments = await context.service.baseService.entities.assessments.list({})
   let processed = 0
   let skipped = 0
@@ -23,13 +25,13 @@ export async function scanAssessmentDueNotifications(
       continue
     }
 
-    const classGroup = await context.service.baseService.repositories.classGroups.findById(assessment.classGroupId)
+    const classGroup = await repositories.classGroups.findById(assessment.classGroupId)
     if (!classGroup || classGroup.schoolId !== context.actor.schoolId) {
       skipped += 1
       continue
     }
 
-    const enrollments = await context.service.baseService.repositories.enrollments.list({
+    const enrollments = await repositories.enrollments.list({
       classGroupId: assessment.classGroupId,
       status: StudentClassEnrollmentStatus.Active,
     })
@@ -39,7 +41,7 @@ export async function scanAssessmentDueNotifications(
     }
 
     const schoolName = await resolveSchoolName(
-      context.service.baseService.repositories,
+      repositories,
       classGroup.schoolId,
     )
     await enqueueTemplatedNotification(context.service.baseService, {

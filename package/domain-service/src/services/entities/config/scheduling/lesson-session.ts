@@ -18,13 +18,13 @@ export const lessonSessionConfig: EntityConfigFactory<LessonSession> = ({ reposi
 
     gates: {
       preSave: validateLessonSessionSave,
-      preDelete: async (session, repos) => {
+      preDelete: async (session, repos: Pick<SchoolRepositories, 'assessments'>) => {
         if (await repos.assessments.count({ lessonSessionId: session.id, marksStatus: { $ne: 'draft' } }))
           throw new BusinessRuleViolationError('ASSESSMENT_MARKS_FROZEN', 'Submitted evaluations depend on this lesson session')
       },
     },
     hooks: {
-      postSave: async (session, existing, repos) => {
+      postSave: async (session, existing, repos: Pick<SchoolRepositories, 'lessonSessions'>) => {
         if (existing?.timetableGenerated && !session.isException && (
           existing.isException
           || session.classGroupId !== existing.classGroupId
@@ -46,7 +46,7 @@ export const lessonSessionConfig: EntityConfigFactory<LessonSession> = ({ reposi
 export async function validateLessonSessionSave(
   lessonSession: LessonSession,
   existing: LessonSession | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'assessmentDependencies' | 'assessmentResults' | 'assessments' | 'attendance' | 'attendanceSheets' | 'classGroups' | 'classSubjects' | 'enrollments' | 'lessonSessions' | 'subjectEnrollments' | 'teacherAssignments' | 'teacherUnavailabilities'>,
 ): Promise<void> {
   if (existing && (lessonSession.startsAt.getTime() !== existing.startsAt.getTime() || lessonSession.classGroupId !== existing.classGroupId || lessonSession.classSubjectId !== existing.classSubjectId)) {
     if (await repositories.assessments.count({ lessonSessionId: existing.id, marksStatus: { $ne: 'draft' } }))
@@ -108,7 +108,7 @@ export async function validateLessonSessionSave(
 async function requireValidClassSubject(
   classSubjectId: string,
   classGroupId: string,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classSubjects'>,
 ): Promise<void> {
   const classSubject = await repositories.classSubjects.findById(classSubjectId)
   if (!classSubject || classSubject.classGroupId !== classGroupId) {

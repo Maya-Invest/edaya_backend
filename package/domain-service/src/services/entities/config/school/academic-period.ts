@@ -1,4 +1,5 @@
 import type { AcademicPeriod } from '@edaya/core'
+import type { SubjectParticipationRepositories } from '../../../../capabilities/subject-enrollment/repositories'
 import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 import { denyResourceAccess } from '@edaya/authorization'
@@ -15,7 +16,7 @@ export const academicPeriodConfig: EntityConfigFactory<AcademicPeriod> = ({ repo
     tenant: directSchoolTenant(),
     resource: 'academicPeriods',
     writeLockGroup: 'academic-state',
-    hooks: { postSave: (period, previous, repositories) => reconcilePeriodSelections(repositories, period, previous) },
+    hooks: { postSave: (period, previous, repositories: SubjectParticipationRepositories) => reconcilePeriodSelections(repositories, period, previous) },
 
     atomicExecution,
   }),
@@ -28,7 +29,7 @@ export const academicPeriodConfig: EntityConfigFactory<AcademicPeriod> = ({ repo
 export async function validateAcademicPeriodSave(
   period: AcademicPeriod,
   _existing: AcademicPeriod | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicPeriods' | 'academicYears' | 'classGroups' | 'enrollments' | 'subjectEnrollments'>,
 ): Promise<void> {
   await assertPeriodSelectionIdentity(repositories, period, _existing)
   const academicYear = await repositories.academicYears.findById(period.academicYearId)
@@ -56,7 +57,7 @@ export async function validateAcademicPeriodSave(
 
 export async function validateAcademicPeriodDelete(
   period: AcademicPeriod,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'assessments' | 'classGroups' | 'documentIssuances' | 'enrollments' | 'familyFeedbackCampaigns' | 'results' | 'subjectEnrollments'>,
 ): Promise<void> {
   const year = await repositories.academicYears.findById(period.academicYearId)
   if (!year || year.schoolId !== period.schoolId)

@@ -7,6 +7,7 @@ import { guardianLogbookText } from '../../academics/guardian-logbook-text'
 import { getGuardianAssessmentResult } from '../../academics/queries/guardian-period-results'
 import { lessonSheetId } from '../../attendance/sheets'
 import { loadInBatches } from '../../shared/bounded-reads'
+import { repositoriesOf } from '../../shared/repositories'
 import { schoolDayStart } from '../../subject-enrollment/dates'
 import { filterStudentTimetableEvents } from '../../subject-enrollment/queries/subject-enrollment'
 import { isInClassTimetableAssessment, lessonEventFromSession, selectedAssessmentEvent } from '../../timetable/queries/timetable'
@@ -36,16 +37,17 @@ async function findOccurrence(repos: Awaited<ReturnType<AccessPolicies['timetabl
 }
 
 async function lessonLogbook(base: BaseSchoolService, access: AccessPolicies, selected: SelectedOccurrence) {
+  const repositories = repositoriesOf(base, ['classSubjectMatters', 'classSubjectProgress', 'subjectMatters'])
   const { event, sessionNote } = selected
   if (event.kind !== 'lesson' || !event.classSubjectId)
     return null
-  const progress = await base.repositories.classSubjectProgress.forAccess(await access.entity('classSubjectProgress').readScope()).list({ lessonSessionId: event.id })
+  const progress = await repositories.classSubjectProgress.forAccess(await access.entity('classSubjectProgress').readScope()).list({ lessonSessionId: event.id })
   const content = guardianLogbookText(sessionNote) ?? ''
   if (!progress.length)
     return content ? { content, chapters: [] } : null
-  const scopedLinks = base.repositories.classSubjectMatters.forAccess(await access.entity('classSubjectMatters').readScope())
+  const scopedLinks = repositories.classSubjectMatters.forAccess(await access.entity('classSubjectMatters').readScope())
   const links = await loadInBatches(progress.map(row => row.classSubjectMatterId), ids => scopedLinks.list({ id: { $in: ids }, classSubjectId: event.classSubjectId }))
-  const scopedDefinitions = base.repositories.subjectMatters.forAccess(await access.entity('subjectMatters').readScope())
+  const scopedDefinitions = repositories.subjectMatters.forAccess(await access.entity('subjectMatters').readScope())
   const definitions = await loadInBatches(links.map(row => row.subjectMatterId), ids => scopedDefinitions.findByIds(ids))
   const names = new Map(definitions.map(row => [row.id, row.name]))
   const chapterNames = new Map(links.map(row => [row.id, names.get(row.subjectMatterId)]))
@@ -70,12 +72,13 @@ async function assessmentDetails(base: BaseSchoolService, access: AccessPolicies
 }
 
 export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input: GuardianOccurrenceInput) {
+  const repositories = repositoriesOf(base, ['academicYears', 'attendance', 'schools'])
   if (base.actor.kind !== 'guardian')
     denyResourceAccess()
   return base.atomicExecution.execute(async () => {
     const access = base.access.forOperation()
     const repos = await access.timetable.studentEventRepositories(input.studentId)
-    const year = await base.repositories.academicYears.forAccess(await access.entity('academicYears').readScope()).findById(input.academicYearId)
+    const year = await repositories.academicYears.forAccess(await access.entity('academicYears').readScope()).findById(input.academicYearId)
     if (!year)
       denyResourceAccess()
     const yearPlacements = repos.placements.filter(row => row.academicYearId === year.id)
@@ -90,7 +93,7 @@ export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input
       return { occurrence: null }
     const now = new Date()
     const history = event.endsAt <= now
-    const timeZone = (await base.repositories.schools.findById(base.actor.schoolId))?.timeZone ?? 'UTC'
+    const timeZone = (await repositories.schools.findById(base.actor.schoolId))?.timeZone ?? 'UTC'
     if (event.startsAt < schoolDayStart(year.startDate, timeZone) || event.startsAt >= schoolDayStart(year.endDate, timeZone, 1) || (history && event.status === 'cancelled'))
       return { occurrence: null }
     // Historical evidence can outlive elective selection, within the relevant placement window.
@@ -102,7 +105,7 @@ export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input
     if (!visible.length)
       return { occurrence: null }
     const field = { lesson: 'lessonSessionId', assessment: 'assessmentId' }[event.kind]
-    const scopedAttendance = base.repositories.attendance.forAccess(await access.entity('attendance').readScope())
+    const scopedAttendance = repositories.attendance.forAccess(await access.entity('attendance').readScope())
     // Only lessons have an attendance call; assessments carry marks, not attendance.
     const [[record], logbook, assessment] = await Promise.all([
       event.kind === 'lesson' ? scopedAttendance.list({ studentId: input.studentId, sheetId: lessonSheetId(event.id), $limit: 1 }) : Promise.resolve([]),

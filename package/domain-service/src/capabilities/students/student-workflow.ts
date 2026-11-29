@@ -1,5 +1,4 @@
 import type { Attachment, AttachmentInput, ClassGroup, GuardianInput, GuardianStudentLink as GuardianStudentLinkType, ManageStudentSubjectEnrollmentsInput, StudentHealthProfile, StudentHealthProfileInput, StudentInput, StudentNote, StudentNoteInput, StudentPhotoSubmission } from '@edaya/core'
-import type { SchoolRepositories } from '../../ports/school-repositories'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { StudentWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type {
@@ -148,13 +147,10 @@ export type {
 export class StudentServiceWorkflow extends BaseServiceWorkflow {
   manageStudentSubjectEnrollments(input: ManageStudentSubjectEnrollmentsInput) { return manageSubjectEnrollments(this.baseService, input) }
   private readonly repositories: StudentWorkflowRepositories
-  /** Subject-enrollment persistence (used when a pupil changes class) still takes the full bundle. */
-  private readonly subjectEnrollmentRepositories: SchoolRepositories
 
   constructor(base: BaseSchoolService) {
     super(base)
     this.repositories = pickWorkflowRepositories('student', base.repositories)
-    this.subjectEnrollmentRepositories = base.repositories
   }
 
   async registerStudent(input: RegisterStudentInput): Promise<Student> {
@@ -345,7 +341,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       const enrollment = await this.requireManagedEnrollment(enrollmentId)
       await this.requireCurrentActiveEnrollment(enrollment)
       const nextClassGroup = await this.requireTransitionTarget(enrollment, nextClassGroupId)
-      const impact = await subjectTransferImpact(this.subjectEnrollmentRepositories, enrollment, nextClassGroupId, effectiveAt)
+      const impact = await subjectTransferImpact(this.repositories, enrollment, nextClassGroupId, effectiveAt)
       const unsupported = impact.filter(choice => !choice.destinationClassSubjectId)
       if (unsupported.some(choice => !acknowledgedDroppedSubjectIds.includes(choice.subjectId)))
         throw new BusinessRuleViolationError('TRANSFER_OPTIONAL_CHOICES_ACKNOWLEDGMENT_REQUIRED', 'Confirm the optional subjects unavailable in the destination class', { unsupportedChoices: unsupported.map(choice => ({ subjectId: choice.subjectId, subjectName: choice.subjectName, enrollmentId: choice.enrollment.id })) })
@@ -362,7 +358,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       })
       await this.baseService.entities.enrollments.save(transferred)
       await this.baseService.entities.enrollments.save(successor)
-      await carrySubjectChoices(this.subjectEnrollmentRepositories, impact, successor, this.baseService.actor)
+      await carrySubjectChoices(this.repositories, impact, successor, this.baseService.actor)
       return successor
     }, { lockKeys: [`academic-state:${this.baseService.actor.schoolId}`] })
   }

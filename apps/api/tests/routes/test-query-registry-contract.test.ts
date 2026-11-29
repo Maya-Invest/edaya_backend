@@ -154,7 +154,24 @@ describe('core route registry contracts', () => {
       'assessmentResults',
       'results',
       'documentIssuances',
+      'messageDeliveries',
+      'attendance',
+      'attendanceSheets',
+      // Stateful records changed only through their commands (2026-11-29).
+      'assessments',
+      'incidents',
+      'studentIncidentInvolvements',
+      'disciplinaryActions',
+      'studentDisciplinaryActions',
+      'lessonSessions',
     ]))
+  })
+
+  it('answers the edit commands that replaced generic writes', () => {
+    for (const method of ['removeAssessment', 'removeIncident', 'removeDisciplinaryAction'] as const)
+      expect(commandResponseByMethod[method]).toBe(commandMessageResponseSchema)
+    for (const method of ['updateAssessment', 'updateIncident', 'updateLessonSession'] as const)
+      expect(commandResponseByMethod[method]).not.toBe(commandMessageResponseSchema)
   })
 
   it('exposes current domain field names for known drift-prone query filters', () => {

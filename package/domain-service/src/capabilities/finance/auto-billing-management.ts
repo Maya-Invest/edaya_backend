@@ -2,13 +2,15 @@ import type { BaseSchoolService } from '../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { repositoriesOf } from '../shared/repositories'
 import { AUTO_BILLING_WORK_KIND } from './auto-billing'
 
 export async function getAutoBillingOptions(base: BaseSchoolService) {
+  const repositories = repositoriesOf(base, ['gradeLevels', 'placementStatuses'])
   await base.access.finance.assertReadAutoBilling()
   const [grades, statuses] = await Promise.all([
-    base.repositories.gradeLevels.list({ schoolId: base.actor.schoolId }),
-    base.repositories.placementStatuses.list({ schoolId: base.actor.schoolId }),
+    repositories.gradeLevels.list({ schoolId: base.actor.schoolId }),
+    repositories.placementStatuses.list({ schoolId: base.actor.schoolId }),
   ])
   let canConfigureAutomatic = false
   try {
@@ -24,12 +26,13 @@ export async function getAutoBillingOptions(base: BaseSchoolService) {
 }
 
 export async function getFeeAutoBilling(base: BaseSchoolService, input: { catalogServiceId: string }) {
+  const repositories = repositoriesOf(base, ['autoBilling'])
   const fee = await base.entities.catalogServices.findById(input.catalogServiceId)
   if (!fee)
     denyResourceAccess()
   // Job progress covers a whole fee, so a student/class-scoped grant is insufficient.
   await base.access.finance.assertReadAutoBilling()
-  const runs = await base.repositories.autoBilling.listForFee(base.actor.schoolId, fee.id)
+  const runs = await repositories.autoBilling.listForFee(base.actor.schoolId, fee.id)
   return { runs: await Promise.all(runs.map(async (run) => {
     const state = await base.durableWork?.getState(run.workId)
     const status = run.status === 'completed'
@@ -42,6 +45,7 @@ export async function getFeeAutoBilling(base: BaseSchoolService, input: { catalo
 }
 
 export async function retryAutoBilling(base: BaseSchoolService, input: { runId: string, requestId: string }) {
+  const repositories = repositoriesOf(base, ['autoBilling'])
   let nextWork: string | undefined
   return base.commandExecution.execute<{ id: string }, { id: string }>({
     scope: await schoolCommandScope(base.actor, 'retryAutoBilling', input.requestId),
@@ -49,18 +53,18 @@ export async function retryAutoBilling(base: BaseSchoolService, input: { runId: 
     resultMode: 'ordinary',
     lockKeys: [`auto-billing-run:${input.runId}`],
     authorize: async () => {
-      const run = await base.repositories.autoBilling.get(base.actor.schoolId, input.runId)
+      const run = await repositories.autoBilling.get(base.actor.schoolId, input.runId)
       if (!run)
         denyResourceAccess()
       await base.access.finance.assertConfigureAutoBilling(run.academicYearId)
     },
     execute: async () => {
-      const run = (await base.repositories.autoBilling.get(base.actor.schoolId, input.runId))!
+      const run = (await repositories.autoBilling.get(base.actor.schoolId, input.runId))!
       const state = await base.durableWork?.getState(run.workId)
       if (run.status === 'completed' || (state && !['failed', 'dead'].includes(state.status)))
         throw new BusinessRuleViolationError('AUTO_BILLING_NOT_FAILED', 'Only failed billing runs can be retried')
       nextWork = crypto.randomUUID()
-      await base.repositories.autoBilling.save({ ...run, workId: nextWork, status: 'pending', failureCode: undefined, updatedAt: new Date().toISOString() })
+      await repositories.autoBilling.save({ ...run, workId: nextWork, status: 'pending', failureCode: undefined, updatedAt: new Date().toISOString() })
       return { id: run.id }
     },
     replay: async stored => stored,

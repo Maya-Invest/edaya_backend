@@ -25,7 +25,7 @@ function accountTenant(): EntityTenantResolver<StudentYearAccount> {
 export async function validateStudentYearAccountSave(
   entity: StudentYearAccount,
   existing: StudentYearAccount | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'schools'>,
 ): Promise<void> {
   await assertSchoolCurrency(repositories, entity.schoolId, entity.currency)
   if (entity.availableBalance.amount < 0) {

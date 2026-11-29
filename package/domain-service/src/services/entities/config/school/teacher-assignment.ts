@@ -20,7 +20,7 @@ export const teacherAssignmentConfig: EntityConfigFactory<TeacherAssignment> = (
   })
 
 function teacherAssignmentTenant(): EntityTenantResolver<TeacherAssignment> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'teachers'>) => {
     const teacher = await repositories.teachers.findById(entity.teacherId)
     return teacher?.schoolId
   })
@@ -29,7 +29,7 @@ function teacherAssignmentTenant(): EntityTenantResolver<TeacherAssignment> {
 export async function validateTeacherAssignmentSave(
   assignment: TeacherAssignment,
   existing: TeacherAssignment | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'classSubjects' | 'teachers'>,
 ): Promise<void> {
   const teacher = await repositories.teachers.findById(assignment.teacherId)
   if (!teacher) {

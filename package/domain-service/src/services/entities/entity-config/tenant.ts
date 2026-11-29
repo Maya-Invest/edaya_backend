@@ -3,7 +3,7 @@ import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { EntityTenantResolver } from '../managed-entity-service'
 import type { EntityWithSchoolId } from './config'
 
-export async function resolveClassSubjectSchoolId(repositories: SchoolRepositories, classSubjectId: string): Promise<string | undefined> {
+export async function resolveClassSubjectSchoolId(repositories: Pick<SchoolRepositories, 'classGroups' | 'classSubjects'>, classSubjectId: string): Promise<string | undefined> {
   const classSubject = await repositories.classSubjects.findById(classSubjectId)
   if (!classSubject)
     return undefined
@@ -11,7 +11,7 @@ export async function resolveClassSubjectSchoolId(repositories: SchoolRepositori
   return classGroup?.schoolId
 }
 
-export async function resolveLessonSessionSchoolId(repositories: SchoolRepositories, lessonSessionId: string): Promise<string | undefined> {
+export async function resolveLessonSessionSchoolId(repositories: Pick<SchoolRepositories, 'lessonSessions'>, lessonSessionId: string): Promise<string | undefined> {
   const lessonSession = await repositories.lessonSessions.findById(lessonSessionId)
   return lessonSession?.schoolId
 }
@@ -31,14 +31,14 @@ export function indirectTenant<T>(
 }
 
 export function classGroupLinkedTenant<T extends { classGroupId: string }>(field: keyof T): EntityTenantResolver<T> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'classGroups'>) => {
     const classGroup = await repositories.classGroups.findById(entity[field] as string)
     return classGroup?.schoolId
   })
 }
 
 export function announcementLinkedTenant<T extends { announcementId: string }>(field: keyof T): EntityTenantResolver<T> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'announcements'>) => {
     const announcement = await repositories.announcements.findById(entity[field] as string)
     return announcement?.schoolId
   })

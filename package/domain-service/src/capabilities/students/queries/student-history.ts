@@ -3,6 +3,7 @@ import type { BaseSchoolService } from '../../../services/base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, studentAttendanceHistoryInput, studentGradeHistoryInput } from '@edaya/core'
 import { z } from 'zod'
+import { repositoriesOf } from '../../shared/repositories'
 
 const cursorFields = z.tuple([z.string(), z.string(), z.string().nullable(), z.string(), z.string().min(1)])
 function readBoundary(kind: 'attendance' | 'grades', input: StudentGradeHistoryInput) {
@@ -35,13 +36,14 @@ async function labelScope(access: BaseSchoolService['access'], resource: CoreEnt
 }
 
 export async function getStudentAttendanceHistory(base: BaseSchoolService, args: StudentAttendanceHistoryInput) {
+  const repositories = repositoriesOf(base, ['studentHistory'])
   const input = studentAttendanceHistoryInput.parse(args)
   const after = readBoundary('attendance', input)
   return base.atomicExecution.execute(async () => {
     const access = staffAccess(base)
     const [students, attendance] = await Promise.all([access.entity('students').readScope(), access.entity('attendance').readScope()])
     const limit = input.limit ?? 30
-    const store = base.repositories.studentHistory
+    const store = repositories.studentHistory
     const candidates = await store.candidateCount(input.studentId, students, 'attendance', limit + 1)
     if (candidates === null)
       denyResourceAccess()
@@ -55,6 +57,7 @@ export async function getStudentAttendanceHistory(base: BaseSchoolService, args:
 }
 
 export async function getStudentGradeHistory(base: BaseSchoolService, args: StudentGradeHistoryInput) {
+  const repositories = repositoriesOf(base, ['studentHistory'])
   const input = studentGradeHistoryInput.parse(args)
   const after = readBoundary('grades', input)
   return base.atomicExecution.execute(async () => {
@@ -64,7 +67,7 @@ export async function getStudentGradeHistory(base: BaseSchoolService, args: Stud
       access.entity('assessmentResults').readScope(),
       access.entity('assessments').readScope(),
     ])
-    const candidates = await base.repositories.studentHistory.candidateCount(input.studentId, students, 'assessmentResults', 1)
+    const candidates = await repositories.studentHistory.candidateCount(input.studentId, students, 'assessmentResults', 1)
     if (candidates === null)
       denyResourceAccess()
     if (candidates === 0)
@@ -73,6 +76,6 @@ export async function getStudentGradeHistory(base: BaseSchoolService, args: Stud
       labelScope(access, 'classSubjects'),
       labelScope(access, 'subjects'),
     ])
-    return base.repositories.studentHistory.gradesPage(input, { assessmentResults, assessments, classSubjects, subjects }, after)
+    return repositories.studentHistory.gradesPage(input, { assessmentResults, assessments, classSubjects, subjects }, after)
   }, { readSnapshot: true })
 }

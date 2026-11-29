@@ -1,4 +1,4 @@
-import type { appendIncidentFollowUpSchema, AttachmentInput, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, validateTeacherLogbookSchema } from '@edaya/core'
+import type { appendIncidentFollowUpSchema, AttachmentInput, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RemoveAssessmentInput, RemoveDisciplinaryActionInput, RemoveIncidentInput, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, UpdateAssessmentInput, UpdateIncidentInput, UpdateLessonSessionInput, validateTeacherLogbookSchema } from '@edaya/core'
 import type { z } from 'zod'
 import type {
   AcademicsServiceWorkflow,
@@ -284,6 +284,8 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     createGradeScale: payload => workflows.assessments.createGradeScale(payload as CreateGradeScaleInput),
     configureReportSettings: payload => workflows.assessments.configureReportSettings(payload as Parameters<AssessmentsServiceWorkflow['configureReportSettings']>[0]),
     createAssessment: payload => workflows.assessments.createAssessment(payload as CreateAssessmentInput),
+    updateAssessment: payload => workflows.assessments.updateAssessment(payload as UpdateAssessmentInput),
+    removeAssessment: payload => workflows.assessments.removeAssessment(payload as RemoveAssessmentInput),
     submitAssessmentMarks: payload => workflows.assessments.submitAssessmentMarks(payload as MarksReviewInput),
     reviseAssessmentMarksCorrection: payload => workflows.assessments.reviseAssessmentMarksCorrection(payload as ReviseMarksCorrectionInput),
     requestAssessmentMarksCorrection: payload => workflows.assessments.requestAssessmentMarksCorrection(payload as RequestMarksCorrectionInput),
@@ -363,6 +365,7 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     materializeSchedule: payload => workflows.scheduling.materializeSchedule(payload as MaterializeScheduleInput),
     createCalendarEvent: payload => workflows.scheduling.createCalendarEvent(payload as CreateCalendarEventInput),
     cancelLessonSession: payload => workflows.scheduling.cancelLessonSession(payload as CancelLessonSessionInput),
+    updateLessonSession: payload => workflows.scheduling.updateLessonSession(payload as UpdateLessonSessionInput),
     rescheduleOccurrence: payload => workflows.scheduling.rescheduleOccurrence(payload as RescheduleOccurrenceInput),
     recordAttendance: payload => workflows.legacyStaffAttendance.recordAttendance(payload as RecordAttendanceInput),
     recordDailyAttendance: payload => workflows.legacyStaffAttendance.recordDailyAttendance(payload as RecordDailyAttendanceInput),
@@ -393,6 +396,9 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     recordIncident: payload => workflows.behavior.recordIncident(payload as RecordIncidentInput),
     addStudentInvolvement: payload => workflows.behavior.addStudentInvolvement(payload as AddStudentInvolvementInput),
     configureDisciplinaryAction: payload => workflows.behavior.configureDisciplinaryAction(payload as ConfigureDisciplinaryActionInput),
+    removeDisciplinaryAction: payload => workflows.behavior.removeDisciplinaryAction(payload as RemoveDisciplinaryActionInput),
+    updateIncident: payload => workflows.behavior.updateIncident(payload as UpdateIncidentInput),
+    removeIncident: payload => workflows.behavior.removeIncident(payload as RemoveIncidentInput),
     applyDisciplinaryAction: payload => workflows.behavior.applyDisciplinaryAction(payload as ApplyDisciplinaryActionInput),
     updateStudentDisciplinaryActionStatus: payload => workflows.behavior.updateStudentDisciplinaryActionStatus(payload as UpdateStudentDisciplinaryActionStatusInput),
     resolveIncident: payload => workflows.behavior.resolveIncident(payload as ResolveIncidentInput),

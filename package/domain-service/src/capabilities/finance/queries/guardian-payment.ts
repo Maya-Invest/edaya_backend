@@ -3,33 +3,37 @@ import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, guardianFeesQuery, guardianPaymentQuery, guardianSettlementQuery } from '@edaya/core'
 import { z } from 'zod'
+import { repositoriesOf } from '../../shared/repositories'
 import { requireSchoolCurrency } from '../school-currency'
 
 async function financeContext(base: BaseSchoolService, input: GuardianFeesInput) {
+  const repositories = repositoriesOf(base, ['schools'])
   if (base.actor.kind !== 'guardian')
     denyResourceAccess()
   const access = base.access.forOperation()
   await access.finance.assertReadStudent(input.studentId)
   const accounts = await access.entity('studentYearAccounts').readScope()
   const charges = await access.entity('studentCharges').readScope()
-  const currency = await requireSchoolCurrency(base.repositories, base.actor.schoolId)
+  const currency = await requireSchoolCurrency(repositories, base.actor.schoolId)
   return { access, scopes: { accounts, charges }, currency }
 }
 
 export function getGuardianPaymentDetail(base: BaseSchoolService, args: GuardianPaymentInput) {
+  const repositories = repositoriesOf(base, ['financeProjections'])
   const input = guardianPaymentQuery.parse(args)
   return base.atomicExecution.execute(async () => {
     const { access, scopes, currency } = await financeContext(base, input)
     const payments = await access.entity('payments').readScope()
-    return base.repositories.financeProjections.guardianPayment(input, currency, { ...scopes, payments })
+    return repositories.financeProjections.guardianPayment(input, currency, { ...scopes, payments })
   }, { readSnapshot: true })
 }
 
 export function getGuardianFeesSummary(base: BaseSchoolService, args: GuardianFeesInput) {
+  const repositories = repositoriesOf(base, ['financeProjections'])
   const input = guardianFeesQuery.parse(args)
   return base.atomicExecution.execute(async () => {
     const { scopes, currency } = await financeContext(base, input)
-    return base.repositories.financeProjections.guardianFeesSummary(input, currency, scopes, new Date())
+    return repositories.financeProjections.guardianFeesSummary(input, currency, scopes, new Date())
   }, { readSnapshot: true })
 }
 
@@ -48,11 +52,12 @@ function settlementBoundary(input: GuardianSettlementInput, schoolId: string): S
 }
 
 export function getGuardianSettlements(base: BaseSchoolService, args: GuardianSettlementInput) {
+  const repositories = repositoriesOf(base, ['financeProjections'])
   const input = guardianSettlementQuery.parse(args)
   return base.atomicExecution.execute(async () => {
     const { access, scopes, currency } = await financeContext(base, input)
     const after = settlementBoundary(input, base.actor.schoolId)
     const payments = await access.entity('payments').readScope()
-    return base.repositories.financeProjections.guardianSettlements(input, currency, { ...scopes, payments }, after)
+    return repositories.financeProjections.guardianSettlements(input, currency, { ...scopes, payments }, after)
   }, { readSnapshot: true })
 }

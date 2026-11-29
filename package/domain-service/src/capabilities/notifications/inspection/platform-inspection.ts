@@ -5,11 +5,12 @@ import type { NotificationDeliveryListFilters } from './read-model'
 import { randomUUID } from 'node:crypto'
 import { PlatformPolicies } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
+import { repositoriesOf } from '../../shared/repositories'
 import { inspectDelivery, listInspectedDeliveries } from './read-model'
 
 export interface PlatformInspectionDeps {
   actor: ActorMetadata
-  repositories: SchoolRepositories
+  repositories: Pick<SchoolRepositories, 'messageDeliveries' | 'platformUsers'>
   notificationGateway: NotificationGatewayPort
 }
 
@@ -27,10 +28,11 @@ function definedFilters(filters: object): Record<string, unknown> {
 
 /** Cross-school list for platform operators holding `notification_log.read`. Contacts are always masked. */
 export async function listPlatformNotificationDeliveries(deps: PlatformInspectionDeps, input: NotificationDeliveryListFilters & { schoolId?: string }) {
-  const user = await new PlatformPolicies(deps.actor, deps.repositories.platformUsers).readNotificationLog()
+  const repositories = repositoriesOf(deps, ['messageDeliveries', 'platformUsers'])
+  const user = await new PlatformPolicies(deps.actor, repositories.platformUsers).readNotificationLog()
   const inspection = requireInspection(deps.notificationGateway)
   const { schoolId, ...filters } = input
-  const result = await listInspectedDeliveries({ deliveries: deps.repositories.messageDeliveries, inspection, revealsContact: async () => false, schoolId }, filters)
+  const result = await listInspectedDeliveries({ deliveries: repositories.messageDeliveries, inspection, revealsContact: async () => false, schoolId }, filters)
   await inspection.recordInspectionRead({
     id: randomUUID(),
     schoolId,
@@ -46,9 +48,10 @@ export async function listPlatformNotificationDeliveries(deps: PlatformInspectio
 }
 
 export async function getPlatformNotificationDeliveryInspection(deps: PlatformInspectionDeps, input: { deliveryId: string, schoolId?: string }) {
-  const user = await new PlatformPolicies(deps.actor, deps.repositories.platformUsers).readNotificationLog()
+  const repositories = repositoriesOf(deps, ['messageDeliveries', 'platformUsers'])
+  const user = await new PlatformPolicies(deps.actor, repositories.platformUsers).readNotificationLog()
   const inspection = requireInspection(deps.notificationGateway)
-  const result = await inspectDelivery({ deliveries: deps.repositories.messageDeliveries, inspection, revealsContact: async () => false, schoolId: input.schoolId }, input.deliveryId)
+  const result = await inspectDelivery({ deliveries: repositories.messageDeliveries, inspection, revealsContact: async () => false, schoolId: input.schoolId }, input.deliveryId)
   await inspection.recordInspectionRead({
     id: randomUUID(),
     schoolId: result.delivery.schoolId,

@@ -31,7 +31,7 @@ async function rejectAttendanceDelete(): Promise<void> {
 async function validateAttendanceSave(
   entity: AttendanceRecord,
   existing: AttendanceRecord | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'attendanceSheets' | 'enrollments' | 'lessonSessions' | 'subjectEnrollments'>,
 ): Promise<void> {
   if (existing && (entity.studentId !== existing.studentId || entity.sheetId !== existing.sheetId))
     throw new BusinessRuleViolationError('ATTENDANCE_RECORD_IMMUTABLE_TARGET', 'An attendance mark cannot move to another student or call')

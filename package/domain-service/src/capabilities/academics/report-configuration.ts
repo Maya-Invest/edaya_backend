@@ -26,7 +26,7 @@ export async function invalidateReportConfiguration(repositories: Pick<SchoolRep
   return updated.reportSettingsFor(academicYearId)
 }
 
-export async function subjectReportConfigurationChanged(subject: Subject, previous: Subject | undefined, repositories: SchoolRepositories) {
+export async function subjectReportConfigurationChanged(subject: Subject, previous: Subject | undefined, repositories: Pick<SchoolRepositories, 'gradeLevels' | 'results'>) {
   if (!previous || ['name', 'coefficient', 'reportModuleId', 'reportOrder'].some(key => subject.data[key as keyof Subject['data']] !== previous.data[key as keyof Subject['data']]))
     await invalidateReportConfiguration(repositories, subject.gradeLevelId, subject.academicYearId)
 }

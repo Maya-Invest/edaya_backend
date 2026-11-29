@@ -5,7 +5,7 @@ import type { SchoolService } from '../../services/school-service'
 
 /** Public onboarding surface of `SchoolApplication` / `ApiSchoolApplication`. */
 export interface OnboardingSchoolApplication {
-  readonly repositories: SchoolRepositories
+  readonly repositories: Pick<SchoolRepositories, 'academicDisciplines' | 'academicPeriods' | 'academicYears' | 'advanceOnboardingProgress' | 'classGroups' | 'classSubjectMatters' | 'classSubjects' | 'familyFeedbackTemplates' | 'gradeLevels' | 'gradeScales' | 'guardians' | 'reportModules' | 's2sClients' | 'schools' | 'staffMembers' | 'staffPermissionAssignments' | 'staffPermissionProfiles' | 'students' | 'subjectCategories' | 'subjectMatters' | 'subjects' | 'teachers'>
   readonly commandExecution: CommandExecution
   forActor: (actor: ActorMetadata) => SchoolService
 }

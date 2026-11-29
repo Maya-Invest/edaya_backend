@@ -15,6 +15,7 @@ import {
   SCHOOL_STAMP_PURPOSE,
 } from '@edaya/core'
 import { validateAttachmentSave } from '../../services/entities/config/school/attachment'
+import { repositoriesOf } from '../shared/repositories'
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 const SCHOOL_ACTOR_KINDS = new Set(['staff', 'teacher', 'guardian', 'student', 'system'])
@@ -58,6 +59,7 @@ async function isAllowlistedPublicBranding(
   purpose: SchoolIssuanceAssetPurpose,
   attachment?: Attachment,
 ): Promise<boolean> {
+  const repositories = repositoriesOf(base, ['schools'])
   if (!isPublicBrandingPurpose(purpose) || !SCHOOL_ACTOR_KINDS.has(base.actor.kind))
     return false
   if (attachment && (
@@ -69,7 +71,7 @@ async function isAllowlistedPublicBranding(
   )) {
     return false
   }
-  const school = await base.repositories.schools.findById(base.actor.schoolId)
+  const school = await repositories.schools.findById(base.actor.schoolId)
   if (!school?.publicBrandingPurposes.includes(purpose))
     return false
   const currentId = school[schoolIssuanceAssetSlot(purpose)]
@@ -98,6 +100,7 @@ export async function schoolIssuanceAssetUploadPolicy(
   purpose: SchoolIssuanceAssetPurpose,
   schoolId: string,
 ): Promise<AttachmentUploadPolicy> {
+  const repositories = repositoriesOf(base, ['assessmentResults', 'attendance', 'classGroups', 'documentIssuances', 'enrollments', 'guardians', 'incidents', 'payments', 'results', 'schools', 'staffMembers', 'studentDisciplinaryActions', 'studentYearAccounts', 'students', 'teachers'])
   return {
     purpose,
     allowedMimeTypes: IMAGE_TYPES,
@@ -106,7 +109,7 @@ export async function schoolIssuanceAssetUploadPolicy(
       if (attachment.ownerKind !== AttachmentOwnerKind.School || attachment.ownerId !== schoolId || attachment.schoolId !== schoolId)
         denyResourceAccess()
       await base.access.documents.assertConfigureIssuanceAssets()
-      await validateAttachmentSave(attachment, existing, base.repositories)
+      await validateAttachmentSave(attachment, existing, repositories)
       return issuanceAssetScope(schoolId, purpose)
     },
   }

@@ -1,6 +1,7 @@
 import type { Guardian, Incident, StudentIncidentInvolvement } from '@edaya/core'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
 import { MessageDeliveryRecipientKind } from '@edaya/core'
+import { accessRepositoriesOf, repositoriesOf } from '../../shared/repositories'
 import { deliverNotification } from '../delivery/deliver-notification'
 import { uniqueNotificationRecipients } from '../delivery/recipient-utils'
 import {
@@ -22,6 +23,7 @@ export async function handleIncidentRecorded(
   context: WorkflowNotificationContext,
   payload: IncidentRecordedPayload,
 ): Promise<void> {
+  const contextRepositories = accessRepositoriesOf(context, ['accountNotificationLocales'])
   const { incident, involvement } = payload
   if (incident.schoolId !== context.actor.schoolId) {
     return
@@ -36,8 +38,8 @@ export async function handleIncidentRecorded(
     return
   }
 
-  const { schoolName, timeZone } = await resolveSchoolContext(context.repositories, incident.schoolId)
-  const student = await context.repositories.students.findById(involvement.studentId)
+  const { schoolName, timeZone } = await resolveSchoolContext(contextRepositories, incident.schoolId)
+  const student = await contextRepositories.students.findById(involvement.studentId)
 
   const content = await renderNotificationEnqueueContent(context.templateService, {
     schoolId: incident.schoolId,
@@ -56,7 +58,7 @@ export async function handleIncidentRecorded(
 
   await deliverNotification({
     notificationGateway: context.notificationGateway,
-    repositories: context.repositories,
+    repositories: contextRepositories,
   }, {
     schoolId: incident.schoolId,
     kind: 'event',
@@ -78,11 +80,12 @@ async function resolveInvolvedGuardianRecipients(
   studentId: string,
   schoolId: string,
 ) {
-  const links = await context.repositories.guardianLinks.list({ studentId })
+  const repositories = repositoriesOf(context, ['guardianLinks', 'guardians'])
+  const links = await repositories.guardianLinks.list({ studentId })
   const recipients: Array<{ kind: MessageDeliveryRecipientKind, id: string }> = []
 
   for (const link of links) {
-    const guardian = await context.repositories.guardians.findById(link.guardianId)
+    const guardian = await repositories.guardians.findById(link.guardianId)
     if (!guardian || guardian.schoolId !== schoolId || !guardianAllowsNotifications(guardian)) {
       continue
     }

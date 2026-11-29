@@ -1,5 +1,6 @@
 import type { ReportCardResult, Student } from '@edaya/core'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
+import { accessRepositoriesOf } from '../../shared/repositories'
 import { deliverNotification } from '../delivery/deliver-notification'
 import { resolveStudentAndAcademicGuardianRecipients } from '../delivery/recipient-resolvers'
 import { formatPersonName } from '../templates/format-notification-variables'
@@ -22,13 +23,14 @@ export async function handleReportCardPublished(
   context: WorkflowNotificationContext,
   payload: ReportCardPublishedPayload,
 ): Promise<void> {
+  const contextRepositories = accessRepositoriesOf(context, ['accountNotificationLocales'])
   const { result, student } = payload
   if (student.schoolId !== context.actor.schoolId) {
     return
   }
 
   const recipients = await resolveStudentAndAcademicGuardianRecipients(
-    context.repositories,
+    contextRepositories,
     student.schoolId,
     student.id,
   )
@@ -37,10 +39,10 @@ export async function handleReportCardPublished(
     return
   }
 
-  const { schoolName } = await resolveSchoolContext(context.repositories, student.schoolId)
+  const { schoolName } = await resolveSchoolContext(contextRepositories, student.schoolId)
   const [periodName, classGroupName] = await Promise.all([
-    resolvePeriodName(context.repositories, result.periodId),
-    resolveClassGroupName(context.repositories, result.classGroupId),
+    resolvePeriodName(contextRepositories, result.periodId),
+    resolveClassGroupName(contextRepositories, result.classGroupId),
   ])
 
   const content = await renderNotificationEnqueueContent(context.templateService, {
@@ -56,7 +58,7 @@ export async function handleReportCardPublished(
 
   await deliverNotification({
     notificationGateway: context.notificationGateway,
-    repositories: context.repositories,
+    repositories: contextRepositories,
   }, {
     schoolId: student.schoolId,
     kind: 'event',

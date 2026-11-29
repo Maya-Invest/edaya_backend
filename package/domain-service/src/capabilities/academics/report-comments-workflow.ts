@@ -1,6 +1,7 @@
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { BusinessRuleViolationError, ReportCardResult, ReportCardResultSection } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { repositoriesOf } from '../shared/repositories'
 import { academicStateLock } from './marks-state'
 
 export interface ReportCommentInput {
@@ -12,12 +13,13 @@ export interface HomeroomCommentInput extends ReportCommentInput { teacherCommen
 export interface SectionCommentsInput extends ReportCommentInput { sections: Array<{ sectionId: string, comment?: string | null }> }
 
 export async function writeReportComments(base: BaseSchoolService, input: HomeroomCommentInput | SectionCommentsInput): Promise<ReportCardResult> {
+  const repositories = repositoriesOf(base, ['results'])
   const command = 'sections' in input ? 'writeReportCardSectionComments' : 'writeHomeroomReportComment'
   const requireResult = async (id: string) => {
     // Display projections suppress stale ranks and may show the last ready
     // publication. Patch the authorized canonical record instead.
     const scope = await base.access.entity('results').readScope()
-    const result = await base.repositories.results.forAccess(scope).findById(id)
+    const result = await repositories.results.forAccess(scope).findById(id)
     if (!result)
       throw new BusinessRuleViolationError('REPORT_CARD_NOT_FOUND', 'Report card not found')
     return result

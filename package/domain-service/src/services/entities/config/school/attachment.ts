@@ -22,10 +22,13 @@ export const attachmentConfig: EntityConfigFactory<Attachment> = ({ repositories
   })
 }
 
+/** Attachment checks resolve the owner record (pupil, staff, payment, document…) the file hangs off. */
+export type AttachmentOwnerRepositories = Pick<SchoolRepositories, 'assessmentResults' | 'attendance' | 'classGroups' | 'documentIssuances' | 'enrollments' | 'guardians' | 'incidents' | 'payments' | 'results' | 'schools' | 'staffMembers' | 'studentDisciplinaryActions' | 'studentYearAccounts' | 'students' | 'teachers'>
+
 export async function validateAttachmentSave(
   attachment: Attachment,
   existing: Attachment | undefined,
-  repositories: SchoolRepositories,
+  repositories: AttachmentOwnerRepositories,
 ): Promise<void> {
   if (existing && (existing.purpose !== attachment.purpose || existing.ownerKind !== attachment.ownerKind || existing.ownerId !== attachment.ownerId))
     throw new BusinessRuleViolationError('ATTACHMENT_OWNER_PURPOSE_IMMUTABLE', 'Attachment owner and purpose cannot be changed')
@@ -38,7 +41,7 @@ export async function validateAttachmentSave(
 async function resolveAttachmentOwnerContext(
   ownerKind: AttachmentOwnerKind,
   ownerId: string,
-  repositories: SchoolRepositories,
+  repositories: AttachmentOwnerRepositories,
 ): Promise<{ schoolId: string }> {
   switch (ownerKind) {
     case AttachmentOwnerKind.Student:
@@ -126,7 +129,7 @@ async function resolveAttachmentOwnerContext(
   }
 }
 
-async function resolveStudentOwner(studentId: string, repositories: SchoolRepositories): Promise<{ schoolId: string }> {
+async function resolveStudentOwner(studentId: string, repositories: Pick<SchoolRepositories, 'students'>): Promise<{ schoolId: string }> {
   const student = await repositories.students.findById(studentId)
   if (!student) {
     denyResourceAccess()

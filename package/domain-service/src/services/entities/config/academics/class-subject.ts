@@ -58,7 +58,7 @@ function isTimetableOnlyClassSubjectUpdate(existing: ClassSubject, classSubject:
     )
 }
 
-async function validateClassSubjectSave(classSubject: ClassSubject, existing: ClassSubject | undefined, repositories: SchoolRepositories): Promise<void> {
+async function validateClassSubjectSave(classSubject: ClassSubject, existing: ClassSubject | undefined, repositories: Pick<SchoolRepositories, 'assessments' | 'classGroups' | 'subjects'>): Promise<void> {
   if (existing && classSubject.participationRevision !== existing.participationRevision)
     throw new BusinessRuleViolationError('SUBJECT_PARTICIPATION_REVISION_MANAGED', 'Participation revisions are managed by enrollment commands')
   await assertClassSubjectGradingMutable(classSubject, existing, repositories)
@@ -79,12 +79,12 @@ async function validateClassSubjectSave(classSubject: ClassSubject, existing: Cl
   throw new BusinessRuleViolationError('CLASS_SUBJECT_MANAGED_BY_SUBJECT', 'Class offerings are managed through subject synchronization')
 }
 
-export async function validateClassSubjectDelete(_classSubject: ClassSubject, _repositories: SchoolRepositories): Promise<void> {
+export async function validateClassSubjectDelete(_classSubject: ClassSubject, _repositories: unknown): Promise<void> {
   throw new BusinessRuleViolationError('CLASS_SUBJECT_MANAGED_BY_SUBJECT', 'Remove subjects through curriculum management; disable individual class offerings instead')
 }
 
 /** Also applies when a curriculum command removes inherited allocations. */
-export async function assertClassSubjectUnused(classSubject: ClassSubject, repositories: SchoolRepositories): Promise<void> {
+export async function assertClassSubjectUnused(classSubject: ClassSubject, repositories: Pick<SchoolRepositories, 'assessments' | 'classSubjectMatters' | 'lessonSessions' | 'schedules' | 'staffAssignments' | 'subjectEnrollments' | 'teacherAssignments'>): Promise<void> {
   const filter = { classSubjectId: classSubject.id, $limit: 1 }
   const dependencies = await Promise.all([
     repositories.subjectEnrollments.list(filter),

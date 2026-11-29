@@ -12,6 +12,7 @@ import {
   DocumentNumberSeries,
   documentNumberSeriesId,
 } from '@edaya/core'
+import { repositoriesOf } from '../shared/repositories'
 import { getDocumentTemplateCatalogEntry } from './catalog'
 import { retainIssuanceSnapshotAssets } from './issuance-asset-lifecycle'
 
@@ -39,12 +40,13 @@ function issuerAudience(kind: string): DocumentAudience {
 }
 
 async function reserveNumber(base: BaseSchoolService, kind: string, academicYearId: string): Promise<string> {
+  const repositories = repositoriesOf(base, ['academicYears', 'documentNumberSeries'])
   const schoolId = base.actor.schoolId
   const seriesId = documentNumberSeriesId(schoolId, kind, academicYearId)
-  const store = base.repositories.documentNumberSeries.forSchool!(schoolId)
+  const store = repositories.documentNumberSeries.forSchool!(schoolId)
   const existing = await store.findById(seriesId)
   const next = existing?.nextValue ?? 1
-  const year = await base.repositories.academicYears.findById(academicYearId)
+  const year = await repositories.academicYears.findById(academicYearId)
   const yearLabel = (year?.name ?? academicYearId).replaceAll(/\s+/g, '')
   const number = `${kind.replaceAll(/[^a-z0-9]+/gi, '').slice(0, 8).toUpperCase()}-${yearLabel}-${String(next).padStart(6, '0')}`
   const series = existing
@@ -63,9 +65,10 @@ async function reserveNumber(base: BaseSchoolService, kind: string, academicYear
 
 /** Must run inside the command transaction. */
 export async function persistRequestedIssuance(base: BaseSchoolService, input: PersistRequestedIssuanceInput): Promise<DocumentIssuance> {
+  const repositories = repositoriesOf(base, ['documentIssuances'])
   const catalog = getDocumentTemplateCatalogEntry(input.templateKey)
   const schoolId = base.actor.schoolId
-  const store = base.repositories.documentIssuances.forSchool!(schoolId)
+  const store = repositories.documentIssuances.forSchool!(schoolId)
   const duplicates = await store.list({
     templateKey: input.templateKey,
     sourceId: input.assembled.sourceId,

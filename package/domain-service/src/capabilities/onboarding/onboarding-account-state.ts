@@ -31,7 +31,7 @@ function requireStaffActor(actor: ActorMetadata): asserts actor is ActorMetadata
 }
 
 export async function resolveOnboardingAccountStatus(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'gradeLevels' | 'schools' | 'staffMembers'>,
   actor: ActorMetadata,
 ): Promise<OnboardingAccountStatus> {
   requireStaffActor(actor)
@@ -90,7 +90,7 @@ export async function resolveOnboardingAccountStatus(
 }
 
 export async function recordOnboardingAccountProgress(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'advanceOnboardingProgress'>,
   actor: ActorMetadata,
   progress: {
     maxReachedStep?: OnboardingStepNumber
@@ -105,7 +105,7 @@ export async function recordOnboardingAccountProgress(
 }
 
 export async function completeOnboardingWizard(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'advanceOnboardingProgress' | 'gradeLevels' | 'schools' | 'staffMembers'>,
   actor: ActorMetadata,
 ): Promise<OnboardingAccountStatus> {
   await recordOnboardingAccountProgress(repositories, actor, {

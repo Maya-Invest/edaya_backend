@@ -22,7 +22,7 @@ export const resourceConfig: EntityConfigFactory<Resource> = ({ repositories, at
 
 async function validateResourceDelete(
   resource: Resource,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'resourceAssignments'>,
 ): Promise<void> {
   const assignments = await repositories.resourceAssignments.list({ resourceId: resource.id })
   if (assignments.length > 0) {

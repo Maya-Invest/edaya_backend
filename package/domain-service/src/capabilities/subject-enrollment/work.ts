@@ -6,7 +6,7 @@ import { invalidateLessonSheet, lessonSheetId, recordsForLessons, sheetIncludesS
 import { loadInBatches } from '../shared/bounded-reads'
 
 /** One work snapshot per offering/batch, shared across all student operations. */
-export async function loadSubjectWork(repositories: SchoolRepositories, classSubjectId: string) {
+export async function loadSubjectWork(repositories: Pick<SchoolRepositories, 'academicPeriods' | 'assessmentResults' | 'assessments' | 'attendance' | 'attendanceSheets' | 'classGroups' | 'classSubjects' | 'enrollments' | 'lessonSessions' | 'results'>, classSubjectId: string) {
   const offering = await repositories.classSubjects.findById(classSubjectId)
   const group = offering ? await repositories.classGroups.findById(offering.classGroupId) : undefined
   if (!offering || !group)
@@ -31,7 +31,7 @@ export type SubjectWork = Awaited<ReturnType<typeof loadSubjectWork>>
 export type SubjectInvalidationWork = Pick<SubjectWork, 'offering' | 'group' | 'assessments' | 'lessons' | 'reports'>
 
 /** A placement transaction needs invalidation evidence, not withdrawal/deletion evidence. */
-export async function loadPlacementInvalidationWork(repositories: SchoolRepositories, group: ClassGroup, offerings: ClassSubject[], studentId: string): Promise<Map<string, SubjectInvalidationWork>> {
+export async function loadPlacementInvalidationWork(repositories: Pick<SchoolRepositories, 'academicPeriods' | 'assessments' | 'lessonSessions' | 'results'>, group: ClassGroup, offerings: ClassSubject[], studentId: string): Promise<Map<string, SubjectInvalidationWork>> {
   if (!offerings.length)
     return new Map()
   const ids = offerings.map(row => row.id)
@@ -56,7 +56,7 @@ export function hasSubjectDependencies(work: SubjectWork, studentId: string): bo
 }
 
 /** Saved work survives selection changes; revision changes force stale editors to reload. */
-export async function invalidateSubjectWork(repositories: SchoolRepositories, work: SubjectInvalidationWork, studentId: string, previous?: StudentSubjectEnrollment, next?: StudentSubjectEnrollment) {
+export async function invalidateSubjectWork(repositories: Pick<SchoolRepositories, 'assessmentDependencies' | 'assessments' | 'attendanceSheets' | 'classGroups' | 'results'>, work: SubjectInvalidationWork, studentId: string, previous?: StudentSubjectEnrollment, next?: StudentSubjectEnrollment) {
   const changed = (at: Date) => Boolean(previous?.effectiveAt(at)) !== Boolean(next?.effectiveAt(at))
   const lessons = new Map(work.lessons.map(row => [row.id, row]))
   for (const snapshot of work.assessments) {

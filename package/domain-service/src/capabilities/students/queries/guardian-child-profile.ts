@@ -3,6 +3,7 @@ import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { guardianPapersPageSize } from '@edaya/core'
 import { familyPaperTemplates } from '../../documents/catalog'
+import { repositoriesOf } from '../../shared/repositories'
 import { scopedIdCursor } from '../../shared/scoped-id-cursor'
 
 async function guardianChildContext(base: BaseSchoolService, input: GuardianChildInput) {
@@ -18,10 +19,11 @@ async function guardianChildContext(base: BaseSchoolService, input: GuardianChil
 }
 
 export function readGuardianChildPhoto(base: BaseSchoolService, input: GuardianChildInput) {
+  const repositories = repositoriesOf(base, ['guardianChildProfile'])
   return base.atomicExecution.execute(async () => {
     const { actor, access, student } = await guardianChildContext(base, input)
     const scope = await access.entity('studentPhotoSubmissions').readScope()
-    const decision = await base.repositories.guardianChildProfile.photoDecision(scope, student.id, actor.guardianId)
+    const decision = await repositories.guardianChildProfile.photoDecision(scope, student.id, actor.guardianId)
     return {
       academicYearId: input.academicYearId,
       student: { id: student.id, schoolId: student.schoolId, firstName: student.firstName, lastName: student.lastName, status: student.status, identifier: student.identifier ?? null, photoUrl: student.photoUrl ?? null },
@@ -31,11 +33,12 @@ export function readGuardianChildPhoto(base: BaseSchoolService, input: GuardianC
 }
 
 export function readGuardianPapers(base: BaseSchoolService, input: GuardianPapersInput) {
+  const repositories = repositoriesOf(base, ['guardianChildProfile'])
   return base.atomicExecution.execute(async () => {
     const { actor, access } = await guardianChildContext(base, input)
     const scope = await access.documents.readScope()
     const cursor = await scopedIdCursor([actor.subjectId, actor.guardianId, actor.schoolId, input.academicYearId, input.studentId, scope], input.cursor, 'Invalid family paper cursor')
-    const rows = await base.repositories.guardianChildProfile.papers(scope, input, familyPaperTemplates(), cursor.after)
+    const rows = await repositories.guardianChildProfile.papers(scope, input, familyPaperTemplates(), cursor.after)
     const items = rows.slice(0, guardianPapersPageSize)
     return { studentId: input.studentId, academicYearId: input.academicYearId, items, nextCursor: rows.length > items.length ? cursor.encode(items[items.length - 1]!.id) : null }
   }, { readSnapshot: true })

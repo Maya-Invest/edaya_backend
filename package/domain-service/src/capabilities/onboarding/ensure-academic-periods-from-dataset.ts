@@ -2,6 +2,7 @@ import type { ActorMetadata } from '@edaya/authorization'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingDataset } from './onboarding-dataset'
 import { AcademicPeriodType, BusinessRuleViolationError } from '@edaya/core'
+import { repositoriesOf } from '../shared/repositories'
 import { datasetEntityId } from './dataset-bindings'
 
 type CalendarProfile = OnboardingDataset['calendarProfiles'][number]
@@ -25,7 +26,8 @@ export async function ensureAcademicPeriodsFromDataset(application: OnboardingSc
   academicYearEnd: Date
   profiles: readonly CalendarProfile[]
 }): Promise<void> {
-  const existing = await application.repositories.academicPeriods.list({ schoolId: input.schoolId, academicYearId: input.academicYearId })
+  const repositories = repositoriesOf(application, ['academicPeriods'])
+  const existing = await repositories.academicPeriods.list({ schoolId: input.schoolId, academicYearId: input.academicYearId })
   if (existing.length)
     return
   const profile = resolveDatasetCalendar(input.profiles)

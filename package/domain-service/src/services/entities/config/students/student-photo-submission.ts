@@ -22,7 +22,7 @@ export const studentPhotoSubmissionConfig: EntityConfigFactory<StudentPhotoSubmi
 export async function validateStudentPhotoSubmissionSave(
   submission: StudentPhotoSubmission,
   existing: StudentPhotoSubmission | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'attachments' | 'guardians' | 'students'>,
 ): Promise<void> {
   const [student, guardian, attachment] = await Promise.all([
     repositories.students.findById(submission.studentId),

@@ -1,4 +1,5 @@
 import type { StaffPermissionProfile } from '@edaya/core'
+import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../../services/entities/entity-config'
 import { config } from '../../../services/entities/entity-config'
 import { directSchoolTenant } from '../../../services/entities/entity-config/tenant'
@@ -10,10 +11,10 @@ export const staffPermissionProfileConfig: EntityConfigFactory<StaffPermissionPr
     tenant: directSchoolTenant(),
     resource: 'staffPermissionProfiles',
     gates: {
-      preDelete: (profile, repos) => preparePermissionProfileCatalogDelete(profile, repos),
+      preDelete: (profile, repos: Pick<SchoolRepositories, 'staffManualPermissionAssignments' | 'staffPermissionAssignments' | 'staffPermissionProfileBindings' | 'staffPermissionProfiles'>) => preparePermissionProfileCatalogDelete(profile, repos),
     },
     hooks: {
-      postDelete: (profile, repos) => finishPermissionProfileCatalogDelete(profile, repos),
+      postDelete: (profile, repos: Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'gradeLevels' | 'staffManualPermissionAssignments' | 'staffMembers' | 'staffPermissionAssignments' | 'staffPermissionProfileBindings' | 'staffPermissionProfiles' | 'staffPermissionScopeDefaults' | 'students' | 'subjects'>) => finishPermissionProfileCatalogDelete(profile, repos),
     },
     atomicExecution,
   })

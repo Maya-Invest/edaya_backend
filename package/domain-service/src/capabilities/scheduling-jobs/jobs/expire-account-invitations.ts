@@ -1,9 +1,11 @@
 import type { CronJobResult, SchoolCronJobContext } from '../cron-job-context'
 import { AccountInvitationStatus } from '@edaya/core'
 import { invitationLifecycleLockKey } from '../../invitations/invitation-lifecycle'
+import { repositoriesOf } from '../../shared/repositories'
 
 export async function expireAccountInvitations(context: SchoolCronJobContext): Promise<CronJobResult> {
   const { service, asOf } = context
+  const repositories = repositoriesOf(service.baseService, ['accountInvitations'])
   const invitations = await service.baseService.entities.accountInvitations.list({
     schoolId: context.actor.schoolId,
     status: AccountInvitationStatus.Pending,
@@ -24,7 +26,7 @@ export async function expireAccountInvitations(context: SchoolCronJobContext): P
         return false
       const expired = current.copyWith({ status: AccountInvitationStatus.Expired })
       const scope = await service.baseService.access.invitations.assertSave(expired, current)
-      const store = service.baseService.repositories.accountInvitations.forAccess(scope)
+      const store = repositories.accountInvitations.forAccess(scope)
       const updated = await (store as typeof service.baseService.repositories.accountInvitations)
         .compareAndSetStatus(current.id, AccountInvitationStatus.Pending, expired)
       if (!updated)

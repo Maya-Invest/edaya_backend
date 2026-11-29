@@ -93,6 +93,8 @@ Staff and teachers now use one command family. The call is named by its occurren
 
 ## Client step (remaining)
 
+Tracked with the other client work in [client-alignment.md](./client-alignment.md).
+
 1. Web and mobile: read `attendance-sheets` instead of `attendances`, and read record dates and lessons through the sheet.
 2. Mobile and web: switch to the shared call commands and `get-attendance-call`. Seeding: replace the four staff record commands with `submit-attendance`.
 3. Remove the teacher-named commands and queries, and `recordAttendance`, `recordDailyAttendance`, `recordLessonSessionAttendance` and `recordClassDailyAttendance` (delete `legacy-staff-marks.ts`), once no client calls them.

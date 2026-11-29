@@ -17,7 +17,7 @@ export const teacherUnavailabilityConfig: EntityConfigFactory<TeacherUnavailabil
   })
 
 function teacherUnavailabilityTenant(): EntityTenantResolver<TeacherUnavailability> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'teachers'>) => {
     const teacher = await repositories.teachers.findById(entity.teacherId)
     return teacher?.schoolId
   })
@@ -26,7 +26,7 @@ function teacherUnavailabilityTenant(): EntityTenantResolver<TeacherUnavailabili
 export async function validateTeacherUnavailabilitySave(
   unavailability: TeacherUnavailability,
   _existing: TeacherUnavailability | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'teachers'>,
 ): Promise<void> {
   const teacher = await repositories.teachers.findById(unavailability.teacherId)
   if (!teacher) {

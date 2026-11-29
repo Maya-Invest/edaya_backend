@@ -1,12 +1,13 @@
-import type { CalendarEventInput, ClassGroup, ScheduleInput } from '@edaya/core'
+import type { CalendarEventInput, ClassGroup, ScheduleInput, UpdateLessonSessionInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { SchedulingWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess } from '@edaya/authorization'
-import { BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind } from '@edaya/core'
+import { BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, updateLessonSessionSchema } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { academicStateLock } from '../academics/marks-state'
-
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+
+import { applyEdits } from '../shared/edits'
 import { materializeOccurrences } from './materialize-occurrences'
 import { assertNoSessionConflict } from './schedule-conflicts'
 
@@ -129,6 +130,18 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
       })
       await this.baseService.entities.lessonSessions.save(cancelled)
       return cancelled
+    })
+  }
+
+  /** Label and taught subject; timing goes through rescheduleOccurrence and notes through the logbook. */
+  async updateLessonSession(raw: UpdateLessonSessionInput): Promise<LessonSession> {
+    const { lessonSessionId, ...changes } = updateLessonSessionSchema.parse(raw)
+    return this.withAcademicState(async () => {
+      const lessonSession = await this.requireLessonSession(lessonSessionId)
+      await this.authorizeTimetableUpdate(await this.requireClassGroup(lessonSession.classGroupId))
+      const updated = new LessonSession(applyEdits(lessonSession.data, changes))
+      await this.baseService.entities.lessonSessions.save(updated)
+      return updated
     })
   }
 

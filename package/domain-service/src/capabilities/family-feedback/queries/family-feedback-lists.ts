@@ -14,6 +14,7 @@ import {
 } from '@edaya/core'
 import { formatPersonName } from '../../notifications/templates/format-notification-variables'
 import { groupByKey, loadInBatches } from '../../shared/bounded-reads'
+import { repositoriesOf } from '../../shared/repositories'
 import { assertFamilyFeedbackManage, assertFamilyFeedbackRead } from '../access'
 
 export type FamilyFeedbackSlotState = 'open' | 'completed' | 'already_completed' | 'closed' | 'revoked'
@@ -59,6 +60,7 @@ export async function readGuardianFeedbackCampaigns(
   base: BaseSchoolService,
   studentId?: string,
 ): Promise<GuardianFeedbackCampaignItem[]> {
+  const repositories = repositoriesOf(base, ['enrollments', 'familyFeedbackCampaigns', 'familyFeedbackSlots', 'familyFeedbackTargets'])
   const actor = base.actor
   if (actor.kind !== 'guardian')
     denyResourceAccess()
@@ -73,7 +75,7 @@ export async function readGuardianFeedbackCampaigns(
       denyResourceAccess()
     if (!pupilIds.length)
       return []
-    const repo = base.repositories
+    const repo = repositories
     const slots = await loadInBatches(
       pupilIds,
       ids => repo.familyFeedbackSlots.forSchool!(actor.schoolId).list({ studentId: { $in: ids } }),
@@ -168,11 +170,12 @@ export async function readGuardianFeedbackCampaigns(
 }
 
 export async function readTeacherFeedbackResults(base: BaseSchoolService, input: { academicYearId?: string } = {}) {
+  const repositories = repositoriesOf(base, ['familyFeedbackCampaigns', 'familyFeedbackSnapshots', 'familyFeedbackTargets'])
   const actor = base.actor
   if (actor.kind !== 'teacher')
     denyResourceAccess()
   return base.atomicExecution.execute(async () => {
-    const repo = base.repositories
+    const repo = repositories
     const targets = await repo.familyFeedbackTargets.forSchool!(actor.schoolId).list({
       teacherId: actor.teacherId,
     })
@@ -222,19 +225,21 @@ export async function readTeacherFeedbackResults(base: BaseSchoolService, input:
 }
 
 export function readTeacherFeedbackSummaries(base: BaseSchoolService, selection: TeacherFeedbackSelection) {
+  const repositories = repositoriesOf(base, ['teacherFeedbackSummaries'])
   if (base.actor.kind !== 'teacher')
     denyResourceAccess()
-  return base.repositories.teacherFeedbackSummaries.list(base.actor.schoolId, base.actor.teacherId, selection)
+  return repositories.teacherFeedbackSummaries.list(base.actor.schoolId, base.actor.teacherId, selection)
 }
 
 export async function readStaffFeedbackTeacherTargets(
   base: BaseSchoolService,
   input: { teacherId: string, academicYearId?: string },
 ) {
+  const repositories = repositoriesOf(base, ['familyFeedbackCampaigns', 'familyFeedbackSlots', 'familyFeedbackSnapshots', 'familyFeedbackTargets'])
   return base.atomicExecution.execute(async () => {
     await assertFamilyFeedbackRead(base)
     const schoolId = base.actor.schoolId
-    const repo = base.repositories
+    const repo = repositories
     const targets = await repo.familyFeedbackTargets.forSchool!(schoolId).list({
       teacherId: input.teacherId,
     })
@@ -311,9 +316,10 @@ export async function feedbackLabelScopes(base: BaseSchoolService, resources: (k
 }
 
 export async function readStaffFeedbackOptions(base: BaseSchoolService, input: StaffFeedbackOptionsInput) {
+  const repositories = repositoriesOf(base, ['staffFeedbackOptions'])
   return base.atomicExecution.execute(async () => {
     await assertFamilyFeedbackManage(base)
     const scopes = await feedbackLabelScopes(base, ['classGroups'])
-    return base.repositories.staffFeedbackOptions.page(base.actor.schoolId, input, scopes)
+    return repositories.staffFeedbackOptions.page(base.actor.schoolId, input, scopes)
   }, { readSnapshot: true })
 }

@@ -4,10 +4,12 @@ import type { TeacherCorrectionsWorkflow } from '../../corrections/teacher-corre
 import { denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, teacherIncidentsPageSize } from '@edaya/core'
 import { z } from 'zod'
+import { repositoriesOf } from '../../shared/repositories'
 import { scopedIdCursor } from '../../shared/scoped-id-cursor'
 
 const boundary = z.tuple([z.string().datetime(), z.string().min(1)])
 export function getTeacherIncidents(base: BaseSchoolService, input: TeacherIncidentsInput) {
+  const repositories = repositoriesOf(base, ['teacherIncidents'])
   return base.atomicExecution.execute(async () => {
     const { read, edit, actor } = await base.access.forOperation().discipline.authoredIncidentScopes(input.classGroupId)
     const cursor = await scopedIdCursor([actor.subjectId, actor.teacherId, actor.schoolId, actor.academicYearId, input.classGroupId, read, edit], input.cursor, 'Invalid incident cursor')
@@ -19,7 +21,7 @@ export function getTeacherIncidents(base: BaseSchoolService, input: TeacherIncid
       }
       catch { throw new DomainValidationError('Invalid incident cursor') }
     }
-    const rows = await base.repositories.teacherIncidents.list({ read, edit, teacherId: actor.teacherId, classGroupId: input.classGroupId, after })
+    const rows = await repositories.teacherIncidents.list({ read, edit, teacherId: actor.teacherId, classGroupId: input.classGroupId, after })
     const items = rows.slice(0, teacherIncidentsPageSize)
     const last = items.at(-1)
     return { items, nextCursor: last && rows.length > items.length ? cursor.encode(JSON.stringify([last.date, last.id])) : null }

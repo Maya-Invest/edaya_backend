@@ -21,13 +21,13 @@ export const classSubjectMatterConfig: EntityConfigFactory<ClassSubjectMatter> =
   })
 
 function classSubjectMatterTenant(): EntityTenantResolver<ClassSubjectMatter> {
-  return indirectTenant(async (entity, repositories) => resolveClassSubjectSchoolId(repositories, entity.classSubjectId))
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'classGroups' | 'classSubjects'>) => resolveClassSubjectSchoolId(repositories, entity.classSubjectId))
 }
 
 async function validateClassSubjectMatterSave(
   classSubjectMatter: ClassSubjectMatter,
   _existing: ClassSubjectMatter | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classSubjects' | 'subjectMatters'>,
 ): Promise<void> {
   if (!repositories.classSubjects || !repositories.subjectMatters) {
     return
@@ -41,7 +41,7 @@ async function validateClassSubjectMatterSave(
   }
 }
 
-export async function validateClassSubjectMatterDelete(matter: ClassSubjectMatter, repositories: SchoolRepositories): Promise<void> {
+export async function validateClassSubjectMatterDelete(matter: ClassSubjectMatter, repositories: Pick<SchoolRepositories, 'classSubjectProgress'>): Promise<void> {
   if (await repositories.classSubjectProgress.findOne({ classSubjectMatterId: matter.id })) {
     throw new BusinessRuleViolationError('CLASS_SUBJECT_MATTER_HAS_PROGRESS', 'Curriculum with recorded progress cannot be deleted')
   }

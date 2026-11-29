@@ -3,15 +3,17 @@ import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 
 import { BusinessRuleViolationError } from '@edaya/core'
+import { repositoriesOf } from '../../../../capabilities/shared/repositories'
 import { config } from '../../entity-config'
 import { directSchoolTenant } from '../../entity-config/tenant'
 import { assertUniqueHumanIdentifier } from '../human-identifier-uniqueness'
 
 // Extracted from domain/school/staff-member.ts (PR3)
 export const staffMemberConfig: EntityConfigFactory<StaffMember> = (input) => {
+  const repositories = repositoriesOf(input, ['staffMembers'])
   return {
     ...config({
-      repository: input.repositories.staffMembers,
+      repository: repositories.staffMembers,
       tenant: directSchoolTenant<StaffMember>(),
       resource: 'staffMembers',
 
@@ -27,7 +29,7 @@ export const staffMemberConfig: EntityConfigFactory<StaffMember> = (input) => {
 export async function validateStaffMemberSave(
   staffMember: StaffMember,
   existing: StaffMember | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'schools' | 'staffMembers'>,
 ): Promise<void> {
   const school = await repositories.schools.findById(staffMember.schoolId)
   const ownerSubjectId = school?.ownerSubjectId
@@ -48,7 +50,7 @@ export async function validateStaffMemberSave(
 
 async function validateStaffMemberDelete(
   staffMember: StaffMember,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'incidents' | 'schools' | 'staffAssignments' | 'studentDisciplinaryActions' | 'studentNotes'>,
 ): Promise<void> {
   const school = await repositories.schools.findById(staffMember.schoolId)
   if (school?.ownerSubjectId && staffMember.subjectId === school.ownerSubjectId) {

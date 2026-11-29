@@ -1,4 +1,5 @@
 import type { StudentSubjectEnrollment } from '@edaya/core'
+import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { config } from '../../entity-config'
@@ -7,7 +8,7 @@ import { indirectTenant } from '../../entity-config/tenant'
 export const studentSubjectEnrollmentConfig: EntityConfigFactory<StudentSubjectEnrollment> = ({ repositories, atomicExecution }) => config({
   repository: repositories.subjectEnrollments,
   resource: 'subjectEnrollments',
-  tenant: indirectTenant(async (entity, repos) => {
+  tenant: indirectTenant(async (entity, repos: Pick<SchoolRepositories, 'enrollments' | 'students'>) => {
     const placement = await repos.enrollments.findById(entity.studentClassEnrollmentId)
     return placement ? (await repos.students.findById(placement.studentId))?.schoolId : undefined
   }),

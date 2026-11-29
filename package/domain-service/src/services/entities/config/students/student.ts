@@ -32,7 +32,7 @@ export async function validateStudentSave(
 
 async function validateStudentDelete(
   student: Student,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'assessmentResults' | 'attachments' | 'attendance' | 'enrollments' | 'guardianLinks' | 'results' | 'studentAcademicYearProfiles' | 'studentCharges' | 'studentDisciplinaryActions' | 'studentHealthProfiles' | 'studentIncidentInvolvements' | 'studentNotes' | 'studentServiceEnrollments' | 'studentYearAccounts'>,
 ): Promise<void> {
   if (await repositories.studentAcademicYearProfiles.count({ studentId: student.id }))
     throw new BusinessRuleViolationError('STUDENT_HAS_ANNUAL_PROFILES', 'Remove annual information before deleting this student')

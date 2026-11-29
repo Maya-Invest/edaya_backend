@@ -28,7 +28,7 @@ export const catalogServiceConfig: EntityConfigFactory<CatalogService> = (contex
 export async function validateCatalogServiceSave(
   service: CatalogService,
   existing: CatalogService | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'gradeLevels' | 'placementStatuses' | 'schools'>,
 ): Promise<void> {
   await validateAutoBillingReferences(service, repositories)
   await assertSchoolCurrency(repositories, service.schoolId, service.defaultPrice.currency)
@@ -46,7 +46,7 @@ export async function validateCatalogServiceSave(
 
 export async function validateCatalogServiceDelete(
   service: CatalogService,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'studentServiceEnrollments'>,
 ): Promise<void> {
   const enrollments = await repositories.studentServiceEnrollments.list({ catalogServiceId: service.id })
   if (enrollments.length > 0 || service.status !== CatalogServiceStatus.Draft) {

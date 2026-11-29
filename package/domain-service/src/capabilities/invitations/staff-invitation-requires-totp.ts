@@ -1,7 +1,7 @@
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import { Permission } from '@edaya/core'
 
-export async function staffInvitationRequiresTotp(repos: SchoolRepositories, schoolId: string, staffId: string): Promise<boolean> {
+export async function staffInvitationRequiresTotp(repos: Pick<SchoolRepositories, 'schools' | 'staffAssignments' | 'staffPermissionAssignments'>, schoolId: string, staffId: string): Promise<boolean> {
   if ((await repos.schools.findById(schoolId))?.pendingOwnerStaffId === staffId)
     return true
   const elevated = [Permission.ACCESS_CONTROL_MANAGE, Permission.SCHOOL_LIFECYCLE_MANAGE]

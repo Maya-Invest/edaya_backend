@@ -60,6 +60,7 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
   },
   {
     // Capabilities declare their repositories; only the generic import engine addresses repositories by key.
+    // The type-aware check in package/domain-service/tests/services/capability-repository-dependencies.test.ts covers standalone functions.
     label: 'capability bypasses its explicit repository dependencies',
     pattern: /this\.baseService\.repositories|this\.base\.repositories/,
     searchPath: 'package/domain-service/src/capabilities',

@@ -6,6 +6,7 @@ import { Attachment, AttachmentStatus, BusinessRuleViolationError, FileStorageRe
 import { fileTypeFromBuffer } from 'file-type/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { validateAttachmentSave } from '../../services/entities/config/school/attachment'
+import { repositoriesOf } from '../shared/repositories'
 import { assertAttachmentScope, attachmentPurpose } from './attachment-purpose-access'
 import { sanitizeFileName } from './sanitize-file-name'
 import { assertUploadPolicyAllowed } from './upload-policy'
@@ -47,7 +48,8 @@ export async function receiveAttachmentUpload(
   dependencies: Pick<BaseSchoolService, 'repositories' | 'fileStorage'>,
   input: { storageKey: string, contentType: string, body: Parameters<typeof readBoundedStorageBody>[0] | null },
 ): Promise<boolean> {
-  const intent = await dependencies.repositories.attachmentUploads.findPendingByStorageKey(input.storageKey)
+  const repositories = repositoriesOf(dependencies, ['attachmentUploads'])
+  const intent = await repositories.attachmentUploads.findPendingByStorageKey(input.storageKey)
   if (!intent || intent.completedStorageKey || intent.expiresAt.getTime() <= Date.now())
     return false
   if (!input.body || input.contentType !== intent.attachment.mimeType)
@@ -62,21 +64,23 @@ export async function receiveAttachmentUpload(
 }
 
 async function authorize(base: BaseSchoolService, attachment: Attachment, policy?: AttachmentUploadPolicy) {
+  const repositories = repositoriesOf(base, ['assessmentResults', 'attachments', 'attendance', 'classGroups', 'documentIssuances', 'enrollments', 'guardians', 'incidents', 'payments', 'results', 'schools', 'staffMembers', 'studentDisciplinaryActions', 'studentYearAccounts', 'students', 'teachers'])
   if (attachment.purpose !== attachmentPurpose(policy))
     denyResourceAccess()
-  const existing = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(attachment.id)
+  const existing = await repositories.attachments.forSchool!(base.actor.schoolId).findById(attachment.id)
   const scope = policy ? await policy.assertSave(attachment, existing) : await base.access.entity('attachments').assertSave(attachment, existing)
   assertAttachmentScope(base, scope)
-  const repository = base.repositories.attachments.forAccess(scope)
+  const repository = repositories.attachments.forAccess(scope)
   if (existing)
     await repository.assertAccess(existing)
   await repository.assertAccess(attachment)
-  await validateAttachmentSave(attachment, existing, base.repositories)
+  await validateAttachmentSave(attachment, existing, repositories)
   return { existing, repository }
 }
 
 async function admitted(base: BaseSchoolService, id: string, policy?: AttachmentUploadPolicy): Promise<AttachmentUploadIntent> {
-  const intent = await base.repositories.attachmentUploads.find(base.actor.schoolId, id)
+  const repositories = repositoriesOf(base, ['attachmentUploads'])
+  const intent = await repositories.attachmentUploads.find(base.actor.schoolId, id)
   if (!intent || intent.callerId !== callerId(base))
     denyResourceAccess()
   await authorize(base, new Attachment(intent.attachment), policy)
@@ -88,6 +92,7 @@ async function admitted(base: BaseSchoolService, id: string, policy?: Attachment
 /** Persist authority before releasing temporary upload credentials. Never called inside another transaction. */
 export async function createAttachmentUpload(base: BaseSchoolService, input: CreateAttachmentUploadInput, policy?: AttachmentUploadPolicy) {
   // The capability supplies purpose; arbitrary JSON cannot select a private or public audience.
+  const repositories = repositoriesOf(base, ['attachmentUploads', 'privateFiles'])
   if ('purpose' in input)
     fail('ATTACHMENT_PURPOSE_NOT_ALLOWED', 'Upload purpose is fixed by the owning command')
   const purpose = attachmentPurpose(policy)
@@ -118,7 +123,7 @@ export async function createAttachmentUpload(base: BaseSchoolService, input: Cre
     resultMode: 'secret-display',
     lockKeys: lock(id).lockKeys,
     authorize: async () => {
-      const existingIntent = await base.repositories.attachmentUploads.find(base.actor.schoolId, id)
+      const existingIntent = await repositories.attachmentUploads.find(base.actor.schoolId, id)
       current = existingIntent ? await admitted(base, id, policy) : undefined
       if (current) {
         for (const field of ['ownerKind', 'ownerId', 'fileName', 'mimeType', 'sizeBytes'] as const) {
@@ -138,8 +143,8 @@ export async function createAttachmentUpload(base: BaseSchoolService, input: Cre
       if (!current) {
         const attachment = proposed
         current = { attachmentId: id, schoolId: base.actor.schoolId, callerId: callerId(base), attachment: attachment.data, expiresAt: new Date(Date.now() + 15 * 60 * 1000) }
-        await base.repositories.attachmentUploads.create(current)
-        await base.repositories.privateFiles.reserve({ schoolId: attachment.schoolId, storageKey: attachment.storageKey!, protectedUntil: new Date(current.expiresAt.getTime() + 60 * 60 * 1000) })
+        await repositories.attachmentUploads.create(current)
+        await repositories.privateFiles.reserve({ schoolId: attachment.schoolId, storageKey: attachment.storageKey!, protectedUntil: new Date(current.expiresAt.getTime() + 60 * 60 * 1000) })
       }
       return { attachmentId: id }
     },
@@ -193,6 +198,7 @@ async function completedAttachment(base: BaseSchoolService, intent: AttachmentUp
 
 /** Validate a temporary object, copy accepted bytes outside SQL, then atomically publish the immutable key. */
 export async function completeAttachmentUpload(base: BaseSchoolService, input: AttachmentInput, policy?: AttachmentUploadPolicy): Promise<Attachment> {
+  const repositories = repositoriesOf(base, ['privateFiles'])
   const intent = await base.atomicExecution.execute(async () => {
     const value = await admitted(base, input.id, policy)
     assertCompletionInput(value, input)
@@ -225,13 +231,14 @@ export async function completeAttachmentUpload(base: BaseSchoolService, input: A
   const storageKey = [encodeURIComponent(base.actor.schoolId), 'accepted', encodeURIComponent(input.id), checksum, sanitizeFileName(intent.attachment.fileName)].join('/')
   await base.atomicExecution.execute(async () => {
     await admitted(base, input.id, policy)
-    await base.repositories.privateFiles.reserve({ schoolId: base.actor.schoolId, storageKey, protectedUntil: new Date(Date.now() + 60 * 60 * 1000) })
+    await repositories.privateFiles.reserve({ schoolId: base.actor.schoolId, storageKey, protectedUntil: new Date(Date.now() + 60 * 60 * 1000) })
   }, lock(input.id))
   await storageEffect(() => base.fileStorage.putObject({ key: storageKey, body: stored.body, contentType: intent.attachment.mimeType! }))
   return journalCompletion(base, input, policy, { storageKey, checksum })
 }
 
 async function journalCompletion(base: BaseSchoolService, input: AttachmentInput, policy?: AttachmentUploadPolicy, copied?: { storageKey: string, checksum: string }): Promise<Attachment> {
+  const repositories = repositoriesOf(base, ['attachmentUploads'])
   let current: AttachmentUploadIntent
   return base.commandExecution.execute({
     scope: await schoolCommandScope(base.actor, 'registerAttachment', input.id),
@@ -252,7 +259,7 @@ async function journalCompletion(base: BaseSchoolService, input: AttachmentInput
       if (existing)
         fail('ATTACHMENT_ALREADY_EXISTS', 'Attachment identity already exists')
       await repository.save(attachment)
-      await base.repositories.attachmentUploads.complete(base.actor.schoolId, input.id, copied.storageKey, copied.checksum)
+      await repositories.attachmentUploads.complete(base.actor.schoolId, input.id, copied.storageKey, copied.checksum)
       return attachment
     },
     replay: async (stored: { attachmentId: string }) => {

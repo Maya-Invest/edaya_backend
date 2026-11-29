@@ -3,15 +3,17 @@ import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 
 import { AttachmentOwnerKind, AttachmentStatus, BusinessRuleViolationError, DEFAULT_PROFILE_PHOTO_MAX_BYTES, parseAttachmentIdFromContentUrl, PROFILE_PHOTO_JPEG_MIME, TEACHER_PORTRAIT_PURPOSE } from '@edaya/core'
+import { repositoriesOf } from '../../../../capabilities/shared/repositories'
 import { config } from '../../entity-config'
 import { directSchoolTenant } from '../../entity-config/tenant'
 import { assertUniqueHumanIdentifier } from '../human-identifier-uniqueness'
 
 // Extracted from domain/school/teacher.ts (PR3)
 export const teacherConfig: EntityConfigFactory<Teacher> = (input) => {
+  const repositories = repositoriesOf(input, ['teachers'])
   return {
     ...config({
-      repository: input.repositories.teachers,
+      repository: repositories.teachers,
       tenant: directSchoolTenant(),
       resource: 'teachers',
 
@@ -27,7 +29,7 @@ export const teacherConfig: EntityConfigFactory<Teacher> = (input) => {
 async function validateTeacherSave(
   teacher: Teacher,
   existing: Teacher | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'attachments' | 'teachers'>,
 ): Promise<void> {
   if (teacher.signatureAttachmentId !== existing?.signatureAttachmentId)
     throw new BusinessRuleViolationError('TEACHER_SIGNATURE_COMMAND_REQUIRED', 'Signatures require the teacher signature commands')
@@ -44,7 +46,7 @@ async function validateTeacherSave(
 
 async function validateTeacherPortrait(
   teacher: Teacher,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'attachments'>,
 ): Promise<void> {
   if (!teacher.photoUrl)
     return
@@ -66,7 +68,7 @@ async function validateTeacherPortrait(
 
 async function validateTeacherDelete(
   teacher: Teacher,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'teacherAcademicYearProfiles' | 'teacherAssignments' | 'teacherUnavailabilities'>,
 ): Promise<void> {
   if (await repositories.teacherAcademicYearProfiles.count({ teacherId: teacher.id }))
     throw new BusinessRuleViolationError('TEACHER_HAS_ANNUAL_PROFILES', 'Remove annual information before deleting this teacher')

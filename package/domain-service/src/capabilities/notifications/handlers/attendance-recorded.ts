@@ -1,6 +1,8 @@
 import type { AttendanceRecord, Guardian } from '@edaya/core'
+import type { DeliverNotificationDeps } from '../delivery/deliver-notification'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
 import { AttendanceStatus, MessageDeliveryRecipientKind } from '@edaya/core'
+import { accessRepositoriesOf, repositoriesOf } from '../../shared/repositories'
 import { deliverNotification } from '../delivery/deliver-notification'
 import { uniqueNotificationRecipients } from '../delivery/recipient-utils'
 import {
@@ -31,14 +33,15 @@ export async function handleAttendanceRecorded(
   context: WorkflowNotificationContext,
   payload: AttendanceRecordedPayload,
 ): Promise<void> {
+  const contextRepositories = accessRepositoriesOf(context, ['accountNotificationLocales'])
   if (payload.schoolId !== context.actor.schoolId) {
     return
   }
 
-  const { schoolName, timeZone } = await resolveSchoolContext(context.repositories, payload.schoolId)
-  const deps = {
+  const { schoolName, timeZone } = await resolveSchoolContext(contextRepositories, payload.schoolId)
+  const deps: DeliverNotificationDeps = {
     notificationGateway: context.notificationGateway,
-    repositories: context.repositories,
+    repositories: contextRepositories,
   }
 
   for (const record of payload.records) {
@@ -55,10 +58,10 @@ export async function handleAttendanceRecorded(
       continue
     }
 
-    const student = await context.repositories.students.findById(record.studentId)
+    const student = await contextRepositories.students.findById(record.studentId)
     const occurrence = await resolveAttendanceOccurrence(context, record)
     const classGroupName = await resolveClassGroupName(
-      context.repositories,
+      contextRepositories,
       occurrence?.classGroupId,
     )
 
@@ -106,12 +109,13 @@ async function resolveAttendanceOccurrence(
   context: WorkflowNotificationContext,
   record: AttendanceRecord,
 ): Promise<{ classGroupId?: string, title?: string, startsAt: Date, endsAt: Date } | undefined> {
-  const sheet = await context.repositories.attendanceSheets.findById(record.sheetId)
+  const repositories = repositoriesOf(context, ['attendanceSheets', 'lessonSessions'])
+  const sheet = await repositories.attendanceSheets.findById(record.sheetId)
   if (!sheet)
     return undefined
   if (!sheet.lessonSessionId)
     return { classGroupId: sheet.classGroupId, startsAt: sheet.date, endsAt: new Date(sheet.date.getTime() + 86_400_000) }
-  const lessonSession = await context.repositories.lessonSessions.findById(sheet.lessonSessionId)
+  const lessonSession = await repositories.lessonSessions.findById(sheet.lessonSessionId)
   if (!lessonSession)
     return undefined
   return {
@@ -131,14 +135,15 @@ async function resolveAttendanceGuardianRecipients(
   studentId: string,
   schoolId: string,
 ) {
-  const links = await context.repositories.guardianLinks.list({ studentId })
+  const repositories = repositoriesOf(context, ['guardianLinks', 'guardians'])
+  const links = await repositories.guardianLinks.list({ studentId })
   const recipients: Array<{ kind: MessageDeliveryRecipientKind, id: string }> = []
 
   for (const link of links) {
     if (!link.receivesAttendanceAlerts) {
       continue
     }
-    const guardian = await context.repositories.guardians.findById(link.guardianId)
+    const guardian = await repositories.guardians.findById(link.guardianId)
     if (!guardian || guardian.schoolId !== schoolId || !guardianAllowsNotifications(guardian)) {
       continue
     }

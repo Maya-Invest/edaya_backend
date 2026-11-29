@@ -3,6 +3,7 @@ import type { BaseSchoolService } from '../../services/base-school-service'
 import { randomUUID } from 'node:crypto'
 import { AcademicDiscipline, PlacementStatus, StudentAcademicYearProfile, TeacherAcademicYearProfile, withShortName } from '@edaya/core'
 import { academicStateLock } from '../academics/marks-state'
+import { repositoriesOf } from '../shared/repositories'
 
 export type ConfigureAcademicDisciplineInput = Omit<AcademicDisciplineInput, 'schoolId' | 'createdAt' | 'updatedAt'>
 export type ConfigurePlacementStatusInput = Omit<PlacementStatusInput, 'schoolId' | 'createdAt' | 'updatedAt'>
@@ -29,16 +30,18 @@ export async function configurePlacementStatus(base: BaseSchoolService, input: C
   }, { lockKeys: [academicStateLock(base.actor.schoolId)] })
 }
 export async function upsertStudentAcademicYearProfile(base: BaseSchoolService, input: UpsertStudentAcademicYearProfileInput) {
+  const repositories = repositoriesOf(base, ['studentAcademicYearProfiles'])
   return base.atomicExecution.execute(async () => {
-    const existing = await base.repositories.studentAcademicYearProfiles.forSchool!(base.actor.schoolId).findOne({ schoolId: base.actor.schoolId, studentId: input.studentId, academicYearId: input.academicYearId })
+    const existing = await repositories.studentAcademicYearProfiles.forSchool!(base.actor.schoolId).findOne({ schoolId: base.actor.schoolId, studentId: input.studentId, academicYearId: input.academicYearId })
     const record = new StudentAcademicYearProfile({ ...existing?.data, ...patch(input), id: existing?.id ?? randomUUID(), schoolId: base.actor.schoolId, updatedAt: new Date() })
     await base.entities.studentAcademicYearProfiles.save(record)
     return record
   }, { lockKeys: [academicStateLock(base.actor.schoolId)] })
 }
 export async function upsertTeacherAcademicYearProfile(base: BaseSchoolService, input: UpsertTeacherAcademicYearProfileInput) {
+  const repositories = repositoriesOf(base, ['teacherAcademicYearProfiles'])
   return base.atomicExecution.execute(async () => {
-    const existing = await base.repositories.teacherAcademicYearProfiles.forSchool!(base.actor.schoolId).findOne({ schoolId: base.actor.schoolId, teacherId: input.teacherId, academicYearId: input.academicYearId })
+    const existing = await repositories.teacherAcademicYearProfiles.forSchool!(base.actor.schoolId).findOne({ schoolId: base.actor.schoolId, teacherId: input.teacherId, academicYearId: input.academicYearId })
     const record = new TeacherAcademicYearProfile({ ...existing?.data, ...patch(input), id: existing?.id ?? randomUUID(), schoolId: base.actor.schoolId, updatedAt: new Date() })
     await base.entities.teacherAcademicYearProfiles.save(record)
     return record

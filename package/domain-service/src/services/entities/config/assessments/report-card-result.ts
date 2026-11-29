@@ -24,7 +24,7 @@ export const reportCardResultConfig: EntityConfigFactory<ReportCardResult> = ({ 
   })
 
 function reportCardResultTenant(): EntityTenantResolver<ReportCardResult> {
-  return indirectTenant(async (entity: ReportCardResult, repositories: SchoolRepositories) => {
+  return indirectTenant(async (entity: ReportCardResult, repositories: Pick<SchoolRepositories, 'students'>) => {
     const student = await repositories.students.findById(entity.studentId)
     return student?.schoolId
   })

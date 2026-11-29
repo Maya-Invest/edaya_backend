@@ -2,6 +2,7 @@ import type { SchoolApplication } from '../../services/school-application'
 import type { SchoolCronJobContext } from '../scheduling-jobs/cron-job-context'
 import { createSystemActorMetadata } from '@edaya/authorization'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
+import { repositoriesOf } from '../shared/repositories'
 import { sweepExpiredStudentPortraitAttachments } from './student-photo-lifecycle'
 
 export const PRIVATE_FILE_CLEANUP_KIND = 'private-file.cleanup'
@@ -9,15 +10,16 @@ export const PRIVATE_FILE_CLEANUP_KIND = 'private-file.cleanup'
 /** Persist tombstones and reference-only outbox work together; never delete storage in a cron transaction. */
 export async function preparePrivateFileCleanup(context: SchoolCronJobContext) {
   const base = context.service.baseService
+  const repositories = repositoriesOf(base, ['privateFiles'])
   await base.access.attachments.assertCleanup()
   const portraits = await sweepExpiredStudentPortraitAttachments(base, context.asOf)
-  const candidates = await base.repositories.privateFiles.listDue(base.actor.schoolId, 50)
+  const candidates = await repositories.privateFiles.listDue(base.actor.schoolId, 50)
   let processed = 0
   for (const object of candidates) {
     const jobId = crypto.randomUUID()
     const prepared = await base.atomicExecution.execute(async () => {
       await base.access.attachments.assertCleanup()
-      if (!await base.repositories.privateFiles.prepareDeletion(base.actor.schoolId, object.id, jobId))
+      if (!await repositories.privateFiles.prepareDeletion(base.actor.schoolId, object.id, jobId))
         return false
       await base.commandExecution.execute({
         scope: { schoolId: base.actor.schoolId, command: 'preparePrivateFileCleanup', callerId: 'preparePrivateFileCleanup', requestId: jobId },
@@ -47,8 +49,9 @@ export async function dispatchPrivateFileCleanup(application: Pick<SchoolApplica
         if (work.resourceType !== 'private-file-object')
           throw new DurableWorkFailure('PRIVATE_FILE_WORK_INVALID', true)
         const base = application.forActor(createSystemActorMetadata({ systemId: 'private-file-cleanup', schoolId: work.schoolId, requestId: work.id, reason: 'durable private object cleanup' })).baseService
+        const repositories = repositoriesOf(base, ['privateFiles'])
         await base.access.attachments.assertCleanup()
-        const object = await base.repositories.privateFiles.findDeletion(work.schoolId, work.resourceId, work.id)
+        const object = await repositories.privateFiles.findDeletion(work.schoolId, work.resourceId, work.id)
         if (!object)
           throw new DurableWorkFailure('PRIVATE_FILE_WORK_INVALID', true)
         if (object.status === 'deleted')
@@ -61,7 +64,7 @@ export async function dispatchPrivateFileCleanup(application: Pick<SchoolApplica
         }
         await base.atomicExecution.execute(async () => {
           await base.access.attachments.assertCleanup()
-          await base.repositories.privateFiles.completeDeletion(work.schoolId, work.resourceId, work.id)
+          await repositories.privateFiles.completeDeletion(work.schoolId, work.resourceId, work.id)
         })
       },
     },

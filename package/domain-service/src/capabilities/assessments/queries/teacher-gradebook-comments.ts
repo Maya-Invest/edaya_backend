@@ -4,6 +4,7 @@ import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { applyReportCommentRevision } from '../../academics/report-comment-revisions'
 import { loadInBatches } from '../../shared/bounded-reads'
+import { repositoriesOf } from '../../shared/repositories'
 
 type Teaching = Awaited<ReturnType<AccessPolicies['teacherReportCommentTargets']>>
 
@@ -48,13 +49,14 @@ export async function gradebookComments(
   input: { classGroupId: string, classSubjectId: string, periodId: string },
   studentIds: string[],
 ) {
+  const repositories = repositoriesOf(base, ['results', 'teacherCorrections'])
   if (base.actor.kind !== 'teacher')
     denyResourceAccess()
   const { schoolId, subjectId } = base.actor
   const { classGroupId, classSubjectId, periodId } = input
-  const reports = base.repositories.results.forAccess(await access.entity('results').readScope())
+  const reports = repositories.results.forAccess(await access.entity('results').readScope())
   const originals = await loadInBatches(studentIds, ids => reports.list({ classGroupId, periodId, studentId: { $in: ids } }))
-  const store = base.repositories.teacherCorrections
+  const store = repositories.teacherCorrections
   const snapshots = await loadInBatches(originals.map(row => row.id), ids => store.visibleReportSnapshots(schoolId, ids))
   const byId = new Map(snapshots.map(row => [row.reportId, row.snapshot]))
   const selected = originals.map((original) => {
@@ -70,7 +72,7 @@ export async function gradebookComments(
   const publishedIds = Array.from(byStudent.values()).filter(row => row.section && row.report.status === 'published').map(row => row.original.id)
   const active = await loadInBatches(publishedIds, async (ids) => {
     const scope = await access.reportCards.teacherCommentProposalScope()
-    const permitted = await base.repositories.results.forAccess(scope).count({ id: { $in: ids } })
+    const permitted = await repositories.results.forAccess(scope).count({ id: { $in: ids } })
     if (permitted !== ids.length)
       denyResourceAccess()
     return store.activeReportComments(schoolId, classGroupId, subjectId, ids)

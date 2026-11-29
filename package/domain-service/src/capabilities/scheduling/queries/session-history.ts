@@ -4,6 +4,7 @@ import { denyResourceAccess } from '@edaya/authorization'
 import { AttendanceSheetKind, BusinessRuleViolationError } from '@edaya/core'
 import { lessonIdOfSheet, lessonSheetId, recordsForLessons } from '../../attendance/sheets'
 import { loadInBatches } from '../../shared/bounded-reads'
+import { repositoriesOf } from '../../shared/repositories'
 import { getStudentTimetable } from '../../subject-enrollment/queries/subject-enrollment'
 import { buildTeacherTimetable } from '../../timetable/queries/timetable'
 
@@ -14,14 +15,15 @@ export interface SessionHistoryInput {
 }
 
 async function historyContext(base: BaseSchoolService, input: SessionHistoryInput, access = base.access) {
+  const repositories = repositoriesOf(base, ['academicYears', 'schools'])
   const scope = await access.entity('academicYears').readScope()
-  const year = await base.repositories.academicYears.forAccess(scope).findById(input.academicYearId)
+  const year = await repositories.academicYears.forAccess(scope).findById(input.academicYearId)
   if (!year)
     denyResourceAccess()
   const day = (d: Date) => d.toISOString().slice(0, 10)
   if (input.endDate < input.startDate || input.endDate.getTime() - input.startDate.getTime() > 30 * 86400000)
     throw new BusinessRuleViolationError('INVALID_HISTORY_RANGE', 'History windows must be at most 31 days')
-  const school = await base.repositories.schools.findById(base.actor.schoolId)
+  const school = await repositories.schools.findById(base.actor.schoolId)
   const timeZone = school?.timeZone ?? 'UTC'
   const now = new Date()
   const formatter = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -52,6 +54,7 @@ export function getStudentSessionHistory(base: BaseSchoolService, input: Session
 }
 
 async function readStudentHistory(base: BaseSchoolService, input: SessionHistoryInput & { studentId: string }) {
+  const repositories = repositoriesOf(base, ['attendance', 'attendanceSheets', 'classGroups', 'enrollments'])
   const access = base.access.forOperation()
   // Authenticate the exact child even when the requested date window is empty.
   const eventRepositories = await access.timetable.studentEventRepositories(input.studentId)
@@ -61,16 +64,16 @@ async function readStudentHistory(base: BaseSchoolService, input: SessionHistory
     return { startDate, endDate, timeZone, hasMore: false, entries: [] }
   const timetable = await getStudentTimetable(base, { studentId: input.studentId, startDate: new Date(startDate), endDate: new Date(endDate) }, true, eventRepositories)
   const attendanceScope = await access.entity('attendance').readScope()
-  const scopedAttendance = base.repositories.attendance.forAccess(attendanceScope)
-  const groups = await base.repositories.classGroups.findByIds([...new Set(timetable.events.map(e => e.classGroupId))])
+  const scopedAttendance = repositories.attendance.forAccess(attendanceScope)
+  const groups = await repositories.classGroups.findByIds([...new Set(timetable.events.map(e => e.classGroupId))])
   const yearGroups = new Set(groups.filter(g => g.academicYearId === input.academicYearId).map(g => g.id))
   const events = timetable.events.filter(event => yearGroups.has(event.classGroupId) && event.status !== 'cancelled' && event.endsAt <= now)
 
   // Lesson marks hang off the lesson's sheet; daily marks off the class daily sheets in range.
   const lessonIds = events.filter(event => event.kind === 'lesson').map(event => event.id)
-  const placements = await base.repositories.enrollments.list({ studentId: input.studentId, academicYearId: input.academicYearId })
+  const placements = await repositories.enrollments.list({ studentId: input.studentId, academicYearId: input.academicYearId })
   const dailySheets = placements.length
-    ? await base.repositories.attendanceSheets.list({ kind: AttendanceSheetKind.Daily, classGroupId: { $in: [...new Set(placements.map(row => row.classGroupId))] }, date: { $gte: new Date(startDate), $lte: new Date(endDate) } })
+    ? await repositories.attendanceSheets.list({ kind: AttendanceSheetKind.Daily, classGroupId: { $in: [...new Set(placements.map(row => row.classGroupId))] }, date: { $gte: new Date(startDate), $lte: new Date(endDate) } })
     : []
   const sheetDates = new Map(dailySheets.map(sheet => [sheet.id, sheet.date]))
   const sheetIds = [...lessonIds.map(lessonSheetId), ...dailySheets.map(sheet => sheet.id)]
@@ -104,6 +107,7 @@ async function readStudentHistory(base: BaseSchoolService, input: SessionHistory
 }
 
 export async function getTeacherSessionHistory(base: BaseSchoolService, input: SessionHistoryInput & { teacherId: string, classGroupId?: string, classSubjectId?: string }) {
+  const baseRepositories = repositoriesOf(base, ['attendance', 'classSubjectProgress', 'teacherCorrections'])
   const repositories = await base.access.timetable.teacherEventRepositories(input.teacherId)
   const context = await historyContext(base, input)
   const { startDate, endDate, timeZone, hasMore, now } = context
@@ -117,9 +121,9 @@ export async function getTeacherSessionHistory(base: BaseSchoolService, input: S
   const ids = events.filter(e => e.kind === 'lesson').map(e => e.id)
   const [lessons, records, progress, states] = await Promise.all([
     loadInBatches(ids, chunk => repositories.lessonSessions.findByIds(chunk)),
-    recordsForLessons(base.repositories, ids),
-    loadInBatches(ids, chunk => base.repositories.classSubjectProgress.list({ lessonSessionId: { $in: chunk } })),
-    loadInBatches(ids, chunk => base.repositories.teacherCorrections.attendanceLessonStates(base.actor.schoolId, chunk)),
+    recordsForLessons(baseRepositories, ids),
+    loadInBatches(ids, chunk => baseRepositories.classSubjectProgress.list({ lessonSessionId: { $in: chunk } })),
+    loadInBatches(ids, chunk => baseRepositories.teacherCorrections.attendanceLessonStates(base.actor.schoolId, chunk)),
   ])
   const locks = new Map(states.map(row => [row.lessonId, row.locked]))
   const recorded = new Set(records.flatMap(row => lessonIdOfSheet(row.sheetId) ?? []))

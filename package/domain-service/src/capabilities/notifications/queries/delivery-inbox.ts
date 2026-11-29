@@ -2,9 +2,11 @@ import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { deliveryInboxQuery, DomainValidationError, Permission } from '@edaya/core'
 import { z } from 'zod'
+import { repositoriesOf } from '../../shared/repositories'
 
 const cursor = z.tuple([z.string().datetime(), z.string().min(1)])
 export async function getDeliveryInbox(base: BaseSchoolService, input: { limit?: number, cursor?: string }) {
+  const repositories = repositoriesOf(base, ['deliveryInbox'])
   const actor = base.actor
   if (actor.kind !== 'teacher' && actor.kind !== 'guardian')
     denyResourceAccess()
@@ -21,6 +23,6 @@ export async function getDeliveryInbox(base: BaseSchoolService, input: { limit?:
   }
   return base.atomicExecution.execute(async () => {
     const scope = await base.access.forOperation().scope(Permission.PERSONAL_COMMUNICATIONS_READ, 'messageDeliveries')
-    return base.repositories.deliveryInbox.page(scope, limit, after)
+    return repositories.deliveryInbox.page(scope, limit, after)
   }, { readSnapshot: true })
 }

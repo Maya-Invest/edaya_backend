@@ -11,7 +11,7 @@ import { directSchoolTenant } from '../../entity-config/tenant'
 export const subjectConfig: EntityConfigFactory<Subject> = ({ repositories, atomicExecution }) =>
   config({ repository: repositories.subjects, tenant: directSchoolTenant(), resource: 'subjects', writeLockGroup: 'academic-state', gates: { preSave: validateSubjectSave, preDelete: validateSubjectDelete }, hooks: subjectParticipationHooks, atomicExecution })
 
-export async function validateSubjectSave(subject: Subject, existing: Subject | undefined, repositories: SchoolRepositories, policyCommand = false): Promise<void> {
+export async function validateSubjectSave(subject: Subject, existing: Subject | undefined, repositories: Pick<SchoolRepositories, 'academicDisciplines' | 'academicYears' | 'gradeLevels' | 'reportModules' | 'subjectCategories'>, policyCommand = false): Promise<void> {
   if (existing && subject.isOptional !== existing.isOptional && !policyCommand)
     throw new BusinessRuleViolationError('SUBJECT_POLICY_COMMAND_REQUIRED', 'Change optional status through the curriculum command with expected participation revisions')
   const [grade, year] = await Promise.all([
@@ -39,7 +39,7 @@ export async function validateSubjectSave(subject: Subject, existing: Subject | 
   await requireSubjectCategory(repositories, subject.schoolId, subject.categoryId)
 }
 
-export async function validateSubjectDelete(subject: Subject, repositories: SchoolRepositories): Promise<void> {
+export async function validateSubjectDelete(subject: Subject, repositories: Pick<SchoolRepositories, 'classSubjects' | 'subjectMatters'>): Promise<void> {
   const [offerings, chapters] = await Promise.all([
     repositories.classSubjects.count({ subjectId: subject.id }),
     repositories.subjectMatters.count({ subjectId: subject.id }),

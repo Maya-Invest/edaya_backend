@@ -16,7 +16,7 @@ export const resourceAssignmentConfig: EntityConfigFactory<ResourceAssignment> =
   })
 
 function resourceAssignmentTenant(): EntityTenantResolver<ResourceAssignment> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'resources'>) => {
     const resource = await repositories.resources.findById(entity.resourceId)
     return resource?.schoolId
   })
@@ -30,7 +30,7 @@ interface ResourcePlacement {
   endsAt?: Date
 }
 
-async function placement(assignment: ResourceAssignment, schoolId: string, repositories: SchoolRepositories): Promise<ResourcePlacement> {
+async function placement(assignment: ResourceAssignment, schoolId: string, repositories: Pick<SchoolRepositories, 'assessments' | 'classGroups' | 'lessonSessions'>): Promise<ResourcePlacement> {
   let target: ResourcePlacement
   if (assignment.classGroupId) {
     target = { kind: 'class', id: assignment.classGroupId, classGroupId: assignment.classGroupId }
@@ -59,7 +59,7 @@ async function placement(assignment: ResourceAssignment, schoolId: string, repos
 async function validateResourceAssignmentSave(
   assignment: ResourceAssignment,
   _existing: ResourceAssignment | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'assessments' | 'classGroups' | 'lessonSessions' | 'resourceAssignments' | 'resources'>,
 ): Promise<void> {
   const resource = await repositories.resources.findById(assignment.resourceId)
   if (!resource)

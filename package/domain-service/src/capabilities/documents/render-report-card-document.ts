@@ -3,6 +3,7 @@ import type { SchoolService } from '../../services/school-service'
 import { Attachment, AttachmentOwnerKind, AttachmentStatus, BusinessRuleViolationError, ReportCardResultStatus } from '@edaya/core'
 import { validateAttachmentSave } from '../../services/entities/config/school/attachment'
 import { buildStorageKey } from '../files/build-storage-key'
+import { repositoriesOf } from '../shared/repositories'
 import { buildReportCardV1Payload } from './build-report-card-v1-payload'
 import { catalogLangFromLocale, catalogSubjectName } from './catalog-label'
 import { formatReportAverage, gradingPeerAverages } from './document-format'
@@ -80,7 +81,8 @@ export async function renderReportCardDocument(
   input: RenderReportCardDocumentInput,
 ): Promise<{ attachmentId: string, storageKey: string } | null> {
   const base = service.baseService
-  const { access, repositories } = base
+  const { access } = base
+  const repositories = repositoriesOf(base, ['assessmentResults', 'attachments', 'attendance', 'classGroups', 'documentIssuances', 'enrollments', 'guardians', 'incidents', 'payments', 'privateFiles', 'results', 'schools', 'staffMembers', 'studentDisciplinaryActions', 'studentYearAccounts', 'students', 'teachers'])
   const locale = input.locale ?? 'fr-FR'
   const lock = { lockKeys: [`report-card-document:${JSON.stringify([base.actor.schoolId, input.resultId])}`] }
   const load = async () => {

@@ -26,7 +26,7 @@ function chargeTenant(): EntityTenantResolver<StudentCharge> {
 export async function validateStudentChargeSave(
   entity: StudentCharge,
   existing: StudentCharge | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'allocations' | 'schools'>,
 ): Promise<void> {
   await assertSchoolCurrency(repositories, entity.schoolId, entity.currency)
   if (!existing)

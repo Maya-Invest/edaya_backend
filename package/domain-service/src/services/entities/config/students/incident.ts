@@ -25,7 +25,7 @@ export const incidentConfig: EntityConfigFactory<Incident> = ({ repositories, at
 async function validateIncidentSave(
   entity: Incident,
   existing: Incident | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'lessonSessions'>,
 ): Promise<void> {
   await validateIncidentScope(entity, repositories)
   if (!existing)
@@ -45,7 +45,7 @@ async function validateIncidentSave(
   }
 }
 
-async function validateIncidentScope(entity: Incident, repositories: SchoolRepositories): Promise<void> {
+async function validateIncidentScope(entity: Incident, repositories: Pick<SchoolRepositories, 'classGroups' | 'lessonSessions'>): Promise<void> {
   if (entity.lessonSessionId) {
     const lessonSession = await repositories.lessonSessions.findById(entity.lessonSessionId)
     const classGroup = lessonSession ? await repositories.classGroups.findById(lessonSession.classGroupId) : undefined
@@ -75,7 +75,7 @@ function incidentResolutionChanged(entity: Incident, existing: Incident): boolea
 
 async function validateIncidentDelete(
   incident: Incident,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'attachments' | 'studentDisciplinaryActions' | 'studentIncidentInvolvements'>,
 ): Promise<void> {
   const [involvements, actions, attachments] = await Promise.all([
     repositories.studentIncidentInvolvements.list({ incidentId: incident.id }),

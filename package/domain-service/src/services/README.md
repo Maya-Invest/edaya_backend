@@ -20,7 +20,7 @@ src/
     school-application.ts # Multi-school application shell
     base-school-service.ts
   capabilities/           # One folder per business area: <area>-workflow.ts, queries/, entity-configs/, helpers
-    shared/               # BaseServiceWorkflow, school-bound repositories, bounded reads, cursors
+    shared/               # BaseServiceWorkflow, repositoriesOf, school-bound repositories, bounded reads, cursors
   ports/                  # SchoolRepositories + cron platform ports
   adapters/               # Inline cron dispatcher (in-process)
 ```
@@ -38,7 +38,15 @@ src/
 | Command handler wired to catalog | `services/commands/school-command-handlers.ts` |
 | Actor ↔ subject linking | `services/account-linking/` |
 
-Workflows receive a `BaseSchoolService` for authorization, entities and gateways, and pick their repositories with `pickWorkflowRepositories(<scope>, base.repositories)`; the boundary check rejects `this.base.repositories` inside `capabilities/`. Workflows that need the creation helpers extend `capabilities/shared/base-service-workflow.ts`. The boundary check also rejects new `services/workflows` or `services/queries` modules.
+Workflows receive a `BaseSchoolService` for authorization, entities and gateways, and pick their repositories with `pickWorkflowRepositories(<scope>, base.repositories)`; the boundary check rejects `this.base.repositories` inside `capabilities/`.
+
+Standalone capability functions declare what they read in one of three ways:
+
+- `repositoriesOf(base, ['students', 'guardians'])` when they receive the base service or a handler context. It returns the same bundle at runtime; only the type narrows.
+- `accessRepositoriesOf(base, [...extras])` when they build their own `AccessPolicies`, which reads every authorization repository.
+- A `Pick<SchoolRepositories, …>` parameter (or a named alias such as `SubjectParticipationRepositories`) when a caller hands repositories in.
+
+`tests/services/capability-repository-dependencies.test.ts` uses the type checker to fail on any read from the full bundle in `capabilities/` (except `imports/`) and `services/entities/config/`. It allows only the engine seams: entity-config factories naming their own repository, the notification trigger and handler registries, and `prepareBatch`. Workflows that need the creation helpers extend `capabilities/shared/base-service-workflow.ts`. The boundary check also rejects new `services/workflows` or `services/queries` modules.
 
 ## Teacher correction lifecycle
 

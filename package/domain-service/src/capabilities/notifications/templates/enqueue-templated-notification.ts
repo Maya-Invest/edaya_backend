@@ -2,6 +2,7 @@ import type { NotificationEnqueueInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import type { NotificationTemplateKey } from './keys'
 import type { NotificationVariables } from './render-enqueue-content'
+import { accessRepositoriesOf } from '../../shared/repositories'
 import { deliverNotificationFromEnqueueInput } from '../delivery/deliver-notification'
 import { renderNotificationEnqueueContent } from './render-enqueue-content'
 
@@ -17,6 +18,7 @@ export async function enqueueTemplatedNotification(
   baseService: Pick<BaseSchoolService, 'notificationGateway' | 'templateService' | 'repositories'>,
   input: EnqueueTemplatedNotificationInput,
 ): Promise<void> {
+  const baseServiceRepositories = accessRepositoriesOf(baseService, ['accountNotificationLocales'])
   const { templateKey, variables, ...enqueueInput } = input
   const content = await renderNotificationEnqueueContent(baseService.templateService, {
     schoolId: input.schoolId,
@@ -26,7 +28,7 @@ export async function enqueueTemplatedNotification(
 
   await deliverNotificationFromEnqueueInput({
     notificationGateway: baseService.notificationGateway,
-    repositories: baseService.repositories,
+    repositories: baseServiceRepositories,
   }, {
     ...enqueueInput,
     ...content,

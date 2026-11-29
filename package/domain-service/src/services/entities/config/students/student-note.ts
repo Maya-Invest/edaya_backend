@@ -24,7 +24,7 @@ export const studentNoteConfig: EntityConfigFactory<StudentNote> = ({ repositori
 export async function validateStudentNoteSave(
   note: StudentNote,
   existing: StudentNote | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'students'>,
 ): Promise<void> {
   const student = await repositories.students.findById(note.studentId)
   if (!student || student.schoolId !== note.schoolId) {

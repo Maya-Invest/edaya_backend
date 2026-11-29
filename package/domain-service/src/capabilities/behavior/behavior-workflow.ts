@@ -1,12 +1,13 @@
-import type { DisciplinaryAction, DisciplinaryActionInput, Incident, IncidentInput, IncidentInvolvementRole } from '@edaya/core'
+import type { DisciplinaryAction, DisciplinaryActionInput, Incident, IncidentInput, IncidentInvolvementRole, RemoveDisciplinaryActionInput, RemoveIncidentInput, UpdateIncidentInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { BehaviorWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
-import { BusinessRuleViolationError, DisciplinaryAction as DisciplinaryActionEntity, DisciplinaryActionKind, Incident as IncidentEntity, IncidentStatus, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentIncidentInvolvement } from '@edaya/core'
+import { BusinessRuleViolationError, DisciplinaryAction as DisciplinaryActionEntity, DisciplinaryActionKind, Incident as IncidentEntity, IncidentStatus, removeDisciplinaryActionSchema, removeIncidentSchema, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentIncidentInvolvement, updateIncidentSchema } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-
 import { INCIDENT_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
+
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { applyEdits } from '../shared/edits'
 
 export interface AddStudentInvolvementInput {
   id: string
@@ -102,6 +103,33 @@ export class BehaviorServiceWorkflow extends BaseServiceWorkflow {
       })
       await this.baseService.entities.incidents.save(incident)
       return incident
+    })
+  }
+
+  /** What happened, when and in which lesson; status and resolution follow the incident lifecycle commands. */
+  async updateIncident(raw: UpdateIncidentInput): Promise<Incident> {
+    const { incidentId, ...changes } = updateIncidentSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.requireIncident(incidentId)
+      const incident = new IncidentEntity(applyEdits({ ...existing.data, updatedAt: new Date() }, changes))
+      await this.baseService.entities.incidents.save(incident)
+      return incident
+    })
+  }
+
+  async removeIncident(raw: RemoveIncidentInput): Promise<void> {
+    const { incidentId } = removeIncidentSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireIncident(incidentId)
+      await this.baseService.entities.incidents.delete(incidentId)
+    })
+  }
+
+  async removeDisciplinaryAction(raw: RemoveDisciplinaryActionInput): Promise<void> {
+    const { disciplinaryActionId } = removeDisciplinaryActionSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.disciplinaryActions, disciplinaryActionId)
+      await this.baseService.entities.disciplinaryActions.delete(disciplinaryActionId)
     })
   }
 

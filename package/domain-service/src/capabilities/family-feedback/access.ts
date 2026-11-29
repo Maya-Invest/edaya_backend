@@ -1,6 +1,7 @@
 import type { FamilyFeedbackTarget } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
+import { repositoriesOf } from '../shared/repositories'
 
 export function actorSubjectId(base: BaseSchoolService): string | undefined {
   const actor = base.actor
@@ -18,7 +19,8 @@ export function isFamilyFeedbackSeedActor(base: BaseSchoolService): boolean {
 }
 
 export async function evaluatedTeacherSubjectId(base: BaseSchoolService, teacherId: string): Promise<string | undefined> {
-  const teacher = await base.repositories.teachers.forSchool!(base.actor.schoolId).findById(teacherId)
+  const repositories = repositoriesOf(base, ['teachers'])
+  const teacher = await repositories.teachers.forSchool!(base.actor.schoolId).findById(teacherId)
   return teacher?.subjectId
 }
 

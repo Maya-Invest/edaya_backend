@@ -1,5 +1,6 @@
 import type { Announcement, MessageDelivery } from '@edaya/core'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
+import { repositoriesOf } from '../../shared/repositories'
 import {
   labelAnnouncementPriority,
   truncateNotificationText,
@@ -18,12 +19,13 @@ export async function handleAnnouncementPublished(
   context: WorkflowNotificationContext,
   payload: AnnouncementPublishedPayload,
 ): Promise<void> {
+  const repositories = repositoriesOf(context, ['schools'])
   const { announcement, deliveries } = payload
   if (deliveries.length === 0 || announcement.schoolId !== context.actor.schoolId) {
     return
   }
 
-  const { schoolName } = await resolveSchoolContext(context.repositories, announcement.schoolId)
+  const { schoolName } = await resolveSchoolContext(repositories, announcement.schoolId)
   const content = await renderNotificationEnqueueContent(context.templateService, {
     schoolId: announcement.schoolId,
     templateKey: ANNOUNCEMENT_PUBLISHED_EVENT_KEY,

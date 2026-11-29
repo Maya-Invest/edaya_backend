@@ -14,7 +14,7 @@ export const gradeScaleConfig: EntityConfigFactory<GradeScale> = ({ repositories
     tenant: directSchoolTenant(),
     resource: 'gradeScales',
     writeLockGroup: 'academic-state',
-    hooks: { postSave: async (scale, existing, repos) => {
+    hooks: { postSave: async (scale, existing, repos: Pick<SchoolRepositories, 'gradeScales'>) => {
       if (existing)
         await repos.gradeScales.forSchool!(scale.schoolId).save(new Scale(withShortName({ ...scale.data, ranges: [...scale.ranges], revision: existing.revision + 1 })))
     } },
@@ -29,7 +29,7 @@ export const gradeScaleConfig: EntityConfigFactory<GradeScale> = ({ repositories
 async function validateGradeScaleSave(
   gradeScale: GradeScale,
   existing: GradeScale | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'gradeLevels' | 'gradeScales' | 'schools'>,
 ): Promise<void> {
   await requireSchool(repositories.schools, gradeScale.schoolId)
   if (existing && gradeScale.revision !== existing.revision)
@@ -51,14 +51,14 @@ async function validateGradeScaleSave(
   }
 }
 
-async function scaleIsUsed(id: string, repositories: SchoolRepositories): Promise<boolean> {
+async function scaleIsUsed(id: string, repositories: Pick<SchoolRepositories, 'gradeLevels' | 'gradeScales'>): Promise<boolean> {
   const scale = await repositories.gradeScales.findById(id)
   if (!scale)
     return false
   const levels = await repositories.gradeLevels.list({ schoolId: scale.schoolId })
   return levels.some(level => level.gradingPolicies.some(policy => policy.scale.id === id))
 }
-async function validateGradeScaleDelete(scale: GradeScale, repositories: SchoolRepositories): Promise<void> {
+async function validateGradeScaleDelete(scale: GradeScale, repositories: Pick<SchoolRepositories, 'gradeLevels' | 'gradeScales'>): Promise<void> {
   if (scale.isDefault || await scaleIsUsed(scale.id, repositories))
     throw new BusinessRuleViolationError('GRADE_SCALE_IN_USE', 'A default or referenced scale cannot be deleted')
 }

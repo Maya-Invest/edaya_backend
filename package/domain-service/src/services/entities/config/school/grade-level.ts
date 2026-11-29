@@ -1,3 +1,4 @@
+import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 import { BusinessRuleViolationError, GradeLevel, withShortName } from '@edaya/core'
 
@@ -28,7 +29,7 @@ export const gradeLevelConfig: EntityConfigFactory<GradeLevel> = ({ repositories
         throw new BusinessRuleViolationError('REPORT_CONFIGURATION_COMMAND_REQUIRED', 'Use the report configuration command')
       if (normalizeCommandRequest(level.gradingPolicies) !== normalizeCommandRequest(existing?.gradingPolicies ?? []))
         throw new BusinessRuleViolationError('GRADING_COMMAND_REQUIRED', 'Use the grading configuration command')
-    }, preDelete: async (level, repos) => {
+    }, preDelete: async (level, repos: Pick<SchoolRepositories, 'catalogServices' | 'reportModules' | 'subjects'>) => {
       if (await repos.reportModules.count({ gradeLevelId: level.id }) || await repos.subjects.count({ gradeLevelId: level.id }) || (await repos.catalogServices.list({ schoolId: level.schoolId })).some(fee => fee.autoBilling.mode === 'matching' && fee.autoBilling.gradeLevelIds?.includes(level.id)))
         throw new BusinessRuleViolationError('GRADE_LEVEL_HAS_SUBJECTS', 'Remove subjects before deleting their grade level')
     } },

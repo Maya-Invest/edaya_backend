@@ -53,7 +53,7 @@ export async function invalidateAssessmentDrafts(assessment: Assessment, reposit
   await repositories.assessmentDependencies.invalidateDrafts({ schoolId: group.schoolId, assessmentId: assessment.id, periodId: assessment.periodId, classGroupId: assessment.classGroupId })
 }
 
-export async function markSheetEdited(assessmentId: string, repositories: SchoolRepositories, actor: SchoolScopedActorMetadata, revisions = 1, changedMarks: readonly { id: string, removed?: boolean }[] = []): Promise<void> {
+export async function markSheetEdited(assessmentId: string, repositories: Pick<SchoolRepositories, 'assessmentDependencies' | 'assessments' | 'classGroups'>, actor: SchoolScopedActorMetadata, revisions = 1, changedMarks: readonly { id: string, removed?: boolean }[] = []): Promise<void> {
   const assessment = await repositories.assessments.findById(assessmentId)
   if (!assessment)
     throw new BusinessRuleViolationError('ASSESSMENT_NOT_FOUND', 'Evaluation not found')

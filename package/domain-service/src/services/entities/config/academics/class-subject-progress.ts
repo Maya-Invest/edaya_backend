@@ -22,7 +22,7 @@ export const classSubjectProgressConfig: EntityConfigFactory<ClassSubjectProgres
   })
 
 function classSubjectProgressTenant(): EntityTenantResolver<ClassSubjectProgress> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'classGroups' | 'classSubjectMatters' | 'classSubjects'>) => {
     const matter = await repositories.classSubjectMatters.findById(entity.classSubjectMatterId)
     return matter ? resolveClassSubjectSchoolId(repositories, matter.classSubjectId) : undefined
   })
@@ -31,7 +31,7 @@ function classSubjectProgressTenant(): EntityTenantResolver<ClassSubjectProgress
 export async function validateClassSubjectProgressSave(
   progress: ClassSubjectProgress,
   _existing: ClassSubjectProgress | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classSubjectMatters' | 'classSubjectProgress' | 'classSubjects' | 'lessonSessions'>,
 ): Promise<void> {
   const [matter, lessonSession] = await Promise.all([
     repositories.classSubjectMatters.findById(progress.classSubjectMatterId),

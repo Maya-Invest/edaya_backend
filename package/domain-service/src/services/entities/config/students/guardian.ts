@@ -27,7 +27,7 @@ export const guardianConfig: EntityConfigFactory<Guardian> = ({ repositories, at
 async function validateGuardianSave(
   guardian: Guardian,
   _existing: Guardian | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardians'>,
 ): Promise<void> {
   await assertUniqueHumanIdentifier({
     identifier: guardian.identifier,
@@ -41,7 +41,7 @@ async function validateGuardianSave(
 
 async function validateGuardianDelete(
   guardian: Guardian,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'attachments' | 'guardianLinks'>,
 ): Promise<void> {
   const [links, attachments] = await Promise.all([
     repositories.guardianLinks.list({ guardianId: guardian.id }),

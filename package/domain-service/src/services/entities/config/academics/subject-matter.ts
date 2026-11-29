@@ -21,21 +21,21 @@ export const subjectMatterConfig: EntityConfigFactory<SubjectMatter> = ({ reposi
   })
 
 function subjectMatterTenant(): EntityTenantResolver<SubjectMatter> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'subjects'>) => {
     const subject = await repositories.subjects.findById(entity.subjectId)
     return subject?.schoolId
   })
 }
 
 /** Delete mirrors before their anchor, in the already authorized parent transaction. */
-async function removeUnusedMatterLinks(matter: SubjectMatter, repositories: SchoolRepositories): Promise<void> {
+async function removeUnusedMatterLinks(matter: SubjectMatter, repositories: Pick<SchoolRepositories, 'classSubjectMatters' | 'classSubjectProgress'>): Promise<void> {
   const classMatters = await repositories.classSubjectMatters.list({ subjectMatterId: matter.id })
   for (const mirrored of classMatters)
     await validateClassSubjectMatterDelete(mirrored, repositories)
   await repositories.classSubjectMatters.batchDelete(classMatters.map(entry => entry.id))
 }
 
-export async function validateSubjectMatterSave(matter: SubjectMatter, existing: SubjectMatter | undefined, repositories: SchoolRepositories): Promise<void> {
+export async function validateSubjectMatterSave(matter: SubjectMatter, existing: SubjectMatter | undefined, repositories: Pick<SchoolRepositories, 'subjects'>): Promise<void> {
   if (existing && existing.subjectId !== matter.subjectId)
     throw new BusinessRuleViolationError('SUBJECT_MATTER_IDENTITY_IMMUTABLE', 'A chapter cannot move to another subject')
   if (!await repositories.subjects.findById(matter.subjectId))

@@ -1,6 +1,7 @@
 import type { AnnouncementPriority, LocalizedNotificationContent, NotificationEnqueueInput, NotificationGatewayPort, NotificationKind, NotificationRecipient } from '@edaya/core'
 import type { NotificationLocale } from '@edaya/notification-templates'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
+import type { AccessRepositories } from '../../shared/repositories'
 import { AccessPolicies, createSystemActorMetadata } from '@edaya/authorization'
 import { MessageDelivery } from '@edaya/core'
 import { renderSchoolEvent } from '@edaya/notification-templates'
@@ -12,7 +13,7 @@ export function buildNotificationDeliveryId(schoolId: string, sourceKey: string,
 
 export interface DeliverNotificationDeps {
   notificationGateway: NotificationGatewayPort
-  repositories: SchoolRepositories
+  repositories: AccessRepositories<'accountNotificationLocales'>
 }
 
 export interface DeliverNotificationInput {
@@ -43,7 +44,7 @@ export interface DeliverNotificationInput {
 type RecipientCopy = Pick<DeliverNotificationInput, 'title' | 'body' | 'emailSubject' | 'emailBody' | 'smsBody' | 'variables'>
 
 /** Account choice from School's copy of Identity, else the sending school's default language. */
-async function recipientLocales(repositories: SchoolRepositories, schoolId: string, subjectIds: readonly string[]): Promise<(subjectId: string) => NotificationLocale> {
+async function recipientLocales(repositories: Pick<SchoolRepositories, 'accountNotificationLocales' | 'schoolNotificationTemplates'>, schoolId: string, subjectIds: readonly string[]): Promise<(subjectId: string) => NotificationLocale> {
   const schoolDefault = (await repositories.schoolNotificationTemplates?.findById(schoolId))?.defaultLocale ?? 'fr'
   const choices = await repositories.accountNotificationLocales?.get(subjectIds) ?? new Map<string, NotificationLocale>()
   return subjectId => choices.get(subjectId) ?? schoolDefault
@@ -64,15 +65,16 @@ export async function deliverNotification(
   deps: DeliverNotificationDeps,
   input: DeliverNotificationInput,
 ): Promise<void> {
+  const repositories = deps.repositories
   const now = new Date()
   const resolved: Array<{ recipient: NotificationRecipient, subjectId: string }> = []
   for (const recipient of uniqueNotificationRecipients(input.recipients)) {
-    const subjectId = await resolveRecipientSubjectId(deps.repositories, recipient)
+    const subjectId = await resolveRecipientSubjectId(repositories, recipient)
     if (subjectId && (!recipient.subjectId || recipient.subjectId === subjectId))
       resolved.push({ recipient, subjectId })
   }
   const localeOf = input.localized || input.localize
-    ? await recipientLocales(deps.repositories, input.schoolId, resolved.map(entry => entry.subjectId))
+    ? await recipientLocales(repositories, input.schoolId, resolved.map(entry => entry.subjectId))
     : undefined
   for (const { recipient, subjectId } of resolved) {
     const locale = localeOf?.(subjectId)
@@ -83,8 +85,8 @@ export async function deliverNotification(
       schoolId: input.schoolId,
       requestId: input.idempotencyKeyPrefix,
       reason: input.eventKey,
-    }), deps.repositories)
-    const repository = deps.repositories.messageDeliveries.forAccess(await access.entity('messageDeliveries').readScope())
+    }), repositories)
+    const repository = repositories.messageDeliveries.forAccess(await access.entity('messageDeliveries').readScope())
     const existing = (await repository.list({
       sourceKey: input.idempotencyKeyPrefix,
       subjectId,
@@ -109,7 +111,7 @@ export async function deliverNotification(
     })
     const scope = await access.entity('messageDeliveries').assertSave(delivery, existing)
     if (!existing)
-      await deps.repositories.messageDeliveries.forAccess(scope).save(delivery)
+      await repositories.messageDeliveries.forAccess(scope).save(delivery)
 
     await deps.notificationGateway.enqueue({
       idempotencyKey: deliveryId,
@@ -176,14 +178,15 @@ export async function cancelNotificationDeliveries(
   schoolId: string,
   sourceKey: string,
 ): Promise<void> {
+  const repositories = deps.repositories
   const access = new AccessPolicies(createSystemActorMetadata({
     systemId: 'notify-adapter',
     schoolId,
     requestId: `cancel:${sourceKey}`,
     reason: 'Cancel notification source',
-  }), deps.repositories)
+  }), repositories)
   const scope = await access.entity('messageDeliveries').readScope()
-  const deliveries = await deps.repositories.messageDeliveries.forAccess(scope).list({ sourceKey })
+  const deliveries = await repositories.messageDeliveries.forAccess(scope).list({ sourceKey })
   for (const delivery of deliveries)
     await deps.notificationGateway.cancel(delivery.id, schoolId)
 }

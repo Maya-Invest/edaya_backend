@@ -2,6 +2,7 @@ import type { Attachment, ResourceAccessScope } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { attachmentPurposeSchema, GENERAL_ATTACHMENT_PURPOSE } from '@edaya/core'
+import { repositoriesOf } from '../shared/repositories'
 
 /** Internal hook from a named feature policy, never deserialized from a request. */
 export interface AttachmentReadPolicy {
@@ -32,10 +33,11 @@ export function assertAttachmentScope(base: BaseSchoolService, scope: ResourceAc
 }
 
 export async function readPurposeAttachment(base: BaseSchoolService, id: string, policy?: AttachmentReadPolicy) {
+  const repositories = repositoriesOf(base, ['attachments'])
   const purpose = attachmentPurpose(policy)
   const scope = policy ? await policy.readScope() : await base.access.entity('attachments').readScope()
   assertAttachmentScope(base, scope)
   // Purpose is a conjunctive policy predicate before SQL LIMIT/counts, never a client filter.
-  const attachment = await base.repositories.attachments.forAccess(scope).findById(id)
+  const attachment = await repositories.attachments.forAccess(scope).findById(id)
   return attachment?.purpose === purpose ? attachment : undefined
 }

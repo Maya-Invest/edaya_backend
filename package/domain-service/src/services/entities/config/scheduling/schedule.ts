@@ -22,7 +22,7 @@ export const scheduleConfig: EntityConfigFactory<Schedule> = ({ repositories, at
 export async function validateScheduleSave(
   schedule: Schedule,
   _existing: Schedule | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'classSubjects'>,
 ): Promise<void> {
   const classGroup = await repositories.classGroups.findById(schedule.classGroupId)
   if (!classGroup || classGroup.schoolId !== schedule.schoolId) {
@@ -36,7 +36,7 @@ export async function validateScheduleSave(
 async function requireValidClassSubject(
   classSubjectId: string | undefined,
   classGroupId: string,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classSubjects'>,
 ): Promise<void> {
   if (!classSubjectId) {
     return

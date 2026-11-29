@@ -383,14 +383,14 @@ export const clientBindings = {
       "lessonSessions": {
         "publicName": "lesson-sessions",
         "schemaName": "LessonSession",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "attendanceSheets": {
@@ -578,14 +578,14 @@ export const clientBindings = {
       "assessments": {
         "publicName": "assessments",
         "schemaName": "Assessment",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "assessmentResults": {
@@ -747,53 +747,53 @@ export const clientBindings = {
       "studentDisciplinaryActions": {
         "publicName": "student-disciplinary-actions",
         "schemaName": "StudentDisciplinaryAction",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "disciplinaryActions": {
         "publicName": "disciplinary-actions",
         "schemaName": "DisciplinaryAction",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentIncidentInvolvements": {
         "publicName": "student-incident-involvements",
         "schemaName": "StudentIncidentInvolvement",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "incidents": {
         "publicName": "incidents",
         "schemaName": "Incident",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "documentIssuances": {
@@ -1196,6 +1196,16 @@ export const clientBindings = {
         "requestSchemaName": "CreateAssessmentCommand",
         "responseSchemaName": "Assessment"
       },
+      "updateAssessment": {
+        "publicName": "update-assessment",
+        "requestSchemaName": "UpdateAssessmentCommand",
+        "responseSchemaName": "Assessment"
+      },
+      "removeAssessment": {
+        "publicName": "remove-assessment",
+        "requestSchemaName": "RemoveAssessmentCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "submitAssessmentMarks": {
         "publicName": "submit-assessment-marks",
         "requestSchemaName": "SubmitAssessmentMarksCommand",
@@ -1456,6 +1466,16 @@ export const clientBindings = {
         "requestSchemaName": "RecordIncidentCommand",
         "responseSchemaName": "Incident"
       },
+      "updateIncident": {
+        "publicName": "update-incident",
+        "requestSchemaName": "UpdateIncidentCommand",
+        "responseSchemaName": "Incident"
+      },
+      "removeIncident": {
+        "publicName": "remove-incident",
+        "requestSchemaName": "RemoveIncidentCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "addStudentInvolvement": {
         "publicName": "add-student-involvement",
         "requestSchemaName": "AddStudentInvolvementCommand",
@@ -1465,6 +1485,11 @@ export const clientBindings = {
         "publicName": "configure-disciplinary-action",
         "requestSchemaName": "DisciplinaryActionConfigCommand",
         "responseSchemaName": "DisciplinaryAction"
+      },
+      "removeDisciplinaryAction": {
+        "publicName": "remove-disciplinary-action",
+        "requestSchemaName": "RemoveDisciplinaryActionCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "applyDisciplinaryAction": {
         "publicName": "apply-disciplinary-action",
@@ -1739,6 +1764,11 @@ export const clientBindings = {
       "cancelLessonSession": {
         "publicName": "cancel-lesson-session",
         "requestSchemaName": "CancelLessonSessionCommand",
+        "responseSchemaName": "LessonSession"
+      },
+      "updateLessonSession": {
+        "publicName": "update-lesson-session",
+        "requestSchemaName": "UpdateLessonSessionCommand",
         "responseSchemaName": "LessonSession"
       },
       "rescheduleOccurrence": {

@@ -12,6 +12,7 @@ Web frontends live in the sibling **[edaya_frontend](../edaya_frontend)** repo. 
 - **Port ownership** — a port lives with its consumer: ports that school use cases call belong to `@edaya/service`, ports that domain entities need belong to `@edaya/core`. Adaptors import types only from those ports and no runtime values from `@edaya/service` or `@edaya/authorization`.
 - **New service code** — follows the target layout and migration order in [the November 2026 architecture review](docs/proposals/backend-architecture-review-2026-11.md). Command and query input schemas belong with the use case; the API only adds OpenAPI metadata.
 - **Package READMEs** — describe **this** package’s folders only. The monorepo map lives in [README.md](README.md).
+- **Client-facing changes** — any change that removes or renames a route, command, query or field, or that requires the web or mobile apps to call something new, adds its client work to [client-alignment.md](docs/proposals/client-alignment.md) in the same change.
 
 ## Portal authorization
 
@@ -34,6 +35,7 @@ After permission, relationship, or seed changes, verify teacher and family porta
 | Unit test coverage | [docs/reference/unit-test-coverage.md](docs/reference/unit-test-coverage.md) |
 | Package boundaries | [docs/reference/integrations-restructure.md](docs/reference/integrations-restructure.md) |
 | Architecture review and plan | [docs/proposals/backend-architecture-review-2026-11.md](docs/proposals/backend-architecture-review-2026-11.md) |
+| Client alignment checklist | [docs/proposals/client-alignment.md](docs/proposals/client-alignment.md) |
 | Notification router | [docs/architecture/notification-router.md](docs/architecture/notification-router.md) |
 | Document renderer | [docs/architecture/document-renderer.md](docs/architecture/document-renderer.md) |
 | Platform actors and S2S keys | [docs/architecture/platform-actors-and-s2s-keys.md](docs/architecture/platform-actors-and-s2s-keys.md) |

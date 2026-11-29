@@ -12,13 +12,13 @@ function assertSafe(conflicts: Conflict[]) {
 }
 
 /** Occurrence date or subject changes must preserve saved work. */
-export async function assertAssessmentParticipationSafe(assessment: Assessment, repositories: SchoolRepositories, lesson?: LessonSession): Promise<void> {
+export async function assertAssessmentParticipationSafe(assessment: Assessment, repositories: Pick<SchoolRepositories, 'assessmentResults' | 'enrollments' | 'lessonSessions' | 'subjectEnrollments'>, lesson?: LessonSession): Promise<void> {
   const roster = new Set(await assessmentRoster(assessment, lesson ? { ...repositories, lessonSessions: { ...repositories.lessonSessions, findById: async id => id === lesson.id ? lesson : repositories.lessonSessions.findById(id) } } : repositories))
   const marks = await repositories.assessmentResults.list({ assessmentId: assessment.id })
   assertSafe(marks.filter(row => !roster.has(row.studentId)).map(row => ({ kind: 'mark', id: row.id })))
 }
 
-export async function reconcileLessonParticipation(lesson: LessonSession, previous: LessonSession, repositories: SchoolRepositories): Promise<void> {
+export async function reconcileLessonParticipation(lesson: LessonSession, previous: LessonSession, repositories: Pick<SchoolRepositories, 'assessmentDependencies' | 'assessmentResults' | 'assessments' | 'attendance' | 'attendanceSheets' | 'classGroups' | 'enrollments' | 'lessonSessions' | 'subjectEnrollments'>): Promise<void> {
   if (lesson.classSubjectId === previous.classSubjectId && lesson.classGroupId === previous.classGroupId && lesson.startsAt.getTime() === previous.startsAt.getTime())
     return
   const context = await loadParticipation(repositories, [previous.classGroupId, lesson.classGroupId])

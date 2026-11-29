@@ -23,7 +23,7 @@ export const calendarEventConfig: EntityConfigFactory<CalendarEvent> = ({ reposi
 export async function validateCalendarEventSave(
   event: CalendarEvent,
   _existing: CalendarEvent | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'gradeLevels'>,
 ): Promise<void> {
   const academicYear = await repositories.academicYears.findById(event.academicYearId)
   if (!academicYear || academicYear.schoolId !== event.schoolId) {

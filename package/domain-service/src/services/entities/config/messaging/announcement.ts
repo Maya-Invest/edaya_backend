@@ -21,7 +21,7 @@ export const announcementConfig: EntityConfigFactory<Announcement> = ({ reposito
 
 async function validateAnnouncementDelete(
   announcement: Announcement,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'announcementTargets' | 'messageDeliveries'>,
 ): Promise<void> {
   const [targets, deliveries] = await Promise.all([
     repositories.announcementTargets.list({ announcementId: announcement.id }),

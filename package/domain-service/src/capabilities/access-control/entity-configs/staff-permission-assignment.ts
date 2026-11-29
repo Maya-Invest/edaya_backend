@@ -20,7 +20,7 @@ export const staffPermissionAssignmentConfig: EntityConfigFactory<StaffPermissio
 async function validateCustomGrantSave(
   entity: StaffPermissionAssignment,
   existing: StaffPermissionAssignment | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'staffPermissionAssignments'>,
 ): Promise<void> {
   if (entity.sourceProfileId || existing?.sourceProfileId || entity.sourceManualAssignmentId || existing?.sourceManualAssignmentId) {
     throw new BusinessRuleViolationError(

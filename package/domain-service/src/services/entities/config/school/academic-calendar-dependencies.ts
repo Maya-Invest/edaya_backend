@@ -32,7 +32,7 @@ const yearReferences = [
   'familyFeedbackCampaigns',
 ] as const satisfies readonly (keyof SchoolRepositories)[]
 
-export async function validateAcademicYearDelete(year: AcademicYear, repos: SchoolRepositories): Promise<void> {
+export async function validateAcademicYearDelete(year: AcademicYear, repos: Pick<SchoolRepositories, typeof yearReferences[number] | 'gradeLevels'>): Promise<void> {
   if (year.status !== 'draft')
     throw new BusinessRuleViolationError('ACADEMIC_YEAR_NOT_DRAFT', 'Only draft academic years can be deleted')
   for (const resource of yearReferences) {
@@ -46,7 +46,7 @@ export async function validateAcademicYearDelete(year: AcademicYear, repos: Scho
   }
 }
 
-export async function assertAcademicPeriodUnused(period: AcademicPeriod, repos: SchoolRepositories): Promise<void> {
+export async function assertAcademicPeriodUnused(period: AcademicPeriod, repos: Pick<SchoolRepositories, 'documentIssuances' | 'familyFeedbackCampaigns' | 'results'>): Promise<void> {
   const [campaigns, documents, results] = await Promise.all([
     repos.familyFeedbackCampaigns.count({ academicPeriodId: period.id }),
     repos.documentIssuances.list({ academicYearId: period.academicYearId }),

@@ -6,6 +6,7 @@ import { GradeLevel, ReportCardAggregationSource, ReportCardResult, ReportCardRe
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { AssessmentsServiceWorkflow } from '../assessments/assessments-workflow'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
+import { repositoriesOf } from '../shared/repositories'
 import { GRADING_RECALCULATE_KIND, recalculateGrade } from './grading'
 import { academicStateLock } from './marks-state'
 
@@ -14,7 +15,8 @@ const phases = ['marks', 'reports', 'annual', 'rankings', 'done'] as const
 type Cursor = NonNullable<GradingPolicy['cursor']>
 
 async function advance(base: BaseSchoolService, level: GradeLevel, policy: GradingPolicy): Promise<Cursor> {
-  const repositories = base.repositories
+  const baseRepositories = repositoriesOf(base, ['academicPeriods', 'assessmentDependencies', 'assessmentResults', 'assessments', 'classGroups', 'results'])
+  const repositories = baseRepositories
   const cursor: Cursor = policy.cursor ?? { phase: 'marks', classId: '', assessmentId: '', afterId: '' }
   const group = cursor.classId
     ? await repositories.classGroups.findById(cursor.classId)
@@ -101,6 +103,7 @@ async function advance(base: BaseSchoolService, level: GradeLevel, policy: Gradi
 
 async function runPage(application: Pick<SchoolApplication, 'forActor'>, work: ClaimedDurableWork): Promise<void> {
   const base = application.forActor(createSystemActorMetadata({ schoolId: work.schoolId, systemId: 'grading-recalculation', requestId: work.id, reason: 'recalculate an explicitly applied grading revision' })).baseService
+  const repositories = repositoriesOf(base, ['academicYears', 'assessmentDependencies', 'gradeLevels'])
   let nextId: string | undefined
   await base.commandExecution.execute({
     scope: await schoolCommandScope(base.actor, 'recalculateGradingPage', work.id),
@@ -108,27 +111,27 @@ async function runPage(application: Pick<SchoolApplication, 'forActor'>, work: C
     resultMode: 'ordinary',
     lockKeys: [academicStateLock(work.schoolId)],
     authorize: async () => {
-      const level = await base.repositories.gradeLevels.findById(work.resourceId)
+      const level = await repositories.gradeLevels.findById(work.resourceId)
       if (!level || level.schoolId !== work.schoolId)
         throw new DurableWorkFailure('GRADING_SCOPE_CHANGED', true)
     },
     execute: async () => {
-      const level = (await base.repositories.gradeLevels.findById(work.resourceId))!
+      const level = (await repositories.gradeLevels.findById(work.resourceId))!
       const policy = level.gradingPolicies.find(row => row.workId === work.id)
       if (!policy || level.gradingPolicyFor(policy.academicYearId)?.revision !== policy.revision || policy.status === 'completed')
         return { id: level.id }
-      const year = await base.repositories.academicYears.findById(policy.academicYearId)
+      const year = await repositories.academicYears.findById(policy.academicYearId)
       if (!year || year.status !== 'published' || !year.contains(new Date()))
         throw new DurableWorkFailure('GRADING_CURRENT_YEAR_REQUIRED', true)
       let cursor = await advance(base, level, policy)
       if (cursor.phase === 'done') {
-        const pending = await base.repositories.assessmentDependencies.pendingGradingClass({ schoolId: work.schoolId, gradeLevelId: level.id, academicYearId: policy.academicYearId, policyRevision: policy.revision })
+        const pending = await repositories.assessmentDependencies.pendingGradingClass({ schoolId: work.schoolId, gradeLevelId: level.id, academicYearId: policy.academicYearId, policyRevision: policy.revision })
         if (pending)
           cursor = { phase: 'reports', classId: pending, assessmentId: '', afterId: '' }
       }
       nextId = cursor.phase === 'done' ? undefined : crypto.randomUUID()
       const updated = new GradeLevel(withShortName({ ...level.data, gradingPolicies: level.gradingPolicies.map(row => row === policy ? { ...row, cursor, workId: nextId, status: cursor.phase === 'done' ? 'completed' : 'updating', failureCode: undefined } : row) }))
-      await base.repositories.gradeLevels.forSchool!(work.schoolId).save(updated)
+      await repositories.gradeLevels.forSchool!(work.schoolId).save(updated)
       return { id: level.id }
     },
     persistResult: result => result,
@@ -146,10 +149,11 @@ export async function dispatchGradingRecalculation(application: Pick<SchoolAppli
       }
       catch (error) {
         const base = application.forActor(createSystemActorMetadata({ schoolId: work.schoolId, systemId: 'grading-recalculation', requestId: work.id, reason: 'record grading update failure' })).baseService
+        const repositories = repositoriesOf(base, ['gradeLevels'])
         await base.atomicExecution.execute(async () => {
-          const level = await base.repositories.gradeLevels.forSchool!(work.schoolId).findById(work.resourceId)
+          const level = await repositories.gradeLevels.forSchool!(work.schoolId).findById(work.resourceId)
           if (level)
-            await base.repositories.gradeLevels.forSchool!(work.schoolId).save(new GradeLevel(withShortName({ ...level.data, gradingPolicies: level.gradingPolicies.map(row => row.workId === work.id ? { ...row, status: 'failed', failureCode: 'GRADING_UPDATE_FAILED' } : row) })))
+            await repositories.gradeLevels.forSchool!(work.schoolId).save(new GradeLevel(withShortName({ ...level.data, gradingPolicies: level.gradingPolicies.map(row => row.workId === work.id ? { ...row, status: 'failed', failureCode: 'GRADING_UPDATE_FAILED' } : row) })))
         }, { lockKeys: [academicStateLock(work.schoolId)] })
         throw error
       }

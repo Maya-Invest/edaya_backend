@@ -5,7 +5,7 @@ import { assertAcademicYearStatusTransition, BusinessRuleViolationError } from '
 export async function validateAcademicYearSave(
   entity: AcademicYear,
   existing: AcademicYear | undefined,
-  repos: SchoolRepositories,
+  repos: Pick<SchoolRepositories, 'academicPeriods' | 'academicYears'>,
 ): Promise<void> {
   if (!existing) {
     if (entity.status !== 'draft') {

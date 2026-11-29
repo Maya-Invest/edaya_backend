@@ -7,7 +7,7 @@ const pendingCatalogDeleteStaffIds = new WeakMap<object, string[]>()
 
 export async function preparePermissionProfileCatalogDelete(
   profile: StaffPermissionProfile,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'staffManualPermissionAssignments' | 'staffPermissionAssignments' | 'staffPermissionProfileBindings' | 'staffPermissionProfiles'>,
 ): Promise<void> {
   const bindings = await repositories.staffPermissionProfileBindings.list({ profileId: profile.id })
   const staffIds = [...new Set(bindings.map(binding => binding.staffId))]
@@ -48,7 +48,7 @@ export async function preparePermissionProfileCatalogDelete(
 
 export async function finishPermissionProfileCatalogDelete(
   profile: StaffPermissionProfile,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'gradeLevels' | 'staffManualPermissionAssignments' | 'staffMembers' | 'staffPermissionAssignments' | 'staffPermissionProfileBindings' | 'staffPermissionProfiles' | 'staffPermissionScopeDefaults' | 'students' | 'subjects'>,
 ): Promise<void> {
   const staffIds = pendingCatalogDeleteStaffIds.get(profile) ?? []
   pendingCatalogDeleteStaffIds.delete(profile)

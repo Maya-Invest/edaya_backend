@@ -6,6 +6,7 @@ import { resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, CatalogServiceStatus, StudentClassEnrollmentStatus } from '@edaya/core'
 import { CommandExecution, digestCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { repositoriesOf } from '../shared/repositories'
 
 export const AUTO_BILLING_WORK_KIND = 'finance.auto-billing'
 export const assignmentLock = (feeId: string, studentId: string, yearId: string) => `service-assignment:${feeId}:${studentId}:${yearId}`
@@ -14,7 +15,7 @@ export async function billingConfigurationRevision(fee: CatalogService): Promise
   return digestCommandRequest({ autoBilling: fee.autoBilling, name: fee.name, category: fee.category, price: fee.defaultPrice.amount, currency: fee.defaultPrice.currency, terms: fee.billingTerms })
 }
 
-export async function isAutoBillingEligible(repositories: SchoolRepositories, fee: CatalogService, studentId: string): Promise<boolean> {
+export async function isAutoBillingEligible(repositories: Pick<SchoolRepositories, 'classGroups' | 'enrollments' | 'studentAcademicYearProfiles' | 'students'>, fee: CatalogService, studentId: string): Promise<boolean> {
   if (!fee.isActive || fee.autoBilling.mode === 'off')
     return false
   const student = await repositories.students.findById(studentId)
@@ -36,7 +37,7 @@ export async function isAutoBillingEligible(repositories: SchoolRepositories, fe
   return true
 }
 
-export async function validateAutoBillingReferences(fee: CatalogService, repositories: SchoolRepositories): Promise<void> {
+export async function validateAutoBillingReferences(fee: CatalogService, repositories: Pick<SchoolRepositories, 'gradeLevels' | 'placementStatuses'>): Promise<void> {
   if (fee.autoBilling.mode !== 'matching')
     return
   for (const id of fee.autoBilling.gradeLevelIds ?? []) {
@@ -52,6 +53,7 @@ export async function validateAutoBillingReferences(fee: CatalogService, reposit
 }
 
 export async function scheduleFeeBilling(context: EntityConfigFactoryInput, fee: CatalogService, actor: SchoolScopedActorMetadata, trigger: AutoBillingRun['trigger'], studentId?: string): Promise<void> {
+  const repositories = repositoriesOf(context, ['autoBilling'])
   if (!fee.isActive || fee.autoBilling.mode === 'off')
     return
   if (!context.commandJournal)
@@ -84,7 +86,7 @@ export async function scheduleFeeBilling(context: EntityConfigFactoryInput, fee:
         throw new BusinessRuleViolationError('AUTO_BILLING_SCOPE_INVALID', 'Fee belongs to another school')
     },
     execute: async () => {
-      await context.repositories.autoBilling.save(run)
+      await repositories.autoBilling.save(run)
       return { id }
     },
     persistResult: result => result,
@@ -95,9 +97,10 @@ export async function scheduleFeeBilling(context: EntityConfigFactoryInput, fee:
 }
 
 export async function scheduleStudentBilling(context: EntityConfigFactoryInput, actor: SchoolScopedActorMetadata, studentId: string, academicYearId: string, trigger: AutoBillingRun['trigger']): Promise<void> {
+  const repositories = repositoriesOf(context, ['catalogServices'])
   let cursor = ''
   while (true) {
-    const fees = await context.repositories.catalogServices.list({ schoolId: actor.schoolId, academicYearId, status: CatalogServiceStatus.Active, id: { $gt: cursor }, $orderBy: [{ field: 'id', direction: 'asc' }], $limit: 100 })
+    const fees = await repositories.catalogServices.list({ schoolId: actor.schoolId, academicYearId, status: CatalogServiceStatus.Active, id: { $gt: cursor }, $orderBy: [{ field: 'id', direction: 'asc' }], $limit: 100 })
     for (const fee of fees) await scheduleFeeBilling(context, fee, actor, trigger, studentId)
     if (fees.length < 100)
       return

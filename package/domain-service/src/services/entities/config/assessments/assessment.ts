@@ -20,7 +20,7 @@ export const assessmentConfig: EntityConfigFactory<Assessment> = ({ repositories
 
     gates: {
       preSave: validateAssessmentSave,
-      preDelete: async (assessment, repos) => {
+      preDelete: async (assessment, repos: Pick<SchoolRepositories, 'assessmentResults'>) => {
         assertMarksDraft(assessment)
         if (assessment.marksReview.history.length)
           throw new BusinessRuleViolationError('ASSESSMENT_REVIEW_HISTORY_RETAINED', 'An evaluation with marks review history cannot be deleted')
@@ -35,7 +35,7 @@ export const assessmentConfig: EntityConfigFactory<Assessment> = ({ repositories
 async function validateAssessmentSave(
   assessment: Assessment,
   existing: Assessment | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicPeriods' | 'assessmentResults' | 'assessments' | 'classGroups' | 'classSubjects' | 'enrollments' | 'lessonSessions' | 'schools' | 'subjectEnrollments' | 'teacherAssignments' | 'teacherUnavailabilities'>,
 ): Promise<void> {
   if (assessment.marksStatus !== (existing?.marksStatus ?? 'draft')
     || assessment.marksRevision !== (existing?.marksRevision ?? 0)

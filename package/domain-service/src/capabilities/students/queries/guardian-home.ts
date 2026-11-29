@@ -4,9 +4,11 @@ import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { guardianHomeResources } from '@edaya/core'
 import { familyPaperTemplates } from '../../documents/catalog'
 import { requireCurrentGuardianStudentLink } from '../../files/profile-photo-access'
+import { repositoriesOf } from '../../shared/repositories'
 import { schoolDayStart } from '../../subject-enrollment/dates'
 
 export async function readGuardianHighlights(base: BaseSchoolService, input: GuardianHighlightsInput) {
+  const repositories = repositoriesOf(base, ['guardianHome', 'schools'])
   const actor = base.actor
   if (actor.kind !== 'guardian' || (actor.academicYearId && input.academicYearId !== actor.academicYearId))
     denyResourceAccess()
@@ -23,11 +25,11 @@ export async function readGuardianHighlights(base: BaseSchoolService, input: Gua
         return [name, null] as const
       }
     }))
-    const school = await base.repositories.schools.findById(actor.schoolId)
+    const school = await repositories.schools.findById(actor.schoolId)
     if (!school)
       denyResourceAccess()
     const day = new Date(input.day)
-    return base.repositories.guardianHome.highlights({
+    return repositories.guardianHome.highlights({
       ...input,
       schoolId: actor.schoolId,
       subjectId: actor.subjectId,

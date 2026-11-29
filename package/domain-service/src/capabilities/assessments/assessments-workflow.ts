@@ -1,4 +1,4 @@
-import type { AcademicPeriod, Assessment, AssessmentInput, AssessmentResult, AssessmentResultInput, DecideMarksCorrectionInput, GradeScale, GradeScaleInput, GradingPolicy, RejectMarksCorrectionInput, ReportCardAggregation, ReportCardResultSection, RequestMarksCorrectionInput, ReviseMarksCorrectionInput, StudentClassEnrollment } from '@edaya/core'
+import type { AcademicPeriod, Assessment, AssessmentInput, AssessmentResult, AssessmentResultInput, DecideMarksCorrectionInput, GradeScale, GradeScaleInput, GradingPolicy, RejectMarksCorrectionInput, RemoveAssessmentInput, ReportCardAggregation, ReportCardResultSection, RequestMarksCorrectionInput, ReviseMarksCorrectionInput, StudentClassEnrollment, UpdateAssessmentInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AssessmentsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type { ConfigureGradeScaleInput } from '../academics/configuration-editors'
@@ -9,7 +9,7 @@ import type { HomeroomCommentInput, SectionCommentsInput } from '../academics/re
 import type { ConfigureReportModulesInput, ConfigureReportSettingsInput } from '../academics/report-configuration-workflow'
 import type { MarksReviewInput } from './marks-review-workflow'
 import { denyResourceAccess } from '@edaya/authorization'
-import { Assessment as AssessmentEntity, AssessmentResult as AssessmentResultEntity, AttendanceJustificationStatus, AttendanceStatus, AttendanceSummary, BusinessRuleViolationError, calculateModuleReport, describeGrade, DOCUMENT_FAILURES, GradeScale as GradeScaleEntity, normalizeDate, reportCardAcademicVersion, ReportCardAggregationSource, ReportCardResult, ReportCardResultStatus, reportCardSnapshotSchema, withShortName } from '@edaya/core'
+import { Assessment as AssessmentEntity, AssessmentResult as AssessmentResultEntity, AttendanceJustificationStatus, AttendanceStatus, AttendanceSummary, BusinessRuleViolationError, calculateModuleReport, describeGrade, DOCUMENT_FAILURES, GradeScale as GradeScaleEntity, normalizeDate, removeAssessmentSchema, reportCardAcademicVersion, ReportCardAggregationSource, ReportCardResult, ReportCardResultStatus, reportCardSnapshotSchema, updateAssessmentSchema, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { validateReportCardResultSave } from '../../services/entities/config/assessments/report-card-result'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
@@ -20,8 +20,8 @@ import { academicStateLock, assertMarksRevision, enrollmentEffectiveAt } from '.
 import { loadReportAssessmentContext, scopeReportAssessmentContext } from '../academics/report-assessment-context'
 import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards, loadReportAggregationContext } from '../academics/report-card-aggregation'
 import { hydrateReportRevision } from '../academics/report-comment-revisions'
-
 import { preserveReportComments } from '../academics/report-comments'
+
 import { writeReportComments } from '../academics/report-comments-workflow'
 import { ReportConfigurationWorkflow } from '../academics/report-configuration-workflow'
 import { sheetsForRecords } from '../attendance/sheets'
@@ -30,6 +30,7 @@ import { DOCUMENT_RENDER_KIND } from '../documents/durable-document-render'
 import { documentNumberLockKey } from '../documents/persist-requested-issuance'
 import { REPORT_CARD_PUBLISHED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { applyEdits } from '../shared/edits'
 import { MarksCorrectionsWorkflow } from './marks-corrections-workflow'
 import { MarksReviewWorkflow } from './marks-review-workflow'
 
@@ -100,6 +101,25 @@ export class AssessmentsServiceWorkflow extends BaseServiceWorkflow {
       await this.baseService.entities.assessments.save(assessment)
       return assessment
     })
+  }
+
+  /** Wording, scoring and timing only; the entity hooks re-check participation and saved marks. */
+  async updateAssessment(raw: UpdateAssessmentInput): Promise<Assessment> {
+    const { assessmentId, ...changes } = updateAssessmentSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.requireEntity(this.baseService.entities.assessments, assessmentId)
+      const assessment = new AssessmentEntity(applyEdits(existing.data, changes))
+      await this.baseService.entities.assessments.save(assessment)
+      return assessment
+    }, { lockKeys: [academicStateLock(this.baseService.actor.schoolId)] })
+  }
+
+  async removeAssessment(raw: RemoveAssessmentInput): Promise<void> {
+    const { assessmentId } = removeAssessmentSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.assessments, assessmentId)
+      await this.baseService.entities.assessments.delete(assessmentId)
+    }, { lockKeys: [academicStateLock(this.baseService.actor.schoolId)] })
   }
 
   async completeAssessment({ assessmentId, completedAt }: CompleteAssessmentInput): Promise<Assessment> {

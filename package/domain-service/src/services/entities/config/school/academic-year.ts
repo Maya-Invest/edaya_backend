@@ -1,4 +1,5 @@
 import type { AcademicYear } from '@edaya/core'
+import type { SubjectParticipationRepositories } from '../../../../capabilities/subject-enrollment/repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 
 import { reconcileYearSelections } from '../../../../capabilities/subject-enrollment/calendar'
@@ -14,7 +15,7 @@ export const academicYearConfig: EntityConfigFactory<AcademicYear> = ({ reposito
     tenant: directSchoolTenant(),
     resource: 'academicYears',
     writeLockGroup: 'academic-state',
-    hooks: { postSave: (year, previous, repositories) => reconcileYearSelections(repositories, year, previous) },
+    hooks: { postSave: (year, previous, repositories: SubjectParticipationRepositories) => reconcileYearSelections(repositories, year, previous) },
 
     gates: {
       preSave: validateAcademicYearSave,

@@ -9,7 +9,7 @@ import { loadInBatches } from '../../shared/bounded-reads'
 import { uniqueNotificationRecipients } from './recipient-utils'
 
 async function resolveStudentRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'students'>,
   schoolId: string,
   studentIds: readonly string[],
 ): Promise<NotificationRecipient[]> {
@@ -29,7 +29,7 @@ async function resolveStudentRecipients(
 }
 
 export async function resolveGuardiansForStudents(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardianLinks' | 'guardians'>,
   schoolId: string,
   studentIds: readonly string[],
   linkFilter: (link: GuardianStudentLink) => boolean,
@@ -50,7 +50,7 @@ export async function resolveGuardiansForStudents(
 }
 
 export async function resolveClassGroupStudentAndGuardianRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'enrollments' | 'guardianLinks' | 'guardians' | 'students'>,
   schoolId: string,
   classGroupId: string,
   linkFilter: (link: GuardianStudentLink) => boolean = () => true,
@@ -80,7 +80,7 @@ export async function resolveClassGroupStudentAndGuardianRecipients(
 }
 
 export async function resolveStudentAndAcademicGuardianRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardianLinks' | 'guardians' | 'students'>,
   schoolId: string,
   studentId: string,
 ): Promise<NotificationRecipient[]> {
@@ -97,7 +97,7 @@ export async function resolveStudentAndAcademicGuardianRecipients(
 }
 
 export async function resolveCalendarEventRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'enrollments' | 'guardianLinks' | 'guardians' | 'students'>,
   event: CalendarEvent,
 ): Promise<NotificationRecipient[]> {
   if (event.scopeKind === CalendarEventScopeKind.School) {

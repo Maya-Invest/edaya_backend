@@ -19,7 +19,7 @@ export const attendanceSheetConfig: EntityConfigFactory<AttendanceSheet> = ({ re
   })
 
 /** A sheet stays attached to the occurrence it was created for. */
-async function validateAttendanceSheetSave(sheet: AttendanceSheet, existing: AttendanceSheet | undefined, repositories: SchoolRepositories): Promise<void> {
+async function validateAttendanceSheetSave(sheet: AttendanceSheet, existing: AttendanceSheet | undefined, repositories: Pick<SchoolRepositories, 'classGroups' | 'lessonSessions'>): Promise<void> {
   if (existing && (existing.kind !== sheet.kind || existing.classGroupId !== sheet.classGroupId || existing.lessonSessionId !== sheet.lessonSessionId))
     throw new BusinessRuleViolationError('ATTENDANCE_SHEET_OCCURRENCE_IMMUTABLE', 'An attendance sheet cannot move to another occurrence')
   if (existing?.submitted && !sheet.submitted)
@@ -34,7 +34,7 @@ async function validateAttendanceSheetSave(sheet: AttendanceSheet, existing: Att
   }
 }
 
-async function validateAttendanceSheetDelete(sheet: AttendanceSheet, repositories: SchoolRepositories): Promise<void> {
+async function validateAttendanceSheetDelete(sheet: AttendanceSheet, repositories: Pick<SchoolRepositories, 'attendance'>): Promise<void> {
   if (sheet.submitted || await repositories.attendance.findOne({ sheetId: sheet.id }))
     throw new BusinessRuleViolationError('ATTENDANCE_SHEET_IN_USE', 'A submitted attendance call or one with marks cannot be deleted')
 }

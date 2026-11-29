@@ -30,7 +30,7 @@ export const assessmentResultConfig: EntityConfigFactory<AssessmentResult> = ({ 
   })
 
 function assessmentResultTenant(): EntityTenantResolver<AssessmentResult> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'assessments' | 'classGroups'>) => {
     const assessment = await repositories.assessments.findById(entity.assessmentId)
     if (!assessment)
       return undefined
@@ -42,7 +42,7 @@ function assessmentResultTenant(): EntityTenantResolver<AssessmentResult> {
 export async function validateAssessmentResultSave(
   result: AssessmentResult,
   _existing: AssessmentResult | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicPeriods' | 'assessmentResults' | 'assessments' | 'classGroups' | 'enrollments' | 'gradeLevels' | 'lessonSessions' | 'results' | 'students' | 'subjectEnrollments'>,
 ): Promise<void> {
   const assessment = await repositories.assessments.findById(result.assessmentId)
   if (!assessment) {
@@ -95,7 +95,7 @@ export async function validateAssessmentResultSave(
 
 async function validateAssessmentResultDelete(
   result: AssessmentResult,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'assessments' | 'results'>,
 ): Promise<void> {
   const assessment = await repositories.assessments.findById(result.assessmentId)
   if (!assessment) {

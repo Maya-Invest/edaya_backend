@@ -9,11 +9,13 @@ import {
   calendarEventReminderDeliverAfter,
   calendarEventReminderIdempotencyKey,
 } from '../../notifications/triggers/calendar-event-reminder'
+import { repositoriesOf } from '../../shared/repositories'
 import { isInJobNotificationWindow } from '../due-window'
 
 export async function scanCalendarEventReminders(
   context: SchoolCronJobContext,
 ): Promise<CronJobResult> {
+  const repositories = repositoriesOf(context.service.baseService, ['classGroups', 'enrollments', 'guardianLinks', 'guardians', 'schools', 'students'])
   const events = await context.service.baseService.entities.calendarEvents.list({})
   let processed = 0
   let skipped = 0
@@ -30,7 +32,7 @@ export async function scanCalendarEventReminders(
     }
 
     const recipients = await resolveCalendarEventRecipients(
-      context.service.baseService.repositories,
+      repositories,
       event,
     )
     if (recipients.length === 0) {
@@ -39,7 +41,7 @@ export async function scanCalendarEventReminders(
     }
 
     const schoolName = await resolveSchoolName(
-      context.service.baseService.repositories,
+      repositories,
       event.schoolId,
     )
     await enqueueTemplatedNotification(context.service.baseService, {

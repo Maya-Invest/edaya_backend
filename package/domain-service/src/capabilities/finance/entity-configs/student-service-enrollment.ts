@@ -26,7 +26,7 @@ function enrollmentTenant(): EntityTenantResolver<StudentServiceEnrollment> {
 export async function validateStudentServiceEnrollmentSave(
   entity: StudentServiceEnrollment,
   existing: StudentServiceEnrollment | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'schools'>,
 ): Promise<void> {
   await assertSchoolCurrency(repositories, entity.schoolId, entity.acceptedTerms.currency)
   if (!existing)

@@ -2,11 +2,13 @@ import type { StaffFeedbackHistoryFilter, StaffFeedbackHistoryInput } from '@eda
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import { DomainValidationError } from '@edaya/core'
 import { z } from 'zod'
+import { repositoriesOf } from '../../shared/repositories'
 import { actorSubjectId, assertFamilyFeedbackRead } from '../access'
 
 const fields = z.tuple([z.string(), z.string().datetime(), z.string().min(1)])
 
 export function readStaffFeedbackHistory(base: BaseSchoolService, input: StaffFeedbackHistoryInput) {
+  const repositories = repositoriesOf(base, ['staffFeedbackHistory'])
   return base.atomicExecution.execute(async () => {
     await assertFamilyFeedbackRead(base)
     const actor = base.actor
@@ -35,15 +37,16 @@ export function readStaffFeedbackHistory(base: BaseSchoolService, input: StaffFe
         throw new DomainValidationError('Invalid campaign history cursor')
       }
     }
-    const { items, total, next } = await base.repositories.staffFeedbackHistory.read(actor.schoolId, input, { after })
+    const { items, total, next } = await repositories.staffFeedbackHistory.read(actor.schoolId, input, { after })
     return { items, total, nextCursor: next ? JSON.stringify([selection, next.createdAt, next.id]) : null }
   }, { readSnapshot: true })
 }
 
 export function exportStaffFeedbackHistory(base: BaseSchoolService, filter: StaffFeedbackHistoryFilter) {
+  const repositories = repositoriesOf(base, ['staffFeedbackHistory'])
   return base.atomicExecution.execute(async () => {
     await assertFamilyFeedbackRead(base)
-    const { items } = await base.repositories.staffFeedbackHistory.read(base.actor.schoolId, filter)
+    const { items } = await repositories.staffFeedbackHistory.read(base.actor.schoolId, filter)
     return { items }
   }, { readSnapshot: true })
 }

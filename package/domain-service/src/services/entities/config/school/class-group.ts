@@ -28,7 +28,7 @@ export const classGroupConfig: EntityConfigFactory<ClassGroup> = (context) => {
 export async function validateClassGroupSave(
   classGroup: ClassGroup,
   existing: ClassGroup | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'academicYears' | 'classSubjects' | 'enrollments' | 'gradeLevels' | 'staffMembers'>,
 ): Promise<void> {
   const [academicYear, gradeLevel, homeroomStaff] = await Promise.all([
     repositories.academicYears.findById(classGroup.academicYearId),
@@ -61,7 +61,7 @@ export async function validateClassGroupSave(
 
 export async function validateClassGroupDelete(
   classGroup: ClassGroup,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'assessments' | 'attendanceSheets' | 'calendarEvents' | 'classSubjects' | 'enrollments' | 'incidents' | 'lessonSessions' | 'resourceAssignments' | 'schedules'>,
 ): Promise<void> {
   const [enrollments, classSubjects, lessonSessions, attendances, schedules, assessments, incidents, resourceAssignments, calendarEvents] = await Promise.all([
     repositories.enrollments.list({ classGroupId: classGroup.id }),

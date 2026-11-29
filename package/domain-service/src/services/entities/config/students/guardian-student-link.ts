@@ -23,7 +23,7 @@ export const guardianStudentLinkConfig: EntityConfigFactory<GuardianStudentLink>
 export async function validateGuardianStudentLinkSave(
   link: GuardianStudentLink,
   existing: GuardianStudentLink | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'enrollments' | 'guardians' | 'students'>,
 ): Promise<void> {
   const [guardian, student] = await Promise.all([
     repositories.guardians.findById(link.guardianId),

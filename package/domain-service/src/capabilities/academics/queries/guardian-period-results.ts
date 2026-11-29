@@ -3,6 +3,7 @@ import type { BaseSchoolService } from '../../../services/base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, calculateModuleReport, describeGrade, DomainValidationError, ReportCardAggregationSource, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus } from '@edaya/core'
 import { loadInBatches } from '../../shared/bounded-reads'
+import { repositoriesOf } from '../../shared/repositories'
 import { evaluationRankings, subjectStandings, subjectStandingsFromReports } from '../live-rankings'
 import { enrollmentEffectiveAt } from '../marks-state'
 import { loadReportAssessmentContext, scopeReportAssessmentContext } from '../report-assessment-context'
@@ -63,6 +64,7 @@ function serializeMark(assessment: Assessment, result: AssessmentResult, subject
 
 /** Never calls report generation or reads a revised draft into the family response. */
 async function readPeriod(base: BaseSchoolService, input: PeriodInput, authorized: GuardianContext, includeMarks: boolean, requestedSubject?: string) {
+  const repositories = repositoriesOf(base, ['academicPeriods', 'assessmentDependencies', 'assessmentResults', 'assessments', 'attachments', 'attendance', 'attendanceSheets', 'classGroups', 'classSubjects', 'documentIssuances', 'documentNumberSeries', 'enrollments', 'gradeLevels', 'gradeScales', 'lessonSessions', 'marksCorrections', 'reportModules', 'results', 'schools', 'students', 'subjectEnrollments', 'subjects'])
   const { facts, period, report, group, access } = authorized
   const level = await facts.one('gradeLevels', group.gradeLevelId)
   const policy = level.gradingPolicyFor(period.academicYearId)
@@ -70,10 +72,10 @@ async function readPeriod(base: BaseSchoolService, input: PeriodInput, authorize
   // is needed to calculate a provisional annual view from family-visible inputs.
   const configured = report ?? (await facts.list('results', { studentId: input.studentId, periodId: period.id }))[0]
   const aggregation = configured?.aggregation
-  const aggregationContext = !report && aggregation ? await loadReportAggregationContext(base.repositories, input.studentId, aggregation, period) : undefined
+  const aggregationContext = !report && aggregation ? await loadReportAggregationContext(repositories, input.studentId, aggregation, period) : undefined
   const periodIds = aggregation?.sourcePeriodIds ?? [period.id]
-  let context = await loadReportAssessmentContext(base.repositories, base.actor.schoolId, input.studentId, periodIds)
-  context = await scopeReportAssessmentContext(base.repositories, context, group.gradeLevelId, period.academicYearId)
+  let context = await loadReportAssessmentContext(repositories, base.actor.schoolId, input.studentId, periodIds)
+  context = await scopeReportAssessmentContext(repositories, context, group.gradeLevelId, period.academicYearId)
   // Access-scoped readers remain the authority for submitted marks, including historical records.
   const visibleMarks = context.results.length ? await base.entities.assessmentResults.list({ studentId: input.studentId, assessmentId: { $in: context.results.map(row => row.assessment.id) } }, access) : []
   const visibleIds = new Set(visibleMarks.map(row => row.id))
@@ -131,16 +133,16 @@ async function readPeriod(base: BaseSchoolService, input: PeriodInput, authorize
     && (!targetSubjectId || row.subjectId === targetSubjectId))
   const classSheets = liveSubjects
     ? await loadInBatches(offerings.map(row => row.id), ids =>
-        base.repositories.assessments.list({ classGroupId: group.id, periodId: { $in: periodIds }, classSubjectId: { $in: ids }, marksStatus: 'submitted' }))
+        repositories.assessments.list({ classGroupId: group.id, periodId: { $in: periodIds }, classSubjectId: { $in: ids }, marksStatus: 'submitted' }))
     : []
   const sheets = new Map([...visibleSheets, ...classSheets.map(row => [row.id, row] as const)])
-  const cohort = await loadInBatches([...sheets.keys()], ids => base.repositories.assessmentResults.list({ assessmentId: { $in: ids } }))
+  const cohort = await loadInBatches([...sheets.keys()], ids => repositories.assessmentResults.list({ assessmentId: { $in: ids } }))
   const ranks = evaluationRankings([...visibleSheets.values()], cohort)
   let standings = subjectStandings(classSheets, cohort, policy)
   if (!report && ready && policy && aggregation?.source === ReportCardAggregationSource.ReportCards) {
-    const enrollment = await base.repositories.enrollments.list({ classGroupId: group.id })
+    const enrollment = await repositories.enrollments.list({ classGroupId: group.id })
     const members = enrollment.filter(row => enrollmentEffectiveAt(row, period.endDate)).map(row => row.studentId)
-    const sources = await loadInBatches(members, ids => base.repositories.results.list({ studentId: { $in: ids }, classGroupId: group.id, periodId: { $in: periodIds }, status: ReportCardResultStatus.Published }))
+    const sources = await loadInBatches(members, ids => repositories.results.list({ studentId: { $in: ids }, classGroupId: group.id, periodId: { $in: periodIds }, status: ReportCardResultStatus.Published }))
     standings = subjectStandingsFromReports(sources, context.classSubjects.filter(row => row.classGroupId === group.id), aggregation, policy)
   }
   function liveRank(section: ReportCardResultSection) {
@@ -220,6 +222,7 @@ function findSubject(sections: Record<string, unknown>[], id: string): Record<st
 }
 
 export async function getGuardianSubjectMarks(base: BaseSchoolService, input: SubjectMarksInput) {
+  const repositories = repositoriesOf(base, ['assessmentDependencies', 'assessmentResults', 'assessments'])
   const limit = input.limit ?? 30
   if (!Number.isInteger(limit) || limit < 1 || limit > 100)
     throw new DomainValidationError('Subject marks page size must be between 1 and 100')
@@ -245,7 +248,7 @@ export async function getGuardianSubjectMarks(base: BaseSchoolService, input: Su
       classSubjectId: typeof classSubjectId === 'string' ? classSubjectId : undefined,
     }
     const scope = await authorized.access.entity('assessmentResults').readScope()
-    const repo = base.repositories
+    const repo = repositories
     const page = await repo.assessmentDependencies.guardianSubjectMarks(scope, { ...filter, after, limit: limit + 1 })
     const selected = page.slice(0, limit)
     const focus = input.focusMarkId && !selected.some(row => row.id === input.focusMarkId)
@@ -267,6 +270,7 @@ export async function getGuardianSubjectMarks(base: BaseSchoolService, input: Su
 
 /** Agenda may show assessments from a historical placement without a period report. */
 export async function getGuardianAssessmentResult(base: BaseSchoolService, input: { studentId: string, assessmentId: string }, access = base.access) {
+  const repositories = repositoriesOf(base, ['assessmentResults'])
   if (base.actor.kind !== 'guardian')
     denyResourceAccess()
   const [result] = await base.entities.assessmentResults.list(input, access)
@@ -275,7 +279,7 @@ export async function getGuardianAssessmentResult(base: BaseSchoolService, input
   const assessment = await base.entities.assessments.findById(input.assessmentId, access)
   if (!assessment || assessment.marksStatus !== 'submitted')
     return { mark: null }
-  const cohort = await base.repositories.assessmentResults.list({ assessmentId: assessment.id })
+  const cohort = await repositories.assessmentResults.list({ assessmentId: assessment.id })
   const ranks = evaluationRankings([assessment], cohort)
   return { mark: { ...ranks.get(result.id), assessmentId: assessment.id, score: result.score ?? null, maxScore: assessment.maxScore, designation: result.designation, grading: result.calculation ?? null, originalEntry: result.originalEntry ?? null } }
 }

@@ -4,6 +4,7 @@ import type { AttachmentReadPolicy, AttachmentUploadPolicy } from './attachment-
 import { denyResourceAccess } from '@edaya/authorization'
 import { AttachmentOwnerKind, AttachmentStatus, BusinessRuleViolationError, resourceAccessScope, TEACHER_SIGNATURE_CAPABILITY, TEACHER_SIGNATURE_MAX_BYTES, TEACHER_SIGNATURE_PURPOSE } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { repositoriesOf } from '../shared/repositories'
 import { completeAttachmentUpload, createAttachmentUpload } from './attachment-uploads'
 import { validateTeacherSignaturePng } from './teacher-signature-image'
 
@@ -18,9 +19,10 @@ export interface CompleteTeacherSignatureUploadInput { attachmentId: string }
 export interface ClearTeacherSignatureInput { requestId: string, attachmentId: string }
 
 async function requireSelf(base: BaseSchoolService): Promise<Teacher> {
+  const repositories = repositoriesOf(base, ['teachers'])
   if (base.actor.kind !== 'teacher')
     denyResourceAccess()
-  const teacher = await base.repositories.teachers.forSchool!(base.actor.schoolId).findById(base.actor.teacherId)
+  const teacher = await repositories.teachers.forSchool!(base.actor.schoolId).findById(base.actor.teacherId)
   if (!teacher || teacher.schoolId !== base.actor.schoolId || !teacher.isActive || teacher.subjectId !== base.actor.subjectId)
     denyResourceAccess()
   return teacher
@@ -69,6 +71,7 @@ export async function createTeacherSignatureUpload(base: BaseSchoolService, inpu
 }
 
 async function writeSignature(base: BaseSchoolService, attachment?: Attachment): Promise<Teacher> {
+  const repositories = repositoriesOf(base, ['attachments', 'privateFiles', 'teachers'])
   const teacher = await requireSelf(base)
   const previousId = teacher.signatureAttachmentId
   if (attachment && (attachment.ownerId !== teacher.id || attachment.ownerKind !== AttachmentOwnerKind.Teacher
@@ -78,24 +81,25 @@ async function writeSignature(base: BaseSchoolService, attachment?: Attachment):
     denyResourceAccess()
   }
   const updated = teacher.copyWith({ signatureAttachmentId: attachment?.id })
-  await base.repositories.teachers.forSchool!(teacher.schoolId).save(updated)
+  await repositories.teachers.forSchool!(teacher.schoolId).save(updated)
   if (attachment?.storageKey) {
-    await base.repositories.privateFiles.retain({ schoolId: teacher.schoolId, sourceType: TEACHER_SIGNATURE_CAPABILITY, sourceId: teacher.id, slot: TEACHER_SIGNATURE_PURPOSE, attachmentId: attachment.id, storageKey: attachment.storageKey })
+    await repositories.privateFiles.retain({ schoolId: teacher.schoolId, sourceType: TEACHER_SIGNATURE_CAPABILITY, sourceId: teacher.id, slot: TEACHER_SIGNATURE_PURPOSE, attachmentId: attachment.id, storageKey: attachment.storageKey })
   }
   else {
-    await base.repositories.privateFiles.release({ schoolId: teacher.schoolId, sourceType: TEACHER_SIGNATURE_CAPABILITY, sourceId: teacher.id, slot: TEACHER_SIGNATURE_PURPOSE })
+    await repositories.privateFiles.release({ schoolId: teacher.schoolId, sourceType: TEACHER_SIGNATURE_CAPABILITY, sourceId: teacher.id, slot: TEACHER_SIGNATURE_PURPOSE })
   }
   if (previousId && previousId !== attachment?.id) {
-    const previous = await base.repositories.attachments.forSchool!(teacher.schoolId).findById(previousId)
+    const previous = await repositories.attachments.forSchool!(teacher.schoolId).findById(previousId)
     if (previous?.storageKey)
-      await base.repositories.privateFiles.reserve({ schoolId: teacher.schoolId, storageKey: previous.storageKey, protectedUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) })
+      await repositories.privateFiles.reserve({ schoolId: teacher.schoolId, storageKey: previous.storageKey, protectedUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) })
   }
   return updated
 }
 
 export async function completeTeacherSignatureUpload(base: BaseSchoolService, input: CompleteTeacherSignatureUploadInput): Promise<Teacher> {
+  const repositories = repositoriesOf(base, ['attachmentUploads'])
   const teacher = await requireSelf(base)
-  const intent = await base.repositories.attachmentUploads.find(teacher.schoolId, input.attachmentId)
+  const intent = await repositories.attachmentUploads.find(teacher.schoolId, input.attachmentId)
   if (!intent || intent.attachment.ownerKind !== AttachmentOwnerKind.Teacher || intent.attachment.ownerId !== teacher.id || intent.attachment.purpose !== TEACHER_SIGNATURE_PURPOSE)
     denyResourceAccess()
   const attachment = await completeAttachmentUpload(base, { ...intent.attachment, status: AttachmentStatus.Ready }, uploadPolicy(base))

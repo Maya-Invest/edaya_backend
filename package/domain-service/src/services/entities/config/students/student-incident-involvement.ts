@@ -20,7 +20,7 @@ export const studentIncidentInvolvementConfig: EntityConfigFactory<StudentIncide
   })
 
 function incidentLinkedTenant(): EntityTenantResolver<StudentIncidentInvolvement> {
-  return indirectTenant(async (entity, repositories) => {
+  return indirectTenant(async (entity, repositories: Pick<SchoolRepositories, 'incidents'>) => {
     const incident = await repositories.incidents.findById(entity.incidentId)
     return incident?.schoolId
   })
@@ -29,7 +29,7 @@ function incidentLinkedTenant(): EntityTenantResolver<StudentIncidentInvolvement
 async function validateStudentIncidentInvolvementSave(
   involvement: StudentIncidentInvolvement,
   existing: StudentIncidentInvolvement | undefined,
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'enrollments' | 'incidents' | 'studentIncidentInvolvements' | 'students'>,
 ): Promise<void> {
   const [incident, student] = await Promise.all([
     repositories.incidents.findById(involvement.incidentId),

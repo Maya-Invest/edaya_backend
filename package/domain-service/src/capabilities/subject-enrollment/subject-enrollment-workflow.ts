@@ -4,13 +4,15 @@ import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, manageStudentSubjectEnrollmentsSchema, StudentSubjectEnrollment } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { academicStateLock } from '../academics/marks-state'
+import { repositoriesOf } from '../shared/repositories'
 import { schoolDayStart } from './dates'
 import { enrollmentBounds, persistSubjectEnrollment, withdrawSubjectEnrollment } from './persistence'
 import { loadSubjectWork } from './work'
 
 export async function manageSubjectEnrollments(base: BaseSchoolService, raw: ManageStudentSubjectEnrollmentsInput) {
+  const baseRepositories = repositoriesOf(base, ['academicPeriods', 'academicYears', 'assessmentDependencies', 'assessmentResults', 'assessments', 'attendance', 'attendanceSheets', 'classGroups', 'classSubjects', 'enrollments', 'lessonSessions', 'results', 'schools', 'students', 'subjectEnrollments', 'subjects'])
   const input = manageStudentSubjectEnrollmentsSchema.parse(raw)
-  const repositories = base.repositories
+  const repositories = baseRepositories
   const actor = base.actor
   if (actor.kind !== 'staff')
     denyResourceAccess()
