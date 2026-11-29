@@ -1,10 +1,12 @@
-import type { AttendanceRecord, CalendarEvent, LessonSession } from '@edaya/core'
+import type { AttendanceRecord, AttendanceSheet, AttendanceSheetInput, CalendarEvent, LessonSession } from '@edaya/core'
 import type { StoreDatabase } from '../postgres-store'
 import type { EntityStores } from './entity-stores-types'
 import {
-  Attendance as AttendanceCtor,
   AttendanceJustificationStatus,
   AttendanceRecord as AttendanceRecordCtor,
+  AttendanceSheet as AttendanceSheetCtor,
+  AttendanceSheetKind,
+  AttendanceSheetStatus,
   AttendanceStatus,
   CalendarEvent as CalendarEventCtor,
   CalendarEventKind,
@@ -19,7 +21,7 @@ import {
   enumValue,
 } from './entity-store-helpers'
 
-export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStores, 'schedules' | 'lessonSessions' | 'attendances' | 'calendarEvents' | 'attendance'> {
+export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStores, 'schedules' | 'lessonSessions' | 'attendanceSheets' | 'calendarEvents' | 'attendance'> {
   return {
     schedules: defaultStore(db, schema.schedules, ScheduleCtor),
 
@@ -65,7 +67,44 @@ export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStor
       }),
     ),
 
-    attendances: defaultStore(db, schema.attendances, AttendanceCtor),
+    attendanceSheets: customStore(
+      db,
+      schema.attendanceSheets,
+      (entity: AttendanceSheet) => ({
+        id: entity.id,
+        schoolId: entity.schoolId,
+        classGroupId: entity.classGroupId,
+        kind: entity.kind,
+        lessonSessionId: entity.lessonSessionId ?? null,
+        date: entity.date,
+        status: entity.status,
+        version: entity.version,
+        draftEntries: entity.draftEntries,
+        rosterStudentIds: entity.rosterStudentIds,
+        submittedAt: entity.submittedAt ?? null,
+        submittedBy: entity.submittedBy ?? null,
+        history: entity.history,
+        createdAt: entity.createdAt,
+        updatedAt: entity.updatedAt,
+      }),
+      row => new AttendanceSheetCtor({
+        id: row.id,
+        schoolId: row.schoolId,
+        classGroupId: row.classGroupId,
+        kind: enumValue(AttendanceSheetKind, row.kind, 'attendanceSheets.kind'),
+        lessonSessionId: row.lessonSessionId ?? undefined,
+        date: row.date,
+        status: enumValue(AttendanceSheetStatus, row.status, 'attendanceSheets.status'),
+        version: row.version,
+        draftEntries: row.draftEntries as AttendanceSheetInput['draftEntries'],
+        rosterStudentIds: row.rosterStudentIds as string[],
+        submittedAt: row.submittedAt ?? undefined,
+        submittedBy: row.submittedBy ?? undefined,
+        history: row.history as AttendanceSheetInput['history'],
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      }),
+    ),
 
     calendarEvents: customStore(
       db,
@@ -105,11 +144,9 @@ export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStor
       schema.attendanceRecords,
       (entity: AttendanceRecord) => ({
         id: entity.id,
+        schoolId: entity.schoolId,
+        sheetId: entity.sheetId,
         studentId: entity.studentId,
-        attendanceId: entity.attendanceId ?? null,
-        lessonSessionId: entity.lessonSessionId ?? null,
-        assessmentId: entity.assessmentId ?? null,
-        date: entity.date,
         status: entity.status,
         justificationStatus: entity.justificationStatus,
         reason: entity.reason ?? null,
@@ -124,20 +161,18 @@ export function createSchedulingEntityStores(db: StoreDatabase): Pick<EntityStor
       }),
       row => new AttendanceRecordCtor({
         id: row.id,
+        schoolId: row.schoolId,
+        sheetId: row.sheetId,
         studentId: row.studentId,
-        attendanceId: row.attendanceId ?? undefined,
-        lessonSessionId: row.lessonSessionId ?? undefined,
-        assessmentId: row.assessmentId ?? undefined,
-        date: row.date,
-        status: enumValue(AttendanceStatus, row.status, 'attendanceRecords.status'),
-        justificationStatus: enumValue(AttendanceJustificationStatus, row.justificationStatus, 'attendanceRecords.justificationStatus'),
-        reason: row.reason,
-        notes: row.notes,
-        justifiedAt: row.justifiedAt,
-        justifiedByStaffId: row.justifiedByStaffId,
-        correctedAt: row.correctedAt,
-        correctedByStaffId: row.correctedByStaffId,
-        createdBy: row.createdBy,
+        status: enumValue(AttendanceStatus, row.status, 'attendance.status'),
+        justificationStatus: enumValue(AttendanceJustificationStatus, row.justificationStatus, 'attendance.justificationStatus'),
+        reason: row.reason ?? undefined,
+        notes: row.notes ?? undefined,
+        justifiedAt: row.justifiedAt ?? undefined,
+        justifiedByStaffId: row.justifiedByStaffId ?? undefined,
+        correctedAt: row.correctedAt ?? undefined,
+        correctedByStaffId: row.correctedByStaffId ?? undefined,
+        createdBy: row.createdBy ?? undefined,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       }),

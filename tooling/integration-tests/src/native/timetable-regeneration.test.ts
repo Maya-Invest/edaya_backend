@@ -56,8 +56,8 @@ for (const mode of [TimetableGenerationMode.Weekly, TimetableGenerationMode.Free
         expect((await f.r.teacherCorrections.state(f.id('school'), 'logbook', lesson.id))?.locked).toBe(true)
       }
       else {
-        expect((await f.r.teacherCorrections.state(f.id('school'), 'attendance', `lesson:${lesson.id}`))?.version).toBe(1)
-        expect(await f.r.attendance.count({ lessonSessionId: lesson.id })).toBe(work === 'attendance-submission' ? 1 : 0)
+        expect((await f.r.attendanceSheets.findById(`lesson:${lesson.id}`))?.version).toBe(1)
+        expect(await f.r.attendance.count({ sheetId: `lesson:${lesson.id}` })).toBe(work === 'attendance-submission' ? 1 : 0)
       }
     }, 20000)
   }

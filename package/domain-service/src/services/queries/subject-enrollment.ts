@@ -4,6 +4,7 @@ import type { TimetableEvent } from '../../capabilities/timetable/queries/timeta
 import type { BaseSchoolService } from '../base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
 import { assessmentDate } from '../../capabilities/academics/marks-state'
+import { lessonIdOfSheet, recordsForLessons } from '../../capabilities/attendance/sheets'
 import { groupByKey, loadInBatches } from '../../capabilities/shared/bounded-reads'
 import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
 import { placementEffectiveAt, subjectRoster } from '../../capabilities/subject-enrollment/participation'
@@ -93,21 +94,20 @@ export async function filterStudentTimetableEvents(
     loadInBatches(candidates.filter(event => event.kind === 'assessment').map(event => event.id), ids => base.repositories.assessments.findByIds(ids)),
     loadInBatches(pastLessonIds, ids => base.repositories.assessments.list({ lessonSessionId: { $in: ids } })),
     selectionRead,
-    loadInBatches(pastLessonIds, ids => base.repositories.attendance.list({ studentId, lessonSessionId: { $in: ids } })),
+    recordsForLessons(base.repositories, pastLessonIds, { studentId }),
     loadInBatches(pastLessonIds, ids => base.repositories.teacherCorrections.attendanceLessonStates(base.actor.schoolId, ids, studentId)),
   ])
   const pastAssessmentIds = new Set(past.filter(event => event.kind === 'assessment').map(event => event.id))
   const evidenceAssessments = [...assessments.filter(row => pastAssessmentIds.has(row.id)), ...linkedAssessments]
   const evidenceIds = evidenceAssessments.map(row => row.id)
-  const [sessions, marks, assessmentRecords] = await Promise.all([
+  const [sessions, marks] = await Promise.all([
     loadInBatches(assessments.flatMap(row => row.lessonSessionId ? [row.lessonSessionId] : []), ids => base.repositories.lessonSessions.findByIds(ids)),
     loadInBatches(evidenceIds, ids => base.repositories.assessmentResults.list({ studentId, assessmentId: { $in: ids } })),
-    loadInBatches(evidenceIds, ids => base.repositories.attendance.list({ studentId, assessmentId: { $in: ids } })),
   ])
   const sessionsById = new Map(sessions.map(row => [row.id, row]))
   const assessmentDates = new Map(await Promise.all(assessments.map(async row => [row.id, await assessmentDate(row, { lessonSessions: { findById: async id => sessionsById.get(id) } })] as const)))
-  const savedLessons = new Set([...lessonRecords.flatMap(row => row.lessonSessionId ? [row.lessonSessionId] : []), ...callStates.filter(row => row.includesStudent).map(row => row.lessonId)])
-  const savedAssessments = new Set([...marks.map(row => row.assessmentId), ...assessmentRecords.map(row => row.assessmentId), ...evidenceAssessments.filter(row => row.marksStatus !== 'draft' && row.marksReview.rosterStudentIds.includes(studentId)).map(row => row.id)])
+  const savedLessons = new Set([...lessonRecords.flatMap(row => lessonIdOfSheet(row.sheetId) ?? []), ...callStates.filter(row => row.includesStudent).map(row => row.lessonId)])
+  const savedAssessments = new Set([...marks.map(row => row.assessmentId), ...evidenceAssessments.filter(row => row.marksStatus !== 'draft' && row.marksReview.rosterStudentIds.includes(studentId)).map(row => row.id)])
   for (const assessment of linkedAssessments) {
     if (assessment.lessonSessionId && savedAssessments.has(assessment.id))
       savedLessons.add(assessment.lessonSessionId)

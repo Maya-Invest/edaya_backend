@@ -1,5 +1,5 @@
-import type { AcademicDisciplineInput, AcademicPeriodInput, AcademicYearInput, AccountInvitationInput, AnnouncementInput, AnnouncementTargetInput, AssessmentInput, AssessmentResultInput, AttachmentInput, AttendanceInput, AttendanceRecordInput, AttendanceSummary, CalendarEventInput, CatalogInstallmentTemplate, CatalogServiceInput, ChargeInstallment, ClassGroupInput, ClassSubjectInput, ClassSubjectMatterInput, ClassSubjectProgressInput, DisciplinaryActionInput, DocumentIssuanceInput, GradeLevelInput, GradeScaleInput, GradeScaleRange, GuardianInput, GuardianStudentLinkInput, IncidentInput, LessonSessionInput, MessageDeliveryInput, PaymentInput, PeriodDefinitionInput, PlacementStatusInput, ReportCardResultInput, ReportModuleInput, ResourceAssignmentInput, ResourceInput, ScheduleInput, SchoolInput, SchoolNotificationTemplatesInput, StaffAssignmentInput, StaffManualPermissionAssignmentInput, StaffMemberInput, StaffPermissionAssignmentInput, StaffPermissionProfileBindingInput, StaffPermissionProfileInput, StaffPermissionScopeDefaultsInput, StudentAcademicYearProfileInput, StudentChargeInput, StudentClassEnrollmentInput, StudentDisciplinaryActionInput, StudentHealthProfileInput, StudentIncidentInvolvementInput, StudentInput, StudentNoteInput, StudentPhotoSubmissionInput, StudentServiceEnrollmentInput, StudentSubjectEnrollmentInput, StudentYearAccountInput, SubjectCategoryInput, SubjectInput, SubjectMatterInput, TeacherAcademicYearProfileInput, TeacherAssignmentInput, TeacherInput, TeacherUnavailabilityInput } from "@edaya/core";
-import { academicDisciplineSchema, academicPeriodSchema, academicYearSchema, AccountInvitationKind, accountInvitationSchema, AccountInvitationStatus, announcementSchema, announcementTargetSchema, assessmentResultSchema, assessmentSchema, attachmentSchema, attendanceRecordSchema, attendanceSchema, calendarEventSchema, catalogServiceSchema, classGroupSchema, classSubjectMatterSchema, classSubjectProgressSchema, classSubjectSchema, attendanceSummarySchema as coreAttendanceSummarySchema, catalogInstallmentTemplateSchema as coreCatalogInstallmentTemplateSchema, chargeInstallmentSchema as coreChargeInstallmentSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, disciplinaryActionSchema, documentIssuanceSchema, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, incidentSchema, lessonSessionSchema, messageDeliverySchema, paymentSchema, periodDefinitionSchema, placementStatusSchema, reportCardResultSchema, reportCardResultSectionBaseSchema, reportCardSnapshotSchema, reportModuleSchema, resourceAssignmentSchema, resourceSchema, scheduleSchema, schoolNotificationTemplatesSchema, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentSchema, staffMemberSchema, staffPermissionAssignmentSchema, staffPermissionProfileBindingSchema, staffPermissionProfileSchema, staffPermissionScopeDefaultsSchema, studentAcademicYearProfileSchema, studentChargeSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentPhotoSubmissionSchema, studentSchema, studentServiceEnrollmentSchema, studentSubjectEnrollmentSchema, studentYearAccountSchema, subjectCategorySchema, subjectMatterSchema, subjectSchema, teacherAcademicYearProfileSchema, TeacherAssignmentKind, teacherAssignmentSchema, TeacherAssignmentStatus, teacherSchema, TeacherUnavailabilityRecurrence, teacherUnavailabilitySchema } from "@edaya/core";
+import type { AcademicDisciplineInput, AcademicPeriodInput, AcademicYearInput, AccountInvitationInput, AnnouncementInput, AnnouncementTargetInput, AssessmentInput, AssessmentResultInput, AttachmentInput, AttendanceRecordInput, AttendanceSheetInput, AttendanceSummary, CalendarEventInput, CatalogInstallmentTemplate, CatalogServiceInput, ChargeInstallment, ClassGroupInput, ClassSubjectInput, ClassSubjectMatterInput, ClassSubjectProgressInput, DisciplinaryActionInput, DocumentIssuanceInput, GradeLevelInput, GradeScaleInput, GradeScaleRange, GuardianInput, GuardianStudentLinkInput, IncidentInput, LessonSessionInput, MessageDeliveryInput, PaymentInput, PeriodDefinitionInput, PlacementStatusInput, ReportCardResultInput, ReportModuleInput, ResourceAssignmentInput, ResourceInput, ScheduleInput, SchoolInput, SchoolNotificationTemplatesInput, StaffAssignmentInput, StaffManualPermissionAssignmentInput, StaffMemberInput, StaffPermissionAssignmentInput, StaffPermissionProfileBindingInput, StaffPermissionProfileInput, StaffPermissionScopeDefaultsInput, StudentAcademicYearProfileInput, StudentChargeInput, StudentClassEnrollmentInput, StudentDisciplinaryActionInput, StudentHealthProfileInput, StudentIncidentInvolvementInput, StudentInput, StudentNoteInput, StudentPhotoSubmissionInput, StudentServiceEnrollmentInput, StudentSubjectEnrollmentInput, StudentYearAccountInput, SubjectCategoryInput, SubjectInput, SubjectMatterInput, TeacherAcademicYearProfileInput, TeacherAssignmentInput, TeacherInput, TeacherUnavailabilityInput } from "@edaya/core";
+import { academicDisciplineSchema, academicPeriodSchema, academicYearSchema, AccountInvitationKind, accountInvitationSchema, AccountInvitationStatus, announcementSchema, announcementTargetSchema, assessmentResultSchema, assessmentSchema, attachmentSchema, attendanceRecordSchema, attendanceSheetSchema, calendarEventSchema, catalogServiceSchema, classGroupSchema, classSubjectMatterSchema, classSubjectProgressSchema, classSubjectSchema, attendanceSummarySchema as coreAttendanceSummarySchema, catalogInstallmentTemplateSchema as coreCatalogInstallmentTemplateSchema, chargeInstallmentSchema as coreChargeInstallmentSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, disciplinaryActionSchema, documentIssuanceSchema, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, incidentSchema, lessonSessionSchema, messageDeliverySchema, paymentSchema, periodDefinitionSchema, placementStatusSchema, reportCardResultSchema, reportCardResultSectionBaseSchema, reportCardSnapshotSchema, reportModuleSchema, resourceAssignmentSchema, resourceSchema, scheduleSchema, schoolNotificationTemplatesSchema, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentSchema, staffMemberSchema, staffPermissionAssignmentSchema, staffPermissionProfileBindingSchema, staffPermissionProfileSchema, staffPermissionScopeDefaultsSchema, studentAcademicYearProfileSchema, studentChargeSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentPhotoSubmissionSchema, studentSchema, studentServiceEnrollmentSchema, studentSubjectEnrollmentSchema, studentYearAccountSchema, subjectCategorySchema, subjectMatterSchema, subjectSchema, teacherAcademicYearProfileSchema, TeacherAssignmentKind, teacherAssignmentSchema, TeacherAssignmentStatus, teacherSchema, TeacherUnavailabilityRecurrence, teacherUnavailabilitySchema } from "@edaya/core";
 import { z } from "@hono/zod-openapi";
 import { createQueryOptionsSchema, field, objectFromSchema, responseSchema, unwrapShape, valueSchema } from "./helpers";
 
@@ -38,7 +38,7 @@ export const studentYearAccountResponseSchema = responseSchema<StudentYearAccoun
 export const paymentResponseSchema = responseSchema<PaymentInput>("Payment", unwrapShape(paymentSchema));
 export const scheduleResponseSchema = responseSchema<ScheduleInput>("Schedule", unwrapShape(scheduleSchema));
 export const lessonSessionResponseSchema = responseSchema<LessonSessionInput>("LessonSession", unwrapShape(lessonSessionSchema));
-export const attendanceOccurrenceResponseSchema = responseSchema<AttendanceInput>("AttendanceOccurrence", unwrapShape(attendanceSchema));
+export const attendanceSheetResponseSchema = responseSchema<AttendanceSheetInput>("AttendanceSheet", unwrapShape(attendanceSheetSchema));
 export const calendarEventResponseSchema = responseSchema<CalendarEventInput>("CalendarEvent", unwrapShape(calendarEventSchema));
 export const attendanceResponseSchema = responseSchema<AttendanceRecordInput>("Attendance", unwrapShape(attendanceRecordSchema));
 export const announcementResponseSchema = responseSchema<AnnouncementInput>("Announcement", unwrapShape(announcementSchema));
@@ -304,11 +304,14 @@ export const lessonSessionQuerySchema = createQueryOptionsSchema({
   displayLabel: field.string(),
 });
 
-export const attendancesQuerySchema = createQueryOptionsSchema({
+export const attendanceSheetQuerySchema = createQueryOptionsSchema({
   id: field.id(),
   schoolId: field.id(),
   classGroupId: field.id(),
-  displayLabel: field.string(),
+  kind: field.string(),
+  lessonSessionId: field.id(),
+  date: field.date(),
+  status: field.string(),
 });
 
 export const calendarEventQuerySchema = createQueryOptionsSchema({
@@ -320,10 +323,9 @@ export const calendarEventQuerySchema = createQueryOptionsSchema({
 
 export const attendanceQuerySchema = createQueryOptionsSchema({
   id: field.id(),
+  schoolId: field.id(),
+  sheetId: field.id(),
   studentId: field.id(),
-  attendanceId: field.id(),
-  lessonSessionId: field.id(),
-  assessmentId: field.id(),
   status: field.string(),
 });
 

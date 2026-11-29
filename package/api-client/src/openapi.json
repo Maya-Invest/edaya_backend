@@ -10160,8 +10160,7 @@
                   "type": "string",
                   "enum": [
                     "daily",
-                    "lesson",
-                    "assessment"
+                    "lesson"
                   ]
                 },
                 "status": {
@@ -28668,26 +28667,18 @@
             "type": "string",
             "minLength": 1
           },
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sheetId": {
+            "type": "string",
+            "minLength": 1
+          },
           "studentId": {
             "type": "string",
             "minLength": 1
           },
-          "attendanceId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "lessonSessionId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "assessmentId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "date": {},
           "status": {
             "type": "string",
             "enum": [
@@ -28742,8 +28733,9 @@
         },
         "required": [
           "id",
+          "schoolId",
+          "sheetId",
           "studentId",
-          "date",
           "status"
         ]
       },
@@ -28758,21 +28750,6 @@
             "type": "string",
             "minLength": 1
           },
-          "attendanceId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "lessonSessionId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
-          "assessmentId": {
-            "type": "string",
-            "nullable": true,
-            "minLength": 1
-          },
           "status": {
             "type": "string",
             "enum": [
@@ -28781,12 +28758,17 @@
               "late"
             ]
           },
-          "createdAt": {}
+          "createdAt": {},
+          "lessonSessionId": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "required": [
           "id",
           "studentId",
-          "status"
+          "status",
+          "lessonSessionId"
         ]
       },
       "RecordDailyAttendanceCommand": {
@@ -28800,7 +28782,6 @@
             "type": "string",
             "minLength": 1
           },
-          "date": {},
           "status": {
             "type": "string",
             "enum": [
@@ -28813,14 +28794,15 @@
           "classGroupId": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "date": {}
         },
         "required": [
           "id",
           "studentId",
-          "date",
           "status",
-          "classGroupId"
+          "classGroupId",
+          "date"
         ]
       },
       "AttendanceCommandListResponse": {
@@ -38611,7 +38593,7 @@
           "entities"
         ]
       },
-      "AttendanceOccurrence": {
+      "AttendanceSheet": {
         "type": "object",
         "properties": {
           "id": {
@@ -38626,40 +38608,129 @@
             "type": "string",
             "minLength": 1
           },
-          "startsAt": {},
-          "endsAt": {},
-          "displayLabel": {
+          "kind": {
             "type": "string",
+            "enum": [
+              "lesson",
+              "daily"
+            ]
+          },
+          "lessonSessionId": {
+            "type": "string",
+            "nullable": true,
             "minLength": 1
           },
-          "createdAt": {}
+          "date": {},
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "submitted"
+            ],
+            "default": "draft"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "draftEntries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "studentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "present",
+                    "absent",
+                    "late"
+                  ]
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                },
+                "teacherExplanation": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 20000
+                }
+              },
+              "required": [
+                "studentId",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "rosterStudentIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "maxItems": 500,
+            "default": []
+          },
+          "submittedAt": {
+            "nullable": true
+          },
+          "submittedBy": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string"
+                },
+                "subjectId": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "payload": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "nullable": true
+                  }
+                }
+              },
+              "required": [
+                "at",
+                "subjectId",
+                "action",
+                "payload"
+              ]
+            },
+            "default": []
+          },
+          "createdAt": {},
+          "updatedAt": {}
         },
         "required": [
           "id",
           "schoolId",
           "classGroupId",
-          "startsAt",
-          "endsAt",
-          "displayLabel"
+          "kind",
+          "date"
         ]
       },
       "Filter_25": {
         "type": "object"
-      },
-      "AttendancesBatchSave": {
-        "type": "object",
-        "properties": {
-          "entities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AttendanceOccurrence"
-            },
-            "maxItems": 100
-          }
-        },
-        "required": [
-          "entities"
-        ]
       },
       "Filter_26": {
         "type": "object"
@@ -38681,21 +38752,6 @@
       },
       "Filter_27": {
         "type": "object"
-      },
-      "AttendanceRecordsBatchSave": {
-        "type": "object",
-        "properties": {
-          "entities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Attendance"
-            },
-            "maxItems": 100
-          }
-        },
-        "required": [
-          "entities"
-        ]
       },
       "Filter_28": {
         "type": "object"
@@ -117695,28 +117751,28 @@
         }
       }
     },
-    "/core/entities/attendances/list": {
+    "/core/entities/attendance-sheets/list": {
       "post": {
         "tags": [
           "Core Entities"
         ],
-        "summary": "List Attendances",
-        "operationId": "entities.attendances.list",
+        "summary": "List Attendance Sheets",
+        "operationId": "entities.attendanceSheets.list",
         "x-edaya-kind": "entity",
-        "x-edaya-entity-key": "attendances",
-        "x-edaya-entity-public-name": "attendances",
-        "x-edaya-response-schema": "AttendanceOccurrence",
-        "x-edaya-allow-direct-save": true,
+        "x-edaya-entity-key": "attendanceSheets",
+        "x-edaya-entity-public-name": "attendance-sheets",
+        "x-edaya-response-schema": "AttendanceSheet",
+        "x-edaya-allow-direct-save": false,
         "x-edaya-public-operations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         },
         "requestBody": {
-          "description": "Attendances query",
+          "description": "Attendance Sheets query",
           "content": {
             "application/json": {
               "schema": {
@@ -117767,13 +117823,13 @@
         },
         "responses": {
           "200": {
-            "description": "Listed Attendances",
+            "description": "Listed Attendance Sheets",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/AttendanceOccurrence"
+                    "$ref": "#/components/schemas/AttendanceSheet"
                   }
                 }
               }
@@ -117876,15 +117932,15 @@
         }
       }
     },
-    "/core/entities/attendances/one": {
+    "/core/entities/attendance-sheets/one": {
       "post": {
         "tags": [
           "Core Entities"
         ],
-        "summary": "Find one Attendances",
-        "operationId": "entities.attendances.one",
+        "summary": "Find one Attendance Sheets",
+        "operationId": "entities.attendanceSheets.one",
         "requestBody": {
-          "description": "Attendances query",
+          "description": "Attendance Sheets query",
           "content": {
             "application/json": {
               "schema": {
@@ -117935,11 +117991,11 @@
         },
         "responses": {
           "200": {
-            "description": "Found Attendances",
+            "description": "Found Attendance Sheets",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttendanceOccurrence"
+                  "$ref": "#/components/schemas/AttendanceSheet"
                 }
               }
             }
@@ -118008,7 +118064,7 @@
             }
           },
           "404": {
-            "description": "Attendances not found",
+            "description": "Attendance Sheets not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -118062,15 +118118,15 @@
         }
       }
     },
-    "/core/entities/attendances/count": {
+    "/core/entities/attendance-sheets/count": {
       "post": {
         "tags": [
           "Core Entities"
         ],
-        "summary": "Count Attendances",
-        "operationId": "entities.attendances.count",
+        "summary": "Count Attendance Sheets",
+        "operationId": "entities.attendanceSheets.count",
         "requestBody": {
-          "description": "Attendances query",
+          "description": "Attendance Sheets query",
           "content": {
             "application/json": {
               "schema": {
@@ -118121,7 +118177,7 @@
         },
         "responses": {
           "200": {
-            "description": "Counted Attendances",
+            "description": "Counted Attendance Sheets",
             "content": {
               "application/json": {
                 "schema": {
@@ -118235,13 +118291,13 @@
         }
       }
     },
-    "/core/entities/attendances/{id}": {
+    "/core/entities/attendance-sheets/{id}": {
       "get": {
         "tags": [
           "Core Entities"
         ],
-        "summary": "Get Attendances",
-        "operationId": "entities.attendances.get",
+        "summary": "Get Attendance Sheets",
+        "operationId": "entities.attendanceSheets.get",
         "parameters": [
           {
             "schema": {
@@ -118255,11 +118311,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Fetched Attendances",
+            "description": "Fetched Attendance Sheets",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttendanceOccurrence"
+                  "$ref": "#/components/schemas/AttendanceSheet"
                 }
               }
             }
@@ -118328,582 +118384,7 @@
             }
           },
           "404": {
-            "description": "Attendances not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendances/save": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Save Attendances",
-        "operationId": "entities.attendances.save",
-        "requestBody": {
-          "description": "Attendances entity",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AttendanceOccurrence"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved Attendances",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttendanceOccurrence"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "405": {
-            "description": "Use a domain command for this entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendances/delete": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Delete Attendances",
-        "operationId": "entities.attendances.delete",
-        "requestBody": {
-          "description": "Attendances delete request",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CoreEntityDelete"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Deleted Attendances",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendances/batch-save": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Batch save Attendances",
-        "operationId": "entities.attendances.batchSave",
-        "requestBody": {
-          "description": "Attendances batch save request",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AttendancesBatchSave"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Batch saved Attendances",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ids": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "required": [
-                    "ids"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "405": {
-            "description": "Use a domain command for this entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendances/batch-delete": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Batch delete Attendances",
-        "operationId": "entities.attendances.batchDelete",
-        "requestBody": {
-          "description": "Attendances batch delete request",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CoreEntityBatchDelete"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Batch deleted Attendances",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
+            "description": "Attendance Sheets not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -120230,14 +119711,14 @@
         "x-edaya-entity-key": "attendance",
         "x-edaya-entity-public-name": "attendance",
         "x-edaya-response-schema": "Attendance",
-        "x-edaya-allow-direct-save": true,
+        "x-edaya-allow-direct-save": false,
         "x-edaya-public-operations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         },
         "requestBody": {
           "description": "Attendance Records query",
@@ -120853,581 +120334,6 @@
           },
           "404": {
             "description": "Attendance Records not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendance/save": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Save Attendance Records",
-        "operationId": "entities.attendance.save",
-        "requestBody": {
-          "description": "Attendance Records entity",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Attendance"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Saved Attendance Records",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Attendance"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "405": {
-            "description": "Use a domain command for this entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendance/delete": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Delete Attendance Records",
-        "operationId": "entities.attendance.delete",
-        "requestBody": {
-          "description": "Attendance Records delete request",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CoreEntityDelete"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Deleted Attendance Records",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendance/batch-save": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Batch save Attendance Records",
-        "operationId": "entities.attendance.batchSave",
-        "requestBody": {
-          "description": "Attendance Records batch save request",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AttendanceRecordsBatchSave"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Batch saved Attendance Records",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ids": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
-                  },
-                  "required": [
-                    "ids"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "405": {
-            "description": "Use a domain command for this entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Business rule violation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Internal server error occurred",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/core/entities/attendance/batch-delete": {
-      "post": {
-        "tags": [
-          "Core Entities"
-        ],
-        "summary": "Batch delete Attendance Records",
-        "operationId": "entities.attendance.batchDelete",
-        "requestBody": {
-          "description": "Attendance Records batch delete request",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CoreEntityBatchDelete"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Batch deleted Attendance Records",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Missing or invalid authorization session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "example": {
-                    "message": "Hello World"
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access denied due to authorization policies",
             "content": {
               "application/json": {
                 "schema": {

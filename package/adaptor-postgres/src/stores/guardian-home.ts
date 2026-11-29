@@ -41,14 +41,14 @@ export class PostgresGuardianHome implements GuardianHomePort {
     const end = input.end.toISOString()
     const now = input.now.toISOString()
     const { rows: [r] } = await db.execute(sql`with
-      records as (select a.* from (${visible('attendance')}) a where a.student_id=${student}),
+      records as (
+        select a.*, sh.lesson_session_id, sh.date from (${visible('attendance')}) a
+        join attendance_sheets sh on sh.id=a.sheet_id where a.student_id=${student}
+      ),
       day_status as (
-        select coalesce(a.lesson_session_id,a.assessment_id) id, a.status, a.date, a.id record_id from records a
+        select a.lesson_session_id id, a.status, a.date, a.id record_id from records a
         left join lesson_sessions l on l.id=a.lesson_session_id
-        left join assessments t on t.id=a.assessment_id
-        left join lesson_sessions linked on linked.id=t.lesson_session_id
-        where coalesce(l.starts_at,t.starts_at,linked.starts_at,t.due_at,a.date) >= ${start}::timestamp
-          and coalesce(l.starts_at,t.starts_at,linked.starts_at,t.due_at,a.date) < ${end}::timestamp
+        where coalesce(l.starts_at,a.date) >= ${start}::timestamp and coalesce(l.starts_at,a.date) < ${end}::timestamp
       ), charges as (
         select c.due_date, c.status, greatest(0,c.expected_amount-c.allocated_amount-c.adjustment_amount-c.waiver_amount) remaining
         from (${visible('studentCharges')}) c where c.student_id=${student} and c.academic_year_id=${input.academicYearId} and c.status<>'cancelled'

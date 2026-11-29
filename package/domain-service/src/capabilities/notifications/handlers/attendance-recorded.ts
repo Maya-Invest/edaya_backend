@@ -72,10 +72,8 @@ export async function handleAttendanceRecorded(
           : record.studentId,
         status: record.status,
         statusLabel: labelAttendanceStatus(record.status, locale),
-        sessionTitle: occurrence?.title ?? record.anchorKey,
-        sessionDate: occurrence
-          ? formatNotificationDate(occurrence.startsAt, timeZone, locale)
-          : formatNotificationDate(record.date, timeZone, locale),
+        sessionTitle: occurrence ? occurrence.title ?? dailyAttendanceTitle(locale) : record.sheetId,
+        sessionDate: occurrence ? formatNotificationDate(occurrence.startsAt, timeZone, locale) : '',
         sessionTime: occurrence
           ? formatNotificationTime(occurrence.startsAt, timeZone, locale)
           : '',
@@ -86,7 +84,7 @@ export async function handleAttendanceRecorded(
       }),
     })
 
-    const idempotencyKeyPrefix = `${ATTENDANCE_RECORDED_EVENT_KEY}:${record.studentId}:${record.anchorKey}:${record.status}${payload.correction ? `:${record.updatedAt.toISOString()}` : ''}`
+    const idempotencyKeyPrefix = `${ATTENDANCE_RECORDED_EVENT_KEY}:${record.studentId}:${record.sheetId}:${record.status}${payload.correction ? `:${record.updatedAt.toISOString()}` : ''}`
     await deliverNotification(deps, {
       schoolId: payload.schoolId,
       kind: 'event',
@@ -96,42 +94,36 @@ export async function handleAttendanceRecorded(
       recipients: uniqueNotificationRecipients(recipients),
       metadata: {
         studentId: record.studentId,
-        anchorKey: record.anchorKey,
+        anchorKey: record.sheetId,
         status: record.status,
       },
     })
   }
 }
 
+/** The occurrence a mark belongs to: its lesson, or the calendar day of a class daily call. */
 async function resolveAttendanceOccurrence(
   context: WorkflowNotificationContext,
   record: AttendanceRecord,
-): Promise<{ classGroupId?: string, title: string, startsAt: Date, endsAt: Date } | undefined> {
-  if (record.attendanceId) {
-    const attendance = await context.repositories.attendances.findById(record.attendanceId)
-    if (!attendance) {
-      return undefined
-    }
-    return {
-      classGroupId: attendance.classGroupId,
-      title: attendance.displayLabel,
-      startsAt: attendance.startsAt,
-      endsAt: attendance.endsAt,
-    }
+): Promise<{ classGroupId?: string, title?: string, startsAt: Date, endsAt: Date } | undefined> {
+  const sheet = await context.repositories.attendanceSheets.findById(record.sheetId)
+  if (!sheet)
+    return undefined
+  if (!sheet.lessonSessionId)
+    return { classGroupId: sheet.classGroupId, startsAt: sheet.date, endsAt: new Date(sheet.date.getTime() + 86_400_000) }
+  const lessonSession = await context.repositories.lessonSessions.findById(sheet.lessonSessionId)
+  if (!lessonSession)
+    return undefined
+  return {
+    classGroupId: lessonSession.classGroupId,
+    title: lessonSession.displayLabel,
+    startsAt: lessonSession.startsAt,
+    endsAt: lessonSession.endsAt,
   }
-  if (record.lessonSessionId) {
-    const lessonSession = await context.repositories.lessonSessions.findById(record.lessonSessionId)
-    if (!lessonSession) {
-      return undefined
-    }
-    return {
-      classGroupId: lessonSession.classGroupId,
-      title: lessonSession.displayLabel,
-      startsAt: lessonSession.startsAt,
-      endsAt: lessonSession.endsAt,
-    }
-  }
-  return undefined
+}
+
+function dailyAttendanceTitle(locale: string): string {
+  return locale.startsWith('fr') ? 'Appel du jour' : 'Daily attendance'
 }
 
 async function resolveAttendanceGuardianRecipients(

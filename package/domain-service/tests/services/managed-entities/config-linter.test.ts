@@ -6,9 +6,7 @@ const sourceRoot = join(import.meta.dir, '../../../src')
 const configRoot = join(sourceRoot, 'services/entities/config')
 const capabilitiesRoot = join(sourceRoot, 'capabilities')
 
-const indirectParentGateExceptions = new Set([
-  'scheduling/attendance.ts',
-])
+const indirectParentGateExceptions = new Set<string>([])
 
 const directDeleteGateExceptions = new Set([
   'access/account-invitation.ts',

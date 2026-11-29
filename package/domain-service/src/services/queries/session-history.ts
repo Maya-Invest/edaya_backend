@@ -1,7 +1,8 @@
-import type { AttendanceRecord, Filter } from '@edaya/core'
+import type { AttendanceRecord } from '@edaya/core'
 import type { BaseSchoolService } from '../base-school-service'
 import { denyResourceAccess } from '@edaya/authorization'
-import { BusinessRuleViolationError } from '@edaya/core'
+import { AttendanceSheetKind, BusinessRuleViolationError } from '@edaya/core'
+import { lessonIdOfSheet, lessonSheetId, recordsForLessons } from '../../capabilities/attendance/sheets'
 import { loadInBatches } from '../../capabilities/shared/bounded-reads'
 import { buildTeacherTimetable } from '../../capabilities/timetable/queries/timetable'
 import { getStudentTimetable } from './subject-enrollment'
@@ -65,36 +66,27 @@ async function readStudentHistory(base: BaseSchoolService, input: SessionHistory
   const yearGroups = new Set(groups.filter(g => g.academicYearId === input.academicYearId).map(g => g.id))
   const events = timetable.events.filter(event => yearGroups.has(event.classGroupId) && event.status !== 'cancelled' && event.endsAt <= now)
 
-  // Attendance dates are civil dates. Use occurrence anchors for session records
-  // so school-local start times on a different UTC day still match.
-  const anchorFields = { lesson: 'lessonSessionId', assessment: 'assessmentId' } as const
-  const byOccurrence = new Map<string, AttendanceRecord>()
+  // Lesson marks hang off the lesson's sheet; daily marks off the class daily sheets in range.
+  const lessonIds = events.filter(event => event.kind === 'lesson').map(event => event.id)
+  const placements = await base.repositories.enrollments.list({ studentId: input.studentId, academicYearId: input.academicYearId })
+  const dailySheets = placements.length
+    ? await base.repositories.attendanceSheets.list({ kind: AttendanceSheetKind.Daily, classGroupId: { $in: [...new Set(placements.map(row => row.classGroupId))] }, date: { $gte: new Date(startDate), $lte: new Date(endDate) } })
+    : []
+  const sheetDates = new Map(dailySheets.map(sheet => [sheet.id, sheet.date]))
+  const sheetIds = [...lessonIds.map(lessonSheetId), ...dailySheets.map(sheet => sheet.id)]
+  const rows = await loadInBatches(sheetIds, batch => scopedAttendance.list({ studentId: input.studentId, sheetId: { $in: batch } }))
+  const byLesson = new Map<string, AttendanceRecord>()
   const dailyRecords: AttendanceRecord[] = []
-  // The authorization predicate is expensive to plan. Apply it once for a
-  // typical window, including days with no timetable events.
-  for (let offset = 0; offset < Math.max(1, events.length); offset += 500) {
-    const filters: Filter<AttendanceRecord>[] = []
-    if (offset === 0)
-      filters.push({ attendanceId: { $exists: true }, date: { $gte: new Date(startDate), $lte: new Date(endDate) } })
-    const chunk = events.slice(offset, offset + 500)
-    for (const kind of ['lesson', 'assessment'] as const) {
-      const ids = chunk.filter(event => event.kind === kind).map(event => event.id)
-      if (ids.length)
-        filters.push({ [anchorFields[kind]]: { $in: ids } })
-    }
-    const rows = await scopedAttendance.list({ studentId: input.studentId, $or: filters })
-    for (const row of rows) {
-      if (row.attendanceId && !row.lessonSessionId && !row.assessmentId)
-        dailyRecords.push(row)
-      for (const [kind, field] of Object.entries(anchorFields)) {
-        if (row[field])
-          byOccurrence.set(`${kind}:${row[field]}`, row)
-      }
-    }
+  for (const row of rows) {
+    const lessonId = lessonIdOfSheet(row.sheetId)
+    if (lessonId)
+      byLesson.set(lessonId, row)
+    else
+      dailyRecords.push(row)
   }
   const entries = events.map(event => ({
     ...event,
-    attendance: attendanceSummary(byOccurrence.get(`${event.kind}:${event.id}`)),
+    attendance: attendanceSummary(event.kind === 'lesson' ? byLesson.get(event.id) : undefined),
     attendanceComplete: null,
     logbookComplete: null,
   }))
@@ -102,8 +94,8 @@ async function readStudentHistory(base: BaseSchoolService, input: SessionHistory
     id: r.id,
     kind: 'daily' as const,
     title: '',
-    startsAt: r.date,
-    endsAt: r.date,
+    startsAt: sheetDates.get(r.sheetId)!,
+    endsAt: sheetDates.get(r.sheetId)!,
     attendance: attendanceSummary(r),
     attendanceComplete: null,
     logbookComplete: null,
@@ -125,12 +117,12 @@ export async function getTeacherSessionHistory(base: BaseSchoolService, input: S
   const ids = events.filter(e => e.kind === 'lesson').map(e => e.id)
   const [lessons, records, progress, states] = await Promise.all([
     loadInBatches(ids, chunk => repositories.lessonSessions.findByIds(chunk)),
-    loadInBatches(ids, chunk => base.repositories.attendance.list({ lessonSessionId: { $in: chunk } })),
+    recordsForLessons(base.repositories, ids),
     loadInBatches(ids, chunk => base.repositories.classSubjectProgress.list({ lessonSessionId: { $in: chunk } })),
     loadInBatches(ids, chunk => base.repositories.teacherCorrections.attendanceLessonStates(base.actor.schoolId, chunk)),
   ])
   const locks = new Map(states.map(row => [row.lessonId, row.locked]))
-  const recorded = new Set(records.map(row => row.lessonSessionId))
+  const recorded = new Set(records.flatMap(row => lessonIdOfSheet(row.sheetId) ?? []))
   const completed = new Set(progress.filter(row => row.completed !== null).map(row => row.lessonSessionId))
   for (const lesson of lessons) {
     if (logbookHasContent(lesson.sessionNote))

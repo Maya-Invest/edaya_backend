@@ -27,7 +27,7 @@ const relatedFields: Record<string, PgTable> = {
   enrollmentId: schema.studentServiceEnrollments,
   chargeId: schema.studentCharges,
   assessmentId: schema.assessments,
-  attendanceId: schema.attendances,
+  sheetId: schema.attendanceSheets,
   lessonSessionId: schema.lessonSessions,
   scheduleId: schema.schedules,
   gradeScaleId: schema.gradeScales,
@@ -41,11 +41,6 @@ const anchors: Record<string, Array<[string, PgTable]>> = {
   staff_assignments: [
     ['classGroupId', schema.classGroups],
     ['classSubjectId', schema.classSubjects],
-    ['lessonSessionId', schema.lessonSessions],
-    ['assessmentId', schema.assessments],
-  ],
-  attendance_records: [
-    ['attendanceId', schema.attendances],
     ['lessonSessionId', schema.lessonSessions],
     ['assessmentId', schema.assessments],
   ],

@@ -2,6 +2,7 @@ import type { ClassGroup, ClassSubject, ReportCardResultSection, StudentSubjectE
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import { Assessment, ReportCardResult, ReportCardResultStatus } from '@edaya/core'
 import { invalidateAssessmentDrafts } from '../academics/marks-state'
+import { invalidateLessonSheet, lessonSheetId, recordsForLessons, sheetIncludesStudent } from '../attendance/sheets'
 import { loadInBatches } from '../shared/bounded-reads'
 
 /** One work snapshot per offering/batch, shared across all student operations. */
@@ -16,15 +17,14 @@ export async function loadSubjectWork(repositories: SchoolRepositories, classSub
     repositories.enrollments.list({ classGroupId: group.id }),
     repositories.academicPeriods.list({ academicYearId: group.academicYearId }),
   ])
-  const [marks, lessonAttendance, assessmentAttendance, states, reports] = await Promise.all([
+  const [marks, attendance, sheets, reports] = await Promise.all([
     loadInBatches(assessments.map(row => row.id), ids => repositories.assessmentResults.list({ assessmentId: { $in: ids } })),
-    loadInBatches(lessons.map(row => row.id), ids => repositories.attendance.list({ lessonSessionId: { $in: ids } })),
-    loadInBatches(assessments.map(row => row.id), ids => repositories.attendance.list({ assessmentId: { $in: ids } })),
-    Promise.all(lessons.map(row => repositories.teacherCorrections.state(group.schoolId, 'attendance', `lesson:${row.id}`))),
+    recordsForLessons(repositories, lessons.map(row => row.id)),
+    loadInBatches(lessons.map(row => lessonSheetId(row.id)), ids => repositories.attendanceSheets.list({ id: { $in: ids } })),
     loadInBatches(placements.map(row => row.studentId), ids => repositories.results.list({ studentId: { $in: ids } })),
   ])
   const periodIds = new Set(periods.map(row => row.id))
-  return { offering, group, assessments, lessons, marks, attendance: [...lessonAttendance, ...assessmentAttendance], states, reports: reports.filter(row => periodIds.has(row.periodId)) }
+  return { offering, group, assessments, lessons, marks, attendance, sheets, reports: reports.filter(row => periodIds.has(row.periodId)) }
 }
 export type SubjectWork = Awaited<ReturnType<typeof loadSubjectWork>>
 
@@ -51,12 +51,7 @@ export function hasSubjectDependencies(work: SubjectWork, studentId: string): bo
   return work.marks.some(row => row.studentId === studentId)
     || work.attendance.some(row => row.studentId === studentId)
     || work.assessments.some(row => row.marksStatus !== 'draft' && row.marksReview.rosterStudentIds.includes(studentId))
-    || work.states.some((state) => {
-      const { entries: savedEntries = [], rosterStudentIds = [] } = state?.payload ?? {}
-      const entries = savedEntries as Array<{ studentId: string }>
-      const roster = rosterStudentIds as string[]
-      return entries.some(row => row.studentId === studentId) || Boolean(state?.locked && roster.includes(studentId))
-    })
+    || work.sheets.some(sheet => sheetIncludesStudent(sheet, studentId))
     || work.reports.some(row => row.studentId === studentId && row.status === ReportCardResultStatus.Published && contains(row.sectionResults))
 }
 
@@ -75,9 +70,9 @@ export async function invalidateSubjectWork(repositories: SchoolRepositories, wo
     }
   }
   for (const lesson of work.lessons.filter(row => changed(row.startsAt))) {
-    const state = await repositories.teacherCorrections.state(work.group.schoolId, 'attendance', `lesson:${lesson.id}`)
-    if (!state?.locked)
-      await repositories.teacherCorrections.saveState({ ...(state ?? { schoolId: work.group.schoolId, workflow: 'attendance', targetId: `lesson:${lesson.id}`, version: 0, locked: false, payload: {}, history: [] }), version: (state?.version ?? 0) + 1 })
+    const sheet = await repositories.attendanceSheets.findById(lessonSheetId(lesson.id))
+    if (!sheet?.submitted)
+      await invalidateLessonSheet(repositories, lesson)
   }
   for (const snapshot of work.reports.filter(row => row.studentId === studentId && row.status === ReportCardResultStatus.Draft)) {
     const current = await repositories.results.findById(snapshot.id)

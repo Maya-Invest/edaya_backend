@@ -4,6 +4,7 @@ import type { TimetableEvent, TimetableEventKind } from '../../capabilities/time
 import type { BaseSchoolService } from '../base-school-service'
 import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { guardianLogbookText } from '../../capabilities/academics/guardian-logbook-text'
+import { lessonSheetId } from '../../capabilities/attendance/sheets'
 import { loadInBatches } from '../../capabilities/shared/bounded-reads'
 import { schoolDayStart } from '../../capabilities/subject-enrollment/dates'
 import { isInClassTimetableAssessment, lessonEventFromSession, selectedAssessmentEvent } from '../../capabilities/timetable/queries/timetable'
@@ -102,8 +103,9 @@ export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input
       return { occurrence: null }
     const field = { lesson: 'lessonSessionId', assessment: 'assessmentId' }[event.kind]
     const scopedAttendance = base.repositories.attendance.forAccess(await access.entity('attendance').readScope())
+    // Only lessons have an attendance call; assessments carry marks, not attendance.
     const [[record], logbook, assessment] = await Promise.all([
-      scopedAttendance.list({ studentId: input.studentId, [field]: event.id, $limit: 1 }),
+      event.kind === 'lesson' ? scopedAttendance.list({ studentId: input.studentId, sheetId: lessonSheetId(event.id), $limit: 1 }) : Promise.resolve([]),
       lessonLogbook(base, access, selected),
       assessmentDetails(base, access, input.studentId, selected.assessment),
     ])
@@ -116,7 +118,7 @@ export async function getGuardianOccurrenceDetail(base: BaseSchoolService, input
       classSubjectId: event.classSubjectId ?? null,
       subjectLabel: event.kind === 'lesson' ? event.title : null,
       status: event.status ?? null,
-      attendance: record ? { id: record.id, date: record.date.toISOString().slice(0, 10), status: record.status, justificationStatus: record.justificationStatus, reason: record.reason ?? null, [field]: event.id } : null,
+      attendance: record ? { id: record.id, date: event.startsAt.toISOString().slice(0, 10), status: record.status, justificationStatus: record.justificationStatus, reason: record.reason ?? null, [field]: event.id } : null,
       logbook,
       assessment,
     } }

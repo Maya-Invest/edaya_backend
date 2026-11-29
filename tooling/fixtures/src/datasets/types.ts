@@ -1,4 +1,4 @@
-import type { AcademicDisciplineInput, AcademicPeriodInput, AcademicYearInput, AnnouncementInput, AnnouncementTargetInput, AssessmentInput, AssessmentResultInput, AttachmentInput, AttendanceRecordInput, AutoBillingConfiguration, CalendarEventKind, CatalogServiceCategory, CatalogServiceStatus, ClassGroupInput, ClassSubjectInput, DayOfWeek, DisciplinaryActionInput, GradeLevelInput, GradeScaleInput, GuardianInput, GuardianStudentLinkInput, IncidentInput, MessageDeliveryInput, PaymentMethod, PeriodDefinitionInput, ResourceAssignmentInput, ResourceInput, ScheduleInput, SchoolInput, StaffAssignmentInput, StaffMemberInput, StudentClassEnrollmentInput, StudentDisciplinaryActionInput, StudentHealthProfileInput, StudentIncidentInvolvementInput, StudentInput, StudentNoteInput, SubjectCategoryInput, SubjectInput, SubjectMatterInput, TeacherAssignmentInput, TeacherInput } from '@edaya/core'
+import type { AcademicDisciplineInput, AcademicPeriodInput, AcademicYearInput, AnnouncementInput, AnnouncementTargetInput, AssessmentInput, AssessmentResultInput, AttachmentInput, AttendanceStatus, AutoBillingConfiguration, CalendarEventKind, CatalogServiceCategory, CatalogServiceStatus, ClassGroupInput, ClassSubjectInput, DayOfWeek, DisciplinaryActionInput, GradeLevelInput, GradeScaleInput, GuardianInput, GuardianStudentLinkInput, IncidentInput, MessageDeliveryInput, PaymentMethod, PeriodDefinitionInput, ResourceAssignmentInput, ResourceInput, ScheduleInput, SchoolInput, StaffAssignmentInput, StaffMemberInput, StudentClassEnrollmentInput, StudentDisciplinaryActionInput, StudentHealthProfileInput, StudentIncidentInvolvementInput, StudentInput, StudentNoteInput, SubjectCategoryInput, SubjectInput, SubjectMatterInput, TeacherAssignmentInput, TeacherInput } from '@edaya/core'
 
 export type FixtureDatasetPurpose = 'demo-ci'
 
@@ -12,14 +12,25 @@ export interface FixtureAttendanceSession {
     startTime: string
     endTime: string
   }
-  records: readonly AttendanceRecordInput[]
+  records: readonly FixtureAttendanceMark[]
+}
+
+/** A seeded mark, named by its lesson; seeding writes it through attendance commands. */
+export interface FixtureAttendanceMark {
+  id: string
+  studentId: string
+  lessonSessionId: string
+  /** Calendar day of the lesson, for readability and counts only. */
+  date: string
+  status: AttendanceStatus
+  reason?: string
 }
 
 /** Daily roll-call occurrence for classes with attendanceMode=daily. Empty map = unmarked day. */
 export interface FixtureDailyAttendanceDay {
   classGroupId: string
   date: string
-  attendanceByStudent: Readonly<Record<string, AttendanceRecordInput['status']>>
+  attendanceByStudent: Readonly<Record<string, AttendanceStatus>>
 }
 
 export interface FixtureSchedulingSlot {
@@ -247,7 +258,7 @@ export interface FixtureDatasetEntities {
   inClassAssessments?: readonly AssessmentInput[]
   homeworkAssessments?: readonly AssessmentInput[]
   homeworkSubmissions?: readonly AssessmentResultInput[]
-  attendanceRecords?: readonly AttendanceRecordInput[]
+  attendanceRecords?: readonly FixtureAttendanceMark[]
   catalogServices?: readonly FixtureCatalogService[]
   studentServiceEnrollments?: readonly FixtureStudentServiceEnrollment[]
   payments?: readonly FixturePayment[]

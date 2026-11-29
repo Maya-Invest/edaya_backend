@@ -50,7 +50,7 @@ const classResources = new Set<CoreEntityKey>([
   'gradeLevels',
   'schedules',
   'lessonSessions',
-  'attendances',
+  'attendanceSheets',
   'calendarEvents',
 ])
 const teacherResources = new Set<CoreEntityKey>([
@@ -136,14 +136,13 @@ export async function teacherPolicy(facts: AccessFacts, action: P, resource: Cor
     case P.CLASS_LOGBOOK_MANAGE:
       return (resource === undefined || ['lessonSessions', 'classSubjectProgress', 'classSubjectMatters', 'classGroups', 'classSubjects'].includes(resource)) ? subjectClauses : []
     case P.ATTENDANCE_RECORD:
-      if (resource === undefined || resource === 'attendance') {
+      // Subject teachers take lesson calls; homeroom teachers take the class daily call.
+      if (resource === undefined || resource === 'attendance' || resource === 'attendanceSheets') {
         return [
           ...subjectClauses.map(clause => ({ ...clause, attendanceMode: 'session' as const })),
           ...homeroomClauses.map(clause => ({ ...clause, attendanceMode: 'daily' as const })),
         ]
       }
-      if (resource === 'attendances')
-        return homeroomClauses
       if (resource === 'lessonSessions' || resource === 'assessments' || resource === 'classSubjects')
         return subjectClauses
       return resource === 'students' || resource === 'classGroups' ? [...subjectClauses, ...homeroomClauses] : []

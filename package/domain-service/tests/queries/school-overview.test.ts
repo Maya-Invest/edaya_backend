@@ -71,8 +71,8 @@ describe('buildSchoolOverview', () => {
     const attendance = new AttendanceRecord({
       id: 'attendance-1',
       studentId: 'student-1',
-      lessonSessionId: 'session-1',
-      date: new Date('2026-06-14T00:00:00.000Z'),
+      schoolId: 'school-1',
+      sheetId: `daily:class-1:${(new Date('2026-06-14T00:00:00.000Z')).toISOString().slice(0, 10)}`,
       status: AttendanceStatus.Absent,
       justificationStatus: AttendanceJustificationStatus.Pending,
     })
@@ -279,15 +279,15 @@ describe('buildSchoolOverview', () => {
       new AttendanceRecord({
         id: 'attendance-present-1',
         studentId: 'student-1',
-        lessonSessionId: 'session-1',
-        date: referenceDate,
+        schoolId: 'school-1',
+        sheetId: `daily:class-1:${(referenceDate).toISOString().slice(0, 10)}`,
         status: AttendanceStatus.Present,
       }),
       new AttendanceRecord({
         id: 'attendance-present-2',
         studentId: 'student-1',
-        lessonSessionId: 'session-2',
-        date: referenceDate,
+        schoolId: 'school-1',
+        sheetId: `daily:class-1:${(referenceDate).toISOString().slice(0, 10)}`,
         status: AttendanceStatus.Present,
       }),
     ]
@@ -450,8 +450,8 @@ describe('buildSchoolOverview', () => {
         list: async () => [new AttendanceRecord({
           id: 'attendance-1',
           studentId: 'student-1',
-          lessonSessionId: 'session-1',
-          date: referenceDate,
+          schoolId: 'school-1',
+          sheetId: `daily:class-1:${(referenceDate).toISOString().slice(0, 10)}`,
           status: AttendanceStatus.Absent,
         })],
       },

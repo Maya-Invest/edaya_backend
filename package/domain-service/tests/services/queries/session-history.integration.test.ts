@@ -1,10 +1,11 @@
 import { AuthorizationError, createGuardianActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { Attendance, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, LessonSession, noOpNotificationGateway } from '@edaya/core'
+import { AttendanceJustificationStatus, AttendanceStatus, BusinessRuleViolationError, LessonSession, noOpNotificationGateway } from '@edaya/core'
 import { expect, setSystemTime, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
 import { seedAuthorizationRelationships } from '../../../../adaptor-postgres/tests/support/authorization-database'
 import { usePooledDatabases } from '../../../../adaptor-postgres/tests/support/pooled-database'
 import { SchoolService } from '../../../src/services/school-service'
+import { dailyMark, lessonMark } from '../../support/attendance-marks'
 import { testFileStorage } from '../../support/test-file-storage'
 
 const { createAuthorizationDatabase, releaseDatabase } = usePooledDatabases()
@@ -20,9 +21,8 @@ test('history preserves historical participation, daily records and authorized s
     for (const [id, hour, note] of [['missing', '01', ''], ['saved', '02', 'Covered fractions']] as const) {
       await fixture.repositories.lessonSessions.save(new LessonSession({ id, schoolId: 'school-a', classGroupId: 'class-a', classSubjectId: 'math-a', timetableTeacherIds: ['teacher-a'], displayLabel: id, startsAt: new Date(`2026-05-03T${hour}:00:00Z`), endsAt: new Date(`2026-05-03T${hour}:30:00Z`), sessionNote: note || undefined }))
     }
-    await fixture.repositories.attendance.save(new AttendanceRecord({ id: 'saved-attendance', studentId: 'student-a', lessonSessionId: 'saved', date: new Date('2026-05-03T02:00:00Z'), status: AttendanceStatus.Late, reason: 'Bus', justificationStatus: AttendanceJustificationStatus.Pending }))
-    await fixture.repositories.attendances.save(new Attendance({ id: 'daily-call', schoolId: 'school-a', classGroupId: 'class-a', startsAt: new Date('2026-05-02T12:00:00Z'), endsAt: new Date('2026-05-02T13:00:00Z'), displayLabel: 'Daily' }))
-    await fixture.repositories.attendance.save(new AttendanceRecord({ id: 'daily-record', studentId: 'student-a', attendanceId: 'daily-call', date: new Date('2026-05-02'), status: AttendanceStatus.Present }))
+    await lessonMark(fixture.repositories, 'saved', { id: 'saved-attendance', studentId: 'student-a', status: AttendanceStatus.Late, reason: 'Bus', justificationStatus: AttendanceJustificationStatus.Pending })
+    await dailyMark(fixture.repositories, { schoolId: 'school-a', classGroupId: 'class-a', date: new Date('2026-05-02') }, { id: 'daily-record', studentId: 'student-a', status: AttendanceStatus.Present })
     await fixture.db.exec('UPDATE student_class_enrollments SET status=\'closed\', ended_at=\'2026-06-01\', end_reason=\'withdrawn\', closed_by=\'staff-a\' WHERE id=\'enrollment-a\'; UPDATE student_subject_enrollments SET ended_at=\'2026-06-01\' WHERE student_class_enrollment_id=\'enrollment-a\'')
     const range = { academicYearId: 'year-a', startDate: new Date('2026-05-02'), endDate: new Date('2026-05-02') }
     expect((await guardian.getStudentTimetable({ ...range, studentId: 'student-a' })).events.map(e => e.id)).toEqual(['saved'])
@@ -64,13 +64,11 @@ test('Tokyo history matches attendance by occurrence when its stored date is the
       startsAt,
       endsAt: new Date('2026-05-01T17:30:00Z'),
     }))
-    await fixture.repositories.attendance.save(new AttendanceRecord({
+    await lessonMark(fixture.repositories, 'early', {
       id: 'early-late',
       studentId: 'student-a',
-      lessonSessionId: 'early',
-      date: startsAt,
       status: AttendanceStatus.Late,
-    }))
+    })
     const guardian = new SchoolService({
       commandJournal: new PostgresCommandJournal(),
       repositories: fixture.repositories,
@@ -118,7 +116,7 @@ test('Guardian occurrence reads isolate one pupil and preserve logbook, attendan
     for (const [id, hour, note] of [['missing', '01', ''], ['saved', '02', 'Covered fractions']] as const) {
       await fixture.repositories.lessonSessions.save(new LessonSession({ id, schoolId: 'school-a', classGroupId: 'class-a', classSubjectId: 'math-a', timetableTeacherIds: ['teacher-a'], displayLabel: id, startsAt: new Date(`2026-05-03T${hour}:00:00Z`), endsAt: new Date(`2026-05-03T${hour}:30:00Z`), sessionNote: note || undefined }))
     }
-    await fixture.repositories.attendance.save(new AttendanceRecord({ id: 'saved-attendance', studentId: 'student-a', lessonSessionId: 'saved', date: new Date('2026-05-03T02:00:00Z'), status: AttendanceStatus.Late, reason: 'Bus', justificationStatus: AttendanceJustificationStatus.Pending }))
+    await lessonMark(fixture.repositories, 'saved', { id: 'saved-attendance', studentId: 'student-a', status: AttendanceStatus.Late, reason: 'Bus', justificationStatus: AttendanceJustificationStatus.Pending })
     const pupil = { academicYearId: 'year-a', studentId: 'student-a' }
     const detail = (occurrenceId: string, kind?: 'lesson' | 'assessment') => guardian.getGuardianOccurrenceDetail({ ...pupil, occurrenceId, kind })
     expect((await detail('saved', 'assessment')).occurrence).toMatchObject({ id: 'saved', kind: 'lesson', attendance: { id: 'saved-attendance', reason: 'Bus', lessonSessionId: 'saved' }, logbook: { content: 'Covered fractions', chapters: [] } })

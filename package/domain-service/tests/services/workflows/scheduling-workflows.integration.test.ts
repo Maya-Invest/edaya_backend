@@ -1,4 +1,4 @@
-import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, ScheduleKind, withShortName } from '@edaya/core'
+import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, ScheduleKind, withShortName } from '@edaya/core'
 import { RecordingNotificationGateway } from '@edaya/core/testing'
 import {
   describe,
@@ -6,6 +6,7 @@ import {
   test,
 } from 'bun:test'
 import { ATTENDANCE_RECORDED_EVENT_KEY } from '../../../src/capabilities/notifications'
+import { dailyMark, lessonMark } from '../../support/attendance-marks'
 import {
   createSchedulingContext,
 } from './scheduling-workflow-context'
@@ -117,7 +118,7 @@ describe('SchoolService scheduling workflows', () => {
   })
 
   test('recordDailyAttendance creates a daily attendance occurrence and record through managed services', async () => {
-    const { repositories, attendances, service } = await createSchedulingContext()
+    const { repositories, attendanceSheets, service } = await createSchedulingContext()
 
     const result = await service.schedulingWorkflow.recordDailyAttendance({
       id: 'att1',
@@ -128,10 +129,9 @@ describe('SchoolService scheduling workflows', () => {
     })
 
     expect(result.id).toBe('att1')
-    expect(result.attendanceId).toBe('cg_daily:2026-05-28')
-    expect(Boolean(await attendances.findById('cg_daily:2026-05-28'))).toBe(true)
-    expect(await repositories.attendances.findById('cg_daily:2026-05-28')).toMatchObject({ id: 'cg_daily:2026-05-28',
-    })
+    expect(result.sheetId).toBe('daily:cg_daily:2026-05-28')
+    expect(Boolean(await attendanceSheets.findById('daily:cg_daily:2026-05-28'))).toBe(true)
+    expect(await repositories.attendanceSheets.findById('daily:cg_daily:2026-05-28')).toMatchObject({ id: 'daily:cg_daily:2026-05-28', status: 'submitted' })
     expect((await repositories.attendance.findById(result.id))?.data).toEqual(result.data)
   })
 
@@ -146,8 +146,8 @@ describe('SchoolService scheduling workflows', () => {
       status: AttendanceStatus.Present,
     })
 
-    expect(result.attendanceId).toBe('cg_daily:2026-05-28')
-    expect(await repositories.attendances.count()).toBe(1)
+    expect(result.sheetId).toBe('daily:cg_daily:2026-05-28')
+    expect(await repositories.attendanceSheets.count()).toBe(1)
     expect((await repositories.attendance.findById(result.id))?.data).toEqual(result.data)
   })
 
@@ -165,16 +165,14 @@ describe('SchoolService scheduling workflows', () => {
 
   test('recordAttendance rejects correcting reviewed attendance', async () => {
     const { service } = await createSchedulingContext({
-      existingAttendance: new AttendanceRecord({
+      existingAttendance: {
         id: 'stu1-ses1',
         studentId: 'stu1',
-        lessonSessionId: 'ses1',
-        date: new Date('2026-05-28T08:00:00Z'),
         status: AttendanceStatus.Absent,
         justificationStatus: AttendanceJustificationStatus.Excused,
         justifiedAt: new Date('2026-05-28T08:00:00Z'),
         justifiedByStaffId: 'staff1',
-      }),
+      },
     })
 
     await expect(service.schedulingWorkflow.recordAttendance({
@@ -291,10 +289,9 @@ describe('SchoolService scheduling workflows', () => {
     })
 
     expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe('stu1-cg_daily:2026-05-28')
+    expect(result[0]?.id).toBe('stu1-daily:cg_daily:2026-05-28')
     expect(result[0]?.status).toBe(AttendanceStatus.Absent)
-    expect(await repositories.attendances.findById('cg_daily:2026-05-28')).toMatchObject({ id: 'cg_daily:2026-05-28',
-    })
+    expect(await repositories.attendanceSheets.findById('daily:cg_daily:2026-05-28')).toMatchObject({ id: 'daily:cg_daily:2026-05-28', status: 'submitted' })
     expect((await repositories.attendance.findById(result[0]!.id))?.data).toEqual(result[0]?.data)
   })
 
@@ -440,13 +437,11 @@ describe('SchoolService scheduling workflows', () => {
   })
 
   test('requestAttendanceJustification and reviewAttendanceJustification update records', async () => {
-    const attendance = new AttendanceRecord({
+    const attendance = {
       id: 'stu1-ses1',
       studentId: 'stu1',
-      lessonSessionId: 'ses1',
-      date: new Date('2026-05-28T08:00:00Z'),
       status: AttendanceStatus.Absent,
-    })
+    }
     const { service } = await createSchedulingContext({ existingAttendance: attendance })
 
     const requested = await service.schedulingWorkflow.requestAttendanceJustification({
@@ -480,14 +475,18 @@ describe('SchoolService scheduling workflows', () => {
     const { service, repositories } = await createSchedulingContext({ existingDailyAttendance: true })
     await repositories.academicPeriods.save(new AcademicPeriod(withShortName({ id: 'review-period', schoolId: 'sch1', academicYearId: 'ay1', name: 'Term', startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') })))
     await repositories.assessments.save(new Assessment({ id: 'assessment-review', classGroupId: 'cg_daily', classSubjectId: 'cs1', periodId: 'review-period', title: 'Assessment', kind: AssessmentKind.Quiz, maxScore: 20, startsAt: new Date('2026-05-28T10:00:00Z'), endsAt: new Date('2026-05-28T11:00:00Z') }))
-    for (const [index, anchor] of [{ attendanceId: 'cg_daily:2026-05-28' }, { lessonSessionId: 'ses1' }, { assessmentId: 'assessment-review' }].entries()) {
-      const id = Object.values(anchor)[0]!
-      await repositories.attendance.save(new AttendanceRecord({ id: `review-${id}`, studentId: 'stu1', ...anchor, date: new Date('2026-05-28'), status: AttendanceStatus.Absent, notes: 'Retained note' }))
+    // Both legacy daily id forms and lesson ids still address a call; assessments have none.
+    await dailyMark(repositories, { schoolId: 'sch1', classGroupId: 'cg_daily', date: new Date('2026-05-28') }, { id: 'review-daily', studentId: 'stu1', status: AttendanceStatus.Absent, notes: 'Retained note' })
+    await lessonMark(repositories, 'ses1', { id: 'review-lesson', studentId: 'stu1', status: AttendanceStatus.Absent, notes: 'Retained note' })
+    for (const [index, anchor] of [{ attendanceId: 'cg_daily:2026-05-28' }, { lessonSessionId: 'ses1' }, { attendanceId: 'daily:cg_daily:2026-05-28' }].entries()) {
+      if (index === 2)
+        await repositories.attendance.save((await repositories.attendance.findById('review-daily'))!.copyWith({ justificationStatus: AttendanceJustificationStatus.None, justifiedAt: undefined, justifiedByStaffId: undefined, reason: undefined, notes: 'Retained note' }))
       const reviewed = await service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', ...anchor, decision: AttendanceJustificationStatus.Excused, reason: 'Reviewed reason', ...(index % 2 ? { notes: null } : {}), ...{ reviewedAt: new Date('1900-01-01') } })
       expect(reviewed.notes).toBe(index % 2 ? undefined : 'Retained note')
       expect(reviewed.justifiedByStaffId).toBe('user1')
       expect(reviewed.justifiedAt!.getFullYear()).toBeGreaterThan(1900)
     }
     await expect(service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', lessonSessionId: 'ses1', assessmentId: 'assessment-review', reason: 'Ambiguous' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
+    await expect(service.schedulingWorkflow.reviewAttendanceJustification({ studentId: 'stu1', assessmentId: 'assessment-review', reason: 'No call' })).rejects.toMatchObject({ code: 'ATTENDANCE_ANCHOR_REQUIRED' })
   })
 })

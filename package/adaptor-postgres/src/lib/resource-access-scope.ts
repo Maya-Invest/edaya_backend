@@ -39,7 +39,7 @@ const tables: Record<CoreEntityKey, PgTable> = {
   payments: s.payments,
   schedules: s.schedules,
   lessonSessions: s.lessonSessions,
-  attendances: s.attendances,
+  attendanceSheets: s.attendanceSheets,
   calendarEvents: s.calendarEvents,
   attendance: s.attendanceRecords,
   announcements: s.announcements,
@@ -83,7 +83,8 @@ const parents: Record<string, readonly [string, PgTable][]> = {
   incidents: [['lessonSessionId', s.lessonSessions]],
   student_incident_involvements: [['incidentId', s.incidents]],
   student_disciplinary_actions: [['incidentId', s.incidents]],
-  attendance_records: [['attendanceId', s.attendances], ['lessonSessionId', s.lessonSessions], ['assessmentId', s.assessments]],
+  attendance_records: [['sheetId', s.attendanceSheets]],
+  attendance_sheets: [['lessonSessionId', s.lessonSessions]],
   staff_assignments: [['classSubjectId', s.classSubjects], ['lessonSessionId', s.lessonSessions], ['assessmentId', s.assessments]],
   resource_assignments: [['lessonSessionId', s.lessonSessions], ['assessmentId', s.assessments]],
   announcement_targets: [['announcementId', s.announcements]],
@@ -182,8 +183,11 @@ function compileClause(table: PgTable, clause: CompiledClause, schoolId: string,
     clause.noteVisibility === 'staff' ? sql`${value('visibility')} <> 'admin_only'` : undefined,
     clause.noteVisibility === 'guardian' ? sql`${value('visibility')} = 'guardian_visible'` : undefined,
     clause.authorStaffId ? sql`${value('authorStaffId')} = ${clause.authorStaffId}` : undefined,
-    clause.attendanceMode === 'daily' ? sql`${value('attendanceId')} is not null` : undefined,
-    clause.attendanceMode === 'session' ? sql`(${value('lessonSessionId')} is not null or ${value('assessmentId')} is not null)` : undefined,
+    clause.attendanceMode
+      ? getTableName(table) === 'attendance_sheets'
+        ? sql`${value('kind')} = ${clause.attendanceMode === 'daily' ? 'daily' : 'lesson'}`
+        : sql`exists (select 1 from ${s.attendanceSheets} mode_sheet where mode_sheet.id = ${value('sheetId')} and mode_sheet.kind = ${clause.attendanceMode === 'daily' ? 'daily' : 'lesson'})`
+      : undefined,
   )!
 }
 
@@ -328,8 +332,8 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
         return current
       const studentId = target.studentId
       // Saved work grants access to its own details after withdrawal, never to unrelated teaching.
-      const assessmentProof = (assessmentId: SQLWrapper) => sql`exists (select 1 from assessment_results saved_mark where saved_mark.assessment_id = ${assessmentId} and saved_mark.student_id = ${studentId}) or exists (select 1 from assessments saved_sheet where saved_sheet.id = ${assessmentId} and saved_sheet.marks_status <> 'draft' and saved_sheet.marks_review->'rosterStudentIds' ? ${studentId}) or exists (select 1 from attendance_records saved_call where saved_call.assessment_id = ${assessmentId} and saved_call.student_id = ${studentId})`
-      const lessonProof = (lessonId: SQLWrapper) => sql`exists (select 1 from attendance_records saved_call where saved_call.lesson_session_id = ${lessonId} and saved_call.student_id = ${studentId}) or exists (select 1 from teacher_workflow_states saved_state where saved_state.school_id = ${schoolId} and saved_state.workflow = 'attendance' and saved_state.target_id = 'lesson:' || ${lessonId} and (saved_state.payload->'payload'->'entries' @> ${JSON.stringify([{ studentId }])}::jsonb or ((saved_state.payload->>'locked')::boolean and saved_state.payload->'payload'->'rosterStudentIds' ? ${studentId}))) or exists (select 1 from assessments lesson_assessment where lesson_assessment.lesson_session_id = ${lessonId} and (${assessmentProof(sql`lesson_assessment.id`)}))`
+      const assessmentProof = (assessmentId: SQLWrapper) => sql`exists (select 1 from assessment_results saved_mark where saved_mark.assessment_id = ${assessmentId} and saved_mark.student_id = ${studentId}) or exists (select 1 from assessments saved_sheet where saved_sheet.id = ${assessmentId} and saved_sheet.marks_status <> 'draft' and saved_sheet.marks_review->'rosterStudentIds' ? ${studentId})`
+      const lessonProof = (lessonId: SQLWrapper) => sql`exists (select 1 from attendance_records saved_call where saved_call.school_id = ${schoolId} and saved_call.sheet_id = 'lesson:' || ${lessonId} and saved_call.student_id = ${studentId}) or exists (select 1 from attendance_sheets saved_sheet where saved_sheet.school_id = ${schoolId} and saved_sheet.id = 'lesson:' || ${lessonId} and (saved_sheet.draft_entries @> ${JSON.stringify([{ studentId }])}::jsonb or (saved_sheet.status = 'submitted' and saved_sheet.roster_student_ids ? ${studentId}))) or exists (select 1 from assessments lesson_assessment where lesson_assessment.lesson_session_id = ${lessonId} and (${assessmentProof(sql`lesson_assessment.id`)}))`
       if (name === 'assessments')
         return or(current, sql`(${assessmentProof(value('id'))})`)!
       if (name === 'lesson_sessions')
@@ -342,6 +346,14 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
     }
     if (name === 'catalog_services')
       return exists(s.studentServiceEnrollments, schoolId, and(sql`${s.studentServiceEnrollments.catalogServiceId} = ${value('id')}`, target.studentId ? eq(s.studentServiceEnrollments.studentId, target.studentId) : sql`true`)!)
+  }
+
+  // A lesson sheet belongs to its lesson's class-subject; a daily sheet to its class group.
+  if (name === 'attendance_sheets' && target.kind === 'subject') {
+    return or(
+      and(sql`${value('lessonSessionId')} is not null`, via('lessonSessionId', s.lessonSessions)),
+      and(sql`${value('lessonSessionId')} is null`, via('classGroupId', s.classGroups)),
+    )!
   }
 
   if (target.kind === 'class_group') {

@@ -12,21 +12,25 @@ import {
 interface AnySchema {
   innerType?: () => AnySchema;
   shape?: Record<string, AnySchema>;
-  _def?: { typeName?: string };
+  _def?: unknown;
+}
+
+function schemaTypeName(schema: AnySchema): string | undefined {
+  return (schema._def as { typeName?: string } | undefined)?.typeName;
 }
 
 function unwrapObjectSchema(schema: AnySchema): AnySchema | null {
-  if (schema._def?.typeName === "ZodEffects" && schema.innerType) {
+  if (schemaTypeName(schema) === "ZodEffects" && schema.innerType) {
     return unwrapObjectSchema(schema.innerType());
   }
-  if (schema._def?.typeName === "ZodObject") {
+  if (schemaTypeName(schema) === "ZodObject") {
     return schema;
   }
   return null;
 }
 
 function isOptionalField(schema: AnySchema): boolean {
-  const typeName = schema._def?.typeName;
+  const typeName = schemaTypeName(schema);
   if (typeName === "ZodOptional" || typeName === "ZodDefault") {
     return true;
   }
@@ -91,8 +95,8 @@ describe("API command schemas cover core create required fields", () => {
 
   test("recordAttendanceCommand", () => {
     assertCommandCoversCoreCreate(recordAttendanceCommandSchema, attendanceRecordCreateSchema, {
-      // Set by route/service from session context.
-      allowedOmissions: ["date"],
+      // The school and sheet are resolved from the lesson the command names.
+      allowedOmissions: ["schoolId", "sheetId"],
     });
   });
 

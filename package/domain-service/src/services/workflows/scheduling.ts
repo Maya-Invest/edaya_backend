@@ -1,12 +1,13 @@
-import type { AttendanceAnchor, AttendanceStatus, CalendarEventInput, ClassGroup, ScheduleInput } from '@edaya/core'
+import type { AttendanceOccurrence, AttendanceSheet, AttendanceStatus, CalendarEventInput, ClassGroup, ScheduleInput } from '@edaya/core'
 import type { BaseSchoolService } from '../base-school-service'
 import type { SchedulingWorkflowRepositories } from '../runtime/workflow-repository-catalog'
 import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
-import { Attendance, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, StudentClassEnrollmentStatus } from '@edaya/core'
+import { AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceSheetKind, AttendanceSheetStatus, BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, StudentClassEnrollmentStatus } from '@edaya/core'
 import { academicStateLock } from '../../capabilities/academics/marks-state'
+import { resolveAttendanceOccurrence, startSheet } from '../../capabilities/attendance/occurrence'
+import { legacyAnchorSheetId } from '../../capabilities/attendance/sheets'
 import { ATTENDANCE_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../../capabilities/notifications'
 import { materializeOccurrences } from '../../capabilities/scheduling/materialize-occurrences'
-import { findAttendanceRecordByAnchor } from '../entities/config/scheduling/attendance-record'
 
 import { pickWorkflowRepositories } from '../runtime/workflow-repository-catalog'
 import { BaseServiceWorkflow } from './base-service-workflow'
@@ -175,13 +176,15 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
         studentId,
       })
       await this.requireStudentInSchool(studentId, classGroup.schoolId)
+      const createdBy = resolveAuditActorId(this.baseService.actor)
+      const sheet = await this.openStaffSheet({ kind: AttendanceSheetKind.Lesson, lessonSessionId }, createdBy, createdAt)
       const record = await this.saveAttendanceRecord({
         id,
         studentId,
-        anchor: { lessonSessionId },
-        date: lessonSession.startsAt,
+        sheet,
+        at: lessonSession.startsAt,
         status,
-        createdBy: resolveAuditActorId(this.baseService.actor),
+        createdBy,
         createdAt,
       })
       await this.completeLessonSessionIfNeeded(lessonSession)
@@ -211,12 +214,12 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
       await this.requireEnrollmentForClassGroup({ studentId, classGroupId: classGroup.id })
       const createdBy = resolveAuditActorId(this.baseService.actor)
       return this.withAcademicState(async () => {
-        const attendance = await this.getOrCreateAttendance(classGroup, date, createdAt)
+        const sheet = await this.openStaffSheet({ kind: AttendanceSheetKind.Daily, classGroupId: classGroup.id, date }, createdBy, createdAt)
         const record = await this.saveAttendanceRecord({
           id,
           studentId,
-          anchor: { attendanceId: attendance.id },
-          date: attendance.startsAt,
+          sheet,
+          at: sheet.date,
           status,
           createdBy,
           createdAt,
@@ -246,13 +249,14 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
       }
       const createdBy = resolveAuditActorId(this.baseService.actor)
       return this.withAcademicState(async () => {
+        const sheet = await this.openStaffSheet({ kind: AttendanceSheetKind.Lesson, lessonSessionId }, createdBy, createdAt)
         const records: AttendanceRecord[] = []
         for (const [studentId, status] of Object.entries(attendanceByStudent)) {
           records.push(await this.saveAttendanceRecord({
             id: `${studentId}-${lessonSessionId}`,
             studentId,
-            anchor: { lessonSessionId },
-            date: lessonSession.startsAt,
+            sheet,
+            at: lessonSession.startsAt,
             status,
             createdBy,
             createdAt,
@@ -286,14 +290,14 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
       }
       const createdBy = resolveAuditActorId(this.baseService.actor)
       return this.withAcademicState(async () => {
-        const attendance = await this.getOrCreateAttendance(classGroup, date, createdAt)
+        const sheet = await this.openStaffSheet({ kind: AttendanceSheetKind.Daily, classGroupId: classGroup.id, date }, createdBy, createdAt)
         const records: AttendanceRecord[] = []
         for (const [studentId, status] of Object.entries(attendanceByStudent)) {
           records.push(await this.saveAttendanceRecord({
-            id: `${studentId}-${attendance.id}`,
+            id: `${studentId}-${sheet.id}`,
             studentId,
-            anchor: { attendanceId: attendance.id },
-            date: attendance.startsAt,
+            sheet,
+            at: sheet.date,
             status,
             createdBy,
             createdAt,
@@ -379,10 +383,10 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
   }: ReviewAttendanceJustificationInput): Promise<AttendanceRecord> {
     return this.withAcademicState(async () => {
       const supplied = [attendanceId, lessonSessionId, assessmentId].filter(Boolean)
-      if (supplied.length !== 1)
-        throw new BusinessRuleViolationError('ATTENDANCE_ANCHOR_REQUIRED', 'Select exactly one attendance occurrence')
-      const anchor: AttendanceAnchor = { attendanceId, lessonSessionId, assessmentId }
-      const existing = await findAttendanceRecordByAnchor(this.repositories, studentId, anchor)
+      const sheetId = supplied.length === 1 ? legacyAnchorSheetId({ attendanceId, lessonSessionId, assessmentId }) : undefined
+      if (!sheetId)
+        throw new BusinessRuleViolationError('ATTENDANCE_ANCHOR_REQUIRED', 'Select exactly one lesson or daily attendance call')
+      const existing = await this.repositories.attendance.findOne({ studentId, sheetId })
       if (!existing) {
         denyResourceAccess()
       }
@@ -418,34 +422,56 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     })
   }
 
+  /**
+   * Staff record marks directly: the call is opened (or reused) and marked submitted, so a
+   * teacher's open draft for the same occurrence must go through corrections afterwards.
+   */
+  private async openStaffSheet(occurrence: AttendanceOccurrence, recordedBy: string | undefined, recordedAt?: Date): Promise<AttendanceSheet> {
+    const context = await resolveAttendanceOccurrence(this.repositories, this.baseService.actor.schoolId, occurrence)
+    const existing = await this.repositories.attendanceSheets.findById(context.sheetId)
+    if (existing?.submitted)
+      return existing
+    const base = existing ?? startSheet(context)
+    const at = recordedAt ?? new Date()
+    const by = recordedBy ?? this.baseService.actor.kind
+    const sheet = base.copyWith({
+      status: AttendanceSheetStatus.Submitted,
+      submittedAt: at,
+      submittedBy: by,
+      version: base.version + 1,
+      history: [...base.history, { at: at.toISOString(), subjectId: by, action: 'staff_recorded', payload: {} }],
+    })
+    await this.baseService.entities.attendanceSheets.save(sheet)
+    return sheet
+  }
+
   private async saveAttendanceRecord({
     id,
     studentId,
-    anchor,
-    date,
+    sheet,
+    at,
     status,
     createdBy,
     createdAt,
   }: {
     id: string
     studentId: string
-    anchor: AttendanceAnchor
-    date: Date
+    sheet: AttendanceSheet
+    at: Date
     status: AttendanceStatus
     createdBy?: string
     createdAt?: Date
   }): Promise<AttendanceRecord> {
     await this.requireStudent(studentId)
-    const classGroupId = await this.resolveAttendanceAnchorClassGroupId(anchor)
-    await this.requireEnrollmentForClassGroup({ studentId, classGroupId, at: date })
-    const existing = await findAttendanceRecordByAnchor(this.repositories, studentId, anchor)
+    await this.requireEnrollmentForClassGroup({ studentId, classGroupId: sheet.classGroupId, at })
+    const existing = await this.repositories.attendance.findOne({ sheetId: sheet.id, studentId })
     const isCorrection = existing !== undefined && existing.status !== status
     const updatedAt = isCorrection ? (createdAt ?? new Date()) : existing?.updatedAt ?? createdAt
     const record = new AttendanceRecord({
       id: existing?.id ?? id,
+      schoolId: sheet.schoolId,
+      sheetId: sheet.id,
       studentId,
-      ...anchor,
-      date,
       status,
       justificationStatus: isCorrection ? AttendanceJustificationStatus.None : existing?.justificationStatus,
       reason: isCorrection ? undefined : existing?.reason,
@@ -462,21 +488,6 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     return record
   }
 
-  private async resolveAttendanceAnchorClassGroupId(anchor: AttendanceAnchor): Promise<string> {
-    if (anchor.attendanceId) {
-      const attendance = await this.repositories.attendances.findById(anchor.attendanceId)
-      if (!attendance) {
-        denyResourceAccess()
-      }
-      return attendance.classGroupId
-    }
-    if (anchor.lessonSessionId) {
-      const lessonSession = await this.requireLessonSession(anchor.lessonSessionId)
-      return lessonSession.classGroupId
-    }
-    denyResourceAccess()
-  }
-
   private async completeLessonSessionIfNeeded(lessonSession: LessonSession): Promise<void> {
     if (lessonSession.status !== OccurrenceStatus.Pending) {
       return
@@ -489,39 +500,6 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     if (classGroup.attendanceMode !== AttendanceMode.Daily) {
       throw new BusinessRuleViolationError('DAILY_ATTENDANCE_MODE_REQUIRED', `Class group ${classGroup.id} is not configured for daily attendance`)
     }
-  }
-
-  private async getOrCreateAttendance(
-    classGroup: ClassGroup,
-    date: Date,
-    createdAt?: Date,
-  ): Promise<Attendance> {
-    const normalizedDate = normalizeDate(date)
-    const attendanceId = this.buildAttendanceId(classGroup.id, normalizedDate)
-    const existing = await this.repositories.attendances.findById(attendanceId)
-    if (existing) {
-      if (existing.classGroupId !== classGroup.id) {
-        denyResourceAccess()
-      }
-      return existing
-    }
-    const endsAt = new Date(normalizedDate)
-    endsAt.setUTCDate(endsAt.getUTCDate() + 1)
-    const attendance = new Attendance({
-      id: attendanceId,
-      schoolId: classGroup.schoolId,
-      classGroupId: classGroup.id,
-      startsAt: normalizedDate,
-      endsAt,
-      displayLabel: 'Daily attendance',
-      createdAt,
-    })
-    await this.baseService.entities.attendances.save(attendance)
-    return attendance
-  }
-
-  private buildAttendanceId(classGroupId: string, date: Date): string {
-    return `${classGroupId}:${date.toISOString().slice(0, 10)}`
   }
 
   private async requireSchedule(scheduleId: string): Promise<Schedule> {

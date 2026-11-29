@@ -1,10 +1,6 @@
-import type { AttendanceAnchor } from './attendance-anchor'
-
 import { z } from 'zod'
 
-import { normalizeDate, parseDomain, zodDate } from '../shared/utils'
-
-import { attendanceAnchorFields, attendanceAnchorKey, refineAttendanceAnchor } from './attendance-anchor'
+import { parseDomain, zodDate } from '../shared/utils'
 
 export enum AttendanceStatus {
   Present = 'present',
@@ -21,9 +17,9 @@ export enum AttendanceJustificationStatus {
 
 export const attendanceRecordBaseSchema = z.object({
   id: z.string().trim().min(1, 'id must not be blank'),
+  schoolId: z.string().trim().min(1, 'schoolId must not be blank'),
+  sheetId: z.string().trim().min(1, 'sheetId must not be blank'),
   studentId: z.string().trim().min(1, 'studentId must not be blank'),
-  ...attendanceAnchorFields,
-  date: zodDate().transform(normalizeDate),
   status: z.nativeEnum(AttendanceStatus),
   justificationStatus: z.nativeEnum(AttendanceJustificationStatus).default(AttendanceJustificationStatus.None),
   reason: z.string().trim().min(1, 'reason must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
@@ -38,7 +34,7 @@ export const attendanceRecordBaseSchema = z.object({
 })
 
 function refineAttendanceRecord(
-  data: AttendanceAnchor & {
+  data: {
     status?: AttendanceStatus
     justificationStatus?: AttendanceJustificationStatus
     justifiedByStaffId?: string
@@ -48,7 +44,6 @@ function refineAttendanceRecord(
   },
   ctx: z.RefinementCtx,
 ) {
-  refineAttendanceAnchor(data, ctx)
   if (data.justifiedByStaffId && !data.justifiedAt) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -91,8 +86,8 @@ export const attendanceRecordCreateSchema = attendanceRecordBaseSchema.omit({ cr
 export const attendanceRecordUpdateSchema = attendanceRecordBaseSchema.partial().required({ id: true }).superRefine(refineAttendanceRecord)
 
 /**
- * Records the presence, absence, or tardiness of a student on a specific date,
- * anchored to a class-wide attendance occurrence or a lesson/assessment occurrence.
+ * One student's mark on an attendance sheet (a lesson call or a class daily entry).
+ * Unique per sheet and student; the sheet carries the occurrence, class group and date.
  */
 export class AttendanceRecord {
   readonly data: AttendanceRecordData
@@ -102,11 +97,9 @@ export class AttendanceRecord {
   }
 
   get id() { return this.data.id }
+  get schoolId() { return this.data.schoolId }
+  get sheetId() { return this.data.sheetId }
   get studentId() { return this.data.studentId }
-  get attendanceId() { return this.data.attendanceId }
-  get lessonSessionId() { return this.data.lessonSessionId }
-  get assessmentId() { return this.data.assessmentId }
-  get date() { return this.data.date }
   get status() { return this.data.status }
   get justificationStatus() { return this.data.justificationStatus }
   get reason() { return this.data.reason }
@@ -119,18 +112,12 @@ export class AttendanceRecord {
   get createdAt() { return this.data.createdAt }
   get updatedAt() { return this.data.updatedAt }
 
-  get anchorKey(): string {
-    return attendanceAnchorKey(this.data)
-  }
-
   copyWith(changes: Partial<AttendanceRecordInput>): AttendanceRecord {
     return new AttendanceRecord({
       id: this.id,
+      schoolId: this.schoolId,
+      sheetId: this.sheetId,
       studentId: this.studentId,
-      attendanceId: this.attendanceId,
-      lessonSessionId: this.lessonSessionId,
-      assessmentId: this.assessmentId,
-      date: this.date,
       status: this.status,
       justificationStatus: this.justificationStatus,
       reason: this.reason,

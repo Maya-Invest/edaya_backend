@@ -67,7 +67,7 @@ export async function validateClassGroupDelete(
     repositories.enrollments.list({ classGroupId: classGroup.id }),
     repositories.classSubjects.list({ classGroupId: classGroup.id }),
     repositories.lessonSessions.list({ classGroupId: classGroup.id }),
-    repositories.attendances.list({ classGroupId: classGroup.id }),
+    repositories.attendanceSheets.list({ classGroupId: classGroup.id }),
     repositories.schedules.list({ classGroupId: classGroup.id }),
     repositories.assessments.list({ classGroupId: classGroup.id }),
     repositories.incidents.list({ classGroupId: classGroup.id }),

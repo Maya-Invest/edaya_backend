@@ -15,7 +15,7 @@ export const studentAttendanceHistoryRow = z.object({
   date: z.string(),
   time: z.string().nullable(),
   label: z.string().nullable(),
-  eventKind: z.enum(['daily', 'lesson', 'assessment']),
+  eventKind: z.enum(['daily', 'lesson']),
   status: z.nativeEnum(AttendanceStatus),
 })
 export const studentAttendanceHistoryPage = z.object({
@@ -46,7 +46,7 @@ export const studentGradeHistoryPage = gradeTotals.extend({
 export type StudentAttendanceHistoryInput = z.infer<typeof studentAttendanceHistoryInput>
 export type StudentGradeHistoryInput = z.infer<typeof studentGradeHistoryInput>
 export interface HistoryBoundary { order: string, id: string }
-export type AttendanceHistoryScopes = { attendance: ResourceAccessScope } & Record<'attendances' | 'lessonSessions' | 'assessments', ResourceAccessScope | null>
+export interface AttendanceHistoryScopes { attendance: ResourceAccessScope, lessonSessions: ResourceAccessScope | null }
 export type GradeHistoryScopes = { assessmentResults: ResourceAccessScope, assessments: ResourceAccessScope } & Record<'classSubjects' | 'subjects', ResourceAccessScope | null>
 export interface StudentHistoryPort {
   /** Null means the pupil is outside the caller's scope. A positive count is capped and still requires the scoped history read. */

@@ -56,6 +56,8 @@ export const CLEAR_TABLE_ORDER = [
   'class_subjects',
   'assessments',
   'attendance_records',
+  'attendance_records_archive',
+  'attendance_sheets',
   'message_deliveries',
   'announcement_targets',
   'announcements',

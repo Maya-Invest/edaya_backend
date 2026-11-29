@@ -15,6 +15,7 @@ import { academicStateLock, assertMarksRevision, enrollmentEffectiveAt } from '.
 import { loadReportAssessmentContext, scopeReportAssessmentContext } from '../../capabilities/academics/report-assessment-context'
 import { hydrateReportRevision } from '../../capabilities/academics/report-comment-revisions'
 import { preserveReportComments } from '../../capabilities/academics/report-comments'
+import { sheetsForRecords } from '../../capabilities/attendance/sheets'
 import { DOCUMENT_RENDER_KIND } from '../../capabilities/documents/durable-document-render'
 import { documentNumberLockKey } from '../../capabilities/documents/persist-requested-issuance'
 import { REPORT_CARD_PUBLISHED_EVENT_KEY, runWorkflowNotifications } from '../../capabilities/notifications'
@@ -521,9 +522,15 @@ export class AssessmentsServiceWorkflow extends BaseServiceWorkflow {
     endDate,
     periods,
   }: { studentId: string } & ({ startDate: Date, endDate: Date, periods?: never } | { periods: readonly AcademicPeriod[], startDate?: never, endDate?: never })): Promise<AttendanceSummary> {
-    const records = await this.repositories.attendance.list({
-      studentId,
-      ...(periods ? { $or: periods.map(period => ({ date: { $gte: normalizeDate(period.startDate), $lte: normalizeDate(period.endDate) } })) } : { date: { $gte: normalizeDate(startDate!), $lte: normalizeDate(endDate!) } }),
+    const ranges = periods
+      ? periods.map(period => ({ from: normalizeDate(period.startDate), to: normalizeDate(period.endDate) }))
+      : [{ from: normalizeDate(startDate!), to: normalizeDate(endDate!) }]
+    const marks = await this.repositories.attendance.list({ studentId })
+    const sheets = await sheetsForRecords(this.repositories, marks)
+    // A mark counts when its call's calendar day falls inside one of the ranges.
+    const records = marks.filter((record) => {
+      const day = sheets.get(record.sheetId)?.date
+      return day !== undefined && ranges.some(range => day >= range.from && day <= range.to)
     })
     let presentCount = 0
     let absenceCount = 0

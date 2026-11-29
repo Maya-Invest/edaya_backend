@@ -39,7 +39,7 @@ const entityRules: { [K in CoreEntityKey]: EntityRule<K> } = {
   messageDeliveries: { read: [Permission.COMMUNICATION_READ, Permission.PERSONAL_COMMUNICATIONS_READ], write: Permission.COMMUNICATION_DRAFT_MANAGE, delete: Permission.COMMUNICATION_DRAFT_MANAGE },
   schoolNotificationTemplates: { read: [Permission.SCHOOL_LIFECYCLE_MANAGE], write: [] },
   attendance: { read: [Permission.ATTENDANCE_READ, Permission.ATTENDANCE_RECORD, Permission.ATTENDANCE_MANAGE], write: attendanceWriteAction, delete: Permission.ATTENDANCE_MANAGE },
-  attendances: { read: [Permission.ATTENDANCE_READ, Permission.ATTENDANCE_RECORD], write: Permission.ATTENDANCE_RECORD, delete: Permission.ATTENDANCE_MANAGE },
+  attendanceSheets: { read: [Permission.ATTENDANCE_READ, Permission.ATTENDANCE_RECORD], write: Permission.ATTENDANCE_RECORD, delete: Permission.ATTENDANCE_MANAGE },
   calendarEvents: { read: [Permission.TIMETABLE_READ], write: Permission.SCHOOL_CONFIGURE },
   lessonSessions: { read: [Permission.TIMETABLE_READ, Permission.TIMETABLE_MANAGE, Permission.GRADE_MANAGE, Permission.ATTENDANCE_RECORD, Permission.CLASS_LOGBOOK_READ, Permission.CLASS_LOGBOOK_MANAGE, Permission.DISCIPLINE_CREATE], write: resolveLessonSessionWriteAction, delete: Permission.TIMETABLE_MANAGE },
   periodDefinitions: { read: [Permission.WORKSPACE_ACCESS], write: [Permission.SCHOOL_CONFIGURE] },
@@ -233,8 +233,7 @@ function resolveLessonSessionWriteAction(
 function attendanceWriteAction(entity: AttendanceRecord, existing: AttendanceRecord | undefined): Permission {
   if (!existing)
     return Permission.ATTENDANCE_RECORD
-  if (entity.studentId !== existing.studentId || entity.anchorKey !== existing.anchorKey
-    || entity.date.getTime() !== existing.date.getTime() || entity.status !== existing.status) {
+  if (entity.studentId !== existing.studentId || entity.sheetId !== existing.sheetId || entity.status !== existing.status) {
     return Permission.ATTENDANCE_MANAGE
   }
   if (entity.justificationStatus !== existing.justificationStatus || entity.reason !== existing.reason

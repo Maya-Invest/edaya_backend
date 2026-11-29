@@ -2,7 +2,7 @@ import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { PGlite } from '@electric-sql/pglite'
 import type { PostgresSchoolRepositories } from '../src/postgres-school-repositories'
 import { AccessPolicies, ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createPlatformActorMetadata, createPlatformUser, createS2sActorMetadata, createS2sClient, createStaffActorMetadata, createStudentActorMetadata, createSystemActorMetadata, createTeacherActorMetadata, PlatformPolicies } from '@edaya/authorization'
-import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Assessment, AssessmentResult, Attachment, AttachmentOwnerKind, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, CatalogService, CatalogServiceCategory, CatalogServiceStatus, ChargeStatus, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus, ClassSubjectProgress, corePermissionDefinition, Incident, IncidentInvolvementRole, IncidentKind, LessonSession, noOpNotificationGateway, Payment, PaymentKind, PaymentMethod, PaymentStatus, Permission, PlatformUser, S2sClient, StaffMember, StaffPermissionAssignment, Student, StudentCharge, StudentIncidentInvolvement, StudentServiceEnrollment, StudentStatus, StudentYearAccount, studentYearAccountId, SubjectMatter, Teacher, withShortName } from '@edaya/core'
+import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Assessment, AssessmentResult, Attachment, AttachmentOwnerKind, AttendanceJustificationStatus, AttendanceRecord, AttendanceSheet, AttendanceSheetKind, AttendanceSheetStatus, AttendanceStatus, CatalogService, CatalogServiceCategory, CatalogServiceStatus, ChargeStatus, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus, ClassSubjectProgress, corePermissionDefinition, Incident, IncidentInvolvementRole, IncidentKind, LessonSession, noOpNotificationGateway, Payment, PaymentKind, PaymentMethod, PaymentStatus, Permission, PlatformUser, S2sClient, StaffMember, StaffPermissionAssignment, Student, StudentCharge, StudentIncidentInvolvement, StudentServiceEnrollment, StudentStatus, StudentYearAccount, studentYearAccountId, SubjectMatter, Teacher, withShortName } from '@edaya/core'
 import { SchoolService } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pglite'
@@ -297,9 +297,14 @@ describe('authorization policies against native repository scopes', () => {
       insert into assessments select (jsonb_populate_record(null::assessments,to_jsonb(a)||'{"id":"exam-second"}')).*
         from assessments a where a.id='assessment-math';
       insert into assessment_results(id,student_id,assessment_id,score,created_at) values ('second','student-a','exam-second',0,now());
-      insert into attendance_records(id,student_id,assessment_id,date,status,justification_status,created_at,updated_at)
-        values ('owned','student-a','assessment-math','2026-05-01','present','none',now(),now()),
-               ('elsewhere','student-other','assessment-other','2026-05-01','absent','none',now(),now());
+      insert into lesson_sessions(id,school_id,class_group_id,class_subject_id,status,is_exception,starts_at,ends_at,calendar_date,display_label,created_at)
+        values ('history-math','school-a','class-a','math-a','completed',false,'2026-05-01T09:00:00Z','2026-05-01T10:00:00Z','2026-05-01','Math',now());
+      insert into attendance_sheets(id,school_id,class_group_id,kind,lesson_session_id,date,status,version,submitted_at,submitted_by,created_at,updated_at)
+        values ('lesson:history-math','school-a','class-a','lesson','history-math','2026-05-01','submitted',1,now(),'test',now(),now()),
+               ('daily:class-other:2026-05-01','school-a','class-other','daily',null,'2026-05-01','submitted',1,now(),'test',now(),now());
+      insert into attendance_records(id,school_id,sheet_id,student_id,status,justification_status,created_at,updated_at)
+        values ('owned','school-a','lesson:history-math','student-a','present','none',now(),now()),
+               ('elsewhere','school-a','daily:class-other:2026-05-01','student-other','absent','none',now(),now());
     `)
     const service = schoolService()
     const input = { studentId: 'student-a', limit: 1 }
@@ -311,7 +316,10 @@ describe('authorization policies against native repository scopes', () => {
     expect(next.items.map(row => row.id)).toEqual(['1-math'])
     const attendance = await service.getStudentAttendanceHistory(input)
     expect(attendance).toMatchObject({ present: 1, absent: 0, late: 0 })
-    expect(attendance.items.map(row => row.label)).toEqual(['Math'])
+    // The lesson label needs its own read access; the mark alone does not reveal it.
+    expect(attendance.items.map(row => row.label)).toEqual([null])
+    await addGrant(Permission.TIMETABLE_READ)
+    expect((await service.getStudentAttendanceHistory(input)).items.map(row => row.label)).toEqual(['Math'])
     for (const studentId of ['student-other', 'student-b', 'missing']) {
       await expect(service.getStudentGradeHistory({ studentId })).rejects.toThrow()
       await expect(service.getStudentAttendanceHistory({ studentId })).rejects.toThrow()
@@ -881,7 +889,9 @@ describe('authorization policies against native repository scopes', () => {
   test('attendance recording cannot correct an existing mark or approve a justification', async () => {
     const records = schoolService().baseService.entities.attendance
     await addGrant(Permission.ATTENDANCE_RECORD)
-    const record = new AttendanceRecord({ id: 'absence', studentId: 'student-a', assessmentId: 'assessment-math', date: new Date('2026-05-01'), status: AttendanceStatus.Absent })
+    await repositories.lessonSessions.save(new LessonSession({ id: 'attendance-lesson', schoolId: 'school-a', classGroupId: 'class-a', classSubjectId: 'math-a', startsAt: new Date('2026-05-01T09:00:00Z'), endsAt: new Date('2026-05-01T10:00:00Z'), displayLabel: 'Math' }))
+    await repositories.attendanceSheets.save(new AttendanceSheet({ id: 'lesson:attendance-lesson', schoolId: 'school-a', classGroupId: 'class-a', kind: AttendanceSheetKind.Lesson, lessonSessionId: 'attendance-lesson', date: new Date('2026-05-01'), status: AttendanceSheetStatus.Submitted, submittedAt: new Date('2026-05-01'), submittedBy: 'test' }))
+    const record = new AttendanceRecord({ id: 'absence', schoolId: 'school-a', sheetId: 'lesson:attendance-lesson', studentId: 'student-a', status: AttendanceStatus.Absent })
     await records.save(record)
     await expect(records.save(record.copyWith({ status: AttendanceStatus.Present }))).rejects.toThrow()
     const reviewed = record.copyWith({ justificationStatus: AttendanceJustificationStatus.Excused, reason: 'Medical', justifiedAt: new Date(), justifiedByStaffId: 'staff-a' })

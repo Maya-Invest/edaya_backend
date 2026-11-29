@@ -1,5 +1,6 @@
 import type { DocumentRendererPort, NotificationGatewayPort, ReportCardResultInput } from '@edaya/core'
-import { AcademicPeriod, AcademicPeriodType, Assessment, AssessmentKind, AssessmentResult, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, ClassSubject, GradeLevel, GradeScale, Guardian, GuardianStudentLink, LessonSession, noOpNotificationGateway, ReportCardResult, ReportCardResultStatus, ReportModule, Student, Subject, withShortName } from '@edaya/core'
+import { AcademicPeriod, AcademicPeriodType, Assessment, AssessmentKind, AssessmentResult, AttendanceJustificationStatus, AttendanceStatus, ClassSubject, GradeLevel, GradeScale, Guardian, GuardianStudentLink, LessonSession, noOpNotificationGateway, ReportCardResult, ReportCardResultStatus, ReportModule, Student, Subject, withShortName } from '@edaya/core'
+import { lessonMark } from '../../support/attendance-marks'
 import { seedSubjectParticipation } from '../../support/seed-subject-participation'
 import { createStudentTransitionContext } from './student-workflow-context'
 
@@ -19,7 +20,7 @@ export async function createReportCardContext({ existingReportCard, notification
   for (const [index, status] of [AttendanceStatus.Present, AttendanceStatus.Absent, AttendanceStatus.Late].entries()) {
     const startsAt = new Date(`2026-02-0${index + 1}T09:00:00Z`)
     await repositories.lessonSessions.save(new LessonSession({ id: `session-${index}`, schoolId: 'sch1', classGroupId: 'cg1', classSubjectId: 'cs1', displayLabel: 'Math', startsAt, endsAt: new Date(startsAt.getTime() + 3600000) }))
-    await repositories.attendance.save(new AttendanceRecord({ id: `attendance-${index}`, studentId: 'stu1', lessonSessionId: `session-${index}`, status, date: startsAt, ...(status === AttendanceStatus.Absent ? { justificationStatus: AttendanceJustificationStatus.Excused, justifiedByStaffId: 'user1', justifiedAt: startsAt } : {}) }))
+    await lessonMark(repositories, `session-${index}`, { id: `attendance-${index}`, studentId: 'stu1', status, ...(status === AttendanceStatus.Absent ? { justificationStatus: AttendanceJustificationStatus.Excused, justifiedByStaffId: 'user1', justifiedAt: startsAt } : {}) })
   }
   const student = (await repositories.students.findById('stu1'))!
   await repositories.students.save(new Student({ ...student.data, subjectId: 'subject-stu1' }))

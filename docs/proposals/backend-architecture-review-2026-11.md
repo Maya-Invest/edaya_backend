@@ -184,6 +184,7 @@ As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the wor
 | 3.1 + 3.2 timetable | `capabilities/timetable/` now holds `timetable-generation-workflow.ts` and `queries/timetable.ts`. The workflow receives 19 named repositories through the `timetableGeneration` scope instead of 30 reaches into the shared bundle. The shared helpers (`collectNonSchoolDates`, `resolveWeeklyTemplateSpace`, `regeneratableSessionIds`) declare the repositories they read. Homeroom lookups use school-bound reads instead of `AccessFacts`. The guard covers the folder. |
 | 3.1 + 3.2 access control | `capabilities/access-control/` now holds `access-control-workflow.ts` and the five staff-permission entity configs. The grant planner takes named `GrantPlanRepositories` for its own reads plus an optional `delegation` input (the actor and the authorization policy's repositories) for delegation checks, so data access and authorization stay separate. The workflow has no remaining reach into the shared bundle, and the guard covers the folder. |
 | 3.1 + 3.2 conversations | `capabilities/conversations/conversations-workflow.ts` uses a six-repository `conversations` scope. School-bound reads go through the shared `capabilities/shared/school-bound.ts`, which fails closed with `AuthorizationError` instead of the old `forSchool!` assertions (now used by timetable too). The business-preferences workflow got its own scope. One guard rule now covers all of `capabilities/`, except the generic import engine, which addresses repositories by key. |
+| Attendance model | Rebuilt around one sheet per call (lesson or class daily entry); see [attendance-model-rebuild.md](./attendance-model-rebuild.md). Includes a data-preserving migration that archives rows it cannot carry over. |
 | Config linter | `tests/services/managed-entities/config-linter.test.ts` now scans every `capabilities/<area>/entity-configs/` folder as well as the legacy config root. Moving the finance configs in the pilot had quietly removed them from its checks; they are covered again. |
 
 ### Deferred, with reasons
@@ -198,15 +199,29 @@ As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the wor
 | 4.2 authorization containment | Do per capability, with 3.1. |
 | 4.3 performance | Benchmark first. `accountRequiresPrivilegedTotp` makes up to three small queries per membership, on sign-in only, so it is not worth changing unmeasured. |
 
+### Attendance findings (2026-11-29)
+
+**Correction:** `attendance` and `attendances` are not two exposures of one concept.
+
+| Public name | Entity | What it is | Gates today |
+| --- | --- | --- | --- |
+| `attendances` | `Attendance` | Class-wide daily attendance occurrence (primary-school daily mode) | None: no save or delete gate, and explicitly exempted in the config linter |
+| `attendance` | `AttendanceRecord` | One student's mark for a lesson, assessment or daily occurrence | Roster membership, no correction of reviewed records, justification rules |
+
+- **Writers:** every production writer uses commands (`recordAttendance`, `recordClassDailyAttendance`, `recordDailyAttendance`, `recordLessonSessionAttendance`, `saveTeacherAttendanceDraft`, `submitTeacherAttendance`, `recordTeacherAttendanceArrival`, `recordTeacherAttendanceDeparture`, `requestAttendanceJustification`, `reviewAttendanceJustification`). That covers seeding over HTTP and the mobile teacher app. The web app only reads.
+- **Generic writes:** no client or test calls the generic HTTP write routes for either entity. Generic `save` appears only in-process (seeding's in-process adapter and test helpers), which a route change does not affect.
+- **Decision (2026-11-29): both are now `COMMAND_ONLY`.** Their generic `save`, `batch-save`, `delete` and `batch-delete` routes are removed; reads are unchanged. The original recommendation was to make both `COMMAND_ONLY`. This removes unguarded occurrence deletes and a second path for record changes that bypasses the teacher-correction lifecycle. Renaming the public names to `attendance-records` and `attendance-occurrences` would remove the naming trap, but it breaks the web and mobile readers, so do it later in a coordinated client release.
+
 ### Generic CRUD decisions needed (4.1)
 
-Suggested classification of the `PUBLIC_CRUD` entities (31 at review time, 30 now). *Reference* keeps generic CRUD; *stateful* should become command-only once the frontend uses commands.
+Suggested classification of the `PUBLIC_CRUD` entities (31 at review time, 28 now). *Reference* keeps generic CRUD; *stateful* should become command-only once the frontend uses commands.
 
 | Suggested | Entities |
 | --- | --- |
 | Reference data | `academic-periods`, `academic-years`, `grade-levels`, `grade-scales`, `period-definitions`, `subject-categories`, `resources`, `resource-assignments`, `schedules`, `teacher-unavailabilities`, `calendar-events` |
 | Decided | `message-deliveries` is now `COMMAND_ONLY` (2026-11-29). Deliveries change only through `recordDelivery`, `applyDeliveryEvent`, `markDeliveryRead` and the notification pipeline; the generic `save`, `batch-save`, `delete` and `batch-delete` routes are removed. |
-| Stateful, review first | `attendance` / `attendances` (two exposures of one concept), `assessments`, `incidents`, `student-incident-involvements`, `disciplinary-actions`, `student-disciplinary-actions`, `lesson-sessions` |
+| Decided | `attendance` and `attendances` are now `COMMAND_ONLY` (2026-11-29); see Attendance findings. |
+| Stateful, review first | `assessments`, `incidents`, `student-incident-involvements`, `disciplinary-actions`, `student-disciplinary-actions`, `lesson-sessions` |
 | Identity and access | `schools`, `staff-members`, `staff-assignments`, `teachers`, `teacher-assignments`, `guardians`, `guardian-links` |
 | Messaging and notes | `announcements`, `announcement-targets`, `student-notes`, `class-groups` |
 

@@ -547,6 +547,13 @@
       "when": 1794096000014,
       "tag": "0077_whatsapp_template_status",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794096000015,
+      "tag": "0078_attendance_sheets",
+      "breakpoints": true
     }
   ]
 }

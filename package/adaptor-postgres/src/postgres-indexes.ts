@@ -145,18 +145,17 @@ export function definePerformanceIndexes(tableName: string, table: Record<string
         index('lesson_sessions_school_id_idx').on(col(table, 'schoolId')),
         index('lesson_sessions_schedule_calendar_date_idx').on(col(table, 'scheduleId'), col(table, 'calendarDate')),
       ]
-    case 'attendances':
+    case 'attendance_sheets':
       return [
-        index('attendances_class_group_id_idx').on(col(table, 'classGroupId')),
-        index('attendances_school_id_idx').on(col(table, 'schoolId')),
+        index('attendance_sheets_school_class_date_idx').on(col(table, 'schoolId'), col(table, 'classGroupId'), col(table, 'date')),
+        uniqueIndex('attendance_sheets_lesson_session_uidx').on(col(table, 'lessonSessionId')),
       ]
     case 'calendar_events':
       return [index('calendar_events_school_year_idx').on(col(table, 'schoolId'), col(table, 'academicYearId'))]
     case 'attendance_records':
       return [
-        index('attendance_records_student_id_idx').on(col(table, 'studentId')),
-        index('attendance_records_attendance_id_idx').on(col(table, 'attendanceId')),
-        index('attendance_records_lesson_session_id_idx').on(col(table, 'lessonSessionId')),
+        uniqueIndex('attendance_records_sheet_student_uidx').on(col(table, 'sheetId'), col(table, 'studentId')),
+        index('attendance_records_school_student_idx').on(col(table, 'schoolId'), col(table, 'studentId')),
       ]
     case 'announcements':
       return [index('announcements_school_id_idx').on(col(table, 'schoolId'))]

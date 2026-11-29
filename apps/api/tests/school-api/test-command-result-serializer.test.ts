@@ -28,7 +28,7 @@ describe("serializeCommandResult", () => {
   });
 
   it("serializes bulk attendance as the declared flat response list", () => {
-    const attendance = new AttendanceRecord({ id: "record-1", studentId: "student-1", attendanceId: "day-1", date: new Date("2026-09-28"), status: AttendanceStatus.Present });
+    const attendance = new AttendanceRecord({ id: "record-1", schoolId: "school-1", sheetId: "daily:class-1:2026-09-28", studentId: "student-1", status: AttendanceStatus.Present });
     const serialized = serializeCommandResult([attendance]);
     expect(serialized).toEqual([attendance.data]);
     expect(serialized).not.toEqual([{ data: attendance.data }]);

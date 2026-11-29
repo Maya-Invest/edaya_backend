@@ -186,8 +186,10 @@ describe('delayed notification dispatch uses current business facts', () => {
       INSERT INTO incidents (id, school_id, title, description, date, kind, reporter_id, class_group_id, status, created_at, updated_at)
         VALUES ('incident', 'school-a', 'Notice', 'Details', NOW(), 'minor_infraction', 'staff-a', 'class-a', 'open', NOW(), NOW());
       INSERT INTO student_incident_involvements (id, student_id, incident_id, role, created_at) VALUES ('involvement', 'student-a', 'incident', 'subject', NOW());
-      INSERT INTO attendance_records (id, student_id, assessment_id, date, status, justification_status, created_at, updated_at)
-        VALUES ('attendance', 'student-a', 'assessment-math', NOW(), 'absent', 'pending', NOW(), NOW());
+      INSERT INTO attendance_sheets (id, school_id, class_group_id, kind, date, status, version, submitted_at, submitted_by, created_at, updated_at)
+        VALUES ('daily:class-a:2026-05-01', 'school-a', 'class-a', 'daily', '2026-05-01', 'submitted', 1, NOW(), 'test', NOW(), NOW());
+      INSERT INTO attendance_records (id, school_id, sheet_id, student_id, status, justification_status, created_at, updated_at)
+        VALUES ('attendance', 'school-a', 'daily:class-a:2026-05-01', 'student-a', 'absent', 'pending', NOW(), NOW());
     `)
   }
 
@@ -207,8 +209,8 @@ describe('delayed notification dispatch uses current business facts', () => {
   test('attendance notices honor the exact link opt-out and corrected source', async () => {
     await sourceRecords()
     const row = await fixture.repositories.attendance.findById('attendance')
-    const metadata = { studentId: 'student-a', anchorKey: row!.anchorKey, status: 'absent' }
-    const input = await request(guardian, 'attendance.recorded', metadata, `attendance.recorded:student-a:${row!.anchorKey}:absent`)
+    const metadata = { studentId: 'student-a', anchorKey: row!.sheetId, status: 'absent' }
+    const input = await request(guardian, 'attendance.recorded', metadata, `attendance.recorded:student-a:${row!.sheetId}:absent`)
     expect((await resolve(input))?.recipient.id).toBe('guardian-a')
     await fixture.db.exec('UPDATE guardian_student_links SET receives_attendance_alerts = false WHERE id = \'guardian-link\'')
     expect(await resolve(input)).toBeUndefined()

@@ -393,17 +393,17 @@ export const clientBindings = {
           "batchDelete": true
         }
       },
-      "attendances": {
-        "publicName": "attendances",
-        "schemaName": "AttendanceOccurrence",
-        "allowDirectSave": true,
+      "attendanceSheets": {
+        "publicName": "attendance-sheets",
+        "schemaName": "AttendanceSheet",
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "calendarEvents": {
@@ -422,14 +422,14 @@ export const clientBindings = {
       "attendance": {
         "publicName": "attendance",
         "schemaName": "Attendance",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "announcements": {

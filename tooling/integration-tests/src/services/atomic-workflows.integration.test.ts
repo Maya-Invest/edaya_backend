@@ -177,7 +177,8 @@ describeIntegration('atomic workflow safeguards', () => {
       lessonSessionId: 'lesson',
       attendanceByStudent: { student: AttendanceStatus.Present, missing: AttendanceStatus.Absent },
     })).rejects.toMatchObject({ code: AuthorizationErrorCode.Forbidden })
-    expect(await repositories.attendanceRepository.list({ lessonSessionId: 'lesson' })).toHaveLength(0)
+    expect(await repositories.attendanceRepository.list({ sheetId: 'lesson:lesson' })).toHaveLength(0)
+    expect(await repositories.attendanceSheetRepository.findById('lesson:lesson')).toBeUndefined()
   })
 
   it('rolls back materialized lesson sessions when a later occurrence save fails', async () => {

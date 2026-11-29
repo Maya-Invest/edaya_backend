@@ -9776,7 +9776,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendances/list": {
+    "/core/entities/attendance-sheets/list": {
         parameters: {
             query?: never;
             header?: never;
@@ -9785,15 +9785,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** List Attendances */
-        post: operations["entities.attendances.list"];
+        /** List Attendance Sheets */
+        post: operations["entities.attendanceSheets.list"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendances/one": {
+    "/core/entities/attendance-sheets/one": {
         parameters: {
             query?: never;
             header?: never;
@@ -9802,15 +9802,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Find one Attendances */
-        post: operations["entities.attendances.one"];
+        /** Find one Attendance Sheets */
+        post: operations["entities.attendanceSheets.one"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendances/count": {
+    "/core/entities/attendance-sheets/count": {
         parameters: {
             query?: never;
             header?: never;
@@ -9819,93 +9819,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Count Attendances */
-        post: operations["entities.attendances.count"];
+        /** Count Attendance Sheets */
+        post: operations["entities.attendanceSheets.count"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendances/{id}": {
+    "/core/entities/attendance-sheets/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Attendances */
-        get: operations["entities.attendances.get"];
+        /** Get Attendance Sheets */
+        get: operations["entities.attendanceSheets.get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendances/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Attendances */
-        post: operations["entities.attendances.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendances/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Attendances */
-        post: operations["entities.attendances.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendances/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Attendances */
-        post: operations["entities.attendances.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendances/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Attendances */
-        post: operations["entities.attendances.batchDelete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10110,74 +10042,6 @@ export interface paths {
         get: operations["entities.attendance.get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendance/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save Attendance Records */
-        post: operations["entities.attendance.save"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendance/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Attendance Records */
-        post: operations["entities.attendance.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendance/batch-save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch save Attendance Records */
-        post: operations["entities.attendance.batchSave"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/entities/attendance/batch-delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Batch delete Attendance Records */
-        post: operations["entities.attendance.batchDelete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15356,7 +15220,7 @@ export interface components {
                 time: string | null;
                 label: string | null;
                 /** @enum {string} */
-                eventKind: "daily" | "lesson" | "assessment";
+                eventKind: "daily" | "lesson";
                 /** @enum {string} */
                 status: "present" | "absent" | "late";
             }[];
@@ -19622,11 +19486,9 @@ export interface components {
         };
         Attendance: {
             id: string;
+            schoolId: string;
+            sheetId: string;
             studentId: string;
-            attendanceId?: string | null;
-            lessonSessionId?: string | null;
-            assessmentId?: string | null;
-            date: unknown;
             /** @enum {string} */
             status: "present" | "absent" | "late";
             /**
@@ -19647,21 +19509,19 @@ export interface components {
         RecordAttendanceCommand: {
             id: string;
             studentId: string;
-            attendanceId?: string | null;
-            lessonSessionId?: string | null;
-            assessmentId?: string | null;
             /** @enum {string} */
             status: "present" | "absent" | "late";
             createdAt?: unknown;
+            lessonSessionId: string;
         };
         RecordDailyAttendanceCommand: {
             id: string;
             studentId: string;
-            date: unknown;
             /** @enum {string} */
             status: "present" | "absent" | "late";
             createdAt?: unknown;
             classGroupId: string;
+            date: unknown;
         };
         AttendanceCommandListResponse: components["schemas"]["Attendance"][];
         RecordLessonSessionAttendanceCommand: {
@@ -22057,27 +21917,51 @@ export interface components {
         LessonSessionsBatchSave: {
             entities: components["schemas"]["LessonSession"][];
         };
-        AttendanceOccurrence: {
+        AttendanceSheet: {
             id: string;
             schoolId: string;
             classGroupId: string;
-            startsAt: unknown;
-            endsAt: unknown;
-            displayLabel: string;
+            /** @enum {string} */
+            kind: "lesson" | "daily";
+            lessonSessionId?: string | null;
+            date: unknown;
+            /**
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "submitted";
+            /** @default 0 */
+            version: number;
+            /** @default [] */
+            draftEntries: {
+                studentId: string;
+                /** @enum {string} */
+                status: "present" | "absent" | "late";
+                notes?: string | null;
+                teacherExplanation?: string | null;
+            }[];
+            /** @default [] */
+            rosterStudentIds: string[];
+            submittedAt?: unknown;
+            submittedBy?: string | null;
+            /** @default [] */
+            history: {
+                at: string;
+                subjectId: string;
+                action: string;
+                payload: {
+                    [key: string]: unknown;
+                };
+            }[];
             createdAt?: unknown;
+            updatedAt?: unknown;
         };
         Filter_25: Record<string, never>;
-        AttendancesBatchSave: {
-            entities: components["schemas"]["AttendanceOccurrence"][];
-        };
         Filter_26: Record<string, never>;
         CalendarEventsBatchSave: {
             entities: components["schemas"]["CalendarEvent"][];
         };
         Filter_27: Record<string, never>;
-        AttendanceRecordsBatchSave: {
-            entities: components["schemas"]["Attendance"][];
-        };
         Filter_28: Record<string, never>;
         AnnouncementsBatchSave: {
             entities: components["schemas"]["Announcement"][];
@@ -67525,14 +67409,14 @@ export interface operations {
             };
         };
     };
-    "entities.attendances.list": {
+    "entities.attendanceSheets.list": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description Attendances query */
+        /** @description Attendance Sheets query */
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["Filter_25"] & {
@@ -67547,13 +67431,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Listed Attendances */
+            /** @description Listed Attendance Sheets */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceOccurrence"][];
+                    "application/json": components["schemas"]["AttendanceSheet"][];
                 };
             };
             /** @description Invalid request payload */
@@ -67611,14 +67495,14 @@ export interface operations {
             };
         };
     };
-    "entities.attendances.one": {
+    "entities.attendanceSheets.one": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description Attendances query */
+        /** @description Attendance Sheets query */
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["Filter_25"] & {
@@ -67633,13 +67517,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Found Attendances */
+            /** @description Found Attendance Sheets */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceOccurrence"];
+                    "application/json": components["schemas"]["AttendanceSheet"];
                 };
             };
             /** @description Invalid request payload */
@@ -67675,7 +67559,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Attendances not found */
+            /** @description Attendance Sheets not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -67708,14 +67592,14 @@ export interface operations {
             };
         };
     };
-    "entities.attendances.count": {
+    "entities.attendanceSheets.count": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description Attendances query */
+        /** @description Attendance Sheets query */
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["Filter_25"] & {
@@ -67730,7 +67614,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Counted Attendances */
+            /** @description Counted Attendance Sheets */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -67796,7 +67680,7 @@ export interface operations {
             };
         };
     };
-    "entities.attendances.get": {
+    "entities.attendanceSheets.get": {
         parameters: {
             query?: never;
             header?: never;
@@ -67807,13 +67691,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Fetched Attendances */
+            /** @description Fetched Attendance Sheets */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceOccurrence"];
+                    "application/json": components["schemas"]["AttendanceSheet"];
                 };
             };
             /** @description Invalid request payload */
@@ -67849,348 +67733,8 @@ export interface operations {
                     };
                 };
             };
-            /** @description Attendances not found */
+            /** @description Attendance Sheets not found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendances.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendances entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AttendanceOccurrence"];
-            };
-        };
-        responses: {
-            /** @description Saved Attendances */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttendanceOccurrence"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendances.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendances delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Attendances */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendances.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendances batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AttendancesBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Attendances */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendances.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendances batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Attendances */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -69245,346 +68789,6 @@ export interface operations {
             };
             /** @description Attendance Records not found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendance.save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendance Records entity */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Attendance"];
-            };
-        };
-        responses: {
-            /** @description Saved Attendance Records */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Attendance"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendance.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendance Records delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityDelete"];
-            };
-        };
-        responses: {
-            /** @description Deleted Attendance Records */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendance.batchSave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendance Records batch save request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AttendanceRecordsBatchSave"];
-            };
-        };
-        responses: {
-            /** @description Batch saved Attendance Records */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        ids: string[];
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Use a domain command for this entity */
-            405: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "entities.attendance.batchDelete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Attendance Records batch delete request */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CoreEntityBatchDelete"];
-            };
-        };
-        responses: {
-            /** @description Batch deleted Attendance Records */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };

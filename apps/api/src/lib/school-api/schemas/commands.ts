@@ -1,4 +1,4 @@
-import { academicPeriodSchema, academicYearSchema, AccountInvitationContactChannel, AccountInvitationKind, announcementSchema, announcementTargetSchema, appendIncidentFollowUpSchema, assessmentResultSchema, assessmentSchema, AttachmentOwnerKind, attachmentPurposeSchema, attachmentSchema, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, attendanceRecordSchema, AttendanceStatus, autoBillingSchema, calendarEventSchema, classGroupSchema, classSubjectProgressSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, DeadlineComplianceStatus, decideMarksCorrectionSchema, decideTeacherCorrectionSchema, disciplinaryActionSchema, DOCUMENT_TEMPLATE_KEYS, editTeacherIncidentSchema, EnrollmentEndReason, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, IncidentInvolvementRole, incidentSchema, messageDeliverySchema, PaymentMethod, periodDefinitionSchema, permissionScopeSelectionsSchema, ProgressionDecision, rejectMarksCorrectionSchema, rejectTeacherCorrectionSchema, reportCardResultSchema, requestMarksCorrectionSchema, requestTeacherCorrectionSchema, resourceAssignmentSchema, resourceSchema, reviseMarksCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, scheduleSchema, SCHOOL_ISSUANCE_ASSET_PURPOSES, SCHOOL_PUBLIC_BRANDING_PURPOSES, schoolPhonePolicySchema, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentBaseSchema, staffMemberSchema, staffPermissionProfileSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, StudentDisciplinaryActionStatus, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentSchema, StudentStatus, subjectCategorySchema, subjectMatterSchema, subjectSchema, takeOverTeacherIncidentSchema, teacherSchema, validateTeacherLogbookSchema, zodDate } from "@edaya/core";
+import { academicPeriodSchema, academicYearSchema, AccountInvitationContactChannel, AccountInvitationKind, announcementSchema, announcementTargetSchema, appendIncidentFollowUpSchema, assessmentResultSchema, assessmentSchema, AttachmentOwnerKind, attachmentPurposeSchema, attachmentSchema, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, AttendanceStatus, autoBillingSchema, calendarEventSchema, classGroupSchema, classSubjectProgressSchema, gradeScaleRangeSchema as coreGradeScaleRangeSchema, DeadlineComplianceStatus, decideMarksCorrectionSchema, decideTeacherCorrectionSchema, disciplinaryActionSchema, DOCUMENT_TEMPLATE_KEYS, editTeacherIncidentSchema, EnrollmentEndReason, gradeLevelSchema, gradeScaleSchema, guardianSchema, guardianStudentLinkSchema, IncidentInvolvementRole, incidentSchema, messageDeliverySchema, PaymentMethod, periodDefinitionSchema, permissionScopeSelectionsSchema, ProgressionDecision, rejectMarksCorrectionSchema, rejectTeacherCorrectionSchema, reportCardResultSchema, requestMarksCorrectionSchema, requestTeacherCorrectionSchema, resourceAssignmentSchema, resourceSchema, reviseMarksCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, scheduleSchema, SCHOOL_ISSUANCE_ASSET_PURPOSES, SCHOOL_PUBLIC_BRANDING_PURPOSES, schoolPhonePolicySchema, schoolSchema, staffAssignmentSchema, staffManualPermissionAssignmentBaseSchema, staffMemberSchema, staffPermissionProfileSchema, studentClassEnrollmentSchema, studentDisciplinaryActionSchema, StudentDisciplinaryActionStatus, studentHealthProfileSchema, studentIncidentInvolvementSchema, studentNoteSchema, studentSchema, StudentStatus, subjectCategorySchema, subjectMatterSchema, subjectSchema, takeOverTeacherIncidentSchema, teacherSchema, validateTeacherLogbookSchema, zodDate } from "@edaya/core";
 import { EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_KEYS } from "@edaya/service";
 import { z } from "@hono/zod-openapi";
 import { field, namedObjectSchema, objectFromSchema } from "./helpers";
@@ -523,40 +523,24 @@ export const generateSchoolTimetableCommandSchema = generateClassGroupTimetableC
   .extend({ classGroupIds: z.array(field.id()).min(1).optional() })
   .openapi("GenerateSchoolTimetableCommand");
 
-export const recordAttendanceCommandSchema = objectFromSchema(attendanceRecordSchema)
-  .omit({
-    date: true,
-    justificationStatus: true,
-    reason: true,
-    notes: true,
-    justifiedAt: true,
-    justifiedByStaffId: true,
-    correctedAt: true,
-    correctedByStaffId: true,
-    createdBy: true,
-    updatedAt: true,
-  })
-  .openapi("RecordAttendanceCommand");
+// Staff record a mark against an occurrence; the service resolves the school and attendance sheet.
+const attendanceMarkFields = {
+  id: field.id(),
+  studentId: field.id(),
+  status: z.nativeEnum(AttendanceStatus),
+  createdAt: zodDate().optional(),
+};
 
-export const recordDailyAttendanceCommandSchema = objectFromSchema(attendanceRecordSchema)
-  .omit({
-    attendanceId: true,
-    lessonSessionId: true,
-    assessmentId: true,
-    justificationStatus: true,
-    reason: true,
-    notes: true,
-    justifiedAt: true,
-    justifiedByStaffId: true,
-    correctedAt: true,
-    correctedByStaffId: true,
-    createdBy: true,
-    updatedAt: true,
-  })
-  .extend({
-    classGroupId: field.id(),
-  })
-  .openapi("RecordDailyAttendanceCommand");
+export const recordAttendanceCommandSchema = z.object({
+  ...attendanceMarkFields,
+  lessonSessionId: field.id(),
+}).openapi("RecordAttendanceCommand");
+
+export const recordDailyAttendanceCommandSchema = z.object({
+  ...attendanceMarkFields,
+  classGroupId: field.id(),
+  date: zodDate(),
+}).openapi("RecordDailyAttendanceCommand");
 
 export const reviewAttendanceJustificationCommandSchema = z.object({
   studentId: field.id(),

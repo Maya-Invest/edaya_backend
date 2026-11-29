@@ -2,7 +2,7 @@ import type { Attachment } from '@edaya/core'
 import type { SchoolRepositories } from '../../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../entity-config'
 import { denyResourceAccess } from '@edaya/authorization'
-import { AttachmentOwnerKind, BusinessRuleViolationError, resolveAttendanceRecordSchoolId } from '@edaya/core'
+import { AttachmentOwnerKind, BusinessRuleViolationError } from '@edaya/core'
 import { config } from '../../entity-config'
 import { directSchoolTenant } from '../../entity-config/tenant'
 
@@ -66,10 +66,7 @@ async function resolveAttachmentOwnerContext(
       if (!record) {
         denyResourceAccess()
       }
-      const schoolId = await resolveAttendanceRecordSchoolId(repositories, record)
-      if (!schoolId) {
-        denyResourceAccess()
-      }
+      const schoolId = record.schoolId
       const student = await repositories.students.findById(record.studentId)
       if (!student || student.schoolId !== schoolId) {
         denyResourceAccess()

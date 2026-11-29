@@ -8,8 +8,8 @@ import type {
   Assessment,
   AssessmentResult,
   Attachment,
-  Attendance,
   AttendanceRecord,
+  AttendanceSheet,
   CalendarEvent,
   CatalogService,
   ClassGroup,
@@ -95,7 +95,7 @@ export interface CoreEntityMap {
   payments: Payment
   schedules: Schedule
   lessonSessions: LessonSession
-  attendances: Attendance
+  attendanceSheets: AttendanceSheet
   calendarEvents: CalendarEvent
   attendance: AttendanceRecord
   announcements: Announcement
@@ -173,7 +173,7 @@ export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'payments',
   'schedules',
   'lessonSessions',
-  'attendances',
+  'attendanceSheets',
   'calendarEvents',
   'attendance',
   'announcements',

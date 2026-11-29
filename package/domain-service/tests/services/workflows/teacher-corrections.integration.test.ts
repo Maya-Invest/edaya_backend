@@ -29,13 +29,13 @@ describe('teacher corrections across workflows', () => {
     await f.repositories.lessonSessions.save(new LessonSession({ id: 'new-call', schoolId: 'sch1', classGroupId: 'cg1', classSubjectId: 'cs1', displayLabel: 'Math', startsAt: new Date(now.getTime() - 60000), endsAt: new Date(now.getTime() + 3600000) }))
     const input = { requestId: 'draft', expectedVersion: 0, anchor: { kind: 'lesson' as const, lessonSessionId: 'new-call' }, entries: [{ studentId: 'stu1', status: 'absent' as const }] }
     const draft = await f.teacher.teacherCorrectionsWorkflow.attendanceCall('save', input)
-    expect(await f.repositories.attendance.count({ lessonSessionId: 'new-call' })).toBe(0)
+    expect(await f.repositories.attendance.count({ sheetId: 'lesson:new-call' })).toBe(0)
     expect(draft.locked).toBe(false)
     const submission = { ...input, requestId: 'finish', expectedVersion: 1 }
     await f.teacher.teacherCorrectionsWorkflow.attendanceCall('submit', submission)
     await f.teacher.teacherCorrectionsWorkflow.attendanceCall('submit', submission)
-    expect(await f.repositories.attendance.count({ lessonSessionId: 'new-call' })).toBe(1)
-    const record = (await f.repositories.attendance.findOne({ lessonSessionId: 'new-call' }))!
+    expect(await f.repositories.attendance.count({ sheetId: 'lesson:new-call' })).toBe(1)
+    const record = (await f.repositories.attendance.findOne({ sheetId: 'lesson:new-call' }))!
     await f.teacher.teacherCorrectionsWorkflow.recordArrival({ requestId: 'arrived', recordId: record.id, expectedVersion: 1, occurredAt: now })
     expect((await f.repositories.attendance.findById(record.id))?.status).toBe(AttendanceStatus.Late)
     const state = await f.repositories.teacherCorrections.state('sch1', 'attendance', record.id)
@@ -80,11 +80,9 @@ describe('teacher corrections across workflows', () => {
     const after = await f.teacher.getTeacherAttendanceCall({ anchor })
     expect(after.records.filter(r => r.departedAt)).toHaveLength(1)
     expect(after.records.find(r => r.id === record.id)).toMatchObject({ status: 'present', departedAt: time.toISOString() })
-    // Legacy registers fall back to official records only when no explicit lock exists.
-    const state = (await f.repositories.teacherCorrections.state('sch1', 'attendance', before.key))!
-    await f.repositories.teacherCorrections.saveState({ ...state, locked: false })
-    expect(await f.teacher.getTeacherDailyAttendanceStatus(statusInput)).toEqual({ submitted: false })
-    expect((await f.teacher.getTeacherAttendanceCall({ anchor })).submitted).toBe(false)
+    // The sheet's submitted status is authoritative; a submitted call never reopens as a draft.
+    expect(await f.teacher.getTeacherDailyAttendanceStatus(statusInput)).toEqual({ submitted: true })
+    expect((await f.teacher.getTeacherAttendanceCall({ anchor })).submitted).toBe(true)
     await f.repositories.teacherAssignments.delete('homeroom')
     await expect(f.teacher.getTeacherDailyAttendanceStatus(statusInput)).rejects.toBeInstanceOf(AuthorizationError)
   })
@@ -186,7 +184,7 @@ describe('teacher corrections across workflows', () => {
     const anchor = { kind: 'daily' as const, classGroupId: 'cg1', date: new Date('2026-02-05') }
     const draft = await f.teacher.teacherCorrectionsWorkflow.attendanceCall('save', { requestId: 'daily-draft', expectedVersion: 0, anchor, entries: [{ studentId: 'stu1', status: 'absent' }] })
     await expect(f.teacher.teacherCorrectionsWorkflow.attendanceCall('submit', { requestId: 'incomplete', expectedVersion: draft.version, anchor, entries: [] })).rejects.toMatchObject({ code: 'ATTENDANCE_INCOMPLETE' })
-    expect(await f.repositories.attendances.count()).toBe(0)
+    expect((await f.repositories.attendanceSheets.findById('daily:cg1:2026-02-05'))?.submitted).toBe(false)
     await f.teacher.teacherCorrectionsWorkflow.attendanceCall('submit', { requestId: 'complete', expectedVersion: draft.version, anchor, entries: [{ studentId: 'stu2', status: 'present' }] })
     await f.repositories.enrollments.delete('enr2')
     const call = await f.teacher.getTeacherAttendanceCall({ anchor })

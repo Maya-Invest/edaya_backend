@@ -1,5 +1,4 @@
-import type { AttendanceRecordInput } from '@edaya/core'
-import type { FixtureAttendanceSession, FixtureDailyAttendanceDay } from '../../types'
+import type { FixtureAttendanceMark, FixtureAttendanceSession, FixtureDailyAttendanceDay } from '../../types'
 import { AttendanceStatus } from '@edaya/core'
 
 const CI_6A_STUDENT_IDS = ['ci-s1', 'ci-s2', 'ci-s3', 'ci-s4', 'ci-s5', 'ci-s6'] as const
@@ -179,4 +178,4 @@ export const demoCiPendingJustificationRecordIds = [
 export const demoCiAttendanceRecords = [
   ...(demoCiAttendanceAbsenceSessions as readonly FixtureAttendanceSession[]).flatMap(session => session.records),
   ...demoCiTodayAttendanceSession.records,
-] satisfies readonly AttendanceRecordInput[]
+] satisfies readonly FixtureAttendanceMark[]

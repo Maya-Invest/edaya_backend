@@ -1,6 +1,6 @@
 import type { CoreEntityKey, MessageDelivery, NotificationDispatchRequest } from '@edaya/core'
 import type { AccessPolicies } from './access-policies'
-import { AssessmentKind, CalendarEventKind, MessageDeliveryStatus, Permission, resourceAccessScope } from '@edaya/core'
+import { AssessmentKind, attendanceSheetMatchesSourceKey, CalendarEventKind, MessageDeliveryStatus, Permission, resourceAccessScope } from '@edaya/core'
 import { AccessFacts, denied } from './facts'
 
 /** Durable dispatch binds personal communications to the exact persisted recipient and source. */
@@ -76,7 +76,7 @@ export class NotificationDeliveryAccessPolicy {
         requireSource(studentId, anchorKey, status)
         await this.assertStudentSource(facts, delivery, studentId!, 'attendance')
         const records = await facts.list('attendance', { studentId: studentId! })
-        const record = records.find(row => row.anchorKey === anchorKey && row.status === status)
+        const record = records.find(row => attendanceSheetMatchesSourceKey(row.sheetId, anchorKey!) && row.status === status)
         if (!record)
           return denied('Attendance was removed or corrected')
         await this.assertVisibleStudentRecord(facts, 'attendance', record.id, record.studentId)

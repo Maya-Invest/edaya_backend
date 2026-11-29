@@ -209,7 +209,7 @@ describeIntegration('Shared-repository multi-actor concurrency safeguards', () =
     expect(feeSummaryResult.outstanding.amount).toBe(90000)
 
     // Verify repository persisted states
-    const attendanceRepoRecords = await repositories.attendanceRepository.list({ lessonSessionId: session.id })
+    const attendanceRepoRecords = await repositories.attendanceRepository.list({ sheetId: `lesson:${session.id}` })
     const paymentRepoRecords = await repositories.paymentRepository.list({ academicYearId: 'year' })
 
     expect(attendanceRepoRecords).toHaveLength(1)

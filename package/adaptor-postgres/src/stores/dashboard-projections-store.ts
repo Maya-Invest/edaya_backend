@@ -77,7 +77,10 @@ export class PostgresDashboardProjections implements DashboardProjectionPort {
       enrollments as (${this.source('enrollments', scopes, sql`${tables.studentClassEnrollments.academicYearId} = ${year}`)}),
       active as (select distinct student_id, class_group_id from enrollments where status = 'active' and student_id in (select id from s)),
       ${chargeAgingCtes(this.source('studentCharges', scopes, sql`${tables.studentCharges.academicYearId} = ${year}`), at)},
-      attendance as (${this.source('attendance', scopes, sql`${tables.attendanceRecords.date} >= (select start_date from selected_year) and ${tables.attendanceRecords.date} < (select end_date + interval '1 day' from selected_year) and ((${tables.attendanceRecords.date} >= ${day}::timestamp and ${tables.attendanceRecords.date} < ${day}::timestamp + interval '1 day') or ${tables.attendanceRecords.justificationStatus} = 'pending')`)}),
+      attendance as (select r.*, sh.date from (${this.source('attendance', scopes, sql`${tables.attendanceRecords.schoolId} = ${input.schoolId}`)}) r
+        join attendance_sheets sh on sh.id = r.sheet_id
+        where sh.date >= (select start_date from selected_year) and sh.date < (select end_date + interval '1 day' from selected_year)
+          and ((sh.date >= ${day}::timestamp and sh.date < ${day}::timestamp + interval '1 day') or r.justification_status = 'pending')),
       today as (select * from attendance where date >= ${day}::timestamp and date < ${day}::timestamp + interval '1 day'),
       incidents as (${this.source('incidents', scopes, sql`${tables.incidents.status} = 'open' and ${tables.incidents.date} >= (select start_date from selected_year) and ${tables.incidents.date} < (select end_date + interval '1 day' from selected_year)`)}),
       evaluations as (${this.source('assessments', scopes, sql`${tables.assessments.periodId} = ${period}`)}),

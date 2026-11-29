@@ -1,4 +1,4 @@
-import { boolean, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { definePerformanceIndexes } from '../postgres-indexes'
 
 export const schedules = pgTable('schedules', {
@@ -34,15 +34,24 @@ export const lessonSessions = pgTable('lesson_sessions', {
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
 }, table => definePerformanceIndexes('lesson_sessions', table))
 
-export const attendances = pgTable('attendances', {
+/** One attendance call: attached to a lesson session, or the class daily attendance entry for a day. */
+export const attendanceSheets = pgTable('attendance_sheets', {
   id: text('id').primaryKey(),
   schoolId: text('school_id').notNull(),
   classGroupId: text('class_group_id').notNull(),
-  startsAt: timestamp('starts_at', { mode: 'date' }).notNull(),
-  endsAt: timestamp('ends_at', { mode: 'date' }).notNull(),
-  displayLabel: text('display_label').notNull(),
+  kind: text('kind').notNull(),
+  lessonSessionId: text('lesson_session_id'),
+  date: timestamp('date', { mode: 'date' }).notNull(),
+  status: text('status').notNull(),
+  version: integer('version').notNull(),
+  draftEntries: jsonb('draft_entries').notNull(),
+  rosterStudentIds: jsonb('roster_student_ids').notNull(),
+  submittedAt: timestamp('submitted_at', { mode: 'date' }),
+  submittedBy: text('submitted_by'),
+  history: jsonb('history').notNull(),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('attendances', table))
+  updatedAt: timestamp('updated_at', { mode: 'date' }).notNull(),
+}, table => definePerformanceIndexes('attendance_sheets', table))
 
 // 16. Calendar Event Table
 
@@ -65,11 +74,9 @@ export const calendarEvents = pgTable('calendar_events', {
 
 export const attendanceRecords = pgTable('attendance_records', {
   id: text('id').primaryKey(),
+  schoolId: text('school_id').notNull(),
+  sheetId: text('sheet_id').notNull(),
   studentId: text('student_id').notNull(),
-  attendanceId: text('attendance_id'),
-  lessonSessionId: text('lesson_session_id'),
-  assessmentId: text('assessment_id'),
-  date: timestamp('date', { mode: 'date' }).notNull(),
   status: text('status').notNull(),
   justificationStatus: text('justification_status').notNull(),
   reason: text('reason'),

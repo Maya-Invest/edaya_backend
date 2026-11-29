@@ -47,12 +47,7 @@ export async function getStudentAttendanceHistory(base: BaseSchoolService, args:
       denyResourceAccess()
     if (candidates === 0)
       return { present: 0, absent: 0, late: 0, items: [], nextCursor: null }
-    const [attendances, lessonSessions, assessments] = await Promise.all([
-      labelScope(access, 'attendances'),
-      labelScope(access, 'lessonSessions'),
-      labelScope(access, 'assessments'),
-    ])
-    const scopes = { attendance, attendances, lessonSessions, assessments }
+    const scopes = { attendance, lessonSessions: await labelScope(access, 'lessonSessions') }
     if (!after && candidates <= limit)
       return store.shortAttendanceHistory(input.studentId, scopes)
     return store.attendancePage(input, scopes, after)

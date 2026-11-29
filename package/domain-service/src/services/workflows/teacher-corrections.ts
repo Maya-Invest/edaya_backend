@@ -1,11 +1,12 @@
-import type { CommandJson, CommandOutboxFact, CorrectionProposal, CorrectionWorkflow, IncidentKind, MarksCorrection, TeacherCorrection, TeacherWorkflowState } from '@edaya/core'
+import type { AttendanceOccurrence, CommandJson, CommandOutboxFact, CorrectionProposal, CorrectionWorkflow, IncidentKind, MarksCorrection, TeacherCorrection, TeacherWorkflowState } from '@edaya/core'
 import type { z } from 'zod'
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
 import type { BaseSchoolService } from '../base-school-service'
 import { AuthorizationError, denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
-import { appendIncidentFollowUpSchema, Attendance, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, ClassSubjectProgress, dailyAttendanceStatusInput, decideTeacherCorrectionSchema, DocumentIssuanceStatus, editTeacherIncidentSchema, Incident, IncidentInvolvementRole, LessonSession, Permission, rejectTeacherCorrectionSchema, ReportCardResult, ReportCardResultSection, ReportCardResultStatus, requestTeacherCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, StudentIncidentInvolvement, takeOverTeacherIncidentSchema, teacherCorrectionSchema, teacherCorrectionsQuerySchema, validateTeacherLogbookSchema } from '@edaya/core'
+import { appendIncidentFollowUpSchema, attendanceArrivalSchema, attendanceCallSchema, AttendanceJustificationStatus, AttendanceRecord, AttendanceSheetStatus, AttendanceStatus, BusinessRuleViolationError, ClassSubjectProgress, dailyAttendanceStatusInput, decideTeacherCorrectionSchema, DocumentIssuanceStatus, editTeacherIncidentSchema, Incident, IncidentInvolvementRole, LessonSession, Permission, rejectTeacherCorrectionSchema, ReportCardResult, ReportCardResultSection, ReportCardResultStatus, requestTeacherCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, StudentIncidentInvolvement, takeOverTeacherIncidentSchema, teacherCorrectionSchema, teacherCorrectionsQuerySchema, validateTeacherLogbookSchema } from '@edaya/core'
 import { academicStateLock } from '../../capabilities/academics/marks-state'
 import { visibleReportRevision } from '../../capabilities/academics/report-comment-revisions'
+import { occurrenceOfSheet, resolveAttendanceOccurrence, startSheet } from '../../capabilities/attendance/occurrence'
 import { assembleDocumentSource } from '../../capabilities/documents/assemble-document-source'
 import { REPORT_CARD_TEMPLATE_KEY } from '../../capabilities/documents/catalog'
 import { DOCUMENT_RENDER_KIND } from '../../capabilities/documents/durable-document-render'
@@ -72,9 +73,7 @@ export class TeacherCorrectionsWorkflow {
       const row = await this.repositories.attendance.forSchool!(this.actor.schoolId).findById(targetId)
       if (!row)
         denyResourceAccess()
-      const lesson = row.lessonSessionId ? await this.repositories.lessonSessions.findById(row.lessonSessionId) : undefined
-      const daily = row.attendanceId ? await this.repositories.attendances.findById(row.attendanceId) : undefined
-      const classGroupId = lesson?.classGroupId ?? daily?.classGroupId
+      const classGroupId = (await this.repositories.attendanceSheets.findById(row.sheetId))?.classGroupId
       if (!classGroupId)
         denyResourceAccess()
       const before: CorrectionProposal = { workflow, targetId, status: row.status, notes: row.notes ?? null, teacherExplanation: typeof state?.payload['teacherExplanation'] === 'string' ? state.payload['teacherExplanation'] : null }
@@ -434,26 +433,16 @@ export class TeacherCorrectionsWorkflow {
     })
   }
 
+  /** The call's occurrence and its sheet (existing, or a fresh draft that is not yet saved). */
   private async callContext(anchor: z.infer<typeof attendanceCallSchema>['anchor']) {
-    if (anchor.kind === 'lesson') {
+    if (anchor.kind === 'lesson')
       await this.base.access.teacherCorrections.assertLessonAttendance(anchor.lessonSessionId)
-      const lesson = await this.repositories.lessonSessions.forSchool!(this.actor.schoolId).findById(anchor.lessonSessionId)
-      if (!lesson)
-        denyResourceAccess()
-      return { key: `lesson:${lesson.id}`, classGroupId: lesson.classGroupId, startsAt: lesson.startsAt, endsAt: lesson.endsAt, lessonSessionId: lesson.id, classSubjectId: lesson.classSubjectId }
-    }
-    return this.dailyCallContext(anchor.classGroupId, anchor.date)
-  }
-
-  private async dailyCallContext(classGroupId: string, forDate: Date) {
-    const date = new Date(forDate)
-    date.setUTCHours(0, 0, 0, 0)
-    const key = `daily:${classGroupId}:${date.toISOString().slice(0, 10)}`
-    const endsAt = new Date(date.getTime() + 86400000)
-    const existing = await this.repositories.attendances.forSchool!(this.actor.schoolId).findOne({ classGroupId, startsAt: date })
-    const daily = existing ?? new Attendance({ id: key, schoolId: this.actor.schoolId, classGroupId, startsAt: date, endsAt, displayLabel: date.toISOString().slice(0, 10) })
-    await this.base.access.entity('attendances').assertSave(daily, existing)
-    return { key, classGroupId, classSubjectId: undefined, startsAt: date, endsAt, attendanceId: daily.id, daily }
+    const context = await resolveAttendanceOccurrence(this.repositories, this.actor.schoolId, anchor as AttendanceOccurrence)
+    const existing = await this.repositories.attendanceSheets.findById(context.sheetId)
+    const sheet = existing ?? startSheet(context)
+    if (anchor.kind === 'daily')
+      await this.base.access.entity('attendanceSheets').assertSave(sheet, existing)
+    return { ...context, key: context.sheetId, sheet, existing }
   }
 
   async getDailyAttendanceStatus(raw: z.input<typeof dailyAttendanceStatusInput>) {
@@ -461,9 +450,8 @@ export class TeacherCorrectionsWorkflow {
       denyResourceAccess()
     const input = dailyAttendanceStatusInput.parse(raw)
     return this.base.atomicExecution.execute(async () => {
-      const { key, attendanceId } = await this.dailyCallContext(input.classGroupId, new Date(input.date))
-      const submitted = await this.repositories.teacherCorrections.dailyAttendanceSubmitted(this.actor.schoolId, key, attendanceId)
-      return { submitted }
+      const { existing } = await this.callContext({ kind: 'daily', classGroupId: input.classGroupId, date: new Date(input.date) })
+      return { submitted: existing?.submitted ?? false }
     }, { readSnapshot: true })
   }
 
@@ -476,11 +464,11 @@ export class TeacherCorrectionsWorkflow {
   async getAttendanceCall(input: { anchor: z.input<typeof attendanceCallSchema>['anchor'] }) {
     const anchor = attendanceCallSchema.shape.anchor.parse(input.anchor)
     const context = await this.callContext(anchor)
-    const state = await this.state('attendance', context.key)
-    const records = await this.repositories.attendance.list('lessonSessionId' in context ? { lessonSessionId: context.lessonSessionId } : { attendanceId: context.attendanceId })
-    const submitted = state?.locked ?? records.length > 0
-    const savedEntries = (state?.payload['entries'] ?? []) as Array<{ studentId: string }>
-    const frozenRoster = (state?.payload['rosterStudentIds'] ?? []) as string[]
+    const sheet = context.existing
+    const records = await this.repositories.attendance.list({ sheetId: context.sheetId })
+    const submitted = sheet?.submitted ?? records.length > 0
+    const savedEntries = sheet?.draftEntries ?? []
+    const frozenRoster = sheet?.rosterStudentIds ?? []
     const roster = submitted ? [...new Set([...frozenRoster, ...records.map(r => r.studentId)])] : [...new Set([...(await this.roster(context.classGroupId, context.startsAt, context.classSubjectId)), ...savedEntries.map(row => row.studentId)])]
     const students = await this.repositories.students.findByIds(roster)
     const official = await Promise.all(records.map(async (record) => {
@@ -489,38 +477,55 @@ export class TeacherCorrectionsWorkflow {
       const departedAt = recordState?.history.find(event => event.action === 'departure')?.payload['departedAt'] ?? null
       return { ...record.data, departedAt, workflowVersion: recordState?.version ?? 0, pendingCorrection: pending, teacherExplanation: recordState?.payload['teacherExplanation'] ?? null }
     }))
-    return { key: context.key, version: state?.version ?? 0, submitted, entries: submitted ? official.map(r => ({ studentId: r.studentId, status: r.status, notes: r.notes, teacherExplanation: r.teacherExplanation })) : state?.payload['entries'] ?? [], records: official, students: students.map(s => ({ id: s.id, firstName: s.firstName, lastName: s.lastName })) }
+    return { key: context.key, version: sheet?.version ?? 0, submitted, entries: submitted ? official.map(r => ({ studentId: r.studentId, status: r.status, notes: r.notes, teacherExplanation: r.teacherExplanation })) : savedEntries, records: official, students: students.map(s => ({ id: s.id, firstName: s.firstName, lastName: s.lastName })) }
   }
 
   async attendanceCall(action: 'save' | 'submit', raw: z.input<typeof attendanceCallSchema>) {
     const input = attendanceCallSchema.parse(raw)
     return this.run(action === 'save' ? 'saveTeacherAttendanceDraft' : 'submitTeacherAttendance', input, () => this.callContext(input.anchor), async () => {
       const context = await this.callContext(input.anchor)
-      const state = await this.state('attendance', context.key)
-      const existing = await this.repositories.attendance.list('lessonSessionId' in context ? { lessonSessionId: context.lessonSessionId } : { attendanceId: context.attendanceId })
-      if (state?.locked || existing.length)
+      const sheet = context.existing
+      const existing = await this.repositories.attendance.findOne({ sheetId: context.sheetId })
+      if (sheet?.submitted || existing)
         fail('CORRECTION_REQUIRED', 'Attendance has been submitted; request a correction or record an arrival')
-      if ((state?.version ?? 0) !== input.expectedVersion)
+      if ((sheet?.version ?? 0) !== input.expectedVersion)
         fail('ATTENDANCE_VERSION_CONFLICT', 'The attendance call changed; synchronize before submitting')
-      const prior = (state?.payload['entries'] ?? []) as z.infer<typeof attendanceCallSchema>['entries']
+      const prior = sheet?.draftEntries ?? []
       const roster = [...new Set([...(await this.roster(context.classGroupId, context.startsAt, context.classSubjectId)), ...prior.map(entry => entry.studentId)])]
       if (new Set(input.entries.map(e => e.studentId)).size !== input.entries.length)
         fail('DUPLICATE_ATTENDANCE', 'Each student may appear only once')
       if (input.entries.some(e => !roster.includes(e.studentId)))
         denyResourceAccess()
       const entries = [...new Map([...prior, ...input.entries].map(e => [e.studentId, e])).values()].filter(e => roster.includes(e.studentId))
-      if (action === 'submit') {
-        if (!roster.length || roster.some(id => !entries.some(e => e.studentId === id)))
-          fail('ATTENDANCE_INCOMPLETE', 'Record every student before finishing attendance')
-        if ('daily' in context && context.daily)
-          await this.repositories.attendances.save(context.daily)
-        const records = entries.map(entry => new AttendanceRecord({ id: crypto.randomUUID(), studentId: entry.studentId, ...('lessonSessionId' in context ? { lessonSessionId: context.lessonSessionId } : { attendanceId: context.attendanceId }), date: context.startsAt, status: entry.status as AttendanceStatus, notes: entry.notes ?? undefined, createdBy: this.human().actorId }))
+      const submit = action === 'submit'
+      if (submit && (!roster.length || roster.some(id => !entries.some(e => e.studentId === id))))
+        fail('ATTENDANCE_INCOMPLETE', 'Record every student before finishing attendance')
+      const at = new Date()
+      const payload = { entries, rosterStudentIds: roster }
+      const next = context.sheet.copyWith({
+        version: (sheet?.version ?? 0) + 1,
+        draftEntries: entries,
+        rosterStudentIds: roster,
+        history: [...context.sheet.history, { at: at.toISOString(), subjectId: this.human().subjectId, action: submit ? 'submitted' : 'draft_saved', payload }],
+        ...(submit ? { status: AttendanceSheetStatus.Submitted, submittedAt: at, submittedBy: this.human().actorId } : {}),
+        updatedAt: at,
+      })
+      await this.repositories.attendanceSheets.save(next)
+      if (submit) {
+        const records = entries.map(entry => new AttendanceRecord({ id: crypto.randomUUID(), schoolId: next.schoolId, sheetId: next.id, studentId: entry.studentId, status: entry.status as AttendanceStatus, notes: entry.notes ?? undefined, createdBy: this.human().actorId }))
         await this.repositories.attendance.batchSave(records)
         for (const [index, record] of records.entries()) await this.remember('attendance', record.id, 'initial_submission', { original: record.data, teacherExplanation: entries[index]?.teacherExplanation ?? null }, true)
         await runWorkflowNotifications(this.base, ATTENDANCE_RECORDED_EVENT_KEY, { records, schoolId: this.actor.schoolId })
       }
-      return this.remember('attendance', context.key, action === 'submit' ? 'submitted' : 'draft_saved', { entries, rosterStudentIds: roster }, action === 'submit')
+      // Same shape as the former call state, so callers keep working until clients adopt sheets.
+      return { schoolId: next.schoolId, workflow: 'attendance' as const, targetId: next.id, version: next.version, locked: next.submitted, payload, history: next.history }
     })
+  }
+
+  /** The live window of the call a mark belongs to. */
+  private async recordWindow(record: AttendanceRecord) {
+    const sheet = await this.repositories.attendanceSheets.findById(record.sheetId)
+    return sheet && sheet.schoolId === this.actor.schoolId ? occurrenceOfSheet(this.repositories, sheet) : undefined
   }
 
   async recordArrival(raw: z.input<typeof attendanceArrivalSchema>) {
@@ -533,7 +538,7 @@ export class TeacherCorrectionsWorkflow {
       const state = await this.state('attendance', record.id)
       if ((state?.version ?? 0) !== input.expectedVersion)
         fail('ATTENDANCE_VERSION_CONFLICT', 'The attendance record changed')
-      const occurrence = record.lessonSessionId ? await this.repositories.lessonSessions.findById(record.lessonSessionId) : record.attendanceId ? await this.repositories.attendances.findById(record.attendanceId) : undefined
+      const occurrence = await this.recordWindow(record)
       const now = new Date()
       if (!occurrence || input.occurredAt < occurrence.startsAt || input.occurredAt > occurrence.endsAt || now > occurrence.endsAt || input.occurredAt > now)
         fail('ATTENDANCE_ARRIVAL_REVIEW_REQUIRED', 'This arrival is outside the active attendance window; request a correction')
@@ -558,7 +563,7 @@ export class TeacherCorrectionsWorkflow {
         fail('ATTENDANCE_VERSION_CONFLICT', 'The attendance record changed')
       if (record.status === AttendanceStatus.Absent || state?.history.some(event => event.action === 'departure'))
         fail('ATTENDANCE_DEPARTURE_NOT_APPLICABLE', 'Record one departure for a pupil who is present or late')
-      const occurrence = record.lessonSessionId ? await this.repositories.lessonSessions.forSchool!(this.actor.schoolId).findById(record.lessonSessionId) : record.attendanceId ? await this.repositories.attendances.forSchool!(this.actor.schoolId).findById(record.attendanceId) : undefined
+      const occurrence = await this.recordWindow(record)
       const now = new Date()
       const arrival = state?.history.slice().reverse().find(event => event.action === 'arrival')?.payload['occurredAt']
       if (!occurrence || input.occurredAt < occurrence.startsAt || now > occurrence.endsAt || input.occurredAt > now || (typeof arrival === 'string' && input.occurredAt < new Date(arrival)))

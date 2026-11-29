@@ -486,8 +486,14 @@ export async function buildSchoolOverview(
   )
   const unpublishedReportCardCount = Math.max(0, studentCount - studentsWithPublished.size)
 
+  const sheetDates = new Map(((await (repositories as Partial<SchoolRepositories>).attendanceSheets?.list?.({})) ?? []).map(sheet => [sheet.id, sheet.date]))
   const schoolAttendance = attendanceRecords.filter(record => studentIds.has(record.studentId))
-  const todayAttendance = schoolAttendance.filter(record => isSameDay(record.date, referenceDate))
+  // A mark's day is its sheet's day; daily sheet ids carry it as daily:<class>:<yyyy-mm-dd>.
+  const markDay = (sheetId: string) => sheetDates.get(sheetId) ?? (/:(\d{4}-\d{2}-\d{2})$/.exec(sheetId)?.[1] ? new Date(`${/:(\d{4}-\d{2}-\d{2})$/.exec(sheetId)![1]}T00:00:00.000Z`) : undefined)
+  const todayAttendance = schoolAttendance.filter((record) => {
+    const day = markDay(record.sheetId)
+    return day !== undefined && isSameDay(day, referenceDate)
+  })
   const absencesToday = todayAttendance.filter(record => record.status === AttendanceStatus.Absent).length
   const attendanceRateToday = todayAttendance.length > 0
     ? roundRate(

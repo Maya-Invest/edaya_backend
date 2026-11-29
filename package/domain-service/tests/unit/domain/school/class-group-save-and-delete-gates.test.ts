@@ -31,7 +31,7 @@ function repositories(overrides: Record<string, unknown> = {}) {
     },
     classSubjects: { list: mock(async () => []) },
     lessonSessions: { list: mock(async () => []) },
-    attendances: { list: mock(async () => []) },
+    attendanceSheets: { list: mock(async () => []) },
     schedules: { list: mock(async () => []) },
     assessments: { list: mock(async () => []) },
     incidents: { list: mock(async () => []) },

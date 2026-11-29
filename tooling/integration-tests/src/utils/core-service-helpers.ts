@@ -522,7 +522,7 @@ export async function reviewAttendanceJustification(app: SchoolService, input: {
 }) {
   const existing = await app.baseService.entities.attendance.findOne({
     studentId: input.studentId,
-    lessonSessionId: input.lessonSessionId,
+    sheetId: `lesson:${input.lessonSessionId}`,
   })
   if (!existing) {
     throw new AuthorizationError(AuthorizationErrorCode.Forbidden)

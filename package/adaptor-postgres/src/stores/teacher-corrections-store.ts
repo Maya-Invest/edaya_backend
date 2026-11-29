@@ -10,31 +10,16 @@ interface Executor { execute: (query: SQL) => Promise<{ rows: Array<{ payload?: 
 export class PostgresTeacherCorrections implements TeacherCorrectionsPort {
   constructor(private readonly db: Executor) {}
   private executor() { return (transactionContext.getStore() as Executor | undefined) ?? this.db }
-  async dailyAttendanceSubmitted(schoolId: string, workflowKey: string, attendanceId: string) {
-    const { rows } = await this.executor().execute(sql`
-      select coalesce(
-        (select (payload->>'locked')::boolean from teacher_workflow_states
-         where school_id=${schoolId} and workflow='attendance' and target_id=${workflowKey}),
-        exists(select 1 from attendance_records r join attendances a on a.id=r.attendance_id
-               where a.school_id=${schoolId} and a.id=${attendanceId})
-      ) as submitted`)
-    return rows[0]!.submitted!
-  }
-
   async attendanceLessonStates(schoolId: string, lessonIds: readonly string[], studentId?: string) {
     if (!lessonIds.length)
       return []
-    const keys = sql.join(lessonIds.map(id => sql`${`lesson:${id}`}`), sql`, `)
-    const locked = sql`(payload->>'locked')::boolean`
+    const ids = sql.join(lessonIds.map(id => sql`${id}`), sql`, `)
     const includesStudent = studentId === undefined
       ? sql`false`
-      : sql`
-      (payload->'payload'->'entries') @> ${JSON.stringify([{ studentId }])}::jsonb
-      or (${locked} and (payload->'payload'->'rosterStudentIds') @> ${JSON.stringify([studentId])}::jsonb)`
+      : sql`draft_entries @> ${JSON.stringify([{ studentId }])}::jsonb or (status = 'submitted' and roster_student_ids @> ${JSON.stringify([studentId])}::jsonb)`
     const { rows } = await this.executor().execute(sql`
-      select substring(target_id from 8) as target_id, ${locked} as locked,
-        coalesce((${includesStudent}), false) as includes_student
-      from teacher_workflow_states where school_id=${schoolId} and workflow='attendance' and target_id in (${keys})`)
+      select lesson_session_id as target_id, status = 'submitted' as locked, coalesce((${includesStudent}), false) as includes_student
+      from attendance_sheets where school_id=${schoolId} and kind='lesson' and lesson_session_id in (${ids})`)
     return rows.map(row => ({ lessonId: row.target_id!, locked: row.locked!, includesStudent: row.includes_student! }))
   }
 
@@ -42,14 +27,13 @@ export class PostgresTeacherCorrections implements TeacherCorrectionsPort {
     if (sessionIds.length === 0)
       return []
     const ids = sql.join(sessionIds.map(id => sql`${id}`), sql`, `)
-    const attendanceKeys = sql.join(sessionIds.map(id => sql`${`lesson:${id}`}`), sql`, `)
     const { rows } = await this.executor().execute(sql`
       select target_id from teacher_workflow_states where school_id=${schoolId} and workflow='logbook' and target_id in (${ids})
       union
       select target_id from teacher_corrections where school_id=${schoolId} and workflow='logbook' and target_id in (${ids})
       union
-      select substring(target_id from 8) as target_id from teacher_workflow_states where school_id=${schoolId} and workflow='attendance' and target_id in (${attendanceKeys})
-        and ((payload->>'locked')::boolean or payload->'payload' <> '{}'::jsonb or payload->'history' <> '[]'::jsonb)
+      select lesson_session_id as target_id from attendance_sheets where school_id=${schoolId} and lesson_session_id in (${ids})
+        and (status = 'submitted' or draft_entries <> '[]'::jsonb or history <> '[]'::jsonb)
     `)
     return rows.map(row => row.target_id!)
   }

@@ -1,4 +1,4 @@
-import { AttendanceRecord, AttendanceStatus, Student, StudentClassEnrollment, Subject, withShortName } from '@edaya/core'
+import { AttendanceRecord, AttendanceSheet, AttendanceSheetKind, AttendanceSheetStatus, AttendanceStatus, LessonSession, Student, StudentClassEnrollment, Subject, withShortName } from '@edaya/core'
 import { expect, test } from 'bun:test'
 import { fixture } from './support/marks-fixture'
 
@@ -36,7 +36,11 @@ test('native attendance saves serialize with optional withdrawal and cannot orph
   const f = await fixture('attendance-participation-race')
   const subject = (await f.r.subjects.findById(f.id('math')))!
   await f.r.subjects.save(new Subject(withShortName({ ...subject.data, isOptional: true })))
-  const attendance = new AttendanceRecord({ id: f.id('attendance'), studentId: f.id('student'), assessmentId: f.id('assessment'), date: new Date('2026-02-01'), status: AttendanceStatus.Present })
+  // A lesson call in the optional subject: saving a mark races the withdrawal's roster change.
+  const lessonId = f.id('attendance-lesson')
+  await f.r.lessonSessions.save(new LessonSession({ id: lessonId, schoolId: f.id('school'), classGroupId: f.id('class'), classSubjectId: f.id('subject'), displayLabel: 'Math', startsAt: new Date('2026-02-01T09:00:00Z'), endsAt: new Date('2026-02-01T10:00:00Z') }))
+  await f.r.attendanceSheets.save(new AttendanceSheet({ id: `lesson:${lessonId}`, schoolId: f.id('school'), classGroupId: f.id('class'), kind: AttendanceSheetKind.Lesson, lessonSessionId: lessonId, date: new Date('2026-02-01'), status: AttendanceSheetStatus.Submitted, submittedAt: new Date('2026-02-01'), submittedBy: 'test' }))
+  const attendance = new AttendanceRecord({ id: f.id('attendance'), schoolId: f.id('school'), sheetId: `lesson:${lessonId}`, studentId: f.id('student'), status: AttendanceStatus.Present })
   const outcomes = await Promise.allSettled([
     f.editor.baseService.entities.attendance.save(attendance),
     f.other.studentWorkflow.manageStudentSubjectEnrollments({ requestId: f.id('withdraw'), expectedRevisions: { [f.id('subject')]: 0 }, operations: [{ studentClassEnrollmentId: f.id('enrollment'), classSubjectId: f.id('subject'), selection: { scope: 'none' } }] }),

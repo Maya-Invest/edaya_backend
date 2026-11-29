@@ -1,30 +1,31 @@
-import type { AttendanceAnchor, AttendanceRecord } from '@edaya/core'
+import type { AttendanceRecord } from '@edaya/core'
 import type { SchoolRepositories } from '../../../../ports/school-repositories'
-import type { EntityConfigFactory, EntityTenantResolver } from '../../entity-config'
-import { AttendanceJustificationStatus, AttendanceStatus, BusinessRuleViolationError, resolveAttendanceRecordSchoolId } from '@edaya/core'
-import { assessmentRoster } from '../../../../capabilities/academics/marks-state'
+import type { EntityConfigFactory } from '../../entity-config'
+import { AttendanceJustificationStatus, AttendanceStatus, BusinessRuleViolationError } from '@edaya/core'
 
 import { loadParticipation, subjectRoster } from '../../../../capabilities/subject-enrollment/participation'
 import { config } from '../../entity-config'
 import { dateTime } from '../../entity-config/helper-utils'
-import { indirectTenant } from '../../entity-config/tenant'
+import { directSchoolTenant } from '../../entity-config/tenant'
 
 // Extracted from domain/scheduling/attendance-record.ts (PR3)
 export const attendanceRecordConfig: EntityConfigFactory<AttendanceRecord> = ({ repositories, atomicExecution }) =>
   config({
     repository: repositories.attendance,
-    tenant: attendanceRecordTenant(),
+    tenant: directSchoolTenant(),
     resource: 'attendance',
     writeLockGroup: 'academic-state',
 
     gates: {
       preSave: validateAttendanceSave,
+      preDelete: rejectAttendanceDelete,
     },
     atomicExecution,
   })
 
-function attendanceRecordTenant(): EntityTenantResolver<AttendanceRecord> {
-  return indirectTenant(async (entity, repositories) => resolveAttendanceRecordSchoolId(repositories, entity))
+/** Marks change through attendance commands and corrections; they are never deleted. */
+async function rejectAttendanceDelete(): Promise<void> {
+  throw new BusinessRuleViolationError('ATTENDANCE_RECORD_DELETE_UNSUPPORTED', 'Attendance marks are corrected, not deleted')
 }
 
 async function validateAttendanceSave(
@@ -32,17 +33,17 @@ async function validateAttendanceSave(
   existing: AttendanceRecord | undefined,
   repositories: SchoolRepositories,
 ): Promise<void> {
-  if (!existing || entity.studentId !== existing.studentId || entity.lessonSessionId !== existing.lessonSessionId || entity.assessmentId !== existing.assessmentId) {
+  if (existing && (entity.studentId !== existing.studentId || entity.sheetId !== existing.sheetId))
+    throw new BusinessRuleViolationError('ATTENDANCE_RECORD_IMMUTABLE_TARGET', 'An attendance mark cannot move to another student or call')
+  if (!existing) {
+    const sheet = await repositories.attendanceSheets.findById(entity.sheetId)
+    if (!sheet || sheet.schoolId !== entity.schoolId)
+      throw new BusinessRuleViolationError('ATTENDANCE_SHEET_UNKNOWN', 'The attendance call does not exist in this school')
     let roster: string[] | undefined
-    if (entity.lessonSessionId) {
-      const lesson = await repositories.lessonSessions.findById(entity.lessonSessionId)
+    if (sheet.lessonSessionId) {
+      const lesson = await repositories.lessonSessions.findById(sheet.lessonSessionId)
       if (lesson?.classSubjectId)
         roster = subjectRoster(await loadParticipation(repositories, [lesson.classGroupId]), lesson.classSubjectId, lesson.startsAt)
-    }
-    if (entity.assessmentId) {
-      const assessment = await repositories.assessments.findById(entity.assessmentId)
-      if (assessment)
-        roster = await assessmentRoster(assessment, repositories)
     }
     if (roster && !roster.includes(entity.studentId))
       throw new BusinessRuleViolationError('SUBJECT_PARTICIPATION_REQUIRED', 'Student does not participate in this subject at the occurrence date')
@@ -81,21 +82,4 @@ function attendanceJustificationChanged(entity: AttendanceRecord, existing: Atte
     || entity.notes !== existing.notes
     || dateTime(entity.justifiedAt) !== dateTime(existing.justifiedAt)
     || entity.justifiedByStaffId !== existing.justifiedByStaffId
-}
-
-export async function findAttendanceRecordByAnchor(
-  repositories: Pick<SchoolRepositories, 'attendance'>,
-  studentId: string,
-  anchor: AttendanceAnchor,
-): Promise<AttendanceRecord | undefined> {
-  if (anchor.attendanceId) {
-    return repositories.attendance.findOne({ studentId, attendanceId: anchor.attendanceId })
-  }
-  if (anchor.lessonSessionId) {
-    return repositories.attendance.findOne({ studentId, lessonSessionId: anchor.lessonSessionId })
-  }
-  if (anchor.assessmentId) {
-    return repositories.attendance.findOne({ studentId, assessmentId: anchor.assessmentId })
-  }
-  return undefined
 }

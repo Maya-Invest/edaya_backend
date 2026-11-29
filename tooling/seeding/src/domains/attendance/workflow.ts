@@ -1,8 +1,7 @@
-import type { AttendanceRecordInput } from '@edaya/core'
-import type { FixtureAttendanceSession, FixtureDataset } from '@edaya/fixtures'
+import type { FixtureAttendanceMark, FixtureAttendanceSession, FixtureDataset } from '@edaya/fixtures'
 import type { AttendanceSeedPort } from './port'
 
-function attendanceSeedRecord(record: AttendanceRecordInput) {
+function attendanceSeedRecord(record: FixtureAttendanceMark) {
   const lessonSessionId = record.lessonSessionId
   if (typeof lessonSessionId !== 'string' || lessonSessionId.length === 0) {
     throw new Error(`Attendance record ${record.id} is missing lessonSessionId`)
