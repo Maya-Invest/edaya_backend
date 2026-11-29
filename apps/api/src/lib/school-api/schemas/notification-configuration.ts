@@ -29,7 +29,7 @@ const availabilitySchema = z.object({
     reason: z.string().optional().openapi({ description: "`DISABLED_IN_CONFIGURATION`, `PROVIDER_REJECTING`, `WHATSAPP_STATUS_UNKNOWN` or `WHATSAPP_VARIANT_UNAVAILABLE`." }),
     recentRejections: z.number().int(),
   })),
-  whatsappVariants: z.array(z.object({ purpose: purposeSchema, key: z.string(), locale: localeSchema, name: z.string(), language: z.string(), status: templateStatusSchema })),
+  whatsappVariants: z.array(z.object({ purpose: purposeSchema, key: z.string(), audience: z.enum(["family", "staff"]).optional(), locale: localeSchema, name: z.string(), language: z.string(), status: templateStatusSchema })),
 }).openapi("NotificationAvailability");
 
 export const getSchoolNotificationConfigurationQuerySchema = z.object({}).strict().openapi("GetSchoolNotificationConfigurationQuery");

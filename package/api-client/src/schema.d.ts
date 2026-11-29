@@ -21878,6 +21878,8 @@ export interface components {
                 purpose: "business" | "invitation";
                 key: string;
                 /** @enum {string} */
+                audience?: "family" | "staff";
+                /** @enum {string} */
                 locale: "fr" | "en";
                 name: string;
                 language: string;

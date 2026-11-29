@@ -6,7 +6,24 @@ export interface Template { name: string; language: string }
 export type LocalizedTemplate = Record<DeliveryLocale, Template>;
 export interface SchoolTemplate extends Template { parameters: readonly string[]; buttonBaseUrl?: string }
 export type BusinessTemplates = Record<EventNotificationTemplateKey, Record<DeliveryLocale, SchoolTemplate>>;
-export type InvitationTemplates = Record<DeliveryLocale, SchoolTemplate>;
+/** Who an invitation is for: guardians get the family templates; staff and teachers the staff templates. */
+export type InvitationAudience = "family" | "staff";
+/** One template per language, or one per audience and language. */
+export type InvitationTemplates = Record<DeliveryLocale, SchoolTemplate> | Record<InvitationAudience, Record<DeliveryLocale, SchoolTemplate>>;
+type InvitationTemplatesByAudience = Record<InvitationAudience, Record<DeliveryLocale, SchoolTemplate>>;
+
+export function invitationAudience(actorKind: string): InvitationAudience {
+  return actorKind === "guardian" ? "family" : "staff";
+}
+
+function byAudience(templates: InvitationTemplates): InvitationTemplatesByAudience {
+  return "family" in templates || "staff" in templates
+    ? templates as InvitationTemplatesByAudience
+    : { family: templates as Record<DeliveryLocale, SchoolTemplate>, staff: templates as Record<DeliveryLocale, SchoolTemplate> };
+}
+
+/** Values an invitation template body may use, in this order. */
+const INVITATION_PARAMETERS = ["inviteeName", "schoolName", "expiresAt"] as const;
 export interface WhatsAppConnection { token: string; phoneId: string; version: string }
 interface Component { type: "body" | "button"; sub_type?: "url"; index?: "0"; parameters: { type: "text"; text: string }[] }
 
@@ -15,11 +32,12 @@ export function validateSchoolTemplates(catalog: Record<string, Record<DeliveryL
     for (const locale of ["fr", "en"] as const) {
       const template = catalog[key]?.[locale];
       const allowed: readonly string[] = NOTIFICATION_TEMPLATE_VARIABLES[key];
-      if (!template || !/^[a-z0-9_]+$/.test(template.name) || !new RegExp(`^${locale}(?:_[A-Z]{2})?$`).test(template.language) || !Array.isArray(template.parameters) || !template.parameters.every(parameter => allowed.includes(parameter)))
+      if (!template || !/^[a-z0-9_]+$/.test(template.name) || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(template.language) || !Array.isArray(template.parameters) || !template.parameters.every(parameter => allowed.includes(parameter)))
         throw new Error(`Invalid WhatsApp template ${key}/${locale}`);
       if (purpose === "business" && template.buttonBaseUrl !== undefined)
         throw new Error(`Invalid WhatsApp business parameters for ${key}/${locale}`);
-      if (purpose === "invitation" && (template.parameters.join(",") !== "inviteeName,schoolName,expiresAt" || typeof template.buttonBaseUrl !== "string" || !/^https?:\/\/.+\/invite\/?$/.test(template.buttonBaseUrl)))
+      // Invitation bodies use a leading run of inviteeName, schoolName, expiresAt; the URL button carries "{role}/{token}".
+      if (purpose === "invitation" && (template.parameters.length === 0 || template.parameters.some((parameter, index) => parameter !== INVITATION_PARAMETERS[index]) || typeof template.buttonBaseUrl !== "string" || !/^https:\/\/[^/]+\/(?:invite|account_linking)\/$/.test(template.buttonBaseUrl)))
         throw new Error(`Invalid WhatsApp invitation parameters for ${key}/${locale}`);
     }
   }
@@ -124,13 +142,16 @@ export class WhatsAppOtpPhone extends WhatsAppPhone implements OtpPhonePort {
   }
 }
 export class WhatsAppInvitationPhone extends WhatsAppPhone implements InvitationPhonePort {
-  constructor(client: WhatsAppClient, private readonly templates: InvitationTemplates, private readonly status?: WhatsAppTemplateStatusLookup) {
+  private readonly templates: InvitationTemplatesByAudience;
+  constructor(client: WhatsAppClient, templates: InvitationTemplates, private readonly status?: WhatsAppTemplateStatusLookup) {
     super(client);
-    validateSchoolTemplates({ account_invitation: templates }, "invitation");
+    this.templates = byAudience(templates);
+    for (const audience of ["family", "staff"] as const)
+      validateSchoolTemplates({ account_invitation: this.templates[audience] }, "invitation");
   }
 
   private format(message: InvitationMessage): { template: SchoolTemplate; components: Component[] | undefined; parameters: string[]; buttonUrl: string } {
-    const template = this.templates[message.locale];
+    const template = this.templates[invitationAudience(message.actorKind)][message.locale];
     const components = body(template.parameters, { ...message });
     const buttonPath = `${message.actorKind}/${encodeURIComponent(message.invitationToken)}`;
     return { template, components: components && message.invitationToken.trim() ? [...components, button(buttonPath)] : undefined, parameters: template.parameters.map(key => String((message as unknown as Record<string, unknown>)[key] ?? "")), buttonUrl: `${template.buttonBaseUrl ?? ""}${buttonPath}` };
@@ -155,7 +176,7 @@ export class WhatsAppInvitationPhone extends WhatsAppPhone implements Invitation
   }
 
   templateVariants(): WhatsAppTemplateVariant[] {
-    return (["fr", "en"] as const).map(locale => ({ purpose: "invitation", key: "account_invitation", locale, name: this.templates[locale].name, language: this.templates[locale].language }));
+    return (["family", "staff"] as const).flatMap(audience => (["fr", "en"] as const).map(locale => ({ purpose: "invitation" as const, key: "account_invitation", audience, locale, name: this.templates[audience][locale].name, language: this.templates[audience][locale].language })));
   }
 }
 export class WhatsAppBusinessPhone extends WhatsAppPhone implements BusinessPhonePort {

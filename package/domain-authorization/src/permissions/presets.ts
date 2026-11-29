@@ -32,6 +32,7 @@ export const COORDINATOR_PERMISSIONS: readonly Permission[] = [
   Permission.PARENT_MANAGE,
   Permission.STUDENT_MANAGE,
   Permission.COMMUNICATION_DRAFT_MANAGE,
+  Permission.NOTIFICATION_LOG_READ,
   Permission.STUDENT_READ,
   Permission.ENROLLMENT_READ,
   Permission.REPORT_CARD_READ,

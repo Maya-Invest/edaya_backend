@@ -9,7 +9,8 @@ import {
 
 describe("onboarding invite-staff-members route", () => {
   it("creates permission assignments and registers invited staff", async () => {
-    const { app, runtime, application } = await createCoreRouteTestApp();
+    // Disabled invitations now refuse the invite outright, so this flow needs them switched on.
+    const { app, runtime, application } = await createCoreRouteTestApp({ env: { ACCOUNT_INVITATIONS_ENABLED: true } });
     const email = "staff-owner@school.edu";
     const subjectId = await signUpAuthUser(runtime, {
       email,

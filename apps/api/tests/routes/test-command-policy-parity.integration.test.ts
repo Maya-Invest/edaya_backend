@@ -54,7 +54,8 @@ test.each(["human", "service"] as const)("%s command caller receives the same de
     }
   }
   expect(Boolean(await repositories.messageDeliveries.findById("generic-new"))).toBe(kind === "service");
-  expect((await repositories.staffMembers.findById("invitee"))?.subjectId).toBe(kind === "human" ? undefined : "invited-person");
+  // Invitation acceptance is an identity flow, not a school command: no caller here can link the invitee.
+  expect((await repositories.staffMembers.findById("invitee"))?.subjectId).toBeUndefined();
 }, 30_000);
 
 test("scoped service imports retain action isolation, both placements, validity and account revocation", async () => {

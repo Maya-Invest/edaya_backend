@@ -42,16 +42,28 @@ describe("runStartupMigrations", () => {
       const schoolJournal = await pglite.query<{ count: number }>(
         `SELECT count(*)::int AS count FROM ${MIGRATIONS_SCHEMA}.${SCHOOL_MIGRATIONS_TABLE}`,
       );
-      const notifyTables = await pglite.query<{ count: number }>(
-        `SELECT count(*)::int AS count
+      const notifyTables = await pglite.query<{ table_name: string }>(
+        `SELECT table_name
          FROM information_schema.tables
-         WHERE table_schema = 'notify'`,
+         WHERE table_schema = 'notify'
+         ORDER BY table_name`,
       );
 
       expect(publicTables.rows[0]?.count).toBeGreaterThan(50);
       expect(authTables.rows[0]?.count).toBe(0);
-      // Includes legacy device quarantine and per-installation delivery outcomes.
-      expect(notifyTables.rows[0]?.count).toBe(6);
+      // Includes legacy device quarantine, per-installation delivery outcomes and delivery inspection trails.
+      expect(notifyTables.rows.map(row => row.table_name)).toEqual([
+        "account_notification_locales",
+        "contact_challenges",
+        "delivery_attempts",
+        "devices",
+        "job_recipients",
+        "jobs",
+        "profile_preferences",
+        "recipients",
+        "transport_receipts",
+        "whatsapp_template_status",
+      ]);
       expect(schoolJournal.rows[0]?.count).toBe(schoolMigrationCount());
     }
     finally {

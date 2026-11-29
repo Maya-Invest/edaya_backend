@@ -28,9 +28,9 @@ test("disabled mode advertises email and rejects login and linking with no phone
   expect(methods.methods.some(method => method.kind === "email")).toBe(true);
   for (const channel of [undefined, "sms", "whatsapp"]) {
     const response = await request("otp/start", { kind: "phone", value: "+2250700000041", ...(channel ? { channel } : {}) });
-    expect(response.status).toBe(channel === "sms" ? 400 : 503);
-    if (channel !== "sms")
-      expect(await response.json()).toMatchObject({ code: "phone_auth_unavailable" });
+    // SMS is a valid start channel, so in disabled mode it fails like the others rather than at validation.
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "phone_auth_unavailable" });
   }
   const started = await runtime.accounts.begin({ kind: "email", value: "disabled-owner@example.com", ip: "local" });
   const signedIn = await verifyFixture(runtime.accounts, started.challenge, messages.at(-1)!.code);

@@ -23,6 +23,8 @@ export type WhatsAppTemplateStatusLookup = (name: string, language: string) => P
 export interface WhatsAppTemplateVariant {
   purpose: NotificationPurpose
   key: string
+  /** Invitations only: family (guardians) or staff (staff and teachers) templates. */
+  audience?: 'family' | 'staff'
   locale: DeliveryLocale
   name: string
   language: string

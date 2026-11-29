@@ -37520,6 +37520,13 @@
                 "key": {
                   "type": "string"
                 },
+                "audience": {
+                  "type": "string",
+                  "enum": [
+                    "family",
+                    "staff"
+                  ]
+                },
                 "locale": {
                   "type": "string",
                   "enum": [

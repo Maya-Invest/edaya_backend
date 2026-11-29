@@ -67,7 +67,8 @@ test("failed delivery stores stable codes and exhausted or unsupported jobs beco
     await drainPendingSchoolNotifications(fixture.runtime);
     expect(JSON.stringify(await fixture.runtime.sql.query("SELECT * FROM notify.jobs"))).not.toContain("PRIVATE");
     expect(JSON.stringify(logs)).not.toContain("PRIVATE");
-    expect(await fixture.runtime.sql.query("SELECT failure_reason FROM notify.jobs")).toEqual([{ failure_reason: "NOTIFY_DELIVERY_FAILED" }]);
+    // A provider error after submission started may still have been accepted, so it is recorded as uncertain, never as failed.
+    expect(await fixture.runtime.sql.query("SELECT failure_reason FROM notify.jobs")).toEqual([{ failure_reason: "EMAIL_DELIVERY_UNCERTAIN" }]);
     await fixture.runtime.sql.execute("UPDATE notify.jobs SET status = 'sending', attempts = 5, lease_expires_at = NOW() - INTERVAL '1 minute'");
     await drainPendingSchoolNotifications(fixture.runtime);
     expect(await fixture.runtime.sql.query("SELECT status, failure_reason FROM notify.jobs")).toEqual([{ status: "dead", failure_reason: "NOTIFY_ATTEMPTS_EXHAUSTED" }]);
@@ -93,7 +94,8 @@ test("an expired lease cannot persist provider completion or publish delivery ev
     };
     await createNotifyNotificationGateway({ runtime: fixture.runtime }).enqueue({ ...input, schoolId: "a" });
     await drainPendingSchoolNotifications(fixture.runtime);
-    expect(await fixture.runtime.sql.query("SELECT status FROM notify.job_recipients WHERE channel = 'email'")).toEqual([]);
+    // Only the pre-submission marker remains: the provider result is never written as a completion.
+    expect(await fixture.runtime.sql.query("SELECT status FROM notify.job_recipients WHERE channel = 'email'")).toEqual([{ status: "sending" }]);
     expect(events).toEqual([]);
     expect(await fixture.runtime.sql.query("SELECT status FROM notify.jobs")).toEqual([{ status: "sending" }]);
   }

@@ -25,7 +25,7 @@ test("staff issuance, restricted teacher sign-in and local reveal use the same a
   const actor = createStaffActorMetadata({ schoolId: "school-a", staffMemberId: "staff-a", subjectId: "person-a", academicYearId: "year-a", requestId: "test", authenticatedAt: new Date(), assuranceLevel: ActorAssuranceLevel.Strong });
   const env = schoolEnv({ RUNTIME: "local", NODE_ENV: "development", LOG_LEVEL: "silent", DATABASE_URL: "pglite:memory" });
   let deliveredSms = "";
-  const identity = await createIdentityRuntime(parseEnv({ BETTER_AUTH_URL: origin, FIRST_PARTY_API_ORIGINS: origin, AUTH_TERMS_MODE: "off", AUTH_DATABASE_URL: "pglite:memory", BETTER_AUTH_SECRET: "disposable-test-secret-0123456789012", NODE_ENV: "test" }, "test"), { smsRouter: { routes: [], supports: phone => phone.startsWith("+225"), send: async (message) => {
+  const identity = await createIdentityRuntime(parseEnv({ BETTER_AUTH_URL: origin, FIRST_PARTY_API_ORIGINS: origin, AUTH_TERMS_MODE: "off", AUTH_DATABASE_URL: "pglite:memory", PHONE_AUTH_MODE: "sms_only", SMS_ROUTES: JSON.stringify([{ prefix: "+225", provider: "africas_talking" }]), AFRICAS_TALKING_SANDBOX: "true", AFRICAS_TALKING_USERNAME: "sandbox", AFRICAS_TALKING_API_KEY: "unused-injected-router", BETTER_AUTH_SECRET: "disposable-test-secret-0123456789012", NODE_ENV: "test" }, "test"), { smsRouter: { routes: [], supports: phone => phone.startsWith("+225"), send: async (message) => {
     deliveredSms = message.body;
     return { status: "accepted", providerId: "africas_talking", messageId: "test" };
   } }, teacherEligible: async (target, accountId) => {
