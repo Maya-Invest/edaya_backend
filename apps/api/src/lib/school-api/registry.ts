@@ -1,5 +1,6 @@
 import type { CoreEntityKey, SchoolCommandKey } from "@edaya/service";
 import type { PublicEntityOperations } from "./public-operations";
+import type { ApiSchoolApplication } from "@/lib/school-api/application";
 import type { AnySchema } from "@/lib/school-api/schemas/helpers";
 import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, Attendance, attendanceCallSchema, AttendanceRecord, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from "@edaya/core";
 import { CORE_ENTITY_KEYS } from "@edaya/service";
@@ -23,9 +24,16 @@ export interface CoreCommandConfig {
   responseSchema: AnySchema;
 }
 
+type ActorSchoolService = ReturnType<ApiSchoolApplication["forActor"]>;
+
+/** Any async read on the actor-scoped school service; derived so the registry cannot drift from the service. */
+export type SchoolQueryMethod = {
+  [K in keyof ActorSchoolService]: ActorSchoolService[K] extends (...args: never[]) => Promise<unknown> ? K : never
+}[keyof ActorSchoolService] & string;
+
 export interface CoreQueryConfig {
   publicName: string;
-  methodName: "getStudentSessionHistory" | "getSchoolNotificationConfiguration" | "getNotificationTemplatePreview" | "getTeacherSessionHistory" | "getGuardianAssessmentResult" | "getGuardianPeriodResults" | "getTeacherSubjectPeriodSummary" | "getReportConfiguration" | "getStudentSubjectEnrollments" | "getClassSubjectRoster" | "getStudentTimetable" | "getFinanceOverview" | "getFeeFinanceOverview" | "getFinanceBillingPage" | "getFinancePaymentsPage" | "getFinanceBillingDetail" | "getAssessmentEditorContext" | "listTeacherGuardianRecipients" | "listConversationRecipients" | "listConversations" | "getConversation" | "getTeacherAttendanceCall" | "getTeacherWorkflowState" | "getTeacherCorrection" | "listTeacherCorrections" | "getAssessmentMarksReview" | "listAssessmentMarksReviews" | "getOverdueFeeCount" | "getPublishedReportCardCount" | "getSchoolOverview" | "getAppShellCounts" | "getClassGroupTimetable" | "getTeacherTimetable" | "resolveTimetableSpace" | "getStudentFinanceSummary" | "getRelatedFamilyFinanceOverview" | "getAccountStatement" | "getStudentAccountStatement" | "getSchoolFinanceAging" | "listOpenDueCharges" | "getPaymentSettlementHistory" | "getFinanceReconciliation" | "reconcileStudentYearAccount" | "reconcileSchoolFinance" | "previewAccountAllocation" | "listDocumentTemplates" | "listDocumentIssuances" | "getDocumentIssuance" | "grantDocumentDownload" | "grantDocumentBundleDownload" | "listFamilyFeedbackTemplates" | "getFamilyFeedbackTemplate" | "listFamilyFeedbackCampaigns" | "getFamilyFeedbackCampaign" | "previewFamilyFeedbackAudience" | "listGuardianFamilyFeedbackCampaigns" | "getGuardianFamilyFeedbackQuestionnaire" | "listFamilyFeedbackComments" | "getFamilyFeedbackAggregateReview" | "listTeacherFamilyFeedbackResults" | "getTeacherFamilyFeedbackResult" | "listNotificationDeliveries" | "getNotificationDeliveryInspection";
+  methodName: SchoolQueryMethod;
   requestSchema: AnySchema;
   responseSchema: AnySchema;
   responseShape?: "count" | "body";
@@ -103,7 +111,7 @@ const apiEntityDecorations = {
   attendance: decoration("attendance", "Attendance Records", entitySchemas.attendanceQuerySchema, entitySchemas.attendanceResponseSchema, AttendanceRecord, PUBLIC_CRUD),
   announcements: decoration("announcements", "Announcements", entitySchemas.announcementQuerySchema, entitySchemas.announcementResponseSchema, Announcement, PUBLIC_CRUD),
   announcementTargets: decoration("announcement-targets", "Announcement Targets", entitySchemas.announcementTargetQuerySchema, entitySchemas.announcementTargetResponseSchema, AnnouncementTarget, PUBLIC_CRUD),
-  messageDeliveries: decoration("message-deliveries", "Message Deliveries", entitySchemas.messageDeliveryQuerySchema, entitySchemas.messageDeliveryResponseSchema, MessageDelivery, PUBLIC_CRUD),
+  messageDeliveries: decoration("message-deliveries", "Message Deliveries", entitySchemas.messageDeliveryQuerySchema, entitySchemas.messageDeliveryResponseSchema, MessageDelivery, COMMAND_ONLY),
   schoolNotificationTemplates: decoration("school-notification-templates", "School Notification Templates", entitySchemas.schoolNotificationTemplatesQuerySchema, entitySchemas.schoolNotificationTemplatesResponseSchema, SchoolNotificationTemplates, COMMAND_ONLY),
   subjects: decoration("subjects", "Subjects", entitySchemas.subjectQuerySchema, entitySchemas.subjectResponseSchema, Subject, COMMAND_ONLY),
   subjectCategories: decoration("subject-categories", "Subject Categories", entitySchemas.subjectCategoryQuerySchema, entitySchemas.subjectCategoryResponseSchema, SubjectCategoryEntity, PUBLIC_CRUD),

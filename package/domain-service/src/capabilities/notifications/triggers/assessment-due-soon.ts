@@ -1,6 +1,6 @@
 import type { Assessment } from '@edaya/core'
 import type { NotificationTriggerRegistration } from '../notification-trigger-registry'
-import { AssessmentKind, MessageDeliveryRecipientKind } from '@edaya/core'
+import { ASSESSMENT_DUE_SOON_EVENT_KEY, ASSESSMENT_DUE_SOON_LEAD_DAYS, AssessmentKind, MessageDeliveryRecipientKind } from '@edaya/core'
 import { assessmentDate } from '../../academics/marks-state'
 import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 import { cancelNotificationDeliveries } from '../delivery/deliver-notification'
@@ -12,8 +12,7 @@ import {
 } from '../templates/resolve-notification-labels'
 import { resolveSchoolContext } from '../templates/resolve-school-context'
 
-export const ASSESSMENT_DUE_SOON_EVENT_KEY = 'assessment.due_soon'
-export const ASSESSMENT_DUE_SOON_LEAD_DAYS = 3
+export { ASSESSMENT_DUE_SOON_EVENT_KEY, ASSESSMENT_DUE_SOON_LEAD_DAYS } from '@edaya/core'
 
 export function assessmentDueSoonIdempotencyKey(assessmentId: string): string {
   return `${ASSESSMENT_DUE_SOON_EVENT_KEY}:${assessmentId}`

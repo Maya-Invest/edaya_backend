@@ -68,10 +68,6 @@ Also:
 3. Reuse shared fixtures: `AuthFixtures`, `describeMatrix`, `policy-fixtures.ts`, `workflow-test-context.ts`.
 4. Entity configurations that only wire managed-entity policies belong in the shared operation matrices. Test custom authorization behavior through the production policy and HTTP dependency.
 
-## Temporary below-target files
-
-`below-target-sources.json` at the repo root tracks T1 files intentionally under 95% during fold work. Do not add entries without a fold id and owner.
-
 ## Related
 
 - [unit-test-coverage-plan.md](../sprints/unit-test-coverage-plan.md) — historical epic (line coverage is not a reason to add a test)

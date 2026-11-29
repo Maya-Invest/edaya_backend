@@ -24,45 +24,26 @@ export default {
   async scheduled(controller: ScheduledController, bindings: Record<string, unknown>, ctx: ExecutionContext) {
     if (isPaused(bindings, "PAUSE_SCHEDULER"))
       return;
-    const [{ parseRuntimeEnv }, { createAppLogger }, { buildWorkerApiRuntime }, { runHeartbeatJobs }, { runCronHeartbeatWithRuntime }] = await Promise.all([
+    const [{ parseRuntimeEnv }, { createAppLogger }, { buildWorkerApiRuntime }, { tickScheduler }] = await Promise.all([
       import("@/runtime/shared/env"),
       import("@/runtime/shared/adapters/pino-logger"),
       import("@/runtime/worker/build-runtime"),
-      import("@/identity/jobs"),
-      import("@/cron/run-scheduled-cron"),
+      import("@/cron/scheduler/runtime"),
     ]);
     const env = parseRuntimeEnv(bindings, "worker");
     const logger = createAppLogger(env);
+    if (env.SCHEDULER_MODE !== "active") {
+      // Worker cron runs only through the scheduler; inline mode exists for local and in-memory runtimes.
+      logger.error({ event: "scheduler.misconfigured", mode: env.SCHEDULER_MODE ?? "inline" }, "Worker cron requires SCHEDULER_MODE=active");
+      return;
+    }
     const runtime = await buildWorkerApiRuntime(env);
 
     ctx.waitUntil((async () => {
       try {
         const asOf = new Date(controller.scheduledTime);
-        if (env.SCHEDULER_MODE === "active") {
-          const { tickScheduler } = await import("@/cron/scheduler/runtime");
-          const claimed = await tickScheduler(runtime, Math.max(Date.now(), asOf.getTime()));
-          logger.info({ event: "scheduler.tick", claimed, ...runtime.schedulerUsage?.(), scheduledAt: asOf.toISOString() }, "D1 heartbeat completed");
-          return;
-        }
-        let advanceShadow: (() => Promise<void>) | undefined;
-        if (env.SCHEDULER_MODE === "shadow") {
-          try {
-            const { compareShadow } = await import("@/cron/scheduler/shadow");
-            advanceShadow = await compareShadow(runtime, asOf, logger);
-          }
-          catch (error) {
-            logger.error({ event: "scheduler.shadow.failed", err: error }, "shadow comparison failed");
-          }
-        }
-        await runHeartbeatJobs(asOf, async () => {
-          await runtime.getSchoolApplication();
-          await runtime.drainNotifications?.();
-          await runCronHeartbeatWithRuntime(runtime, { asOf, requestIdPrefix: `worker-cron:${asOf.toISOString()}` }, logger);
-        }, async () => {
-          await (await runtime.getIdentityRuntime!()).auth.purgeExpiredCredentials();
-          await runtime.refreshWhatsAppTemplates?.();
-        }, env.LEGACY_IDENTITY_CLEANUP_CRON);
-        await advanceShadow?.();
+        const claimed = await tickScheduler(runtime, Math.max(Date.now(), asOf.getTime()));
+        logger.info({ event: "scheduler.tick", claimed, ...runtime.schedulerUsage?.(), scheduledAt: asOf.toISOString() }, "D1 heartbeat completed");
       }
       catch (error) {
         logger.error({ event: "cron.tick", err: error, cron: controller.cron }, "cron heartbeat failed");

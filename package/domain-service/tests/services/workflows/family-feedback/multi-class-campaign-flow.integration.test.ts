@@ -18,7 +18,6 @@ import {
   Guardian,
   GuardianStudentLink,
   Permission,
-  RecordingNotificationGateway,
   StaffMember,
   StaffPermissionAssignment,
   Student,
@@ -30,6 +29,7 @@ import {
   TeacherAssignmentKind,
   withShortName,
 } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import { runCronJobs } from '../../../../src/capabilities/scheduling-jobs/cron-job-runner'
 import { createCurriculumTestApp as createTestApp } from '../../../support/create-test-app'

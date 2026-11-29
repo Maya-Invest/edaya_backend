@@ -1,4 +1,3 @@
-import { validateJobCron } from "@edaya/service";
 import { resolveTermsMode, termsModeSchema } from "@/lib/terms-mode";
 import { smsEnvironmentFields, validateSmsEnvironment } from "@/lib/sms-config";
 import type { BrowserRunBinding } from "@edaya/adaptor-docs";
@@ -23,16 +22,8 @@ export const EnvSchema = z.object({
   LOCAL_OTP_CAPTURE: envBooleanSchema.default(false),
   LOCAL_OPERATIONS_ROOT: z.string().optional(),
   LOCAL_HEARTBEAT_MINUTES: z.coerce.number().int().min(1).max(35791).optional(),
-  LEGACY_IDENTITY_CLEANUP_CRON: z.string().refine((value) => {
-    try {
-      // Older bindings can contain a paused purge. New configuration accepts only cron expressions.
-      return value === "off" || !!validateJobCron(value);
-    }
-    catch {
-      return false;
-    }
-  }, "Expected a five-field UTC cron expression").optional(),
-  SCHEDULER_MODE: z.enum(["legacy", "shadow", "active"]).optional(),
+  /** `active` hands work to the scheduler (required on Workers); unset or `inline` runs it within the request. */
+  SCHEDULER_MODE: z.enum(["inline", "active"]).optional(),
   PAUSE_API: envBooleanSchema.default(false),
   PAUSE_SCHEDULER: envBooleanSchema.default(false),
   PAUSE_JOBS: envBooleanSchema.default(false),

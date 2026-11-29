@@ -3,6 +3,12 @@ import { join, relative, resolve } from 'node:path'
 
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.svelte-kit'])
 
+/** Every library package with production sources; new packages are covered automatically. */
+const LIBRARY_PACKAGES = readdirSync(resolve(import.meta.dirname, '../../../package'), { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync(resolve(import.meta.dirname, '../../../package', entry.name, 'src')))
+  .map(entry => entry.name)
+  .sort()
+
 export interface BoundaryCheck {
   label: string
   pattern: RegExp
@@ -41,10 +47,10 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /\bBaseSchoolService\b|repositories\s*:\s*SchoolRepositories\b|DocumentAssemblyContext<\s*keyof\s+SchoolRepositories/,
     searchPath: `package/domain-service/src/capabilities/${path}`,
   })),
-  ...['finance', 'assessments', 'scheduling', 'family-feedback', 'documents'].map(name => ({
+  ...['services/workflows/assessments.ts', 'services/workflows/scheduling.ts', 'services/workflows/family-feedback.ts', 'services/workflows/documents.ts', 'capabilities/finance'].map(path => ({
     label: 'migrated workflow bypasses its explicit repository dependencies',
     pattern: /this\.baseService\.repositories|this\.base\.repositories/,
-    searchPath: `package/domain-service/src/services/workflows/${name}.ts`,
+    searchPath: `package/domain-service/src/${path}`,
   })),
   {
     label: 'runtime imports http',
@@ -56,60 +62,17 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /from ["'](?:@edaya\/(?:repo|client-codegen|db-migrate|identity-migrate)|[^"']*tooling\/repo\/)/,
     searchPath: 'apps/api/src',
   },
-  {
-    label: 'core imports identity client',
-    pattern: /from ["'](?:@maya-invest\/edaya-identity-client|[^"']*apps\/api\/src\/identity)/,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'core imports apps',
-    pattern: /from ["']@\//,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'core imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'core imports authorization',
-    pattern: /from ["']@edaya\/authorization/,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'authorization imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/domain-authorization/src',
-  },
-  {
-    label: 'authorization imports apps',
-    pattern: /from ["']@\//,
-    searchPath: 'package/domain-authorization/src',
-  },
-  {
-    label: 'adaptor-notify imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/adaptor-notify/src',
-  },
-  {
-    label: 'adaptor-docs imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/adaptor-docs/src',
-  },
-  ...['package/domain-core', 'package/domain-authorization', 'package/domain-service'].map(
-    (searchPath): BoundaryCheck => ({
-      label: 'domain package imports identity client',
-      pattern: /from ["'](?:@maya-invest\/edaya-identity-client|[^"']*apps\/api\/src\/identity)/,
-      searchPath,
-    }),
-  ),
-  ...['package/domain-core', 'package/adaptor-postgres', 'package/adaptor-notify', 'package/adaptor-docs', 'package/adaptor-r2', 'package/adaptor-local-fs'].map(
-    (searchPath): BoundaryCheck => ({
-      label: 'package imports identity client',
-      pattern: /from ["'](?:@maya-invest\/edaya-identity-client|[^"']*apps\/api\/src\/identity)/,
-      searchPath,
-    }),
-  ),
+  ...LIBRARY_PACKAGES.map(name => ({
+    label: 'library imports an app or tooling by path',
+    pattern: /(?:from\s+|import\s*\()["'](?:@\/|[^"']*\/(?:apps|tooling)\/)/,
+    searchPath: `package/${name}/src`,
+  })),
+  ...[...LIBRARY_PACKAGES.map(name => `package/${name}/src`), 'apps/api/src'].map(searchPath => ({
+    label: 'production code imports test doubles',
+    pattern: /(?:from\s+|import\s*\()["']@edaya\/core\/testing["']/,
+    searchPath,
+    excludePath: 'apps/api/src/identity/tests',
+  })),
   {
     label: 'school imports adaptor-auth',
     pattern: /from ["'](?:@edaya\/(?:adaptor-auth|adaptor-account|account)|better-auth)/,
@@ -126,11 +89,6 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /from ["'](?:@edaya\/adaptor-|better-auth|hono|drizzle-orm|@\/)/,
     searchPath: 'package/domain-account/src',
   },
-  ...['domain-account', 'adaptor-account', 'adaptor-auth-better-auth'].map(name => ({
-    label: 'Account package imports application composition',
-    pattern: /from ["'](?:.*\/apps\/|@\/)/,
-    searchPath: `package/${name}/src`,
-  })),
 ]
 
 function* walkFiles(directory: string): Generator<string> {

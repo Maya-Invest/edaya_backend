@@ -107,13 +107,12 @@ async function publishPage(runtime: ApiRuntime, store: SchedulerPort, school: Sc
 }
 
 export async function publishSchoolChanges(runtime: ApiRuntime) {
-  if (!runtime.env.SCHEDULER_MODE || runtime.env.SCHEDULER_MODE === "legacy" || !runtime.schoolOpened?.())
+  if (runtime.env.SCHEDULER_MODE !== "active" || !runtime.schoolOpened?.())
     return;
   const store = schedulerStore(runtime);
   try {
     await publishPage(runtime, store, await signals(runtime));
-    if (runtime.env.SCHEDULER_MODE === "active")
-      await tickScheduler(runtime, Date.now());
+    await tickScheduler(runtime, Date.now());
   }
   catch (error) {
     reportFailure(

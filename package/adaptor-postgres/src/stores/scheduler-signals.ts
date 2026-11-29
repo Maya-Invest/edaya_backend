@@ -1,7 +1,7 @@
 import type { MessageDeliveryStatus } from '@edaya/core'
 import type { CronJobKey, CronJobSchedule, SchoolSchedulingPort, SchoolSignal } from '@edaya/service'
 import type { SQL } from 'drizzle-orm'
-import { computeNextRunAt } from '@edaya/service'
+import { computeNextRunAt } from '@edaya/core'
 import { sql } from 'drizzle-orm'
 import { transactionContext } from '../lib/transaction'
 import { deliveryMismatches, schoolJobWindows } from './cron-due-schools'
@@ -62,17 +62,6 @@ export class SchoolSchedulerSignals implements SchoolSchedulingPort {
       status: MessageDeliveryStatus
     }>(sql`SELECT id,subject_id AS "subjectId",status
       FROM (${deliveryMismatches}) d WHERE school_id=${school} ORDER BY id LIMIT 500`)
-  }
-
-  async readySources(at: Date) {
-    const now = at.toISOString()
-    return this.rows<{ kind: string, sourceId: string }>(sql`
-      SELECT 'outbox' AS kind,id AS "sourceId" FROM command_outbox
-      WHERE (status IN ('failed','pending') AND (next_attempt_at IS NULL OR next_attempt_at<=${now}))
-         OR (status='running' AND lease_expires_at<=${now})
-      UNION ALL SELECT 'notification',idempotency_key FROM notify.jobs
-      WHERE job_kind IN ('school','invitation') AND (delivery_events_due_at<=${now} OR (status IN ('pending','failed','sending')
-        AND (next_attempt_at IS NULL OR next_attempt_at<=${now}) AND (lease_expires_at IS NULL OR lease_expires_at<=${now})))`)
   }
 
   async source(signal: SchoolSignal) {

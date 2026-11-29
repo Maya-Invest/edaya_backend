@@ -1,11 +1,11 @@
 # Backend architecture review and clean-up plan (November 2026)
 
-Status: proposed. Review date 2026-11-29, against the working tree on `optim/pre-release` (including uncommitted changes). `bun run check` and the import boundary checks both pass, so every finding below is about structure, not a broken build.
+Status: in progress. Phases 0 and 1 are implemented, and Phases 2 to 4 are partly implemented; see [Implementation log](#implementation-log). Reviewed 2026-11-29 against the working tree on `dev`. `bun run check` and the import boundary checks both passed before any change, so every finding is about structure, not a broken build. Findings marked **Correction** were revised during implementation.
 
 ## Scope and method
 
 - Measured every workspace: source and test lines, internal dependencies declared in `package.json`, and actual imports.
-- Compared the code with the stated architecture in `AGENTS.md`, `README.md`, `docs/reference/integrations-restructure.md` and `docs/proposals/backend-architecture-improvement-proposal.md`.
+- Compared the code with the stated architecture in `AGENTS.md`, `README.md`, `docs/reference/integrations-restructure.md` and the September proposal (now [archived](../archive/proposals/backend-architecture-improvement-proposal.md)).
 - Read the enforcement tooling (`tooling/repo/lib/boundaries.ts`, `tooling/repo/lib/runtime-boundaries.ts`, ESLint configs) to see which rules actually protect the design.
 
 Size today: `apps/api` about 17k source lines, `@edaya/service` about 38k lines in 350 files, `@edaya/core` 13k, `@edaya/adaptor-postgres` 9k, tooling about 24k.
@@ -30,7 +30,7 @@ The 2026-09 proposal said to move to feature modules *after* removing coupling. 
 
 ### F2 — `SchoolService` is a god facade, rebuilt on every request
 
-- `SchoolApplication.forActor()` runs `new SchoolService(...)` per request. The constructor eagerly builds `BaseSchoolService`, 18 workflow classes and the command-handler map, even when the request is a single read.
+- `SchoolApplication.forActor()` runs `new SchoolService(...)` per request. The constructor eagerly built `BaseSchoolService`, 16 workflow classes and the command-handler map, even when the request was a single read. *(Fixed: workflows and command handlers are now built on first use.)*
 - About 60 one-line pass-through methods (`getX(input) { return getX(this.baseService, input) }`) duplicate the signatures of the functions they wrap.
 - Two calling styles are mixed: workflow classes holding `baseService`, and free query functions taking `baseService` as the first argument. Some workflows are built ad hoc inside methods (`new ReportConfigurationWorkflow(this.baseService)`).
 - 85 files take the whole `BaseSchoolService`, and 13 workflows still reach `this.base.repositories` (`timetable-generation.ts` 31 times, `access-control.ts` 11, `conversations.ts` 10). The "explicit repository dependencies" migration is enforced for only 5 workflows.
@@ -50,11 +50,11 @@ The README diagram shows Postgres implementing ports in core only. Ports are act
 - The registry route: `CoreQueryConfig` in `apps/api/src/lib/school-api/registry.ts` with a hand-maintained union of about 60 method names.
 - Bespoke route files: 33 query routes in `apps/api/src/routes/*.route(s).ts`, each repeating the same 12-line handler (35 copies of `Cache-Control: private, no-store`, 72 copies of the actor check, plus try/catch and `forActor().method()`). They are imported one by one into `app-router.ts`.
 - File naming is mixed: `.route.ts` and `.routes.ts`.
-- `onboarding.routes.ts` is 605 lines despite the README calling it thin HTTP.
+- `onboarding.routes.ts` is 605 lines. **Correction:** most of that is request schemas. Orchestration already lives in `@edaya/service` (`registerSchoolWithOwner`, `provisionOnboarding`), so this file only needs the F5 schema move.
 
 ### F5 — Command input validation exists only at the HTTP edge
 
-`apps/api/src/lib/school-api/schemas/commands.ts` defines 121 `z.object` schemas, and only one schema comes from `@edaya/core`. The service command handlers do not validate input. Seeding, cron, the queue consumer and in-process callers therefore rely on TypeScript types alone, and the command contract cannot be reused without the API package.
+`apps/api/src/lib/school-api/schemas/commands.ts` defines 121 `z.object` schemas, and only one schema comes from `@edaya/core`. The service command handlers do not validate input, so the command contract cannot be reused without the API package. **Correction:** only the HTTP API dispatches school commands. Seeding goes through HTTP and cron does not use commands, so no current caller skips validation. This is a cohesion issue, not a safety gap.
 
 ### F6 — Generic CRUD is still broad
 
@@ -73,7 +73,7 @@ Caveat: `SCHEDULER_MODE` is optional, and leaving it unset gives legacy behaviou
 ### F8 — Boundary enforcement is partial and fails silently
 
 - `boundaries.ts` matches imports with a regex, line by line. It has no check on the `package.json` dependency graph, so F3 and the `@edaya/account` dependencies of delivery adaptors pass unnoticed.
-- If a guarded path is renamed, the rule silently passes (`existsSync` returns `[]`). The per-file rules on `capabilities/...` and `services/workflows/<name>.ts` will turn off quietly during the F1 reorganisation.
+- **Correction:** a renamed guarded path does *not* pass silently. The `doctor` layout-identity check already reports rules whose `searchPath` no longer exists.
 - Dead rules remain for `@maya-invest/edaya-identity-client`, `apps/cron` and `apps/notify`.
 - `runtime-boundaries.ts` checks for exact source strings (`env.RUNTIME === "in-memory"`, `switch (env.RUNTIME)`), so harmless rewrites break it and real regressions get past it.
 - Boundary rules are split between `boundaries.ts`, the root `eslint.config.js` and `apps/api/eslint.config.mjs`.
@@ -82,7 +82,7 @@ Caveat: `SCHEDULER_MODE` is optional, and leaving it unset gives legacy behaviou
 
 - There are two formatting regimes. `apps/api` and 8 adaptors (docs, notify, r2, sms, whatsapp, fcm, local-fs, cloudflare-email) use double quotes and semicolons through their own ESLint config. Everything else uses the root single-quote style.
 - Tests sit in `src/` for some packages (`adaptor-account`, `domain-account`, `apps/api/src/identity/tests`) and in `tests/` for others.
-- Test doubles (`no-op-*`, `recording-notification-gateway`, `in-memory-file-storage`) ship in `@edaya/core` production `src/adapters`.
+- Test doubles ship in `@edaya/core` production `src/adapters`. **Correction:** most of these are null-object adapters that in-memory composition and production defaults legitimately use. Only the two `Recording*` classes are test doubles, and three no-op adapters were unused.
 
 ### F10 — Stale artefacts and documentation drift
 
@@ -104,7 +104,7 @@ Keep the modular monolith and the accepted direction `@edaya/service` → `@eday
 
 ```text
 apps/api            HTTP mapping only: route factory, OpenAPI decoration, runtime composition
-@edaya/service      modules/<capability>/{commands,queries,entity-configs,ports.ts,schemas.ts}
+@edaya/service      capabilities/<capability>/{*-workflow.ts,queries/,entity-configs/,ports.ts,schemas.ts}
                     application/{context,ports,errors}   ← all service-owned ports, incl. scheduling
 @edaya/authorization  unchanged direction
 @edaya/core         school domain model + pure domain rules (incl. cron expression maths)
@@ -116,7 +116,7 @@ Rules to write into `AGENTS.md` and make executable:
 1. A port is owned by its consumer. If service use cases call it, it lives in `@edaya/service/ports`; if domain entities need it, it lives in `@edaya/core/ports`.
 2. Adaptors may import **types only** from `@edaya/service/ports`. They import no runtime values from service or authorization.
 3. Command and query input schemas live with the use case. The API adds `.openapi()` metadata and nothing more.
-4. One folder per business capability; no new code under `services/workflows` or `services/queries`.
+4. One folder per business capability, under the existing `capabilities/`. A new `modules/` root would have made a third organising scheme. No new code goes under `services/workflows` or `services/queries`.
 
 ## Delivery plan
 
@@ -160,6 +160,52 @@ Do this per capability, starting with finance or scheduling. Those already have 
 2. **Contain authorization spread.** 125 service files import `@edaya/authorization`. The direction is allowed, but give each module one `access.ts` that is the only importer, so a policy change touches one file per capability.
 3. **Performance (F11).** Benchmark request cost before and after Phase 3.3. Review the 49 loops that await a query per iteration, and batch the ones on request paths (starting with `accountRequiresPrivilegedTotp`). Use the existing `test:benchmarks` harness and record results in `docs/performance/`.
 
+## Implementation log
+
+As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the working tree.
+
+### Done
+
+| Step | Change |
+| --- | --- |
+| 0.1 | `tooling/repo/lib/dependency-graph.ts` adds a workspace allow-list, rejects undeclared internal imports, and lets adaptors import only `import type` from `@edaya/service` and nothing from `@edaya/authorization`. It runs inside `bun run repo check boundaries`. The exception list is empty. |
+| 0.2 | No change needed (see the F8 correction). |
+| 0.3 | Replaced the identity-client rules with one rule covering all `package/*/src` (no path imports into apps or tooling) and dropped rules the graph check now covers. Removed the `apps/cron`, `apps/notify`, notify-process, Gotenberg and Better Auth tombstones, plus the string checks already covered by behavioural resolver tests. Added a guard that production code does not import `@edaya/core/testing`. |
+| 1.1 | Deleted the `domain-messaging` and `identity-client` leftovers, `below-target-sources.json` and `__pycache__`. Rewrote `TODO.md`. |
+| 1.2 | Moved dated evidence and the 2026-06 inspection to `docs/archive/evidence/`, and superseded proposals to `docs/archive/proposals/`, with links rewritten. Fixed the README package map and deduplicated the copy in `integrations-restructure.md`. Added the port-ownership rules to `AGENTS.md` and fixed broken links in living docs. |
+| 1.3 | Removed `shadow` scheduling (`shadow.ts`, `advanceShadowRecovery`, `dueBusiness`, `readySources`), the legacy Worker heartbeat, `runHeartbeatJobs`, `latestCronSlot` and `LEGACY_IDENTITY_CLEANUP_CRON`. Worker cron is active-only and logs `scheduler.misconfigured` otherwise. `legacy` is now `inline`, the local and test behaviour. |
+| 1.4 | The `Recording*` doubles moved to `@edaya/core/testing`, and the three unused no-op adapters were deleted. |
+| 2.1 | `actorQueryHandler` replaces 29 copies of the read-handler boilerplate. It fails type-checking when a result does not serialise to the route's 200 schema. The generated OpenAPI and client are byte-identical. |
+| 2.2 | `CoreQueryConfig.methodName` is derived from the service type. |
+| 2.3 | All route modules use `.routes.ts`. |
+| 3.3 | `SchoolService` builds workflows and command handlers on first use. |
+| 3.4 | `AuthorizationError`, the cron expression rules and the reminder lead-time constants moved to `@edaya/core`, with re-exports kept. `@edaya/adaptor-postgres` has no runtime import from the service, and `@edaya/authorization` is now only a dev dependency. |
+| 3.1 (pilot) | Finance is consolidated under `capabilities/finance/` (`finance-workflow.ts`, `queries/`, `entity-configs/`), and the explicit-dependency guard now covers that folder. |
+
+### Deferred, with reasons
+
+| Step | Reason |
+| --- | --- |
+| 1.5 formatting | One repo-wide reformat touches about 400 files. Do it in its own commit, with `.git-blame-ignore-revs`, when no branches are in flight. |
+| 2.5 command schemas | Lower value than assumed (see the F5 correction) and high churn (121 schemas). Do it per capability, alongside the 3.1 moves. |
+| 3.1 remaining capabilities | One capability per PR, using the finance pilot as the pattern, so each move stays reviewable and doesn't collide with concurrent work. |
+| 3.2 explicit dependencies | `timetable-generation` (31 uses of `base.repositories`), `access-control` (11) and `conversations` (10) need real refactors, not moves. Do each with its capability move. |
+| 4.1 CRUD review | Product decision; see the table below. Changing exposure breaks clients. `message-deliveries` is done. |
+| 4.2 authorization containment | Do per capability, with 3.1. |
+| 4.3 performance | Benchmark first. `accountRequiresPrivilegedTotp` makes up to three small queries per membership, on sign-in only, so it is not worth changing unmeasured. |
+
+### Generic CRUD decisions needed (4.1)
+
+Suggested classification of the `PUBLIC_CRUD` entities (31 at review time, 30 now). *Reference* keeps generic CRUD; *stateful* should become command-only once the frontend uses commands.
+
+| Suggested | Entities |
+| --- | --- |
+| Reference data | `academic-periods`, `academic-years`, `grade-levels`, `grade-scales`, `period-definitions`, `subject-categories`, `resources`, `resource-assignments`, `schedules`, `teacher-unavailabilities`, `calendar-events` |
+| Decided | `message-deliveries` is now `COMMAND_ONLY` (2026-11-29). Deliveries change only through `recordDelivery`, `applyDeliveryEvent`, `markDeliveryRead` and the notification pipeline; the generic `save`, `batch-save`, `delete` and `batch-delete` routes are removed. |
+| Stateful, review first | `attendance` / `attendances` (two exposures of one concept), `assessments`, `incidents`, `student-incident-involvements`, `disciplinary-actions`, `student-disciplinary-actions`, `lesson-sessions` |
+| Identity and access | `schools`, `staff-members`, `staff-assignments`, `teachers`, `teacher-assignments`, `guardians`, `guardian-links` |
+| Messaging and notes | `announcements`, `announcement-targets`, `student-notes`, `class-groups` |
+
 ## Risks
 
 | Risk | Mitigation |
@@ -172,7 +218,7 @@ Do this per capability, starting with finance or scheduling. Those already have 
 ## Definition of done
 
 - The dependency-graph check passes with an empty exception list. `adaptor-postgres` has no runtime import from `@edaya/service` or `@edaya/authorization`.
-- `services/workflows` and `services/queries` no longer exist; every capability lives under `modules/`.
+- `services/workflows` and `services/queries` no longer exist; every capability lives under `capabilities/`.
 - No bespoke query handler boilerplate in `apps/api/src/routes`; `CoreQueryConfig.methodName` is derived.
 - `SCHEDULER_MODE` has no `legacy` or `shadow` value.
 - `docs/reference/` contains only living reference pages, and the README package map matches `package/`.

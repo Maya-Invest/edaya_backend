@@ -122,24 +122,6 @@ export class SqliteScheduler implements SchedulerPort {
     return (await this.workRows("SELECT * FROM scheduler_work WHERE ref=?", ref))[0];
   }
 
-  async dueBusiness(now: number) {
-    return this.query<{ ref: string; kind: string }>(
-      `SELECT ref,kind FROM scheduler_work WHERE dead=0 AND available_at<=?
-        AND ref NOT IN ('school-recovery','identity-cleanup','school-publish')`,
-      now,
-    );
-  }
-
-  async advanceShadowRecovery(expected: SchedulerWork, next: number | null) {
-    await this.query(
-      "UPDATE scheduler_work SET available_at=?,due_at=? WHERE ref='school-recovery' AND available_at=? AND revision=?",
-      next,
-      next,
-      expected.availableAt,
-      expected.revision,
-    );
-  }
-
   async schedules(): Promise<CronJobSchedule[]> {
     const rows = await this.query<{
       id: string;

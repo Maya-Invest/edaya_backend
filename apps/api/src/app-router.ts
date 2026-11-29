@@ -1,28 +1,28 @@
 import invitationClaims from "@/identity/invitation-claims.routes";
 import businessPreferencesRouter from "./routes/business-preferences.routes";
-import { guardianChildPhotoHandler, guardianChildPhotoQuery, guardianChildPhotoRoute, guardianPapersHandler, guardianPapersQuery, guardianPapersRoute } from "@/routes/guardian-child-profile.route";
-import { classReportRosterHandler, classReportRosterQuery, classReportRosterRoute } from "@/routes/class-report-roster.route";
-import { incidentLessonOptionsHandler, incidentLessonOptionsQuery, incidentLessonOptionsRoute } from "@/routes/incident-lesson-options.route";
-import { historyExportHandler, historyExportQuery, historyExportRoute, historyHandler, historyQuery, historyRoute } from "@/routes/staff-feedback-history.route";
-import { teacherIncidentDetailHandler, teacherIncidentDetailQuery, teacherIncidentDetailRoute, teacherIncidentsHandler, teacherIncidentsQuery, teacherIncidentsRoute } from "@/routes/teacher-incidents.route";
-import { logbookQuery, teacherLogbookHandler, teacherLogbookRoute } from "@/routes/teacher-logbook.route";
-import { guardianOccurrenceHandler, guardianOccurrenceRoute, occurrenceQuery } from "@/routes/guardian-occurrence.route";
-import { feesQuery, guardianFeesHandler, guardianFeesRoute, guardianPaymentHandler, guardianPaymentRoute, guardianSettlementsHandler, guardianSettlementsRoute, paymentQuery, settlementsQuery } from "@/routes/guardian-payment.route";
-import { attendanceHandler, attendanceQuery, attendanceRoute, gradeHandler, gradeQuery, gradeRoute } from "@/routes/student-history.route";
-import { deliveryHandler, deliveryQuery, deliveryRoute, unreadHandler, unreadQuery, unreadRoute } from "@/routes/delivery-inbox.route";
-import { overviewHandler, overviewQuery, overviewRoute, subjectHandler, subjectQuery, subjectRoute } from "@/routes/guardian-period-reads.route";
-import { portraitGrantsHandler, portraitGrantsRoute } from "@/routes/student-portrait-grants.route";
-import { dailyAttendanceStatusHandler, dailyAttendanceStatusQuery, dailyAttendanceStatusRoute } from "@/routes/teacher-daily-attendance-status.route";
+import { guardianChildPhotoHandler, guardianChildPhotoQuery, guardianChildPhotoRoute, guardianPapersHandler, guardianPapersQuery, guardianPapersRoute } from "@/routes/guardian-child-profile.routes";
+import { classReportRosterHandler, classReportRosterQuery, classReportRosterRoute } from "@/routes/class-report-roster.routes";
+import { incidentLessonOptionsHandler, incidentLessonOptionsQuery, incidentLessonOptionsRoute } from "@/routes/incident-lesson-options.routes";
+import { historyExportHandler, historyExportQuery, historyExportRoute, historyHandler, historyQuery, historyRoute } from "@/routes/staff-feedback-history.routes";
+import { teacherIncidentDetailHandler, teacherIncidentDetailQuery, teacherIncidentDetailRoute, teacherIncidentsHandler, teacherIncidentsQuery, teacherIncidentsRoute } from "@/routes/teacher-incidents.routes";
+import { logbookQuery, teacherLogbookHandler, teacherLogbookRoute } from "@/routes/teacher-logbook.routes";
+import { guardianOccurrenceHandler, guardianOccurrenceRoute, occurrenceQuery } from "@/routes/guardian-occurrence.routes";
+import { feesQuery, guardianFeesHandler, guardianFeesRoute, guardianPaymentHandler, guardianPaymentRoute, guardianSettlementsHandler, guardianSettlementsRoute, paymentQuery, settlementsQuery } from "@/routes/guardian-payment.routes";
+import { attendanceHandler, attendanceQuery, attendanceRoute, gradeHandler, gradeQuery, gradeRoute } from "@/routes/student-history.routes";
+import { deliveryHandler, deliveryQuery, deliveryRoute, unreadHandler, unreadQuery, unreadRoute } from "@/routes/delivery-inbox.routes";
+import { overviewHandler, overviewQuery, overviewRoute, subjectHandler, subjectQuery, subjectRoute } from "@/routes/guardian-period-reads.routes";
+import { portraitGrantsHandler, portraitGrantsRoute } from "@/routes/student-portrait-grants.routes";
+import { dailyAttendanceStatusHandler, dailyAttendanceStatusQuery, dailyAttendanceStatusRoute } from "@/routes/teacher-daily-attendance-status.routes";
 import { choicesHandler, choicesQuery, choicesRoute, highlightsHandler, highlightsQuery, highlightsRoute } from "@/routes/guardian-home.routes";
-import { guardianFeedbackHandler, guardianFeedbackQuery, guardianFeedbackRoute, staffFeedbackHandler, staffFeedbackQuery, staffFeedbackRoute, staffOptionsHandler, staffOptionsQuery, staffOptionsRoute, staffTeacherTargetsHandler, staffTeacherTargetsQuery, staffTeacherTargetsRoute, teacherFeedbackHandler, teacherFeedbackQuery, teacherFeedbackRoute } from "@/routes/family-feedback-lists.route";
-import { classRosterMembersHandler, classRosterMembersQuery, classRosterMembersRoute, studentDirectoryHandler, studentDirectoryQuery, studentDirectoryRoute } from "@/routes/student-directory.route";
-import { conversationCountHandler, conversationCountQuery, conversationCountRoute } from "@/routes/conversation-count.route";
+import { guardianFeedbackHandler, guardianFeedbackQuery, guardianFeedbackRoute, staffFeedbackHandler, staffFeedbackQuery, staffFeedbackRoute, staffOptionsHandler, staffOptionsQuery, staffOptionsRoute, staffTeacherTargetsHandler, staffTeacherTargetsQuery, staffTeacherTargetsRoute, teacherFeedbackHandler, teacherFeedbackQuery, teacherFeedbackRoute } from "@/routes/family-feedback-lists.routes";
+import { classRosterMembersHandler, classRosterMembersQuery, classRosterMembersRoute, studentDirectoryHandler, studentDirectoryQuery, studentDirectoryRoute } from "@/routes/student-directory.routes";
+import { conversationCountHandler, conversationCountQuery, conversationCountRoute } from "@/routes/conversation-count.routes";
 import quickCodes from "@/routes/teacher-quick-code.routes";
 import importsRouter from "@/routes/imports.routes";
 import { createRouter } from "@/http/create-app";
 import { edayaSparkResolveGuardianHandler, edayaSparkResolveGuardianRoute } from "@/routes/edaya-spark-internal.routes";
-import { getAuthorizationProfilesHandler, getAuthorizationProfilesRoute } from "@/routes/authorization-profiles.route";
-import { getEffectiveGrantsHandler, getEffectiveGrantsRoute } from "@/routes/effective-grants.route";
+import { getAuthorizationProfilesHandler, getAuthorizationProfilesRoute } from "@/routes/authorization-profiles.routes";
+import { getEffectiveGrantsHandler, getEffectiveGrantsRoute } from "@/routes/effective-grants.routes";
 import {
   getPermissionCatalogHandler,
   getPermissionCatalogRoute,

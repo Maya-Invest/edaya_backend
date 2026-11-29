@@ -1,6 +1,22 @@
 import type { appendIncidentFollowUpSchema, AttachmentInput, attendanceArrivalSchema, attendanceCallSchema, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, validateTeacherLogbookSchema } from '@edaya/core'
 import type { z } from 'zod'
 import type { ClearTeacherSignatureInput, CompleteTeacherSignatureUploadInput, CreateTeacherSignatureUploadInput } from '../../capabilities/files/teacher-signatures'
+import type {
+  AdjustStudentChargeInput,
+  AllocateAccountBalanceInput,
+  CancelServiceEnrollmentInput,
+  CancelStudentChargeInput,
+  CreateCatalogServiceInput,
+  EnrollStudentInServiceInput,
+  EnrollStudentsInServiceInput,
+  FinanceServiceWorkflow,
+  RecordPaymentInput,
+  RefundAvailableBalanceInput,
+  ReverseAllocationInput,
+  ReversePaymentInput,
+  UpdateCatalogServiceInput,
+  WaiveStudentChargeInput,
+} from '../../capabilities/finance/finance-workflow'
 import type { SchoolCommandKey } from '../runtime/school-command-catalog'
 import type {
   AcademicsServiceWorkflow,
@@ -77,22 +93,6 @@ import type {
   UpdateFamilyFeedbackCampaignInput,
   UpdateFamilyFeedbackTemplateInput,
 } from '../workflows/family-feedback'
-import type {
-  AdjustStudentChargeInput,
-  AllocateAccountBalanceInput,
-  CancelServiceEnrollmentInput,
-  CancelStudentChargeInput,
-  CreateCatalogServiceInput,
-  EnrollStudentInServiceInput,
-  EnrollStudentsInServiceInput,
-  FinanceServiceWorkflow,
-  RecordPaymentInput,
-  RefundAvailableBalanceInput,
-  ReverseAllocationInput,
-  ReversePaymentInput,
-  UpdateCatalogServiceInput,
-  WaiveStudentChargeInput,
-} from '../workflows/finance'
 import type * as intake from '../workflows/intake'
 import type { MarksReviewInput } from '../workflows/marks-review'
 import type {

@@ -1,5 +1,5 @@
 import type { NotificationAvailability, NotificationMessagingPort, NotificationPreviewRequest } from '@edaya/core'
-import { RecordingNotificationGateway } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import { seedSchoolNotificationTemplates } from '../../../src/capabilities/notifications/templates/seed-school-notification-templates'
 import { createTestApp } from '../../support/create-test-app'

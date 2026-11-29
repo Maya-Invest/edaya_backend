@@ -243,7 +243,6 @@ test("upgrading releases held event work at its original deadline and preserves 
       expect(await store.query("SELECT name FROM sqlite_schema WHERE name='scheduler_dispatch_windows'")).toEqual([]);
       expect((await store.get("school-recovery"))?.cronExpression).toBe("0 */6 * * *");
       expect(await store.claim(999)).toEqual([]);
-      expect(await store.dueBusiness(1000)).toEqual([{ ref, kind: "document.render" }]);
       const [job] = await store.claim(1000);
       expect(job).toMatchObject({ ref, revision: 3, dueAt: 500, attempts: 3 });
       expect(await store.claim(1000)).toEqual([]);

@@ -2,7 +2,7 @@
 
 School-domain types, Zod schemas, repository/gateway ports, and the entity registry. Orchestration lives in `@edaya/service`; authorization policy lives in `@edaya/authorization`. Adaptors implement the ports defined here; `apps/api` wires runtime and HTTP.
 
-The monorepo map lives in the repo [README.md](../../../../README.md) and [integrations-restructure.md](../../../../docs/reference/integrations-restructure.md).
+The monorepo map lives in the repo [README.md](../../../README.md) and [integrations-restructure.md](../../../docs/reference/integrations-restructure.md).
 
 ## Layers
 

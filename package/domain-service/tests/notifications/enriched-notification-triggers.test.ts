@@ -1,5 +1,6 @@
 import type { Assessment, CalendarEvent } from '@edaya/core'
-import { AssessmentKind, CalendarEventKind, CalendarEventScopeKind, RecordingNotificationGateway, SchoolNotificationTemplates, StudentClassEnrollmentStatus, StudentSubjectEnrollment } from '@edaya/core'
+import { AssessmentKind, CalendarEventKind, CalendarEventScopeKind, SchoolNotificationTemplates, StudentClassEnrollmentStatus, StudentSubjectEnrollment } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import {
   assessmentDueSoonTrigger,

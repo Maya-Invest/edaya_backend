@@ -1,5 +1,3 @@
-import type { LoggerPort } from "@edaya/core";
-import { compareShadow } from "@/cron/scheduler/shadow";
 import { MessageDeliveryStatus } from "@edaya/core";
 import { seedAuthorizationRelationships } from "../../../../package/adaptor-postgres/tests/support/authorization-database";
 import type { ApiRuntime } from "@/runtime/types";
@@ -252,48 +250,6 @@ test("eligibility follows recipient changes and wakes a sent delivery only for a
   expect(await school.mismatches("school-a")).toEqual([]);
 }, 30000);
 
-test("shadow compares ready sources and leaves delivery to the legacy owner", async () => {
-  const { db, school } = await fixture();
-  const signals = new SchoolSchedulerSignals(drizzle(db));
-  const local = openLocalScheduler(":memory:");
-  const store = new SqliteScheduler(local.binding);
-  const sent: SchedulerMessage[] = [];
-  const runtime = {
-    env: { SCHEDULER_MODE: "shadow", API_ORIGIN: "test" },
-    scheduler: store,
-    schoolOpened: () => true,
-    schedulerSignals: async () => signals,
-    getSchoolApplication: async () => school,
-    sendSchedulerMessage: async (m: SchedulerMessage) => {
-      sent.push(m);
-    },
-  } as unknown as ApiRuntime;
-  try {
-    await db.exec(`INSERT INTO notify.jobs(idempotency_key,tenant,job_kind,delivery_id,event_key,title,body)
-      VALUES('shadow-source','school-a','school','delivery','test','title','body')`);
-    const decisions: unknown[] = [];
-    const advance = await compareShadow(runtime, new Date(), {
-      info: (entry: unknown) => {
-        decisions.push(entry);
-      },
-    } as LoggerPort);
-    expect(decisions[0]).toMatchObject({ legacy: 1, d1: 1, legacyOnly: 0, d1Only: 0 });
-    expect(sent).toEqual([]);
-    const [{ ref }] = (
-      await db.query<{ ref: string }>(
-        "SELECT ref FROM scheduler_signals WHERE kind='notification' AND source_id='shadow-source'",
-      )
-    ).rows;
-    expect((await store.get(ref!))?.lease).toBeNull();
-    await db.exec("UPDATE notify.jobs SET status='sent' WHERE idempotency_key='shadow-source'");
-    await advance();
-    expect((await store.get(ref!))?.dueAt).toBeNull();
-  }
-  finally {
-    local.close();
-  }
-}, 30000);
-
 test("only requests that commit a scheduler signal hand off work", async () => {
   const { school, repositories } = await fixture();
   const staff = (await repositories.staffMembers.findById("staff-a"))!;
@@ -339,8 +295,6 @@ test("a scheduler rebuild recovers an outstanding status update on a sent job", 
   const [{ ref }] = (await db.query<{ ref: string }>("SELECT ref FROM scheduler_signals WHERE kind='notification' AND source_id=$1", [id])).rows;
   const signal = (await signals.read(ref!))!;
   expect(await signals.source(signal)).toMatchObject({ status: "pending", due: due.getTime() });
-  expect(await signals.readySources(new Date())).toContainEqual({ kind: "notification", sourceId: id });
   await db.query("UPDATE notify.jobs SET delivery_events='[]', delivery_events_due_at=NULL WHERE idempotency_key=$1", [id]);
   expect(await signals.source(signal)).toMatchObject({ status: "sent" });
-  expect(await signals.readySources(new Date())).not.toContainEqual({ kind: "notification", sourceId: id });
 }, 30000);

@@ -461,14 +461,14 @@ export const clientBindings = {
       "messageDeliveries": {
         "publicName": "message-deliveries",
         "schemaName": "MessageDelivery",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "schoolNotificationTemplates": {

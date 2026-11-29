@@ -1,10 +1,9 @@
-import type { AppRouteHandler } from "@/http/types";
 import { guardianChoices, guardianHighlights, guardianHighlightsInput } from "@edaya/core";
 import { createRoute, z } from "@hono/zod-openapi";
 import { jsonContent } from "stoker/openapi/helpers";
-import { routeErrorResponse, unauthorizedResponse } from "@/http/responses";
 import { queryRouteOperation } from "@/lib/school-api/openapi/client-extensions";
 import { coreRouteErrorResponses } from "@/lib/school-api/routes/shared";
+import { actorQueryHandler } from "@/lib/school-api/routes/actor-query-handler";
 
 export const highlightsQuery = guardianHighlightsInput.openapi("GuardianHighlightsQuery");
 const highlightsResponse = guardianHighlights.openapi("GuardianHighlights");
@@ -16,18 +15,7 @@ export const highlightsRoute = createRoute({
   request: { query: highlightsQuery },
   responses: { 200: jsonContent(highlightsResponse, "Highlights visible for this child"), ...coreRouteErrorResponses },
 });
-export const highlightsHandler: AppRouteHandler<typeof highlightsRoute> = async (c) => {
-  c.header("Cache-Control", "private, no-store");
-  const actor = c.get("actor");
-  if (!actor)
-    return unauthorizedResponse(c);
-  try {
-    return c.json(await c.get("schoolApp").forActor(actor).getGuardianHighlights(c.req.valid("query")), 200);
-  }
-  catch (error) {
-    return routeErrorResponse(c, error);
-  }
-};
+export const highlightsHandler = actorQueryHandler(highlightsRoute, (service, query) => service.getGuardianHighlights(query));
 
 export const choicesQuery = z.object({}).openapi("GuardianChildChoicesQuery");
 const choicesResponse = guardianChoices.openapi("GuardianChildChoices");
@@ -39,15 +27,4 @@ export const choicesRoute = createRoute({
   request: { query: choicesQuery },
   responses: { 200: jsonContent(choicesResponse, "Currently visible children and enrollment years"), ...coreRouteErrorResponses },
 });
-export const choicesHandler: AppRouteHandler<typeof choicesRoute> = async (c) => {
-  c.header("Cache-Control", "private, no-store");
-  const actor = c.get("actor");
-  if (!actor)
-    return unauthorizedResponse(c);
-  try {
-    return c.json(await c.get("schoolApp").forActor(actor).getGuardianChildChoices(), 200);
-  }
-  catch (error) {
-    return routeErrorResponse(c, error);
-  }
-};
+export const choicesHandler = actorQueryHandler(choicesRoute, service => service.getGuardianChildChoices());

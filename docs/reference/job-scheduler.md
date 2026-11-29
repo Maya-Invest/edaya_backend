@@ -19,7 +19,7 @@ bun repo ops scheduler replay local <reference>
 bun repo ops scheduler reconcile local
 ```
 
-Inspect lists up to 100 outstanding records, with exhausted work first. Replay arms one failed reference for its next eligible tick. The consumer rereads the business record and uses its existing receipt and notification recipient history. Completed work yields an empty replay result. Interrupted, uncertain or rejected SMS remains protected. Reconcile requests a School rebuild on the next active or shadow tick. A response containing a reference confirms that the request was recorded. Local state survives process restarts and is scoped to the local API and database configuration. `bun run cron:local` from `apps/api` runs one tick. Set `CRON_JOB_KEYS` to run selected School jobs explicitly.
+Inspect lists up to 100 outstanding records, with exhausted work first. Replay arms one failed reference for its next eligible tick. The consumer rereads the business record and uses its existing receipt and notification recipient history. Completed work yields an empty replay result. Interrupted, uncertain or rejected SMS remains protected. Reconcile requests a School rebuild on the next scheduler tick. A response containing a reference confirms that the request was recorded. Local state survives process restarts and is scoped to the local API and database configuration. `bun run cron:local` from `apps/api` runs one tick. Set `CRON_JOB_KEYS` to run selected School jobs explicitly.
 
 ## Configure scheduler timing
 
@@ -39,14 +39,11 @@ bun repo ops scheduler schedules local
 
 A missed maintenance run executes once on the next available tick. The five recurring School jobs use their existing schedule definitions and eligibility rules. Event-driven work becomes dispatchable after commit when its deadline is due. An upgrade removes old event dispatch windows and preserves pending deadlines, leases and retries. A maintenance schedule previously set to `off` can be resumed by assigning a cron expression.
 
-During rollout, legacy and shadow dispatch use the legacy Identity purge interval, hourly by default. `LEGACY_IDENTITY_CLEANUP_CRON` accepts a UTC cron expression aligned with the Worker heartbeat.
+## Scheduler modes
 
-## Changing dispatch ownership
+`SCHEDULER_MODE=active` is required on Workers and is set in every tracked environment config. The Worker heartbeat logs `scheduler.misconfigured` and does nothing in any other mode. Unset, or `inline`, runs notification drains and background work within the request. Only the local and in-memory runtimes use that, for tests and harnesses.
 
-1. Deploy the reader that accepts both `{jobId}` and versioned scheduler messages with `SCHEDULER_MODE=legacy`. The default Worker mode is legacy. Apply the School and scheduler migrations to the matching environment.
-2. Set `SCHEDULER_MODE=shadow` in staging, request a reconcile, and let legacy dispatch for a full daily cycle. Inspect the `scheduler.shadow` logs for overdue publications and differing decisions. Legacy reconciliation includes settled deliveries so check disparities against the actual notification receipts. In shadow, only the existing scheduler sends jobs.
-3. Before switching, reconcile and finish outstanding publications, recover expired leases, and inspect exhausted references. Pause the scheduler and jobs during the owner change, wait for in-flight handlers to finish, then set the new mode and resume. Existing legacy messages remain readable. Domain receipts and the unique School/schedule/slot key protect effects across a handover.
-4. To roll back, reconcile while active, let ready work finish, then use the same pause and handover procedure to restore legacy dispatch. Its first tick rediscovers due School work and pending business outbox rows in Postgres. Re-run shadow and reconcile before reactivating the scheduler.
+The `legacy` and `shadow` dispatch modes, and `LEGACY_IDENTITY_CLEANUP_CRON`, were removed after the scheduler became the only dispatcher everywhere. Rolling back to legacy dispatch now means redeploying a revision from before that removal, using that revision's handover procedure.
 
 ## Measuring the change
 

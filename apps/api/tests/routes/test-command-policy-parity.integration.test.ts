@@ -48,9 +48,10 @@ test.each(["human", "service"] as const)("%s command caller receives the same de
         await expect(write()).rejects.toBeInstanceOf(AuthorizationError);
       else await write();
     }
-    for (const [path, payload] of [["save", input], ["batch-save", { entities: [input] }]] as const) {
+    // Deliveries change only through delivery commands; the generic write routes are not exposed to any caller.
+    for (const [path, payload] of [["save", input], ["batch-save", { entities: [input] }], ["delete", { id }], ["batch-delete", { ids: [id] }]] as const) {
       const response = await app.request(`/core/entities/message-deliveries/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      expect(response.status).toBe(kind === "human" ? 403 : 200);
+      expect(response.status).toBe(404);
     }
   }
   expect(Boolean(await repositories.messageDeliveries.findById("generic-new"))).toBe(kind === "service");

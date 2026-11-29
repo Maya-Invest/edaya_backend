@@ -1,4 +1,5 @@
-import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, RecordingNotificationGateway, ScheduleKind, withShortName } from '@edaya/core'
+import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, ScheduleKind, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import {
   describe,
   expect,

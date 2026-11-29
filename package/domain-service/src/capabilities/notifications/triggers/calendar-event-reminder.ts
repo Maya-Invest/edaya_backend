@@ -1,6 +1,6 @@
 import type { CalendarEvent } from '@edaya/core'
 import type { NotificationTriggerRegistration } from '../notification-trigger-registry'
-import { CalendarEventKind } from '@edaya/core'
+import { CALENDAR_EVENT_REMINDER_EVENT_KEY, CALENDAR_EVENT_REMINDER_LEAD_HOURS, CalendarEventKind } from '@edaya/core'
 import { resolveCalendarEventRecipients } from '../delivery/recipient-resolvers'
 import {
   formatNotificationDate,
@@ -10,8 +10,7 @@ import { renderNotificationEnqueueContent } from '../templates/render-enqueue-co
 import { resolveCalendarEventScopeLabel } from '../templates/resolve-notification-labels'
 import { resolveSchoolContext } from '../templates/resolve-school-context'
 
-export const CALENDAR_EVENT_REMINDER_EVENT_KEY = 'calendar.event_reminder'
-export const CALENDAR_EVENT_REMINDER_LEAD_HOURS = 24
+export { CALENDAR_EVENT_REMINDER_EVENT_KEY, CALENDAR_EVENT_REMINDER_LEAD_HOURS } from '@edaya/core'
 
 export function calendarEventReminderIdempotencyKey(eventId: string): string {
   return `${CALENDAR_EVENT_REMINDER_EVENT_KEY}:${eventId}`

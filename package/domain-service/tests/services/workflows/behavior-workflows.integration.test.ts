@@ -1,5 +1,6 @@
 import type { NotificationGatewayPort } from '@edaya/core'
-import { BusinessRuleViolationError, ClassSubject, DisciplinaryAction, DisciplinaryActionKind, Guardian, GuardianStudentLink, Incident, IncidentInvolvementRole, IncidentKind, IncidentStatus, LessonSession, noOpNotificationGateway, RecordingNotificationGateway, StudentDisciplinaryActionStatus, StudentIncidentInvolvement, Subject, withShortName } from '@edaya/core'
+import { BusinessRuleViolationError, ClassSubject, DisciplinaryAction, DisciplinaryActionKind, Guardian, GuardianStudentLink, Incident, IncidentInvolvementRole, IncidentKind, IncidentStatus, LessonSession, noOpNotificationGateway, StudentDisciplinaryActionStatus, StudentIncidentInvolvement, Subject, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import { INCIDENT_RECORDED_EVENT_KEY } from '../../../src/capabilities/notifications'
 import { createStudentTransitionContext } from './student-workflow-context'

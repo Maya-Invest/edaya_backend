@@ -10,6 +10,8 @@ import type { NotificationTemplatePreviewInput } from './workflows/notification-
 import type { ResolvedTimetableCell, ResolveTimetableSpaceInput } from './workflows/timetable-generation'
 import { AuthorizationError, AuthorizationErrorCode, requireActorSchoolId } from '@edaya/authorization'
 import { ReportCardResultStatus, StudentPhotoSubmissionStatus } from '@edaya/core'
+import { FinanceServiceWorkflow } from '../capabilities/finance/finance-workflow'
+import { getGuardianFeesSummary, getGuardianPaymentDetail, getGuardianSettlements } from '../capabilities/finance/queries/guardian-payment'
 import { SchoolImportService } from '../capabilities/imports/import-service'
 import { BaseSchoolService } from './base-school-service'
 import { createSchoolCommandHandlers } from './commands/school-command-handlers'
@@ -20,7 +22,6 @@ import { readStaffFeedbackOptions, readTeacherFeedbackSummaries } from './querie
 import { readGuardianChildPhoto, readGuardianPapers } from './queries/guardian-child-profile'
 import { readGuardianChoices, readGuardianHighlights } from './queries/guardian-home'
 import { getGuardianOccurrenceDetail } from './queries/guardian-occurrence'
-import { getGuardianFeesSummary, getGuardianPaymentDetail, getGuardianSettlements } from './queries/guardian-payment'
 import { getGuardianAssessmentResult, getGuardianPeriodOverview, getGuardianPeriodResults, getGuardianSubjectMarks } from './queries/guardian-period-results'
 import { readIncidentLessonOptions } from './queries/incident-lesson-options'
 import { getAssessmentMarksReview, listAssessmentMarksReviews } from './queries/marks-review'
@@ -31,8 +32,8 @@ import { readClassRosterMemberIds, readStudentDirectory, revalidateStudentDirect
 import { getStudentAttendanceHistory, getStudentGradeHistory } from './queries/student-history'
 import { getClassSubjectRoster, getStudentSubjectEnrollments, getStudentTimetable } from './queries/subject-enrollment'
 import { getTeacherIncidentDetail, getTeacherIncidents } from './queries/teacher-incidents'
-import { getTeacherLogbook } from './queries/teacher-logbook'
 
+import { getTeacherLogbook } from './queries/teacher-logbook'
 import { getTeacherSubjectPeriodSummary } from './queries/teacher-subject-period-summary'
 import { buildClassGroupTimetable, buildTeacherTimetable } from './queries/timetable'
 import { AcademicsServiceWorkflow } from './workflows/academics'
@@ -44,7 +45,6 @@ import { CommunicationsServiceWorkflow } from './workflows/communications'
 import { ConversationsWorkflow } from './workflows/conversations'
 import { DocumentsServiceWorkflow } from './workflows/documents'
 import { FamilyFeedbackServiceWorkflow } from './workflows/family-feedback'
-import { FinanceServiceWorkflow } from './workflows/finance'
 import { NotificationInspectionWorkflow } from './workflows/notification-inspection'
 import { NotificationPreviewWorkflow } from './workflows/notification-preview'
 import { NotificationTemplatesServiceWorkflow } from './workflows/notification-templates'
@@ -64,61 +64,45 @@ export class SchoolService {
   }
 
   readonly baseService: BaseSchoolService
-  readonly academicsWorkflow: AcademicsServiceWorkflow
-  readonly financeWorkflow: FinanceServiceWorkflow
-  readonly assessmentsWorkflow: AssessmentsServiceWorkflow
-  readonly studentWorkflow: StudentServiceWorkflow
-  readonly schedulingWorkflow: SchedulingServiceWorkflow
-  readonly timetableGenerationWorkflow: TimetableGenerationServiceWorkflow
-  readonly setupWorkflow: SetupServiceWorkflow
-  readonly communicationsWorkflow: CommunicationsServiceWorkflow
-  readonly behaviorWorkflow: BehaviorServiceWorkflow
-  readonly accessControlWorkflow: AccessControlServiceWorkflow
-  readonly accountInvitationWorkflow: AccountInvitationServiceWorkflow
-  readonly notificationTemplatesWorkflow: NotificationTemplatesServiceWorkflow
-  readonly documentsWorkflow: DocumentsServiceWorkflow
-  readonly familyFeedbackWorkflow: FamilyFeedbackServiceWorkflow
-  readonly teacherCorrectionsWorkflow: TeacherCorrectionsWorkflow
-  readonly conversationsWorkflow: ConversationsWorkflow
-  readonly commands: SchoolCommandHandlerMap
+  private readonly workflows = new Map<string, unknown>()
+  private commandHandlers?: SchoolCommandHandlerMap
 
   constructor(args: ServiceArgs) {
     this.importArgs = args
     this.baseService = new BaseSchoolService(args)
-    this.academicsWorkflow = new AcademicsServiceWorkflow(this.baseService)
-    this.financeWorkflow = new FinanceServiceWorkflow(this.baseService)
-    this.assessmentsWorkflow = new AssessmentsServiceWorkflow(this.baseService)
-    this.studentWorkflow = new StudentServiceWorkflow(this.baseService)
-    this.schedulingWorkflow = new SchedulingServiceWorkflow(this.baseService)
-    this.timetableGenerationWorkflow = new TimetableGenerationServiceWorkflow(this.baseService)
-    this.setupWorkflow = new SetupServiceWorkflow(this.baseService)
-    this.communicationsWorkflow = new CommunicationsServiceWorkflow(this.baseService)
-    this.behaviorWorkflow = new BehaviorServiceWorkflow(this.baseService)
-    this.accessControlWorkflow = new AccessControlServiceWorkflow(this.baseService)
-    this.accountInvitationWorkflow = new AccountInvitationServiceWorkflow(this.baseService)
-    this.notificationTemplatesWorkflow = new NotificationTemplatesServiceWorkflow(this.baseService)
-    this.documentsWorkflow = new DocumentsServiceWorkflow(this.baseService)
-    this.familyFeedbackWorkflow = new FamilyFeedbackServiceWorkflow(this.baseService)
-    this.teacherCorrectionsWorkflow = new TeacherCorrectionsWorkflow(this.baseService)
-    this.conversationsWorkflow = new ConversationsWorkflow(this.baseService)
-    this.commands = createSchoolCommandHandlers({
-      conversations: this.conversationsWorkflow,
-      teacherCorrections: this.teacherCorrectionsWorkflow,
-      setup: this.setupWorkflow,
-      accessControl: this.accessControlWorkflow,
-      accountInvitation: this.accountInvitationWorkflow,
-      notificationTemplates: this.notificationTemplatesWorkflow,
-      academics: this.academicsWorkflow,
-      assessments: this.assessmentsWorkflow,
-      student: this.studentWorkflow,
-      scheduling: this.schedulingWorkflow,
-      timetableGeneration: this.timetableGenerationWorkflow,
-      communications: this.communicationsWorkflow,
-      behavior: this.behaviorWorkflow,
-      finance: this.financeWorkflow,
-      documents: this.documentsWorkflow,
-      familyFeedback: this.familyFeedbackWorkflow,
-    })
+  }
+
+  /** Workflows are built on first use, so a request pays only for the use cases it calls. */
+  private workflow<T>(key: string, create: (base: BaseSchoolService) => T): T {
+    let instance = this.workflows.get(key) as T | undefined
+    if (instance === undefined) {
+      instance = create(this.baseService)
+      this.workflows.set(key, instance)
+    }
+    return instance
+  }
+
+  get academicsWorkflow(): AcademicsServiceWorkflow { return this.workflow('academicsWorkflow', base => new AcademicsServiceWorkflow(base)) }
+  get financeWorkflow(): FinanceServiceWorkflow { return this.workflow('financeWorkflow', base => new FinanceServiceWorkflow(base)) }
+  get assessmentsWorkflow(): AssessmentsServiceWorkflow { return this.workflow('assessmentsWorkflow', base => new AssessmentsServiceWorkflow(base)) }
+  get studentWorkflow(): StudentServiceWorkflow { return this.workflow('studentWorkflow', base => new StudentServiceWorkflow(base)) }
+  get schedulingWorkflow(): SchedulingServiceWorkflow { return this.workflow('schedulingWorkflow', base => new SchedulingServiceWorkflow(base)) }
+  get timetableGenerationWorkflow(): TimetableGenerationServiceWorkflow { return this.workflow('timetableGenerationWorkflow', base => new TimetableGenerationServiceWorkflow(base)) }
+  get setupWorkflow(): SetupServiceWorkflow { return this.workflow('setupWorkflow', base => new SetupServiceWorkflow(base)) }
+  get communicationsWorkflow(): CommunicationsServiceWorkflow { return this.workflow('communicationsWorkflow', base => new CommunicationsServiceWorkflow(base)) }
+  get behaviorWorkflow(): BehaviorServiceWorkflow { return this.workflow('behaviorWorkflow', base => new BehaviorServiceWorkflow(base)) }
+  get accessControlWorkflow(): AccessControlServiceWorkflow { return this.workflow('accessControlWorkflow', base => new AccessControlServiceWorkflow(base)) }
+  get accountInvitationWorkflow(): AccountInvitationServiceWorkflow { return this.workflow('accountInvitationWorkflow', base => new AccountInvitationServiceWorkflow(base)) }
+  get notificationTemplatesWorkflow(): NotificationTemplatesServiceWorkflow { return this.workflow('notificationTemplatesWorkflow', base => new NotificationTemplatesServiceWorkflow(base)) }
+  get documentsWorkflow(): DocumentsServiceWorkflow { return this.workflow('documentsWorkflow', base => new DocumentsServiceWorkflow(base)) }
+  get familyFeedbackWorkflow(): FamilyFeedbackServiceWorkflow { return this.workflow('familyFeedbackWorkflow', base => new FamilyFeedbackServiceWorkflow(base)) }
+  get teacherCorrectionsWorkflow(): TeacherCorrectionsWorkflow { return this.workflow('teacherCorrectionsWorkflow', base => new TeacherCorrectionsWorkflow(base)) }
+  get conversationsWorkflow(): ConversationsWorkflow { return this.workflow('conversationsWorkflow', base => new ConversationsWorkflow(base)) }
+
+  /** Command handlers resolve their workflow when invoked, not when the map is built. */
+  get commands(): SchoolCommandHandlerMap {
+    this.commandHandlers ??= createSchoolCommandHandlers(lazyWorkflowHandlers(this))
+    return this.commandHandlers
   }
 
   getReportConfiguration(input: Parameters<ReportConfigurationWorkflow['read']>[0]) { return new ReportConfigurationWorkflow(this.baseService).read(input) }
@@ -188,7 +172,7 @@ export class SchoolService {
     return this.financeWorkflow.getFinanceReconciliation(input)
   }
 
-  previewAccountAllocation(input: { accountId: string, allocation: import('./workflows/finance').AllocationPlan }) {
+  previewAccountAllocation(input: { accountId: string, allocation: import('../capabilities/finance/finance-workflow').AllocationPlan }) {
     return this.financeWorkflow.previewAccountAllocation(input)
   }
 
@@ -411,5 +395,27 @@ export class SchoolService {
   private checkActorSchool(schoolId: string): void {
     if (schoolId !== requireActorSchoolId(this.baseService.actor))
       throw new AuthorizationError(AuthorizationErrorCode.Forbidden)
+  }
+}
+
+/** Exposes the service's workflows as getters so each command builds only the workflow it calls. */
+function lazyWorkflowHandlers(service: SchoolService): Parameters<typeof createSchoolCommandHandlers>[0] {
+  return {
+    get conversations() { return service.conversationsWorkflow },
+    get teacherCorrections() { return service.teacherCorrectionsWorkflow },
+    get setup() { return service.setupWorkflow },
+    get accessControl() { return service.accessControlWorkflow },
+    get accountInvitation() { return service.accountInvitationWorkflow },
+    get notificationTemplates() { return service.notificationTemplatesWorkflow },
+    get academics() { return service.academicsWorkflow },
+    get assessments() { return service.assessmentsWorkflow },
+    get student() { return service.studentWorkflow },
+    get scheduling() { return service.schedulingWorkflow },
+    get timetableGeneration() { return service.timetableGenerationWorkflow },
+    get communications() { return service.communicationsWorkflow },
+    get behavior() { return service.behaviorWorkflow },
+    get finance() { return service.financeWorkflow },
+    get documents() { return service.documentsWorkflow },
+    get familyFeedback() { return service.familyFeedbackWorkflow },
   }
 }

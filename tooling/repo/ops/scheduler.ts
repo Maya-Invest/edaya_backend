@@ -1,7 +1,7 @@
 import type { SchedulerAdminPort } from '../../../package/domain-service/src/ports/platform/job-scheduler'
 import { resolve } from 'node:path'
 import { sqliteSchedulerAdmin } from '../../../apps/api/src/runtime/shared/adapters/sqlite-scheduler-admin'
-import { validateJobCron } from '../../../package/domain-service/src/capabilities/scheduling-jobs/compute-next-run-at'
+import { validateJobCron } from '../../../package/domain-core/src/domain/scheduling/cron-expression'
 import { maintenanceJobKeys } from '../../../package/domain-service/src/ports/platform/job-scheduler'
 import { root, run } from './runtime'
 

@@ -6,7 +6,6 @@ import { parseRuntimeEnv } from "@/runtime/shared/env";
 import { composeIdentity } from "../composition";
 import { createAccountDirectory } from "../directory";
 import { parseEnv } from "../env";
-import { runHeartbeatJobs, runIndependentJobs } from "../jobs";
 import { ensureIdentitySigningKeys, signIdentityAccessToken } from "../jwt-keys";
 import { createIdentityRuntime } from "../runtime";
 import { verifyIdentityToken } from "../server";
@@ -84,47 +83,6 @@ test("old/foreign issuer and audience fail while persistent signing keys survive
     await expect(verifyIdentityToken(accessToken, { issuer: origin, audience: origin, jwks: retained.jwks })).rejects.toThrow();
   }
 });
-test("the school heartbeat runs every five minutes and only the hourly tick opens identity", async () => {
-  const school: number[] = [];
-  const identity: number[] = [];
-  for (let minute = 0; minute <= 60; minute += 5) {
-    await runHeartbeatJobs(
-      new Date(Date.UTC(2026, 0, 1, 23, minute)),
-      async () => { school.push(minute); },
-      async () => { identity.push(minute); },
-    );
-  }
-  expect(school).toHaveLength(13);
-  expect(identity).toEqual([0, 60]);
-});
-
-test("legacy cleanup follows a customized UTC expression", async () => {
-  const ran: number[] = [];
-  for (const minute of [0, 15, 30, 45]) {
-    const at = new Date(Date.UTC(2027, 0, 1, 2, minute));
-    await runHeartbeatJobs(at, async () => {}, async () => {
-      ran.push(minute);
-    }, "15,45 2 * * *");
-    await runHeartbeatJobs(at, async () => {}, async () => {
-      ran.push(-1);
-    }, "off");
-  }
-  expect(ran).toEqual([15, 45]);
-});
-
-test("both scheduled jobs run and either failure is reported after both settle", async () => {
-  for (const failed of [0, 1]) {
-    const ran: number[] = [];
-    await expect(runIndependentJobs([0, 1].map(id => async () => {
-      ran.push(id);
-      if (id === failed)
-        throw new Error(`job ${id}`);
-    }))).rejects.toThrow("Scheduled API tasks failed");
-    expect(ran).toEqual([0, 1]);
-  }
-  await expect(runIndependentJobs([async () => {}, async () => {}])).resolves.toBeUndefined();
-});
-
 test("a pending School invitation cannot open ordinary email OTP registration", async () => {
   let reads = 0;
   let otp = "";

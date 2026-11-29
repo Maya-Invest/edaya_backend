@@ -85,7 +85,7 @@ Newer retained Turbo logs provide supporting evidence that the expensive package
 
 The newer logs report Bun 1.3.14 and were written before the optimization commit. They support the working-tree optimization results, but are not exact-commit CI proof or a controlled before/after benchmark. Do not sum these package times into a claimed pipeline duration. No fresh full push, PR or release qualification was run for this documentation refresh.
 
-The [refreshed inventory and diagnostic logs](../../../bin/backend-test-suite-audit-2026-10-27/) preserve classifications, inventory differences, current task-graph inputs and measurements. The [first audit evidence](../../../bin/backend-test-suite-audit-2026-10-26/) remains available for historical comparison.
+The [refreshed inventory and diagnostic logs](../../../bin/backend-test-suite-audit-2026-10-27) preserve classifications, inventory differences, current task-graph inputs and measurements. The [first audit evidence](../../../bin/backend-test-suite-audit-2026-10-26) remains available for historical comparison.
 
 ## What changed from the original design
 

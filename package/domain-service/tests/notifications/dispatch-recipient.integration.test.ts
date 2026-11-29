@@ -1,6 +1,7 @@
 import type { NotificationDispatchRequest } from '@edaya/core'
 import { ActorAssuranceLevel, createGuardianActorMetadata, createSystemActorMetadata } from '@edaya/authorization'
-import { Announcement, AnnouncementStatus, AnnouncementTarget, AnnouncementTargetKind, MessageDelivery, MessageDeliveryRecipientKind, RecordingNotificationGateway } from '@edaya/core'
+import { Announcement, AnnouncementStatus, AnnouncementTarget, AnnouncementTargetKind, MessageDelivery, MessageDeliveryRecipientKind } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createNotifyNotificationGateway, createNotifyRuntimeFromDrizzle, drainPendingSchoolNotifications } from '../../../adaptor-notify/src'
 import { seedAuthorizationRelationships } from '../../../adaptor-postgres/tests/support/authorization-database'

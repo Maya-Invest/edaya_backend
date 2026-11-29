@@ -1,3 +1,4 @@
+export * from '../capabilities/finance/finance-workflow'
 export * from './academic-year'
 export * from './account-linking/link-subject-to-actor'
 export * from './base-school-service'
@@ -27,7 +28,6 @@ export type {
 } from './workflows/documents'
 export { DocumentsServiceWorkflow } from './workflows/documents'
 export * from './workflows/family-feedback'
-export * from './workflows/finance'
 export * from './workflows/notification-preview'
 export { assertNoClassGroupScheduleConflict, assertNoSessionConflict } from './workflows/schedule-conflicts'
 export * from './workflows/teacher-unavailability'

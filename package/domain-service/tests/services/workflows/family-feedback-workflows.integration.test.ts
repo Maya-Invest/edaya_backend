@@ -19,7 +19,6 @@ import {
   GradeLevel,
   Guardian,
   GuardianStudentLink,
-  RecordingNotificationGateway,
   Student,
   StudentClassEnrollment,
   StudentSubjectEnrollment,
@@ -29,6 +28,7 @@ import {
   TeacherAssignmentKind,
   withShortName,
 } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import { createCurriculumTestApp as createTestApp } from '../../support/create-test-app'
 

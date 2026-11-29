@@ -1,4 +1,5 @@
-import { AttendanceStatus, ClassGroup, GuardianStudentLink, LessonSession, RecordingNotificationGateway, School, Student, withShortName } from '@edaya/core'
+import { AttendanceStatus, ClassGroup, GuardianStudentLink, LessonSession, School, Student, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import { ATTENDANCE_RECORDED_EVENT_KEY } from '../../src/capabilities/notifications'
 import { createSchedulingContext } from '../services/workflows/scheduling-workflow-context'

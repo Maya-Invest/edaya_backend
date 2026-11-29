@@ -20,14 +20,14 @@ export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<v
   const runtime = c.var.apiRuntime;
   if (!runtime || !c.var.schoolWorkCommitted)
     return;
-  if (c.env?.SCHEDULER_MODE !== "active")
+  if (c.env?.SCHEDULER_MODE !== "active") {
     await drainRequestNotifications(runtime, c);
-  if (c.env?.SCHEDULER_MODE && c.env.SCHEDULER_MODE !== "legacy") {
-    try {
-      await publishSchoolChanges(runtime);
-    }
-    catch (err) {
-      c.var.logger?.error({ err }, "scheduler publication failed after commit");
-    }
+    return;
+  }
+  try {
+    await publishSchoolChanges(runtime);
+  }
+  catch (err) {
+    c.var.logger?.error({ err }, "scheduler publication failed after commit");
   }
 }

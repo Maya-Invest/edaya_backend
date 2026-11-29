@@ -1,6 +1,6 @@
 import type { Filter, QueryOptions } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
-import type { EntityTenantResolver } from '../../entities/managed-entity-service'
+import type { EntityTenantResolver } from '../managed-entity-service'
 import type { EntityWithSchoolId } from './config'
 
 export async function resolveClassSubjectSchoolId(repositories: SchoolRepositories, classSubjectId: string): Promise<string | undefined> {

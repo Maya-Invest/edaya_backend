@@ -1,6 +1,7 @@
 import type { Student, Teacher } from '@edaya/core'
 import { createSystemActorMetadata } from '@edaya/authorization'
-import { AcademicYear, AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Guardian, Permission, RecordingInvitationDeliveryPort, RecordingNotificationGateway, School, SchoolNotificationTemplates, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { AcademicYear, AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, Guardian, Permission, School, SchoolNotificationTemplates, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { RecordingInvitationDeliveryPort, RecordingNotificationGateway } from '@edaya/core/testing'
 import { resolveInvitationDispatchRecipient, SchoolService } from '@edaya/service'
 import { describe, expect, test } from 'bun:test'
 import { humanFixture } from '../../../../../tooling/test-support/human-fixtures'

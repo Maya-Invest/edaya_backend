@@ -20,7 +20,7 @@ export async function buildLocalApiRuntime(env: Environment, extras?: { identity
   const runMigrations = runMigrationsOnStartup(env);
   let pending: Promise<import("@/runtime/types").DatabaseHandle> | undefined;
   const localScheduler
-    = env.SCHEDULER_MODE && env.SCHEDULER_MODE !== "legacy" ? openLocalScheduler(localSchedulerPath(env)) : undefined;
+    = env.SCHEDULER_MODE === "active" ? openLocalScheduler(localSchedulerPath(env)) : undefined;
   const runtime = await createApiRuntime({
     env,
     runBackground: work => localOperations(env).background(["PAUSE_JOBS"], work),

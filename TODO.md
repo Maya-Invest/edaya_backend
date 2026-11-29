@@ -1,9 +1,3 @@
 # Repository TODO
 
-Tracked follow-up work across the monorepo. Check items off as they ship.
-
----
-
-## Production Readiness
-
-Better Auth, host-only cookies, and `/auth/*` rate limits live in sibling **edaya_identity**. School only verifies JWTs and `sk_live_` keys.
+Architecture follow-up work is tracked in [docs/proposals/backend-architecture-review-2026-11.md](docs/proposals/backend-architecture-review-2026-11.md). Add short-lived items here only when they have no better home.

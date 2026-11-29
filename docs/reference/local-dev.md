@@ -2,7 +2,7 @@
 
 See [API configuration and secrets](api-configuration.md) for JSONC settings, secrets-only files, and the `bun repo ops vars` commands.
 
-Run the **EDaya Core API** on your machine. Web frontends (`@edaya/webapp`, `@edaya/webadmin`) live in the sibling **[edaya_frontend](../../edaya_frontend/README.MD)** repo.
+Run the **EDaya Core API** on your machine. Web frontends (`@edaya/webapp`, `@edaya/webadmin`) live in the sibling **[edaya_frontend](../../../edaya_frontend/README.MD)** repo.
 
 The webapp is a **static SPA** (`ssr = false`) that calls the API from the browser via `@maya-invest/edaya-api-client`. Identity login targets the backend’s separate identity service; school requests carry its access JWT as a Bearer token.
 
@@ -50,8 +50,6 @@ cd edaya_frontend && bun --filter @edaya/webapp dev
 - **Browser client** — Identity login runs against `PUBLIC_API_URL` (`http://localhost:9999`); school requests use the returned Bearer JWT and never use identity cookies.
 - **API base URL** — `PUBLIC_API_URL` targets the school API (`http://localhost:9999` locally).
 - **Bootstrap** — The webapp obtains an identity access token, then loads `/core/authorization/effective-grants`.
-
-See [webapp-migration-plan.md](../sprints/archive/webapp-migration-plan.md) for the completed mock → API migration (edaya_frontend).
 
 ## API runtimes
 

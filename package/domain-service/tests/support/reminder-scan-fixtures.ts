@@ -1,6 +1,7 @@
 import type { CalendarEvent } from '@edaya/core'
 import { createSystemActorMetadata } from '@edaya/authorization'
-import { AcademicYear, ClassGroup, GradeLevel, Guardian, GuardianStudentLink, RecordingNotificationGateway, School, Student, StudentClassEnrollment, withShortName } from '@edaya/core'
+import { AcademicYear, ClassGroup, GradeLevel, Guardian, GuardianStudentLink, School, Student, StudentClassEnrollment, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { createTestApp } from './create-test-app'
 
 export async function createReminderCronContext(options: { asOf: Date, calendarEvents?: CalendarEvent[] }) {
