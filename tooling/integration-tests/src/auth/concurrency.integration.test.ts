@@ -1,5 +1,5 @@
 import { ActorAssuranceLevel, ASSIGNMENT_SCOPED_PERMISSIONS, createGuardianActorMetadata, createStaffActorMetadata, createStudentActorMetadata, Permission } from '@edaya/authorization'
-import { AttendanceStatus, GradeLevel, PaymentMethod, Subject, withShortName } from '@edaya/core'
+import { GradeLevel, PaymentMethod, Subject, withShortName } from '@edaya/core'
 import { expect, it } from 'bun:test'
 import { describeIntegration } from '../support/suite-runner'
 import { buildFeeSummary, createClassGroup, createFixtureSubjectCategory, saveClassSubject, saveFee, saveGuardian, saveLessonSession, saveSchool, saveStaffAssignment, saveStaffMember, saveStudent, seedStaffPermissionTemplate, withFixtureDiscipline } from '../utils/core-service-helpers'
@@ -182,11 +182,11 @@ describeIntegration('Shared-repository multi-actor concurrency safeguards', () =
       }
     }
     const [attendanceRecord, paymentRecord, _studentDetailResult, feeSummaryResult] = await Promise.all([
-      label('teacher attendance', teacherApp.legacyStaffAttendanceWorkflow.recordAttendance({
-        id: 'concurrent-attendance',
-        studentId: 'student',
-        lessonSessionId: session.id,
-        status: AttendanceStatus.Present,
+      label('teacher attendance', teacherApp.attendanceWorkflow.submit({
+        requestId: 'concurrent-attendance',
+        expectedVersion: 0,
+        occurrence: { kind: 'lesson', lessonSessionId: session.id },
+        entries: [{ studentId: 'student', status: 'present' }],
       })),
       label('accountant payment', accountantApp.financeWorkflow.recordPayment({
         id: 'concurrent-payment',
@@ -202,7 +202,7 @@ describeIntegration('Shared-repository multi-actor concurrency safeguards', () =
     ])
 
     // Verify attributions are perfectly isolated to their respective actors
-    expect(attendanceRecord.createdBy).toBe('teacher')
+    expect(attendanceRecord.submittedBy).toBe('teacher')
     expect(paymentRecord.recordedById).toBe('accountant')
 
     // Verify results are accurate and not mixed or leaked

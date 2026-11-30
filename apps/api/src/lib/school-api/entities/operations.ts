@@ -1,10 +1,9 @@
 import type { ActorMetadata } from '@edaya/authorization'
-import type { AccountInvitationData, AttendanceRecord } from '@edaya/core'
+import type { AccountInvitationData } from '@edaya/core'
 import type { CoreEntityKey } from '@edaya/service'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
 import type { CoreEntityConfig } from '@/lib/school-api/registry'
 import { toPublicAccountInvitationData } from '@edaya/core'
-import { legacyAttendanceRecordFilter, withLegacyAttendanceFields } from '@edaya/service'
 import { getEntityReadService, getEntityWriteService } from '@/lib/school-api/dispatch/entities'
 import { normalizeListFilter } from '@/lib/school-api/pagination'
 import { coreEntities } from '@/lib/school-api/registry'
@@ -79,18 +78,6 @@ function serializeEntityResults(serviceName: CoreEntityKey, entities: unknown[])
   return entities.map(entity => serializeEntityResult(serviceName, entity))
 }
 
-// Deprecated: attendance reads keep the pre-sheet filter and fields for older mobile builds (see legacy-record-view.ts).
-function readFilter(serviceName: CoreEntityKey, filter: Record<string, unknown>): Record<string, unknown> {
-  return serviceName === 'attendance' ? legacyAttendanceRecordFilter(filter) : filter
-}
-
-async function presentResults(actor: ActorMetadata, schoolApp: ApiSchoolApplication, serviceName: CoreEntityKey, entities: unknown[]): Promise<unknown[]> {
-  if (serviceName !== 'attendance')
-    return serializeEntityResults(serviceName, entities)
-  const records = await withLegacyAttendanceFields(schoolApp.forActor(actor).baseService, entities as AttendanceRecord[])
-  return records.map(record => serializeNestedEntities(record))
-}
-
 export async function executeEntityList(
   actor: ActorMetadata | null | undefined,
   schoolApp: ApiSchoolApplication,
@@ -102,8 +89,8 @@ export async function executeEntityList(
   if (!readService) {
     throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  const normalizedFilter = readFilter(serviceName, normalizeListFilter(filter ?? {}))
-  return presentResults(resolvedActor, schoolApp, serviceName, await readService.list(normalizedFilter))
+  const normalizedFilter = normalizeListFilter(filter ?? {})
+  return serializeEntityResults(serviceName, await readService.list(normalizedFilter))
 }
 
 export async function executeEntityOne(
@@ -118,11 +105,11 @@ export async function executeEntityOne(
   if (!readService) {
     throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  const result = await readService.findOne(readFilter(serviceName, asRecord(filter)))
+  const result = await readService.findOne(filter ?? {})
   if (!result) {
     throw new EntityOperationError('NOT_FOUND', `${displayName} not found`)
   }
-  return (await presentResults(resolvedActor, schoolApp, serviceName, [result]))[0]
+  return serializeEntityResult(serviceName, result)
 }
 
 export async function executeEntityCount(
@@ -136,7 +123,7 @@ export async function executeEntityCount(
   if (!readService) {
     throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  return readService.count(readFilter(serviceName, countFilter(filter)))
+  return readService.count(countFilter(filter))
 }
 
 export async function executeEntityGet(
@@ -155,7 +142,7 @@ export async function executeEntityGet(
   if (!result) {
     throw new EntityOperationError('NOT_FOUND', `${displayName} not found`)
   }
-  return (await presentResults(resolvedActor, schoolApp, serviceName, [result]))[0]
+  return serializeEntityResult(serviceName, result)
 }
 
 export async function executeEntitySave(

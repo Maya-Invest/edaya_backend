@@ -1,5 +1,5 @@
 import { AuthorizationErrorCode } from '@edaya/authorization'
-import { AcademicPeriodType, AnnouncementStatus, AnnouncementTargetKind, AttendanceStatus, ChargeStatus, DayOfWeek, GradeLevel, GradeScale, PaymentMethod, PaymentStatus, studentYearAccountId, Subject, withShortName } from '@edaya/core'
+import { AcademicPeriodType, AnnouncementStatus, AnnouncementTargetKind, ChargeStatus, DayOfWeek, GradeLevel, GradeScale, PaymentMethod, PaymentStatus, studentYearAccountId, Subject, withShortName } from '@edaya/core'
 import { expect, it } from 'bun:test'
 import { describeIntegration } from '../support/suite-runner'
 import { adjustStudentFee, cancelStudentFee, createAcademicPeriod, createClassGroup, createFixtureSubjectCategory, publishAcademicPeriod, saveAnnouncement, saveAnnouncementTarget, saveClassSubject, saveFee, saveGuardian, saveLessonSession, saveSchedule, saveSchool, saveStudent, seedReportGradingPolicy, withFixtureDiscipline } from '../utils/core-service-helpers'
@@ -173,9 +173,11 @@ describeIntegration('atomic workflow safeguards', () => {
       startsAt: new Date('2026-09-01T08:00:00Z'),
       endsAt: new Date('2026-09-01T09:00:00Z'),
     })
-    await expect(app.legacyStaffAttendanceWorkflow.recordLessonSessionAttendance({
-      lessonSessionId: 'lesson',
-      attendanceByStudent: { student: AttendanceStatus.Present, missing: AttendanceStatus.Absent },
+    await expect(app.attendanceWorkflow.submit({
+      requestId: 'partial-roster',
+      expectedVersion: 0,
+      occurrence: { kind: 'lesson', lessonSessionId: 'lesson' },
+      entries: [{ studentId: 'student', status: 'present' }, { studentId: 'missing', status: 'absent' }],
     })).rejects.toMatchObject({ code: AuthorizationErrorCode.Forbidden })
     expect(await repositories.attendanceRepository.list({ sheetId: 'lesson:lesson' })).toHaveLength(0)
     expect(await repositories.attendanceSheetRepository.findById('lesson:lesson')).toBeUndefined()

@@ -1,12 +1,10 @@
 import type { TeacherAssignmentInput } from '@edaya/core'
-import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, ScheduleKind, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus, withShortName } from '@edaya/core'
-import { RecordingNotificationGateway } from '@edaya/core/testing'
+import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, OccurrenceStatus, ScheduleKind, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus, withShortName } from '@edaya/core'
 import {
   describe,
   expect,
   test,
 } from 'bun:test'
-import { ATTENDANCE_RECORDED_EVENT_KEY } from '../../../src/capabilities/notifications'
 import { dailyMark, lessonMark } from '../../support/attendance-marks'
 import {
   createSchedulingContext,
@@ -118,141 +116,6 @@ describe('SchoolService scheduling workflows', () => {
     expect(Boolean(await lessonSessions.findById('sched-mon:2026-03-16'))).toBe(true)
   })
 
-  test('recordDailyAttendance creates a daily attendance occurrence and record through managed services', async () => {
-    const { repositories, attendanceSheets, service } = await createSchedulingContext()
-
-    const result = await service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
-      id: 'att1',
-      classGroupId: 'cg_daily',
-      studentId: 'stu1',
-      date: new Date('2026-05-28T12:00:00Z'),
-      status: AttendanceStatus.Present,
-    })
-
-    expect(result.id).toBe('att1')
-    expect(result.sheetId).toBe('daily:cg_daily:2026-05-28')
-    expect(Boolean(await attendanceSheets.findById('daily:cg_daily:2026-05-28'))).toBe(true)
-    expect(await repositories.attendanceSheets.findById('daily:cg_daily:2026-05-28')).toMatchObject({ id: 'daily:cg_daily:2026-05-28', status: 'submitted' })
-    expect((await repositories.attendance.findById(result.id))?.data).toEqual(result.data)
-  })
-
-  test('recordDailyAttendance reuses an existing daily attendance occurrence', async () => {
-    const { repositories, service } = await createSchedulingContext({ existingDailyAttendance: true })
-
-    const result = await service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
-      id: 'att1',
-      classGroupId: 'cg_daily',
-      studentId: 'stu1',
-      date: new Date('2026-05-28T12:00:00Z'),
-      status: AttendanceStatus.Present,
-    })
-
-    expect(result.sheetId).toBe('daily:cg_daily:2026-05-28')
-    expect(await repositories.attendanceSheets.count()).toBe(1)
-    expect((await repositories.attendance.findById(result.id))?.data).toEqual(result.data)
-  })
-
-  test('recordDailyAttendance rejects non-daily class groups', async () => {
-    const { service } = await createSchedulingContext({ classGroupAttendanceMode: AttendanceMode.Session })
-
-    await expect(service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
-      id: 'att1',
-      classGroupId: 'cg_daily',
-      studentId: 'stu1',
-      date: new Date('2026-05-28T12:00:00Z'),
-      status: AttendanceStatus.Present,
-    })).rejects.toBeInstanceOf(BusinessRuleViolationError)
-  })
-
-  test('recordAttendance rejects correcting reviewed attendance', async () => {
-    const { service } = await createSchedulingContext({
-      existingAttendance: {
-        id: 'stu1-ses1',
-        studentId: 'stu1',
-        status: AttendanceStatus.Absent,
-        justificationStatus: AttendanceJustificationStatus.Excused,
-        justifiedAt: new Date('2026-05-28T08:00:00Z'),
-        justifiedByStaffId: 'staff1',
-      },
-    })
-
-    await expect(service.legacyStaffAttendanceWorkflow.recordAttendance({
-      id: 'stu1-ses1',
-      studentId: 'stu1',
-      lessonSessionId: 'ses1',
-      status: AttendanceStatus.Present,
-    })).rejects.toThrow('Reviewed attendance must not be corrected without a reopen workflow')
-  })
-
-  test('recordAttendance enqueues guardian notifications for absent or late statuses', async () => {
-    const gateway = new RecordingNotificationGateway()
-    const { service } = await createSchedulingContext({ notificationGateway: gateway })
-
-    await service.legacyStaffAttendanceWorkflow.recordAttendance({
-      id: 'stu1-ses1',
-      studentId: 'stu1',
-      lessonSessionId: 'ses1',
-      status: AttendanceStatus.Absent,
-    })
-
-    expect(gateway.enqueued).toHaveLength(1)
-    expect(gateway.enqueued[0]).toMatchObject({
-      schoolId: 'sch1',
-      kind: 'event',
-      eventKey: ATTENDANCE_RECORDED_EVENT_KEY,
-      recipients: [{ kind: MessageDeliveryRecipientKind.Guardian, id: 'gua1' }],
-    })
-  })
-
-  test('recordDailyAttendance enqueues guardian notifications for absent or late statuses', async () => {
-    const gateway = new RecordingNotificationGateway()
-    const { service } = await createSchedulingContext({ notificationGateway: gateway })
-
-    await service.legacyStaffAttendanceWorkflow.recordDailyAttendance({
-      id: 'stu1-cg_daily:2026-05-28',
-      classGroupId: 'cg_daily',
-      studentId: 'stu1',
-      date: new Date('2026-05-28T12:00:00Z'),
-      status: AttendanceStatus.Late,
-    })
-
-    expect(gateway.enqueued).toHaveLength(1)
-    expect(gateway.enqueued[0]?.eventKey).toBe(ATTENDANCE_RECORDED_EVENT_KEY)
-    expect(gateway.enqueued[0]?.recipients).toEqual([{ kind: MessageDeliveryRecipientKind.Guardian, id: 'gua1', subjectId: 'subject:gua1' }])
-  })
-
-  test('recordLessonSessionAttendance enqueues guardian notifications for absent or late statuses', async () => {
-    const gateway = new RecordingNotificationGateway()
-    const { service } = await createSchedulingContext({ notificationGateway: gateway })
-
-    await service.legacyStaffAttendanceWorkflow.recordLessonSessionAttendance({
-      lessonSessionId: 'ses1',
-      attendanceByStudent: { stu1: AttendanceStatus.Absent },
-    })
-
-    expect(gateway.enqueued).toHaveLength(1)
-    expect(gateway.enqueued[0]).toMatchObject({
-      schoolId: 'sch1',
-      kind: 'event',
-      eventKey: ATTENDANCE_RECORDED_EVENT_KEY,
-      recipients: [{ kind: MessageDeliveryRecipientKind.Guardian, id: 'gua1' }],
-    })
-  })
-
-  test('recordLessonSessionAttendance records each student through managed attendance', async () => {
-    const { repositories, service } = await createSchedulingContext()
-
-    const result = await service.legacyStaffAttendanceWorkflow.recordLessonSessionAttendance({
-      lessonSessionId: 'ses1',
-      attendanceByStudent: { stu1: AttendanceStatus.Late },
-    })
-
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe('stu1-ses1')
-    expect(result[0]?.status).toBe(AttendanceStatus.Late)
-    expect((await repositories.attendance.findById(result[0]!.id))?.data).toEqual(result[0]?.data)
-  })
-
   test('cancelLessonSession marks a pending lesson session as cancelled', async () => {
     const { repositories, service } = await createSchedulingContext()
 
@@ -278,22 +141,6 @@ describe('SchoolService scheduling workflows', () => {
     expect(result.endsAt).toEqual(endsAt)
     expect(result.isException).toBe(true)
     expect(await repositories.lessonSessions.findById('ses1')).toMatchObject({ id: 'ses1', startsAt, endsAt, isException: true })
-  })
-
-  test('recordClassDailyAttendance records class attendance through a daily occurrence', async () => {
-    const { repositories, service } = await createSchedulingContext()
-
-    const result = await service.legacyStaffAttendanceWorkflow.recordClassDailyAttendance({
-      classGroupId: 'cg_daily',
-      date: new Date('2026-05-28T12:00:00Z'),
-      attendanceByStudent: { stu1: AttendanceStatus.Absent },
-    })
-
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe('stu1-daily:cg_daily:2026-05-28')
-    expect(result[0]?.status).toBe(AttendanceStatus.Absent)
-    expect(await repositories.attendanceSheets.findById('daily:cg_daily:2026-05-28')).toMatchObject({ id: 'daily:cg_daily:2026-05-28', status: 'submitted' })
-    expect((await repositories.attendance.findById(result[0]!.id))?.data).toEqual(result[0]?.data)
   })
 
   test('saveSchedule creates a schedule and materializes occurrences', async () => {
@@ -498,16 +345,6 @@ describe('SchoolService scheduling workflows', () => {
     })
     expect(reviewed.justificationStatus).toBe(AttendanceJustificationStatus.Excused)
     expect(reviewed.justifiedByStaffId).toBe('user1')
-  })
-
-  test('recordClassDailyAttendance rejects students without active enrollments', async () => {
-    const { service } = await createSchedulingContext({ activeEnrollment: false })
-
-    await expect(service.legacyStaffAttendanceWorkflow.recordClassDailyAttendance({
-      classGroupId: 'cg_daily',
-      date: new Date('2026-05-28T12:00:00.000Z'),
-      attendanceByStudent: { stu1: AttendanceStatus.Present },
-    })).rejects.toBeInstanceOf(BusinessRuleViolationError)
   })
 
   test('reviews all occurrence anchors, retains notes on omission, clears null and uses server audit time', async () => {

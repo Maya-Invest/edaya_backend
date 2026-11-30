@@ -242,12 +242,12 @@ describe('conditional withdrawal', () => {
     await select(ctx, { scope: 'none' })
     const state = (await ctx.repositories.attendanceSheets.findById('lesson:lesson'))!
     expect(state.version).toBeGreaterThan(1)
-    const input = { requestId: 'stale-attendance', anchor: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, expectedVersion: 1, entries: [] }
-    await expect(ctx.app.attendanceWorkflow.legacyCall('save', input)).rejects.toMatchObject({ code: 'ATTENDANCE_VERSION_CONFLICT' })
-    const draft = await ctx.app.attendanceWorkflow.legacyCall('save', { ...input, requestId: 'save-retained', expectedVersion: state.version })
-    const { entries } = draft.payload
+    const input = { requestId: 'stale-attendance', occurrence: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, expectedVersion: 1, entries: [] }
+    await expect(ctx.app.attendanceWorkflow.saveDraft(input)).rejects.toMatchObject({ code: 'ATTENDANCE_VERSION_CONFLICT' })
+    const draft = await ctx.app.attendanceWorkflow.saveDraft({ ...input, requestId: 'save-retained', expectedVersion: state.version })
+    const entries = draft.draftEntries
     expect(entries).toEqual([{ studentId: 'student', status: 'present' }])
-    await ctx.app.attendanceWorkflow.legacyCall('submit', { ...input, requestId: 'submit-retained-attendance', expectedVersion: draft.version })
+    await ctx.app.attendanceWorkflow.submit({ ...input, requestId: 'submit-retained-attendance', expectedVersion: draft.version })
     expect((await ctx.repositories.attendance.findOne({ sheetId: 'lesson:lesson', studentId: 'student' }))?.status).toBe(AttendanceStatus.Present)
   })
 

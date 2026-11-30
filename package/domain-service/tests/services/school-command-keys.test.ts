@@ -38,7 +38,6 @@ describe('school command keys', () => {
       conversations: {} as import('../../src/capabilities/conversations/conversations-workflow').ConversationsWorkflow,
       teacherCorrections: service.teacherCorrectionsWorkflow,
       attendance: service.attendanceWorkflow,
-      legacyStaffAttendance: service.legacyStaffAttendanceWorkflow,
       setup: service.setupWorkflow,
       accessControl: service.accessControlWorkflow,
       accountInvitation: service.accountInvitationWorkflow,

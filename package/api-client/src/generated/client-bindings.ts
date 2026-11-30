@@ -420,7 +420,7 @@ export const clientBindings = {
         }
       },
       "attendance": {
-        "publicName": "attendance",
+        "publicName": "attendance-records",
         "schemaName": "Attendance",
         "allowDirectSave": false,
         "publicOperations": {
@@ -1279,32 +1279,12 @@ export const clientBindings = {
       "recordAttendanceDeparture": {
         "publicName": "record-attendance-departure",
         "requestSchemaName": "RecordAttendanceDepartureCommand",
-        "responseSchemaName": "TeacherAttendanceDepartureResponse"
+        "responseSchemaName": "AttendanceDepartureResponse"
       },
       "correctAttendanceMark": {
         "publicName": "correct-attendance-mark",
         "requestSchemaName": "CorrectAttendanceMarkCommand",
         "responseSchemaName": "AttendanceMarkResponse"
-      },
-      "saveTeacherAttendanceDraft": {
-        "publicName": "save-teacher-attendance-draft",
-        "requestSchemaName": "SaveTeacherAttendanceDraftCommand",
-        "responseSchemaName": "TeacherWorkflowStateResponse"
-      },
-      "submitTeacherAttendance": {
-        "publicName": "submit-teacher-attendance",
-        "requestSchemaName": "SubmitTeacherAttendanceCommand",
-        "responseSchemaName": "TeacherWorkflowStateResponse"
-      },
-      "recordTeacherAttendanceArrival": {
-        "publicName": "record-teacher-attendance-arrival",
-        "requestSchemaName": "RecordTeacherAttendanceArrivalCommand",
-        "responseSchemaName": "TeacherWorkflowStateResponse"
-      },
-      "recordTeacherAttendanceDeparture": {
-        "publicName": "record-teacher-attendance-departure",
-        "requestSchemaName": "RecordTeacherAttendanceDepartureCommand",
-        "responseSchemaName": "TeacherAttendanceDepartureResponse"
       },
       "reviseAssessmentMarksCorrection": {
         "publicName": "revise-assessment-marks-correction",
@@ -1826,26 +1806,6 @@ export const clientBindings = {
         "requestSchemaName": "RescheduleOccurrenceCommand",
         "responseSchemaName": "MaterializedOccurrenceCommandResponse"
       },
-      "recordAttendance": {
-        "publicName": "record-attendance",
-        "requestSchemaName": "RecordAttendanceCommand",
-        "responseSchemaName": "Attendance"
-      },
-      "recordDailyAttendance": {
-        "publicName": "record-daily-attendance",
-        "requestSchemaName": "RecordDailyAttendanceCommand",
-        "responseSchemaName": "Attendance"
-      },
-      "recordLessonSessionAttendance": {
-        "publicName": "record-lesson-session-attendance",
-        "requestSchemaName": "RecordLessonSessionAttendanceCommand",
-        "responseSchemaName": "AttendanceCommandListResponse"
-      },
-      "recordClassDailyAttendance": {
-        "publicName": "record-class-daily-attendance",
-        "requestSchemaName": "RecordClassDailyAttendanceCommand",
-        "responseSchemaName": "AttendanceCommandListResponse"
-      },
       "reviewAttendanceJustification": {
         "publicName": "review-attendance-justification",
         "requestSchemaName": "ReviewAttendanceJustificationCommand",
@@ -2167,11 +2127,6 @@ export const clientBindings = {
         "publicName": "get-attendance-call",
         "requestSchemaName": "GetAttendanceCallQuery",
         "responseSchemaName": "AttendanceCallResponse"
-      },
-      "getTeacherAttendanceCall": {
-        "publicName": "get-teacher-attendance-call",
-        "requestSchemaName": "GetTeacherAttendanceCallQuery",
-        "responseSchemaName": "TeacherAttendanceCallResponse"
       },
       "getTeacherWorkflowState": {
         "publicName": "get-teacher-workflow-state",

@@ -1,5 +1,4 @@
 import { createGuardianActorMetadata } from '@edaya/authorization'
-import { AttendanceStatus } from '@edaya/core'
 import { expect, test } from 'bun:test'
 import { createReportCardContext } from './report-card-workflow-context'
 
@@ -56,9 +55,8 @@ test('staff attendance covers lesson and daily calls and retains full counts thr
   await expect(guardian.getStudentAttendanceHistory({ studentId: 'stu1' })).rejects.toThrow()
   await expect(guardian.getStudentGradeHistory({ studentId: 'stu1' })).rejects.toThrow()
   await expect(f.service.getStudentAttendanceHistory({ studentId: 'unknown' })).rejects.toThrow()
-  await f.db.exec('update class_groups set attendance_mode=\'daily\' where id=\'cg1\'')
-  const corrected = await f.service.legacyStaffAttendanceWorkflow.recordDailyAttendance({ id: 'suggested', studentId: 'stu1', classGroupId: 'cg1', date: new Date('2026-02-01'), status: AttendanceStatus.Absent })
-  expect(corrected.id).toBe('daily-custom')
+  const corrected = await f.service.attendanceWorkflow.correctMark({ requestId: 'correct-daily', recordId: 'daily-custom', expectedVersion: 0, status: 'absent', reason: 'Register corrected' })
+  expect(corrected.record).toMatchObject({ id: 'daily-custom', status: 'absent' })
   const updated = await f.service.getStudentAttendanceHistory({ studentId: 'stu1', limit: 2 })
   expect(updated).toMatchObject({ present: 1, absent: 2, late: 1, items: first.items })
   await f.db.exec('update staff_members set is_active=false where id=\'user1\'')

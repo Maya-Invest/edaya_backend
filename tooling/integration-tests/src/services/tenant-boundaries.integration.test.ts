@@ -1,5 +1,5 @@
 import { ActorAssuranceLevel, AuthorizationErrorCode, createStaffActorMetadata } from '@edaya/authorization'
-import { AcademicPeriodType, AnnouncementTargetKind, AssessmentKind, Attachment, AttachmentOwnerKind, AttendanceJustificationStatus, AttendanceStatus, CalendarEventKind, CalendarEventScopeKind, ClassSubject, DisciplinaryAction, DisciplinaryActionKind, GradeLevel, GradeScale, IncidentInvolvementRole, IncidentKind, PaymentMethod, Resource, ResourceKind, School, StaffMember, StudentNoteVisibility, StudentStatus, Subject, SubjectMatter, withShortName } from '@edaya/core'
+import { AcademicPeriodType, AnnouncementTargetKind, AssessmentKind, Attachment, AttachmentOwnerKind, AttendanceJustificationStatus, CalendarEventKind, CalendarEventScopeKind, ClassSubject, DisciplinaryAction, DisciplinaryActionKind, GradeLevel, GradeScale, IncidentInvolvementRole, IncidentKind, PaymentMethod, Resource, ResourceKind, School, StaffMember, StudentNoteVisibility, StudentStatus, Subject, SubjectMatter, withShortName } from '@edaya/core'
 import { createAttachmentUpload } from '@edaya/service'
 import { expect, it } from 'bun:test'
 import { describeIntegration } from '../support/suite-runner'
@@ -212,11 +212,11 @@ describeIntegration('tenant boundary safeguards', () => {
       startsAt: new Date('2026-09-01T08:00:00Z'),
       endsAt: new Date('2026-09-01T09:00:00Z'),
     })
-    await schoolBApp.legacyStaffAttendanceWorkflow.recordAttendance({
-      id: 'attendance-b',
-      studentId: 'student-b',
-      lessonSessionId: sessionB.id,
-      status: AttendanceStatus.Absent,
+    await schoolBApp.attendanceWorkflow.submit({
+      requestId: 'attendance-b',
+      expectedVersion: 0,
+      occurrence: { kind: 'lesson', lessonSessionId: sessionB.id },
+      entries: [{ studentId: 'student-b', status: 'absent' }],
     })
     const actionB = new DisciplinaryAction(withShortName({
       id: 'action-b',

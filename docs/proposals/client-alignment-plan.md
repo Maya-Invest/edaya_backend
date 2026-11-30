@@ -85,6 +85,12 @@ Watch after release: command errors by route, `CORRECTION_PENDING` and version c
 
 ## Phase 4: backend clean-up after adoption
 
+**Status (2026-11-30): prepared, uncommitted, on branch `feat/phase-4-cleanup` in the backend, `edaya_frontend` and `edaya_mobile`.** Not to merge until the gate below holds: the backend branch removes what released mobile builds still call. Details and the choices made are in the checklist's "After the clients ship" section.
+
+Verification on the Phase 4 branches: backend `bun run verify` and the full `bun run test:integration` pass; `edaya_frontend` `bun run verify` passes; `edaya_mobile` `melos run verify` passes analysis and all unit tests (only the local Apple Bundler step fails, as before); the mobile live suites `api`, `guardian_v2` and `teacher_v2` pass against the Phase 4 backend (one `teacher_v2` run failed a logbook navigation check unrelated to attendance and passed on re-run). The web browser journeys were not run.
+
+Before this branch can merge, the Phase 3 release must carry the mobile fix for the deprecated `lessonSessionId` attendance filter (see the checklist's Attendance › Mobile); without it the Phase 2 builds still depend on the read compatibility this branch removes.
+
 Gate: supported mobile versions (the minimum you enforce, or a usage threshold you agree on) all include M1 and M2, and no request with the old attendance command names has been seen for an agreed period, outbox replays included.
 
 - Remove the teacher-named attendance commands and `get-teacher-attendance-call`; keep `teacher-daily-attendance-status` (the teacher home uses it).

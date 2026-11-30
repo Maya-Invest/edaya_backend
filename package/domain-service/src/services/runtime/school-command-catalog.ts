@@ -83,10 +83,6 @@ export type SchoolCommandKey
     | 'recordAttendanceArrival'
     | 'recordAttendanceDeparture'
     | 'correctAttendanceMark'
-    | 'saveTeacherAttendanceDraft'
-    | 'submitTeacherAttendance'
-    | 'recordTeacherAttendanceArrival'
-    | 'recordTeacherAttendanceDeparture'
     | 'reviseAssessmentMarksCorrection'
     | 'requestTeacherCorrection'
     | 'reviseTeacherCorrection'
@@ -147,10 +143,6 @@ export type SchoolCommandKey
     | 'cancelLessonSession'
     | 'updateLessonSession'
     | 'rescheduleOccurrence'
-    | 'recordAttendance'
-    | 'recordDailyAttendance'
-    | 'recordLessonSessionAttendance'
-    | 'recordClassDailyAttendance'
     | 'reviewAttendanceJustification'
     | 'requestAttendanceJustification'
     | 'generateClassGroupTimetable'
@@ -323,10 +315,6 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'recordAttendanceArrival',
   'recordAttendanceDeparture',
   'correctAttendanceMark',
-  'saveTeacherAttendanceDraft',
-  'submitTeacherAttendance',
-  'recordTeacherAttendanceArrival',
-  'recordTeacherAttendanceDeparture',
   'reviseAssessmentMarksCorrection',
   'requestTeacherCorrection',
   'reviseTeacherCorrection',
@@ -387,10 +375,6 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'cancelLessonSession',
   'updateLessonSession',
   'rescheduleOccurrence',
-  'recordAttendance',
-  'recordDailyAttendance',
-  'recordLessonSessionAttendance',
-  'recordClassDailyAttendance',
   'reviewAttendanceJustification',
   'requestAttendanceJustification',
   'generateClassGroupTimetable',

@@ -8,6 +8,10 @@ describe('personal inbox matching schema', () => {
   })
   test('limits search size and field scope', () => {
     expect(messageDeliveryQuerySchema.safeParse({ title: { $contains: 'x'.repeat(201) } }).success).toBe(false)
-    expect(messageDeliveryQuerySchema.parse({ recipientId: { $contains: 'other-person' } })).toEqual({ recipientId: {} })
+    // Unsupported operators, unknown fields and unknown nested filters are refused, not dropped.
+    expect(messageDeliveryQuerySchema.safeParse({ recipientId: { $contains: 'other-person' } }).success).toBe(false)
+    expect(messageDeliveryQuerySchema.safeParse({ notAField: 'x' }).success).toBe(false)
+    expect(messageDeliveryQuerySchema.safeParse({ $or: [{ notAField: 'x' }] }).success).toBe(false)
+    expect(messageDeliveryQuerySchema.safeParse({ status: { $regex: 'x' } }).success).toBe(false)
   })
 })

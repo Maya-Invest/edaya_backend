@@ -137,7 +137,7 @@ function createFieldFilterSchema(valueSchema: z.ZodTypeAny, searchable = false) 
       $gte: valueSchema.optional(),
       $lt: valueSchema.optional(),
       $lte: valueSchema.optional(),
-    }),
+    }).strict(),
   ])
 }
 
@@ -160,22 +160,26 @@ export function createQueryOptionsSchema<T extends Record<string, unknown>>(
 
   const schemaName = entityName ?? `Filter_${++filterCounter}`
 
+  // Filters are strict: a field or operator the entity does not declare is a 400, not silently
+  // dropped, which would return the list unfiltered.
   const baseFilterSchema: z.ZodTypeAny = z.lazy(() =>
     z.object({
       ...filterShape,
       $and: z.array(baseFilterSchema).optional(),
       $or: z.array(baseFilterSchema).optional(),
       $not: baseFilterSchema.optional(),
-    }),
+    }).strict(),
   ).openapi(schemaName, { type: 'object' })
 
-  const queryOptionsSchema = baseFilterSchema.and(
-    z.object({
-      $orderBy: z.array(sortOptionSchema).optional(),
-      $limit: z.number().int().positive().optional(),
-      $offset: z.number().int().nonnegative().optional(),
-    }),
-  )
+  const queryOptionsSchema: z.ZodTypeAny = z.object({
+    ...filterShape,
+    $and: z.array(baseFilterSchema).optional(),
+    $or: z.array(baseFilterSchema).optional(),
+    $not: baseFilterSchema.optional(),
+    $orderBy: z.array(sortOptionSchema).optional(),
+    $limit: z.number().int().positive().optional(),
+    $offset: z.number().int().nonnegative().optional(),
+  }).strict()
 
   queryOptionFields.set(queryOptionsSchema, Object.keys(allowedFields))
   queryOptionFieldSchemas.set(queryOptionsSchema, allowedFields as Record<string, z.ZodTypeAny>)

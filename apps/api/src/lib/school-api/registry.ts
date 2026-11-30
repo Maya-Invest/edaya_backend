@@ -2,7 +2,7 @@ import type { CoreEntityKey, SchoolCommandKey } from '@edaya/service'
 import type { PublicEntityOperations } from './public-operations'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
 import type { AnySchema } from '@/lib/school-api/schemas/helpers'
-import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, attendanceCallQuerySchema, attendanceCallSchema, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from '@edaya/core'
+import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, attendanceCallQuerySchema, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from '@edaya/core'
 import { CORE_ENTITY_KEYS } from '@edaya/service'
 import { z } from '@hono/zod-openapi'
 import * as commandResponseSchemas from '@/lib/school-api/schemas/command-responses'
@@ -15,7 +15,7 @@ import * as notificationConfiguration from './schemas/notification-configuration
 import * as notificationInspection from './schemas/notification-inspection'
 import * as reportModules from './schemas/report-modules'
 import * as subjectEnrollmentSchemas from './schemas/subject-enrollment'
-import { attendanceCallResponseSchema, teacherAttendanceCallResponseSchema, teacherCorrectionDetailResponseSchema, teacherCorrectionsResponseSchema, teacherWorkflowEligibilityResponseSchema } from './schemas/teacher-corrections'
+import { attendanceCallResponseSchema, teacherCorrectionDetailResponseSchema, teacherCorrectionsResponseSchema, teacherWorkflowEligibilityResponseSchema } from './schemas/teacher-corrections'
 
 export interface CoreCommandConfig {
   publicName: string
@@ -108,7 +108,7 @@ const apiEntityDecorations = {
   attendanceSheets: decoration('attendance-sheets', 'Attendance Sheets', entitySchemas.attendanceSheetQuerySchema, entitySchemas.attendanceSheetResponseSchema, AttendanceSheet, COMMAND_ONLY),
   lessonSessions: decoration('lesson-sessions', 'Lesson Sessions', entitySchemas.lessonSessionQuerySchema, entitySchemas.lessonSessionResponseSchema, LessonSession, COMMAND_ONLY),
   calendarEvents: decoration('calendar-events', 'Calendar Events', entitySchemas.calendarEventQuerySchema, entitySchemas.calendarEventResponseSchema, CalendarEvent, PUBLIC_CRUD),
-  attendance: decoration('attendance', 'Attendance Records', entitySchemas.attendanceQuerySchema, entitySchemas.attendanceResponseSchema, AttendanceRecord, COMMAND_ONLY),
+  attendance: decoration('attendance-records', 'Attendance Records', entitySchemas.attendanceQuerySchema, entitySchemas.attendanceResponseSchema, AttendanceRecord, COMMAND_ONLY),
   announcements: decoration('announcements', 'Announcements', entitySchemas.announcementQuerySchema, entitySchemas.announcementResponseSchema, Announcement, COMMAND_ONLY),
   announcementTargets: decoration('announcement-targets', 'Announcement Targets', entitySchemas.announcementTargetQuerySchema, entitySchemas.announcementTargetResponseSchema, AnnouncementTarget, COMMAND_ONLY),
   messageDeliveries: decoration('message-deliveries', 'Message Deliveries', entitySchemas.messageDeliveryQuerySchema, entitySchemas.messageDeliveryResponseSchema, MessageDelivery, COMMAND_ONLY),
@@ -259,10 +259,6 @@ export const coreCommands = [
   command('record-attendance-arrival', 'recordAttendanceArrival', commandSchemas.recordAttendanceArrivalCommandSchema),
   command('record-attendance-departure', 'recordAttendanceDeparture', commandSchemas.recordAttendanceDepartureCommandSchema),
   command('correct-attendance-mark', 'correctAttendanceMark', commandSchemas.correctAttendanceMarkCommandSchema),
-  command('save-teacher-attendance-draft', 'saveTeacherAttendanceDraft', commandSchemas.saveTeacherAttendanceDraftCommandSchema),
-  command('submit-teacher-attendance', 'submitTeacherAttendance', commandSchemas.submitTeacherAttendanceCommandSchema),
-  command('record-teacher-attendance-arrival', 'recordTeacherAttendanceArrival', commandSchemas.recordTeacherAttendanceArrivalCommandSchema),
-  command('record-teacher-attendance-departure', 'recordTeacherAttendanceDeparture', commandSchemas.recordTeacherAttendanceDepartureCommandSchema),
   command('revise-assessment-marks-correction', 'reviseAssessmentMarksCorrection', commandSchemas.reviseAssessmentMarksCorrectionCommandSchema),
   { publicName: 'manage-student-subject-enrollments', methodName: 'manageStudentSubjectEnrollments', requestSchema: subjectEnrollmentSchemas.manageSubjectEnrollmentsCommandSchema, responseSchema: subjectEnrollmentSchemas.manageSubjectEnrollmentsResponseSchema },
   { publicName: 'start-teacher-conversation', methodName: 'startTeacherConversation', requestSchema: messaging.startTeacherCommand, responseSchema: messaging.conversationResponseSchema },
@@ -367,10 +363,6 @@ export const coreCommands = [
   command('cancel-lesson-session', 'cancelLessonSession', commandSchemas.cancelLessonSessionCommandSchema),
   command('update-lesson-session', 'updateLessonSession', commandSchemas.updateLessonSessionCommandSchema),
   command('reschedule-occurrence', 'rescheduleOccurrence', commandSchemas.rescheduleOccurrenceCommandSchema),
-  command('record-attendance', 'recordAttendance', commandSchemas.recordAttendanceCommandSchema),
-  command('record-daily-attendance', 'recordDailyAttendance', commandSchemas.recordDailyAttendanceCommandSchema),
-  command('record-lesson-session-attendance', 'recordLessonSessionAttendance', commandSchemas.recordLessonSessionAttendanceCommandSchema),
-  command('record-class-daily-attendance', 'recordClassDailyAttendance', commandSchemas.recordClassDailyAttendanceCommandSchema),
   command('review-attendance-justification', 'reviewAttendanceJustification', commandSchemas.reviewAttendanceJustificationCommandSchema),
   command('request-attendance-justification', 'requestAttendanceJustification', commandSchemas.requestAttendanceJustificationCommandSchema),
   command('generate-class-group-timetable', 'generateClassGroupTimetable', commandSchemas.generateClassGroupTimetableCommandSchema),
@@ -399,7 +391,6 @@ export const coreQueries = [
   { publicName: 'get-class-subject-roster', methodName: 'getClassSubjectRoster', requestSchema: subjectEnrollmentSchemas.classSubjectRosterQuerySchema, responseSchema: subjectEnrollmentSchemas.classSubjectRosterResponseSchema, responseShape: 'body' },
   { publicName: 'get-student-timetable', methodName: 'getStudentTimetable', requestSchema: subjectEnrollmentSchemas.studentTimetableQuerySchema, responseSchema: subjectEnrollmentSchemas.studentTimetableResponseSchema, responseShape: 'body' },
   { publicName: 'get-attendance-call', methodName: 'getAttendanceCall', requestSchema: attendanceCallQuerySchema.openapi('GetAttendanceCallQuery'), responseSchema: attendanceCallResponseSchema, responseShape: 'body' },
-  { publicName: 'get-teacher-attendance-call', methodName: 'getTeacherAttendanceCall', requestSchema: z.object({ anchor: attendanceCallSchema.shape.anchor }).openapi('GetTeacherAttendanceCallQuery'), responseSchema: teacherAttendanceCallResponseSchema, responseShape: 'body' },
   { publicName: 'get-teacher-workflow-state', methodName: 'getTeacherWorkflowState', requestSchema: z.object({ proposal: commandSchemas.requestTeacherCorrectionCommandSchema.shape.proposal, legacyReceipt: z.object({ command: z.enum(['saveTeacherLogbook', 'requestTeacherCorrection', 'reviseTeacherCorrection']), body: z.record(z.unknown()) }).optional() }).openapi('GetTeacherWorkflowStateQuery'), responseSchema: teacherWorkflowEligibilityResponseSchema, responseShape: 'body' },
   { publicName: 'list-teacher-guardian-recipients', methodName: 'listTeacherGuardianRecipients', requestSchema: messaging.teacherGuardianQuery, responseSchema: messaging.teacherGuardianResponse, responseShape: 'body' },
   { publicName: 'list-conversation-recipients', methodName: 'listConversationRecipients', requestSchema: conversationRecipientsQuerySchema.openapi('ConversationRecipientsQuery'), responseSchema: messaging.conversationRecipientsResponseSchema, responseShape: 'body' },

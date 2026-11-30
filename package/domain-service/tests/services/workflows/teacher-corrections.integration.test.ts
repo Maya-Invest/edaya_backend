@@ -1,7 +1,7 @@
 import type { AttendanceRecord, DocumentRendererPort } from '@edaya/core'
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
 import { ActorAssuranceLevel, AuthorizationError, createStaffActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { AcademicYear, AttendanceJustificationStatus, AttendanceMode, AttendanceStatus, ClassGroup, ClassSubjectMatter, ClassSubjectMatterStatus, DocumentIssuanceStatus, EnrollmentEndReason, Incident, IncidentInvolvementRole, IncidentKind, LessonSession, Permission, ReportCardResult, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus, StaffMember, StaffPermissionAssignment, Student, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentIncidentInvolvement, StudentSubjectEnrollment, SubjectMatter, Teacher, TeacherAssignment, TeacherAssignmentKind, withShortName } from '@edaya/core'
+import { AcademicYear, AttendanceJustificationStatus, AttendanceMode, AttendanceSheetStatus, AttendanceStatus, ClassGroup, ClassSubjectMatter, ClassSubjectMatterStatus, DocumentIssuanceStatus, EnrollmentEndReason, Incident, IncidentInvolvementRole, IncidentKind, LessonSession, Permission, ReportCardResult, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus, StaffMember, StaffPermissionAssignment, Student, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentIncidentInvolvement, StudentSubjectEnrollment, SubjectMatter, Teacher, TeacherAssignment, TeacherAssignmentKind, withShortName } from '@edaya/core'
 import { dispatchDocumentRender } from '@edaya/service'
 import { describe, expect, test } from 'bun:test'
 import { createReportCardContext } from './report-card-workflow-context'
@@ -27,16 +27,16 @@ describe('teacher corrections across workflows', () => {
     for (const row of await f.repositories.subjectEnrollments.list({ studentClassEnrollmentId: 'enr1' }))
       await f.repositories.subjectEnrollments.save(new StudentSubjectEnrollment({ ...row.data, endedAt }))
     await f.repositories.lessonSessions.save(new LessonSession({ id: 'new-call', schoolId: 'sch1', classGroupId: 'cg1', classSubjectId: 'cs1', displayLabel: 'Math', startsAt: new Date(now.getTime() - 60000), endsAt: new Date(now.getTime() + 3600000) }))
-    const input = { requestId: 'draft', expectedVersion: 0, anchor: { kind: 'lesson' as const, lessonSessionId: 'new-call' }, entries: [{ studentId: 'stu1', status: 'absent' as const }] }
-    const draft = await f.teacher.attendanceWorkflow.legacyCall('save', input)
+    const input = { requestId: 'draft', expectedVersion: 0, occurrence: { kind: 'lesson' as const, lessonSessionId: 'new-call' }, entries: [{ studentId: 'stu1', status: 'absent' as const }] }
+    const draft = await f.teacher.attendanceWorkflow.saveDraft(input)
     expect(await f.repositories.attendance.count({ sheetId: 'lesson:new-call' })).toBe(0)
-    expect(draft.locked).toBe(false)
+    expect(draft.status).toBe(AttendanceSheetStatus.Draft)
     const submission = { ...input, requestId: 'finish', expectedVersion: 1 }
-    await f.teacher.attendanceWorkflow.legacyCall('submit', submission)
-    await f.teacher.attendanceWorkflow.legacyCall('submit', submission)
+    await f.teacher.attendanceWorkflow.submit(submission)
+    await f.teacher.attendanceWorkflow.submit(submission)
     expect(await f.repositories.attendance.count({ sheetId: 'lesson:new-call' })).toBe(1)
     const record = (await f.repositories.attendance.findOne({ sheetId: 'lesson:new-call' }))!
-    await f.teacher.attendanceWorkflow.legacyArrival({ requestId: 'arrived', recordId: record.id, expectedVersion: 1, occurredAt: now })
+    await f.teacher.attendanceWorkflow.recordArrival({ requestId: 'arrived', recordId: record.id, expectedVersion: 1, occurredAt: now })
     expect((await f.repositories.attendance.findById(record.id))?.status).toBe(AttendanceStatus.Late)
     const state = await f.repositories.teacherCorrections.state('sch1', 'attendance', record.id)
     expect(state?.history.map(h => h.action)).toEqual(['initial_submission', 'arrival'])
@@ -48,15 +48,15 @@ describe('teacher corrections across workflows', () => {
     await expect(other.attendanceWorkflow.recordDeparture(departure)).rejects.toThrow()
     await f.teacher.attendanceWorkflow.recordDeparture(departure)
     await f.teacher.attendanceWorkflow.recordDeparture(departure)
-    const call = await f.teacher.attendanceWorkflow.getLegacyCall({ anchor: input.anchor })
+    const call = await f.teacher.attendanceWorkflow.getCall({ occurrence: input.occurrence })
     expect(call.records[0]).toMatchObject({ status: AttendanceStatus.Late, departedAt: departure.occurredAt.toISOString(), workflowVersion: 3 })
     await expect(f.teacher.attendanceWorkflow.recordDeparture({ ...departure, requestId: 'second-departure', expectedVersion: 3 })).rejects.toMatchObject({ code: 'ATTENDANCE_DEPARTURE_NOT_APPLICABLE' })
     const proposal = { workflow: 'attendance' as const, targetId: record.id, status: 'late' as const, notes: 'Confirmed', teacherExplanation: 'Checked in class' }
     const correction = await f.teacher.teacherCorrectionsWorkflow.request({ requestId: 'comment-after-departure', expectedVersion: 3, reason: 'Clarify the entry', proposal })
     await f.reviewer.teacherCorrectionsWorkflow.decide('approve', { requestId: 'approve-comment', correctionId: correction.id, expectedVersion: 0 })
-    const reopened = await f.teacher.getTeacherAttendanceCall({ anchor: input.anchor })
+    const reopened = await f.teacher.getAttendanceCall({ occurrence: input.occurrence })
     expect(reopened.records[0]).toMatchObject({ departedAt: departure.occurredAt.toISOString(), status: AttendanceStatus.Late, justificationStatus: AttendanceJustificationStatus.None })
-    await expect(f.teacher.attendanceWorkflow.legacyCall('save', { ...input, requestId: 'late-draft', expectedVersion: 2 })).rejects.toMatchObject({ code: 'CORRECTION_REQUIRED' })
+    await expect(f.teacher.attendanceWorkflow.saveDraft({ ...input, requestId: 'late-draft', expectedVersion: 2 })).rejects.toMatchObject({ code: 'CORRECTION_REQUIRED' })
   })
 
   test('a daily departure belongs only to that pupil and submitted register', async () => {
@@ -70,19 +70,19 @@ describe('teacher corrections across workflows', () => {
     const statusInput = { classGroupId: 'cg1', date: now.toISOString().slice(0, 10) }
     expect(await f.teacher.getTeacherDailyAttendanceStatus(statusInput)).toEqual({ submitted: false })
     await expect(f.reviewer.getTeacherDailyAttendanceStatus(statusInput)).rejects.toBeInstanceOf(AuthorizationError)
-    const { students } = await f.teacher.getTeacherAttendanceCall({ anchor })
-    await f.teacher.attendanceWorkflow.legacyCall('submit', { requestId: 'daily-finish', expectedVersion: 0, anchor, entries: students.map(s => ({ studentId: s.id, status: 'present' })) })
-    const before = await f.teacher.getTeacherAttendanceCall({ anchor })
+    const { students } = await f.teacher.getAttendanceCall({ occurrence: anchor })
+    await f.teacher.attendanceWorkflow.submit({ requestId: 'daily-finish', expectedVersion: 0, occurrence: anchor, entries: students.map(s => ({ studentId: s.id, status: 'present' })) })
+    const before = await f.teacher.getAttendanceCall({ occurrence: anchor })
     expect(await f.teacher.getTeacherDailyAttendanceStatus(statusInput)).toEqual({ submitted: before.submitted })
     const record = before.records.find(r => r.studentId === 'daily-pupil')!
     const time = new Date()
     await f.teacher.attendanceWorkflow.recordDeparture({ requestId: 'daily-left', recordId: record.id, expectedVersion: record.workflowVersion, occurredAt: time })
-    const after = await f.teacher.getTeacherAttendanceCall({ anchor })
+    const after = await f.teacher.getAttendanceCall({ occurrence: anchor })
     expect(after.records.filter(r => r.departedAt)).toHaveLength(1)
     expect(after.records.find(r => r.id === record.id)).toMatchObject({ status: 'present', departedAt: time.toISOString() })
     // The sheet's submitted status is authoritative; a submitted call never reopens as a draft.
     expect(await f.teacher.getTeacherDailyAttendanceStatus(statusInput)).toEqual({ submitted: true })
-    expect((await f.teacher.getTeacherAttendanceCall({ anchor })).submitted).toBe(true)
+    expect((await f.teacher.getAttendanceCall({ occurrence: anchor })).submitted).toBe(true)
     await f.repositories.teacherAssignments.delete('homeroom')
     await expect(f.teacher.getTeacherDailyAttendanceStatus(statusInput)).rejects.toBeInstanceOf(AuthorizationError)
   })
@@ -182,12 +182,12 @@ describe('teacher corrections across workflows', () => {
     await f.repositories.students.save(new Student({ id: 'stu2', schoolId: 'sch1', firstName: 'Second', lastName: 'Student' }))
     await f.repositories.enrollments.save(new StudentClassEnrollment({ id: 'enr2', studentId: 'stu2', classGroupId: 'cg1', academicYearId: 'ay1', enrollmentIndex: 1, enrolledAt: new Date('2025-09-01') }))
     const anchor = { kind: 'daily' as const, classGroupId: 'cg1', date: new Date('2026-02-05') }
-    const draft = await f.teacher.attendanceWorkflow.legacyCall('save', { requestId: 'daily-draft', expectedVersion: 0, anchor, entries: [{ studentId: 'stu1', status: 'absent' }] })
-    await expect(f.teacher.attendanceWorkflow.legacyCall('submit', { requestId: 'incomplete', expectedVersion: draft.version, anchor, entries: [] })).rejects.toMatchObject({ code: 'ATTENDANCE_INCOMPLETE' })
+    const draft = await f.teacher.attendanceWorkflow.saveDraft({ requestId: 'daily-draft', expectedVersion: 0, occurrence: anchor, entries: [{ studentId: 'stu1', status: 'absent' }] })
+    await expect(f.teacher.attendanceWorkflow.submit({ requestId: 'incomplete', expectedVersion: draft.version, occurrence: anchor, entries: [] })).rejects.toMatchObject({ code: 'ATTENDANCE_INCOMPLETE' })
     expect((await f.repositories.attendanceSheets.findById('daily:cg1:2026-02-05'))?.submitted).toBe(false)
-    await f.teacher.attendanceWorkflow.legacyCall('submit', { requestId: 'complete', expectedVersion: draft.version, anchor, entries: [{ studentId: 'stu2', status: 'present' }] })
+    await f.teacher.attendanceWorkflow.submit({ requestId: 'complete', expectedVersion: draft.version, occurrence: anchor, entries: [{ studentId: 'stu2', status: 'present' }] })
     await f.repositories.enrollments.delete('enr2')
-    const call = await f.teacher.getTeacherAttendanceCall({ anchor })
+    const call = await f.teacher.getAttendanceCall({ occurrence: anchor })
     expect(call.submitted).toBe(true)
     expect(call.students.map(s => s.id).sort()).toEqual(['stu1', 'stu2'])
     expect(call.entries).toEqual(expect.arrayContaining([expect.objectContaining({ studentId: 'stu1', status: 'absent' })]))

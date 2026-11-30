@@ -3775,74 +3775,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/commands/save-teacher-attendance-draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** save-teacher-attendance-draft */
-        post: operations["commands.saveTeacherAttendanceDraft"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/submit-teacher-attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** submit-teacher-attendance */
-        post: operations["commands.submitTeacherAttendance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/record-teacher-attendance-arrival": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** record-teacher-attendance-arrival */
-        post: operations["commands.recordTeacherAttendanceArrival"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/record-teacher-attendance-departure": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** record-teacher-attendance-departure */
-        post: operations["commands.recordTeacherAttendanceDeparture"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/core/commands/revise-assessment-marks-correction": {
         parameters: {
             query?: never;
@@ -5611,74 +5543,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/commands/record-attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** record-attendance */
-        post: operations["commands.recordAttendance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/record-daily-attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** record-daily-attendance */
-        post: operations["commands.recordDailyAttendance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/record-lesson-session-attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** record-lesson-session-attendance */
-        post: operations["commands.recordLessonSessionAttendance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/commands/record-class-daily-attendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** record-class-daily-attendance */
-        post: operations["commands.recordClassDailyAttendance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/core/commands/review-attendance-justification": {
         parameters: {
             query?: never;
@@ -6098,23 +5962,6 @@ export interface paths {
         put?: never;
         /** get-attendance-call */
         post: operations["queries.getAttendanceCall"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/core/queries/get-teacher-attendance-call": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** get-teacher-attendance-call */
-        post: operations["queries.getTeacherAttendanceCall"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10065,7 +9912,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendance/list": {
+    "/core/entities/attendance-records/list": {
         parameters: {
             query?: never;
             header?: never;
@@ -10082,7 +9929,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendance/one": {
+    "/core/entities/attendance-records/one": {
         parameters: {
             query?: never;
             header?: never;
@@ -10099,7 +9946,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendance/count": {
+    "/core/entities/attendance-records/count": {
         parameters: {
             query?: never;
             header?: never;
@@ -10116,7 +9963,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/core/entities/attendance/{id}": {
+    "/core/entities/attendance-records/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -17061,17 +16908,6 @@ export interface components {
             createdBy?: string | null;
             createdAt?: unknown;
             updatedAt?: unknown;
-            /**
-             * Format: date-time
-             * @deprecated
-             * @description Deprecated: the sheet date. Read the record's attendance sheet instead.
-             */
-            date?: string;
-            /**
-             * @deprecated
-             * @description Deprecated: the sheet's lesson. Read the record's attendance sheet instead.
-             */
-            lessonSessionId?: string;
         };
         AttendanceMarkResponse: {
             version: number;
@@ -17083,7 +16919,7 @@ export interface components {
             occurredAt: unknown;
             expectedVersion: number;
         };
-        TeacherAttendanceDepartureResponse: {
+        AttendanceDepartureResponse: {
             version: number;
             /** Format: date-time */
             departedAt: string;
@@ -17102,79 +16938,6 @@ export interface components {
             status: "present" | "absent" | "late";
             notes?: string | null;
             reason?: string | null;
-        };
-        TeacherWorkflowStateResponse: {
-            schoolId: string;
-            /** @enum {string} */
-            workflow: "attendance" | "report_comments" | "logbook" | "discipline";
-            targetId: string;
-            version: number;
-            locked: boolean;
-            payload: {
-                [key: string]: unknown;
-            };
-            history: {
-                at: string;
-                subjectId: string;
-                action: string;
-                payload: {
-                    [key: string]: unknown;
-                };
-            }[];
-        };
-        SaveTeacherAttendanceDraftCommand: {
-            requestId: string;
-            expectedVersion: number;
-            anchor: {
-                /** @enum {string} */
-                kind: "lesson";
-                lessonSessionId: string;
-            } | {
-                /** @enum {string} */
-                kind: "daily";
-                classGroupId: string;
-                date: unknown;
-            };
-            entries: {
-                studentId: string;
-                /** @enum {string} */
-                status: "present" | "absent" | "late";
-                notes?: string | null;
-                teacherExplanation?: string | null;
-            }[];
-        };
-        SubmitTeacherAttendanceCommand: {
-            requestId: string;
-            expectedVersion: number;
-            anchor: {
-                /** @enum {string} */
-                kind: "lesson";
-                lessonSessionId: string;
-            } | {
-                /** @enum {string} */
-                kind: "daily";
-                classGroupId: string;
-                date: unknown;
-            };
-            entries: {
-                studentId: string;
-                /** @enum {string} */
-                status: "present" | "absent" | "late";
-                notes?: string | null;
-                teacherExplanation?: string | null;
-            }[];
-        };
-        RecordTeacherAttendanceArrivalCommand: {
-            requestId: string;
-            recordId: string;
-            occurredAt: unknown;
-            expectedVersion: number;
-        };
-        RecordTeacherAttendanceDepartureCommand: {
-            requestId: string;
-            recordId: string;
-            occurredAt: unknown;
-            expectedVersion: number;
         };
         AssessmentMarksCorrectionResponse: {
             id: string;
@@ -17468,6 +17231,25 @@ export interface components {
             expectedVersion: number;
             /** @default false */
             confirmConsequences: boolean;
+        };
+        TeacherWorkflowStateResponse: {
+            schoolId: string;
+            /** @enum {string} */
+            workflow: "attendance" | "report_comments" | "logbook" | "discipline";
+            targetId: string;
+            version: number;
+            locked: boolean;
+            payload: {
+                [key: string]: unknown;
+            };
+            history: {
+                at: string;
+                subjectId: string;
+                action: string;
+                payload: {
+                    [key: string]: unknown;
+                };
+            }[];
         };
         SaveTeacherLogbookCommand: {
             requestId: string;
@@ -19080,39 +18862,6 @@ export interface components {
             startsAt: string | null;
             endsAt: string | null;
         };
-        RecordAttendanceCommand: {
-            id: string;
-            studentId: string;
-            /** @enum {string} */
-            status: "present" | "absent" | "late";
-            createdAt?: unknown;
-            lessonSessionId: string;
-        };
-        RecordDailyAttendanceCommand: {
-            id: string;
-            studentId: string;
-            /** @enum {string} */
-            status: "present" | "absent" | "late";
-            createdAt?: unknown;
-            classGroupId: string;
-            date: unknown;
-        };
-        AttendanceCommandListResponse: components["schemas"]["Attendance"][];
-        RecordLessonSessionAttendanceCommand: {
-            lessonSessionId: string;
-            attendanceByStudent: {
-                [key: string]: "present" | "absent" | "late";
-            };
-            createdAt?: string | null;
-        };
-        RecordClassDailyAttendanceCommand: {
-            classGroupId: string;
-            date: string | null;
-            attendanceByStudent: {
-                [key: string]: "present" | "absent" | "late";
-            };
-            createdAt?: string | null;
-        };
         ReviewAttendanceJustificationCommand: {
             studentId: string;
             attendanceId?: string;
@@ -19734,41 +19483,6 @@ export interface components {
         };
         GetAttendanceCallQuery: {
             occurrence: {
-                /** @enum {string} */
-                kind: "lesson";
-                lessonSessionId: string;
-            } | {
-                /** @enum {string} */
-                kind: "daily";
-                classGroupId: string;
-                date: unknown;
-            };
-        };
-        TeacherAttendanceCallResponse: {
-            key: string;
-            version: number;
-            submitted: boolean;
-            entries: {
-                studentId: string;
-                /** @enum {string} */
-                status: "present" | "absent" | "late";
-                notes?: string | null;
-                teacherExplanation?: string | null;
-            }[];
-            records: ({
-                /** Format: date-time */
-                departedAt?: string | null;
-            } & {
-                [key: string]: unknown;
-            })[];
-            students: {
-                id: string;
-                firstName: string;
-                lastName: string;
-            }[];
-        };
-        GetTeacherAttendanceCallQuery: {
-            anchor: {
                 /** @enum {string} */
                 kind: "lesson";
                 lessonSessionId: string;
@@ -37502,7 +37216,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TeacherAttendanceDepartureResponse"];
+                    "application/json": components["schemas"]["AttendanceDepartureResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -37581,318 +37295,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttendanceMarkResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.saveTeacherAttendanceDraft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description save-teacher-attendance-draft payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SaveTeacherAttendanceDraftCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed save-teacher-attendance-draft */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeacherWorkflowStateResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.submitTeacherAttendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description submit-teacher-attendance payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SubmitTeacherAttendanceCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed submit-teacher-attendance */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeacherWorkflowStateResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.recordTeacherAttendanceArrival": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description record-teacher-attendance-arrival payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RecordTeacherAttendanceArrivalCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed record-teacher-attendance-arrival */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeacherWorkflowStateResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.recordTeacherAttendanceDeparture": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description record-teacher-attendance-departure payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RecordTeacherAttendanceDepartureCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed record-teacher-attendance-departure */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeacherAttendanceDepartureResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -46062,318 +45464,6 @@ export interface operations {
             };
         };
     };
-    "commands.recordAttendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description record-attendance payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RecordAttendanceCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed record-attendance */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Attendance"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.recordDailyAttendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description record-daily-attendance payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RecordDailyAttendanceCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed record-daily-attendance */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Attendance"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.recordLessonSessionAttendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description record-lesson-session-attendance payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RecordLessonSessionAttendanceCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed record-lesson-session-attendance */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttendanceCommandListResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "commands.recordClassDailyAttendance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description record-class-daily-attendance payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RecordClassDailyAttendanceCommand"];
-            };
-        };
-        responses: {
-            /** @description Executed record-class-daily-attendance */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttendanceCommandListResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
     "commands.reviewAttendanceJustification": {
         parameters: {
             query?: never;
@@ -48267,84 +47357,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AttendanceCallResponse"];
-                };
-            };
-            /** @description Invalid request payload */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Missing or invalid authorization session */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Access denied due to authorization policies */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-            /** @description Business rule violation */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
-                };
-            };
-            /** @description Internal server error occurred */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    "queries.getTeacherAttendanceCall": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description get-teacher-attendance-call payload */
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["GetTeacherAttendanceCallQuery"];
-            };
-        };
-        responses: {
-            /** @description Resolved get-teacher-attendance-call */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeacherAttendanceCallResponse"];
                 };
             };
             /** @description Invalid request payload */
@@ -52936,7 +51948,65 @@ export interface operations {
         /** @description AcademicDiscipline query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_58"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_58"][];
+                    $or?: components["schemas"]["Filter_58"][];
+                    $not?: components["schemas"]["Filter_58"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -53022,7 +52092,65 @@ export interface operations {
         /** @description AcademicDiscipline query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_58"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_58"][];
+                    $or?: components["schemas"]["Filter_58"][];
+                    $not?: components["schemas"]["Filter_58"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -53119,7 +52247,65 @@ export interface operations {
         /** @description AcademicDiscipline query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_58"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_58"][];
+                    $or?: components["schemas"]["Filter_58"][];
+                    $not?: components["schemas"]["Filter_58"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -53453,7 +52639,65 @@ export interface operations {
         /** @description PlacementStatus query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_59"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_59"][];
+                    $or?: components["schemas"]["Filter_59"][];
+                    $not?: components["schemas"]["Filter_59"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -53539,7 +52783,65 @@ export interface operations {
         /** @description PlacementStatus query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_59"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_59"][];
+                    $or?: components["schemas"]["Filter_59"][];
+                    $not?: components["schemas"]["Filter_59"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -53636,7 +52938,65 @@ export interface operations {
         /** @description PlacementStatus query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_59"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_59"][];
+                    $or?: components["schemas"]["Filter_59"][];
+                    $not?: components["schemas"]["Filter_59"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -53970,7 +53330,54 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_60"][];
+                    $or?: components["schemas"]["Filter_60"][];
+                    $not?: components["schemas"]["Filter_60"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54056,7 +53463,54 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_60"][];
+                    $or?: components["schemas"]["Filter_60"][];
+                    $not?: components["schemas"]["Filter_60"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54153,7 +53607,54 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_60"][];
+                    $or?: components["schemas"]["Filter_60"][];
+                    $not?: components["schemas"]["Filter_60"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54327,7 +53828,54 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_61"][];
+                    $or?: components["schemas"]["Filter_61"][];
+                    $not?: components["schemas"]["Filter_61"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54413,7 +53961,54 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_61"][];
+                    $or?: components["schemas"]["Filter_61"][];
+                    $not?: components["schemas"]["Filter_61"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54510,7 +54105,54 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_61"][];
+                    $or?: components["schemas"]["Filter_61"][];
+                    $not?: components["schemas"]["Filter_61"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54684,7 +54326,32 @@ export interface operations {
         /** @description Schools query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_1"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_1"][];
+                    $or?: components["schemas"]["Filter_1"][];
+                    $not?: components["schemas"]["Filter_1"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54770,7 +54437,32 @@ export interface operations {
         /** @description Schools query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_1"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_1"][];
+                    $or?: components["schemas"]["Filter_1"][];
+                    $not?: components["schemas"]["Filter_1"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -54867,7 +54559,32 @@ export interface operations {
         /** @description Schools query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_1"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_1"][];
+                    $or?: components["schemas"]["Filter_1"][];
+                    $not?: components["schemas"]["Filter_1"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -55381,7 +55098,54 @@ export interface operations {
         /** @description Academic Years query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_2"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_2"][];
+                    $or?: components["schemas"]["Filter_2"][];
+                    $not?: components["schemas"]["Filter_2"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -55467,7 +55231,54 @@ export interface operations {
         /** @description Academic Years query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_2"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_2"][];
+                    $or?: components["schemas"]["Filter_2"][];
+                    $not?: components["schemas"]["Filter_2"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -55564,7 +55375,54 @@ export interface operations {
         /** @description Academic Years query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_2"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_2"][];
+                    $or?: components["schemas"]["Filter_2"][];
+                    $not?: components["schemas"]["Filter_2"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -56078,7 +55936,54 @@ export interface operations {
         /** @description Academic Periods query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_3"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_3"][];
+                    $or?: components["schemas"]["Filter_3"][];
+                    $not?: components["schemas"]["Filter_3"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -56164,7 +56069,54 @@ export interface operations {
         /** @description Academic Periods query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_3"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_3"][];
+                    $or?: components["schemas"]["Filter_3"][];
+                    $not?: components["schemas"]["Filter_3"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -56261,7 +56213,54 @@ export interface operations {
         /** @description Academic Periods query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_3"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_3"][];
+                    $or?: components["schemas"]["Filter_3"][];
+                    $not?: components["schemas"]["Filter_3"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -56775,7 +56774,76 @@ export interface operations {
         /** @description Period Definitions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_4"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    dayOfWeek?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isTeachingSlot?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_4"][];
+                    $or?: components["schemas"]["Filter_4"][];
+                    $not?: components["schemas"]["Filter_4"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -56861,7 +56929,76 @@ export interface operations {
         /** @description Period Definitions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_4"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    dayOfWeek?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isTeachingSlot?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_4"][];
+                    $or?: components["schemas"]["Filter_4"][];
+                    $not?: components["schemas"]["Filter_4"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -56958,7 +57095,76 @@ export interface operations {
         /** @description Period Definitions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_4"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    dayOfWeek?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isTeachingSlot?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_4"][];
+                    $or?: components["schemas"]["Filter_4"][];
+                    $not?: components["schemas"]["Filter_4"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -57472,7 +57678,43 @@ export interface operations {
         /** @description Grade Levels query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_5"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_5"][];
+                    $or?: components["schemas"]["Filter_5"][];
+                    $not?: components["schemas"]["Filter_5"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -57558,7 +57800,43 @@ export interface operations {
         /** @description Grade Levels query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_5"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_5"][];
+                    $or?: components["schemas"]["Filter_5"][];
+                    $not?: components["schemas"]["Filter_5"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -57655,7 +57933,43 @@ export interface operations {
         /** @description Grade Levels query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_5"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_5"][];
+                    $or?: components["schemas"]["Filter_5"][];
+                    $not?: components["schemas"]["Filter_5"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58169,7 +58483,76 @@ export interface operations {
         /** @description Staff Members query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_6"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_6"][];
+                    $or?: components["schemas"]["Filter_6"][];
+                    $not?: components["schemas"]["Filter_6"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58255,7 +58638,76 @@ export interface operations {
         /** @description Staff Members query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_6"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_6"][];
+                    $or?: components["schemas"]["Filter_6"][];
+                    $not?: components["schemas"]["Filter_6"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58352,7 +58804,76 @@ export interface operations {
         /** @description Staff Members query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_6"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_6"][];
+                    $or?: components["schemas"]["Filter_6"][];
+                    $not?: components["schemas"]["Filter_6"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58526,7 +59047,98 @@ export interface operations {
         /** @description Staff Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_10"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    responsibility?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_10"][];
+                    $or?: components["schemas"]["Filter_10"][];
+                    $not?: components["schemas"]["Filter_10"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58612,7 +59224,98 @@ export interface operations {
         /** @description Staff Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_10"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    responsibility?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_10"][];
+                    $or?: components["schemas"]["Filter_10"][];
+                    $not?: components["schemas"]["Filter_10"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58709,7 +59412,98 @@ export interface operations {
         /** @description Staff Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_10"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    responsibility?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_10"][];
+                    $or?: components["schemas"]["Filter_10"][];
+                    $not?: components["schemas"]["Filter_10"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58883,7 +59677,87 @@ export interface operations {
         /** @description Teachers query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_7"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    email?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_7"][];
+                    $or?: components["schemas"]["Filter_7"][];
+                    $not?: components["schemas"]["Filter_7"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -58969,7 +59843,87 @@ export interface operations {
         /** @description Teachers query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_7"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    email?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_7"][];
+                    $or?: components["schemas"]["Filter_7"][];
+                    $not?: components["schemas"]["Filter_7"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59066,7 +60020,87 @@ export interface operations {
         /** @description Teachers query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_7"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    email?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_7"][];
+                    $or?: components["schemas"]["Filter_7"][];
+                    $not?: components["schemas"]["Filter_7"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59240,7 +60274,99 @@ export interface operations {
         /** @description Teacher Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_8"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: ("subject" | "homeroom") | {
+                        /** @enum {string} */
+                        $eq?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $ne?: "subject" | "homeroom";
+                        $in?: ("subject" | "homeroom")[];
+                        $nin?: ("subject" | "homeroom")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $gte?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $lt?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $lte?: "subject" | "homeroom";
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: ("active" | "ended") | {
+                        /** @enum {string} */
+                        $eq?: "active" | "ended";
+                        /** @enum {string} */
+                        $ne?: "active" | "ended";
+                        $in?: ("active" | "ended")[];
+                        $nin?: ("active" | "ended")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "active" | "ended";
+                        /** @enum {string} */
+                        $gte?: "active" | "ended";
+                        /** @enum {string} */
+                        $lt?: "active" | "ended";
+                        /** @enum {string} */
+                        $lte?: "active" | "ended";
+                    };
+                    $and?: components["schemas"]["Filter_8"][];
+                    $or?: components["schemas"]["Filter_8"][];
+                    $not?: components["schemas"]["Filter_8"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59326,7 +60452,99 @@ export interface operations {
         /** @description Teacher Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_8"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: ("subject" | "homeroom") | {
+                        /** @enum {string} */
+                        $eq?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $ne?: "subject" | "homeroom";
+                        $in?: ("subject" | "homeroom")[];
+                        $nin?: ("subject" | "homeroom")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $gte?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $lt?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $lte?: "subject" | "homeroom";
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: ("active" | "ended") | {
+                        /** @enum {string} */
+                        $eq?: "active" | "ended";
+                        /** @enum {string} */
+                        $ne?: "active" | "ended";
+                        $in?: ("active" | "ended")[];
+                        $nin?: ("active" | "ended")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "active" | "ended";
+                        /** @enum {string} */
+                        $gte?: "active" | "ended";
+                        /** @enum {string} */
+                        $lt?: "active" | "ended";
+                        /** @enum {string} */
+                        $lte?: "active" | "ended";
+                    };
+                    $and?: components["schemas"]["Filter_8"][];
+                    $or?: components["schemas"]["Filter_8"][];
+                    $not?: components["schemas"]["Filter_8"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59423,7 +60641,99 @@ export interface operations {
         /** @description Teacher Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_8"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: ("subject" | "homeroom") | {
+                        /** @enum {string} */
+                        $eq?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $ne?: "subject" | "homeroom";
+                        $in?: ("subject" | "homeroom")[];
+                        $nin?: ("subject" | "homeroom")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $gte?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $lt?: "subject" | "homeroom";
+                        /** @enum {string} */
+                        $lte?: "subject" | "homeroom";
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: ("active" | "ended") | {
+                        /** @enum {string} */
+                        $eq?: "active" | "ended";
+                        /** @enum {string} */
+                        $ne?: "active" | "ended";
+                        $in?: ("active" | "ended")[];
+                        $nin?: ("active" | "ended")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "active" | "ended";
+                        /** @enum {string} */
+                        $gte?: "active" | "ended";
+                        /** @enum {string} */
+                        $lt?: "active" | "ended";
+                        /** @enum {string} */
+                        $lte?: "active" | "ended";
+                    };
+                    $and?: components["schemas"]["Filter_8"][];
+                    $or?: components["schemas"]["Filter_8"][];
+                    $not?: components["schemas"]["Filter_8"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59597,7 +60907,82 @@ export interface operations {
         /** @description Teacher Unavailabilities query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_9"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recurrence?: ("one_off" | "weekly") | {
+                        /** @enum {string} */
+                        $eq?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $ne?: "one_off" | "weekly";
+                        $in?: ("one_off" | "weekly")[];
+                        $nin?: ("one_off" | "weekly")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $gte?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $lt?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $lte?: "one_off" | "weekly";
+                    };
+                    dayOfWeek?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_9"][];
+                    $or?: components["schemas"]["Filter_9"][];
+                    $not?: components["schemas"]["Filter_9"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59683,7 +61068,82 @@ export interface operations {
         /** @description Teacher Unavailabilities query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_9"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recurrence?: ("one_off" | "weekly") | {
+                        /** @enum {string} */
+                        $eq?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $ne?: "one_off" | "weekly";
+                        $in?: ("one_off" | "weekly")[];
+                        $nin?: ("one_off" | "weekly")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $gte?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $lt?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $lte?: "one_off" | "weekly";
+                    };
+                    dayOfWeek?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_9"][];
+                    $or?: components["schemas"]["Filter_9"][];
+                    $not?: components["schemas"]["Filter_9"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -59780,7 +61240,82 @@ export interface operations {
         /** @description Teacher Unavailabilities query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_9"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    teacherId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recurrence?: ("one_off" | "weekly") | {
+                        /** @enum {string} */
+                        $eq?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $ne?: "one_off" | "weekly";
+                        $in?: ("one_off" | "weekly")[];
+                        $nin?: ("one_off" | "weekly")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $gte?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $lt?: "one_off" | "weekly";
+                        /** @enum {string} */
+                        $lte?: "one_off" | "weekly";
+                    };
+                    dayOfWeek?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isActive?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_9"][];
+                    $or?: components["schemas"]["Filter_9"][];
+                    $not?: components["schemas"]["Filter_9"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -60294,7 +61829,77 @@ export interface operations {
         /** @description Account Invitations query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_11"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: ("staff" | "guardian" | "teacher") | {
+                        /** @enum {string} */
+                        $eq?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $ne?: "staff" | "guardian" | "teacher";
+                        $in?: ("staff" | "guardian" | "teacher")[];
+                        $nin?: ("staff" | "guardian" | "teacher")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $gte?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $lt?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $lte?: "staff" | "guardian" | "teacher";
+                    };
+                    targetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired") | {
+                        /** @enum {string} */
+                        $eq?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $ne?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        $in?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired")[];
+                        $nin?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $gte?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $lt?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $lte?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                    };
+                    $and?: components["schemas"]["Filter_11"][];
+                    $or?: components["schemas"]["Filter_11"][];
+                    $not?: components["schemas"]["Filter_11"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -60380,7 +61985,77 @@ export interface operations {
         /** @description Account Invitations query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_11"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: ("staff" | "guardian" | "teacher") | {
+                        /** @enum {string} */
+                        $eq?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $ne?: "staff" | "guardian" | "teacher";
+                        $in?: ("staff" | "guardian" | "teacher")[];
+                        $nin?: ("staff" | "guardian" | "teacher")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $gte?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $lt?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $lte?: "staff" | "guardian" | "teacher";
+                    };
+                    targetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired") | {
+                        /** @enum {string} */
+                        $eq?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $ne?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        $in?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired")[];
+                        $nin?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $gte?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $lt?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $lte?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                    };
+                    $and?: components["schemas"]["Filter_11"][];
+                    $or?: components["schemas"]["Filter_11"][];
+                    $not?: components["schemas"]["Filter_11"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -60477,7 +62152,77 @@ export interface operations {
         /** @description Account Invitations query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_11"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: ("staff" | "guardian" | "teacher") | {
+                        /** @enum {string} */
+                        $eq?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $ne?: "staff" | "guardian" | "teacher";
+                        $in?: ("staff" | "guardian" | "teacher")[];
+                        $nin?: ("staff" | "guardian" | "teacher")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $gte?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $lt?: "staff" | "guardian" | "teacher";
+                        /** @enum {string} */
+                        $lte?: "staff" | "guardian" | "teacher";
+                    };
+                    targetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired") | {
+                        /** @enum {string} */
+                        $eq?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $ne?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        $in?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired")[];
+                        $nin?: ("pending" | "reissue_required" | "accepted" | "revoked" | "expired")[];
+                        $exists?: boolean;
+                        /** @enum {string} */
+                        $gt?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $gte?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $lt?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                        /** @enum {string} */
+                        $lte?: "pending" | "reissue_required" | "accepted" | "revoked" | "expired";
+                    };
+                    $and?: components["schemas"]["Filter_11"][];
+                    $or?: components["schemas"]["Filter_11"][];
+                    $not?: components["schemas"]["Filter_11"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -60651,7 +62396,109 @@ export interface operations {
         /** @description Staff Permission Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_12"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    permission?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceProfileId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceProfileBindingId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceManualAssignmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_12"][];
+                    $or?: components["schemas"]["Filter_12"][];
+                    $not?: components["schemas"]["Filter_12"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -60737,7 +62584,109 @@ export interface operations {
         /** @description Staff Permission Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_12"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    permission?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceProfileId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceProfileBindingId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceManualAssignmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_12"][];
+                    $or?: components["schemas"]["Filter_12"][];
+                    $not?: components["schemas"]["Filter_12"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -60834,7 +62783,109 @@ export interface operations {
         /** @description Staff Permission Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_12"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    permission?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceProfileId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceProfileBindingId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceManualAssignmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_12"][];
+                    $or?: components["schemas"]["Filter_12"][];
+                    $not?: components["schemas"]["Filter_12"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61008,7 +63059,54 @@ export interface operations {
         /** @description Staff Permission Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_13"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_13"][];
+                    $or?: components["schemas"]["Filter_13"][];
+                    $not?: components["schemas"]["Filter_13"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61094,7 +63192,54 @@ export interface operations {
         /** @description Staff Permission Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_13"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_13"][];
+                    $or?: components["schemas"]["Filter_13"][];
+                    $not?: components["schemas"]["Filter_13"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61191,7 +63336,54 @@ export interface operations {
         /** @description Staff Permission Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_13"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_13"][];
+                    $or?: components["schemas"]["Filter_13"][];
+                    $not?: components["schemas"]["Filter_13"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61525,7 +63717,65 @@ export interface operations {
         /** @description Staff Permission Profile Bindings query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_14"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    profileId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_14"][];
+                    $or?: components["schemas"]["Filter_14"][];
+                    $not?: components["schemas"]["Filter_14"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61611,7 +63861,65 @@ export interface operations {
         /** @description Staff Permission Profile Bindings query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_14"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    profileId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_14"][];
+                    $or?: components["schemas"]["Filter_14"][];
+                    $not?: components["schemas"]["Filter_14"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61708,7 +64016,65 @@ export interface operations {
         /** @description Staff Permission Profile Bindings query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_14"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    profileId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_14"][];
+                    $or?: components["schemas"]["Filter_14"][];
+                    $not?: components["schemas"]["Filter_14"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61882,7 +64248,76 @@ export interface operations {
         /** @description StaffManualPermissionAssignment query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_57"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    permission?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_57"][];
+                    $or?: components["schemas"]["Filter_57"][];
+                    $not?: components["schemas"]["Filter_57"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -61968,7 +64403,76 @@ export interface operations {
         /** @description StaffManualPermissionAssignment query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_57"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    permission?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_57"][];
+                    $or?: components["schemas"]["Filter_57"][];
+                    $not?: components["schemas"]["Filter_57"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62065,7 +64569,76 @@ export interface operations {
         /** @description StaffManualPermissionAssignment query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_57"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    permission?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_57"][];
+                    $or?: components["schemas"]["Filter_57"][];
+                    $not?: components["schemas"]["Filter_57"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62239,7 +64812,54 @@ export interface operations {
         /** @description StaffPermissionScopeDefaults query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_56"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_56"][];
+                    $or?: components["schemas"]["Filter_56"][];
+                    $not?: components["schemas"]["Filter_56"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62325,7 +64945,54 @@ export interface operations {
         /** @description StaffPermissionScopeDefaults query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_56"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_56"][];
+                    $or?: components["schemas"]["Filter_56"][];
+                    $not?: components["schemas"]["Filter_56"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62422,7 +65089,54 @@ export interface operations {
         /** @description StaffPermissionScopeDefaults query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_56"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    staffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_56"][];
+                    $or?: components["schemas"]["Filter_56"][];
+                    $not?: components["schemas"]["Filter_56"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62596,7 +65310,54 @@ export interface operations {
         /** @description Attachments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_15"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    fileName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    mimeType?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_15"][];
+                    $or?: components["schemas"]["Filter_15"][];
+                    $not?: components["schemas"]["Filter_15"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62682,7 +65443,54 @@ export interface operations {
         /** @description Attachments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_15"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    fileName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    mimeType?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_15"][];
+                    $or?: components["schemas"]["Filter_15"][];
+                    $not?: components["schemas"]["Filter_15"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62779,7 +65587,54 @@ export interface operations {
         /** @description Attachments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_15"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    fileName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    mimeType?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_15"][];
+                    $or?: components["schemas"]["Filter_15"][];
+                    $not?: components["schemas"]["Filter_15"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -62953,7 +65808,54 @@ export interface operations {
         /** @description Resources query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_16"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_16"][];
+                    $or?: components["schemas"]["Filter_16"][];
+                    $not?: components["schemas"]["Filter_16"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -63039,7 +65941,54 @@ export interface operations {
         /** @description Resources query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_16"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_16"][];
+                    $or?: components["schemas"]["Filter_16"][];
+                    $not?: components["schemas"]["Filter_16"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -63136,7 +66085,54 @@ export interface operations {
         /** @description Resources query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_16"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_16"][];
+                    $or?: components["schemas"]["Filter_16"][];
+                    $not?: components["schemas"]["Filter_16"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -63650,7 +66646,65 @@ export interface operations {
         /** @description Resource Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_17"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    resourceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_17"][];
+                    $or?: components["schemas"]["Filter_17"][];
+                    $not?: components["schemas"]["Filter_17"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -63736,7 +66790,65 @@ export interface operations {
         /** @description Resource Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_17"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    resourceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_17"][];
+                    $or?: components["schemas"]["Filter_17"][];
+                    $not?: components["schemas"]["Filter_17"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -63833,7 +66945,65 @@ export interface operations {
         /** @description Resource Assignments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_17"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    resourceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_17"][];
+                    $or?: components["schemas"]["Filter_17"][];
+                    $not?: components["schemas"]["Filter_17"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -64347,7 +67517,65 @@ export interface operations {
         /** @description Catalog Services query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_18"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_18"][];
+                    $or?: components["schemas"]["Filter_18"][];
+                    $not?: components["schemas"]["Filter_18"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -64433,7 +67661,65 @@ export interface operations {
         /** @description Catalog Services query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_18"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_18"][];
+                    $or?: components["schemas"]["Filter_18"][];
+                    $not?: components["schemas"]["Filter_18"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -64530,7 +67816,65 @@ export interface operations {
         /** @description Catalog Services query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_18"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_18"][];
+                    $or?: components["schemas"]["Filter_18"][];
+                    $not?: components["schemas"]["Filter_18"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -64704,7 +68048,65 @@ export interface operations {
         /** @description Student Service Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_19"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    catalogServiceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_19"][];
+                    $or?: components["schemas"]["Filter_19"][];
+                    $not?: components["schemas"]["Filter_19"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -64790,7 +68192,65 @@ export interface operations {
         /** @description Student Service Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_19"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    catalogServiceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_19"][];
+                    $or?: components["schemas"]["Filter_19"][];
+                    $not?: components["schemas"]["Filter_19"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -64887,7 +68347,65 @@ export interface operations {
         /** @description Student Service Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_19"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    catalogServiceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_19"][];
+                    $or?: components["schemas"]["Filter_19"][];
+                    $not?: components["schemas"]["Filter_19"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65061,7 +68579,65 @@ export interface operations {
         /** @description Student Charges query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_20"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    enrollmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_20"][];
+                    $or?: components["schemas"]["Filter_20"][];
+                    $not?: components["schemas"]["Filter_20"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65147,7 +68723,65 @@ export interface operations {
         /** @description Student Charges query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_20"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    enrollmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_20"][];
+                    $or?: components["schemas"]["Filter_20"][];
+                    $not?: components["schemas"]["Filter_20"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65244,7 +68878,65 @@ export interface operations {
         /** @description Student Charges query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_20"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    enrollmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_20"][];
+                    $or?: components["schemas"]["Filter_20"][];
+                    $not?: components["schemas"]["Filter_20"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65418,7 +69110,54 @@ export interface operations {
         /** @description Student Year Accounts query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_21"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    currency?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_21"][];
+                    $or?: components["schemas"]["Filter_21"][];
+                    $not?: components["schemas"]["Filter_21"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65504,7 +69243,54 @@ export interface operations {
         /** @description Student Year Accounts query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_21"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    currency?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_21"][];
+                    $or?: components["schemas"]["Filter_21"][];
+                    $not?: components["schemas"]["Filter_21"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65601,7 +69387,54 @@ export interface operations {
         /** @description Student Year Accounts query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_21"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    currency?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_21"][];
+                    $or?: components["schemas"]["Filter_21"][];
+                    $not?: components["schemas"]["Filter_21"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65775,7 +69608,87 @@ export interface operations {
         /** @description Payments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_22"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    accountId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    method?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    reference?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_22"][];
+                    $or?: components["schemas"]["Filter_22"][];
+                    $not?: components["schemas"]["Filter_22"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65861,7 +69774,87 @@ export interface operations {
         /** @description Payments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_22"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    accountId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    method?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    reference?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_22"][];
+                    $or?: components["schemas"]["Filter_22"][];
+                    $not?: components["schemas"]["Filter_22"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -65958,7 +69951,87 @@ export interface operations {
         /** @description Payments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_22"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    accountId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    method?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    reference?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_22"][];
+                    $or?: components["schemas"]["Filter_22"][];
+                    $not?: components["schemas"]["Filter_22"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -66132,7 +70205,76 @@ export interface operations {
         /** @description Schedules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_23"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    scheduleKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_23"][];
+                    $or?: components["schemas"]["Filter_23"][];
+                    $not?: components["schemas"]["Filter_23"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -66218,7 +70360,76 @@ export interface operations {
         /** @description Schedules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_23"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    scheduleKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_23"][];
+                    $or?: components["schemas"]["Filter_23"][];
+                    $not?: components["schemas"]["Filter_23"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -66315,7 +70526,76 @@ export interface operations {
         /** @description Schedules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_23"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    scheduleKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_23"][];
+                    $or?: components["schemas"]["Filter_23"][];
+                    $not?: components["schemas"]["Filter_23"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -66829,7 +71109,98 @@ export interface operations {
         /** @description Lesson Sessions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_24"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    scheduleId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    timetableGenerated?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    displayLabel?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_24"][];
+                    $or?: components["schemas"]["Filter_24"][];
+                    $not?: components["schemas"]["Filter_24"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -66915,7 +71286,98 @@ export interface operations {
         /** @description Lesson Sessions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_24"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    scheduleId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    timetableGenerated?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    displayLabel?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_24"][];
+                    $or?: components["schemas"]["Filter_24"][];
+                    $not?: components["schemas"]["Filter_24"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67012,7 +71474,98 @@ export interface operations {
         /** @description Lesson Sessions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_24"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    scheduleId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    timetableGenerated?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    displayLabel?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_24"][];
+                    $or?: components["schemas"]["Filter_24"][];
+                    $not?: components["schemas"]["Filter_24"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67186,7 +71739,87 @@ export interface operations {
         /** @description Attendance Sheets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_25"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    date?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_25"][];
+                    $or?: components["schemas"]["Filter_25"][];
+                    $not?: components["schemas"]["Filter_25"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67272,7 +71905,87 @@ export interface operations {
         /** @description Attendance Sheets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_25"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    date?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_25"][];
+                    $or?: components["schemas"]["Filter_25"][];
+                    $not?: components["schemas"]["Filter_25"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67369,7 +72082,87 @@ export interface operations {
         /** @description Attendance Sheets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_25"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    date?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_25"][];
+                    $or?: components["schemas"]["Filter_25"][];
+                    $not?: components["schemas"]["Filter_25"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67543,7 +72336,54 @@ export interface operations {
         /** @description Calendar Events query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_26"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_26"][];
+                    $or?: components["schemas"]["Filter_26"][];
+                    $not?: components["schemas"]["Filter_26"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67629,7 +72469,54 @@ export interface operations {
         /** @description Calendar Events query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_26"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_26"][];
+                    $or?: components["schemas"]["Filter_26"][];
+                    $not?: components["schemas"]["Filter_26"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -67726,7 +72613,54 @@ export interface operations {
         /** @description Calendar Events query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_26"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_26"][];
+                    $or?: components["schemas"]["Filter_26"][];
+                    $not?: components["schemas"]["Filter_26"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68240,7 +73174,65 @@ export interface operations {
         /** @description Attendance Records query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_27"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sheetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_27"][];
+                    $or?: components["schemas"]["Filter_27"][];
+                    $not?: components["schemas"]["Filter_27"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68326,7 +73318,65 @@ export interface operations {
         /** @description Attendance Records query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_27"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sheetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_27"][];
+                    $or?: components["schemas"]["Filter_27"][];
+                    $not?: components["schemas"]["Filter_27"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68423,7 +73473,65 @@ export interface operations {
         /** @description Attendance Records query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_27"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sheetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_27"][];
+                    $or?: components["schemas"]["Filter_27"][];
+                    $not?: components["schemas"]["Filter_27"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68597,7 +73705,54 @@ export interface operations {
         /** @description Announcements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_28"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_28"][];
+                    $or?: components["schemas"]["Filter_28"][];
+                    $not?: components["schemas"]["Filter_28"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68683,7 +73838,54 @@ export interface operations {
         /** @description Announcements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_28"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_28"][];
+                    $or?: components["schemas"]["Filter_28"][];
+                    $not?: components["schemas"]["Filter_28"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68780,7 +73982,54 @@ export interface operations {
         /** @description Announcements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_28"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_28"][];
+                    $or?: components["schemas"]["Filter_28"][];
+                    $not?: components["schemas"]["Filter_28"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -68954,7 +74203,54 @@ export interface operations {
         /** @description Announcement Targets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_29"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    announcementId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    targetKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    targetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_29"][];
+                    $or?: components["schemas"]["Filter_29"][];
+                    $not?: components["schemas"]["Filter_29"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69040,7 +74336,54 @@ export interface operations {
         /** @description Announcement Targets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_29"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    announcementId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    targetKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    targetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_29"][];
+                    $or?: components["schemas"]["Filter_29"][];
+                    $not?: components["schemas"]["Filter_29"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69137,7 +74480,54 @@ export interface operations {
         /** @description Announcement Targets query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_29"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    announcementId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    targetKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    targetId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_29"][];
+                    $or?: components["schemas"]["Filter_29"][];
+                    $not?: components["schemas"]["Filter_29"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69311,7 +74701,155 @@ export interface operations {
         /** @description Message Deliveries query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_30"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    announcementId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recipientKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recipientId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $contains?: string;
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    body?: string | {
+                        $contains?: string;
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    eventKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sentAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    createdAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    $and?: components["schemas"]["Filter_30"][];
+                    $or?: components["schemas"]["Filter_30"][];
+                    $not?: components["schemas"]["Filter_30"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69397,7 +74935,155 @@ export interface operations {
         /** @description Message Deliveries query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_30"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    announcementId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recipientKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recipientId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $contains?: string;
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    body?: string | {
+                        $contains?: string;
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    eventKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sentAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    createdAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    $and?: components["schemas"]["Filter_30"][];
+                    $or?: components["schemas"]["Filter_30"][];
+                    $not?: components["schemas"]["Filter_30"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69494,7 +75180,155 @@ export interface operations {
         /** @description Message Deliveries query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_30"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    announcementId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recipientKind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    recipientId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $contains?: string;
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    body?: string | {
+                        $contains?: string;
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    eventKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sentAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    createdAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    $and?: components["schemas"]["Filter_30"][];
+                    $or?: components["schemas"]["Filter_30"][];
+                    $not?: components["schemas"]["Filter_30"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69668,7 +75502,21 @@ export interface operations {
         /** @description School Notification Templates query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_31"] & {
+                "application/json": {
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_31"][];
+                    $or?: components["schemas"]["Filter_31"][];
+                    $not?: components["schemas"]["Filter_31"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69754,7 +75602,21 @@ export interface operations {
         /** @description School Notification Templates query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_31"] & {
+                "application/json": {
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_31"][];
+                    $or?: components["schemas"]["Filter_31"][];
+                    $not?: components["schemas"]["Filter_31"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -69851,7 +75713,21 @@ export interface operations {
         /** @description School Notification Templates query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_31"] & {
+                "application/json": {
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_31"][];
+                    $or?: components["schemas"]["Filter_31"][];
+                    $not?: components["schemas"]["Filter_31"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70025,7 +75901,87 @@ export interface operations {
         /** @description Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_32"] & {
+                "application/json": {
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    categoryId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_32"][];
+                    $or?: components["schemas"]["Filter_32"][];
+                    $not?: components["schemas"]["Filter_32"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70111,7 +76067,87 @@ export interface operations {
         /** @description Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_32"] & {
+                "application/json": {
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    categoryId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_32"][];
+                    $or?: components["schemas"]["Filter_32"][];
+                    $not?: components["schemas"]["Filter_32"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70208,7 +76244,87 @@ export interface operations {
         /** @description Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_32"] & {
+                "application/json": {
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    shortName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    categoryId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_32"][];
+                    $or?: components["schemas"]["Filter_32"][];
+                    $not?: components["schemas"]["Filter_32"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70382,7 +76498,43 @@ export interface operations {
         /** @description Subject Categories query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_33"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_33"][];
+                    $or?: components["schemas"]["Filter_33"][];
+                    $not?: components["schemas"]["Filter_33"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70468,7 +76620,43 @@ export interface operations {
         /** @description Subject Categories query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_33"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_33"][];
+                    $or?: components["schemas"]["Filter_33"][];
+                    $not?: components["schemas"]["Filter_33"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -70565,7 +76753,43 @@ export interface operations {
         /** @description Subject Categories query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_33"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_33"][];
+                    $or?: components["schemas"]["Filter_33"][];
+                    $not?: components["schemas"]["Filter_33"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71079,7 +77303,43 @@ export interface operations {
         /** @description Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_34"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_34"][];
+                    $or?: components["schemas"]["Filter_34"][];
+                    $not?: components["schemas"]["Filter_34"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71165,7 +77425,43 @@ export interface operations {
         /** @description Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_34"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_34"][];
+                    $or?: components["schemas"]["Filter_34"][];
+                    $not?: components["schemas"]["Filter_34"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71262,7 +77558,43 @@ export interface operations {
         /** @description Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_34"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_34"][];
+                    $or?: components["schemas"]["Filter_34"][];
+                    $not?: components["schemas"]["Filter_34"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71436,7 +77768,76 @@ export interface operations {
         /** @description Class Groups query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_35"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    homeroomStaffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_35"][];
+                    $or?: components["schemas"]["Filter_35"][];
+                    $not?: components["schemas"]["Filter_35"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71522,7 +77923,76 @@ export interface operations {
         /** @description Class Groups query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_35"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    homeroomStaffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_35"][];
+                    $or?: components["schemas"]["Filter_35"][];
+                    $not?: components["schemas"]["Filter_35"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71619,7 +78089,76 @@ export interface operations {
         /** @description Class Groups query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_35"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    homeroomStaffId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_35"][];
+                    $or?: components["schemas"]["Filter_35"][];
+                    $not?: components["schemas"]["Filter_35"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71793,7 +78332,54 @@ export interface operations {
         /** @description Class Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_36"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodsPerWeek?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    $and?: components["schemas"]["Filter_36"][];
+                    $or?: components["schemas"]["Filter_36"][];
+                    $not?: components["schemas"]["Filter_36"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71879,7 +78465,54 @@ export interface operations {
         /** @description Class Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_36"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodsPerWeek?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    $and?: components["schemas"]["Filter_36"][];
+                    $or?: components["schemas"]["Filter_36"][];
+                    $not?: components["schemas"]["Filter_36"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -71976,7 +78609,54 @@ export interface operations {
         /** @description Class Subjects query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_36"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodsPerWeek?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    $and?: components["schemas"]["Filter_36"][];
+                    $or?: components["schemas"]["Filter_36"][];
+                    $not?: components["schemas"]["Filter_36"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72310,7 +78990,54 @@ export interface operations {
         /** @description Class Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_37"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectMatterId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_37"][];
+                    $or?: components["schemas"]["Filter_37"][];
+                    $not?: components["schemas"]["Filter_37"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72396,7 +79123,54 @@ export interface operations {
         /** @description Class Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_37"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectMatterId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_37"][];
+                    $or?: components["schemas"]["Filter_37"][];
+                    $not?: components["schemas"]["Filter_37"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72493,7 +79267,54 @@ export interface operations {
         /** @description Class Subject Matters query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_37"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    subjectMatterId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_37"][];
+                    $or?: components["schemas"]["Filter_37"][];
+                    $not?: components["schemas"]["Filter_37"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72827,7 +79648,43 @@ export interface operations {
         /** @description Class Subject Progress query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_38"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectMatterId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_38"][];
+                    $or?: components["schemas"]["Filter_38"][];
+                    $not?: components["schemas"]["Filter_38"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -72913,7 +79770,43 @@ export interface operations {
         /** @description Class Subject Progress query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_38"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectMatterId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_38"][];
+                    $or?: components["schemas"]["Filter_38"][];
+                    $not?: components["schemas"]["Filter_38"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73010,7 +79903,43 @@ export interface operations {
         /** @description Class Subject Progress query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_38"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectMatterId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lessonSessionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_38"][];
+                    $or?: components["schemas"]["Filter_38"][];
+                    $not?: components["schemas"]["Filter_38"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73184,7 +80113,76 @@ export interface operations {
         /** @description Assessments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_39"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_39"][];
+                    $or?: components["schemas"]["Filter_39"][];
+                    $not?: components["schemas"]["Filter_39"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73270,7 +80268,76 @@ export interface operations {
         /** @description Assessments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_39"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_39"][];
+                    $or?: components["schemas"]["Filter_39"][];
+                    $not?: components["schemas"]["Filter_39"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73367,7 +80434,76 @@ export interface operations {
         /** @description Assessments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_39"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    kind?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_39"][];
+                    $or?: components["schemas"]["Filter_39"][];
+                    $not?: components["schemas"]["Filter_39"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73541,7 +80677,54 @@ export interface operations {
         /** @description Assessment Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_40"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_40"][];
+                    $or?: components["schemas"]["Filter_40"][];
+                    $not?: components["schemas"]["Filter_40"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73627,7 +80810,54 @@ export interface operations {
         /** @description Assessment Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_40"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_40"][];
+                    $or?: components["schemas"]["Filter_40"][];
+                    $not?: components["schemas"]["Filter_40"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73724,7 +80954,54 @@ export interface operations {
         /** @description Assessment Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_40"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    assessmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_40"][];
+                    $or?: components["schemas"]["Filter_40"][];
+                    $not?: components["schemas"]["Filter_40"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73898,7 +81175,54 @@ export interface operations {
         /** @description Grade Scales query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_41"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isDefault?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_41"][];
+                    $or?: components["schemas"]["Filter_41"][];
+                    $not?: components["schemas"]["Filter_41"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -73984,7 +81308,54 @@ export interface operations {
         /** @description Grade Scales query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_41"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isDefault?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_41"][];
+                    $or?: components["schemas"]["Filter_41"][];
+                    $not?: components["schemas"]["Filter_41"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74081,7 +81452,54 @@ export interface operations {
         /** @description Grade Scales query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_41"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    isDefault?: boolean | {
+                        $eq?: boolean;
+                        $ne?: boolean;
+                        $in?: boolean[];
+                        $nin?: boolean[];
+                        $exists?: boolean;
+                        $gt?: boolean;
+                        $gte?: boolean;
+                        $lt?: boolean;
+                        $lte?: boolean;
+                    };
+                    $and?: components["schemas"]["Filter_41"][];
+                    $or?: components["schemas"]["Filter_41"][];
+                    $not?: components["schemas"]["Filter_41"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74595,7 +82013,76 @@ export interface operations {
         /** @description Report Modules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_42"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    order?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    $and?: components["schemas"]["Filter_42"][];
+                    $or?: components["schemas"]["Filter_42"][];
+                    $not?: components["schemas"]["Filter_42"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74681,7 +82168,76 @@ export interface operations {
         /** @description Report Modules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_42"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    order?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    $and?: components["schemas"]["Filter_42"][];
+                    $or?: components["schemas"]["Filter_42"][];
+                    $not?: components["schemas"]["Filter_42"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74778,7 +82334,76 @@ export interface operations {
         /** @description Report Modules query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_42"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    order?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    $and?: components["schemas"]["Filter_42"][];
+                    $or?: components["schemas"]["Filter_42"][];
+                    $not?: components["schemas"]["Filter_42"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -74952,7 +82577,98 @@ export interface operations {
         /** @description Report Card Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_43"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    reportConfigurationRevision?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_43"][];
+                    $or?: components["schemas"]["Filter_43"][];
+                    $not?: components["schemas"]["Filter_43"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75038,7 +82754,98 @@ export interface operations {
         /** @description Report Card Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_43"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    reportConfigurationRevision?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_43"][];
+                    $or?: components["schemas"]["Filter_43"][];
+                    $not?: components["schemas"]["Filter_43"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75135,7 +82942,98 @@ export interface operations {
         /** @description Report Card Results query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_43"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    gradeLevelId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    reportConfigurationRevision?: number | {
+                        $eq?: number;
+                        $ne?: number;
+                        $in?: number[];
+                        $nin?: number[];
+                        $exists?: boolean;
+                        $gt?: number;
+                        $gte?: number;
+                        $lt?: number;
+                        $lte?: number;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    periodId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_43"][];
+                    $or?: components["schemas"]["Filter_43"][];
+                    $not?: components["schemas"]["Filter_43"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75309,7 +83207,76 @@ export interface operations {
         /** @description Students query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_44"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_44"][];
+                    $or?: components["schemas"]["Filter_44"][];
+                    $not?: components["schemas"]["Filter_44"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75395,7 +83362,76 @@ export interface operations {
         /** @description Students query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_44"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_44"][];
+                    $or?: components["schemas"]["Filter_44"][];
+                    $not?: components["schemas"]["Filter_44"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75492,7 +83528,76 @@ export interface operations {
         /** @description Students query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_44"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_44"][];
+                    $or?: components["schemas"]["Filter_44"][];
+                    $not?: components["schemas"]["Filter_44"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75666,7 +83771,76 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentClassEnrollmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    enrolledAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    endedAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    deletedAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    $and?: components["schemas"]["Filter_62"][];
+                    $or?: components["schemas"]["Filter_62"][];
+                    $not?: components["schemas"]["Filter_62"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75752,7 +83926,76 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentClassEnrollmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    enrolledAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    endedAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    deletedAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    $and?: components["schemas"]["Filter_62"][];
+                    $or?: components["schemas"]["Filter_62"][];
+                    $not?: components["schemas"]["Filter_62"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -75849,7 +84092,76 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentClassEnrollmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classSubjectId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    enrolledAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    endedAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    deletedAt?: (string | null) | {
+                        $eq?: string | null;
+                        $ne?: string | null;
+                        $in?: (string | null)[];
+                        $nin?: (string | null)[];
+                        $exists?: boolean;
+                        $gt?: string | null;
+                        $gte?: string | null;
+                        $lt?: string | null;
+                        $lte?: string | null;
+                    } | unknown;
+                    $and?: components["schemas"]["Filter_62"][];
+                    $or?: components["schemas"]["Filter_62"][];
+                    $not?: components["schemas"]["Filter_62"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76023,7 +84335,65 @@ export interface operations {
         /** @description Student Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_45"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_45"][];
+                    $or?: components["schemas"]["Filter_45"][];
+                    $not?: components["schemas"]["Filter_45"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76109,7 +84479,65 @@ export interface operations {
         /** @description Student Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_45"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_45"][];
+                    $or?: components["schemas"]["Filter_45"][];
+                    $not?: components["schemas"]["Filter_45"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76206,7 +84634,65 @@ export interface operations {
         /** @description Student Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_45"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_45"][];
+                    $or?: components["schemas"]["Filter_45"][];
+                    $not?: components["schemas"]["Filter_45"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76380,7 +84866,76 @@ export interface operations {
         /** @description Guardians query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_46"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    email?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_46"][];
+                    $or?: components["schemas"]["Filter_46"][];
+                    $not?: components["schemas"]["Filter_46"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76466,7 +85021,76 @@ export interface operations {
         /** @description Guardians query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_46"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    email?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_46"][];
+                    $or?: components["schemas"]["Filter_46"][];
+                    $not?: components["schemas"]["Filter_46"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76563,7 +85187,76 @@ export interface operations {
         /** @description Guardians query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_46"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    firstName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    lastName?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    identifier?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    email?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_46"][];
+                    $or?: components["schemas"]["Filter_46"][];
+                    $not?: components["schemas"]["Filter_46"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76737,7 +85430,65 @@ export interface operations {
         /** @description Guardian Student Links query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_47"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    guardianId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    relationship?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_47"][];
+                    $or?: components["schemas"]["Filter_47"][];
+                    $not?: components["schemas"]["Filter_47"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76823,7 +85574,65 @@ export interface operations {
         /** @description Guardian Student Links query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_47"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    guardianId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    relationship?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_47"][];
+                    $or?: components["schemas"]["Filter_47"][];
+                    $not?: components["schemas"]["Filter_47"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -76920,7 +85729,65 @@ export interface operations {
         /** @description Guardian Student Links query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_47"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    guardianId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    relationship?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_47"][];
+                    $or?: components["schemas"]["Filter_47"][];
+                    $not?: components["schemas"]["Filter_47"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77094,7 +85961,54 @@ export interface operations {
         /** @description Student Notes query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_49"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_49"][];
+                    $or?: components["schemas"]["Filter_49"][];
+                    $not?: components["schemas"]["Filter_49"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77180,7 +86094,54 @@ export interface operations {
         /** @description Student Notes query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_49"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_49"][];
+                    $or?: components["schemas"]["Filter_49"][];
+                    $not?: components["schemas"]["Filter_49"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77277,7 +86238,54 @@ export interface operations {
         /** @description Student Notes query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_49"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_49"][];
+                    $or?: components["schemas"]["Filter_49"][];
+                    $not?: components["schemas"]["Filter_49"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77451,7 +86459,76 @@ export interface operations {
         /** @description Student Photo Submissions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_48"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    submitterGuardianId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    attachmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_48"][];
+                    $or?: components["schemas"]["Filter_48"][];
+                    $not?: components["schemas"]["Filter_48"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77537,7 +86614,76 @@ export interface operations {
         /** @description Student Photo Submissions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_48"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    submitterGuardianId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    attachmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_48"][];
+                    $or?: components["schemas"]["Filter_48"][];
+                    $not?: components["schemas"]["Filter_48"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77634,7 +86780,76 @@ export interface operations {
         /** @description Student Photo Submissions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_48"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    submitterGuardianId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    attachmentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_48"][];
+                    $or?: components["schemas"]["Filter_48"][];
+                    $not?: components["schemas"]["Filter_48"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77808,7 +87023,43 @@ export interface operations {
         /** @description Student Health Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_50"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_50"][];
+                    $or?: components["schemas"]["Filter_50"][];
+                    $not?: components["schemas"]["Filter_50"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77894,7 +87145,43 @@ export interface operations {
         /** @description Student Health Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_50"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_50"][];
+                    $or?: components["schemas"]["Filter_50"][];
+                    $not?: components["schemas"]["Filter_50"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -77991,7 +87278,43 @@ export interface operations {
         /** @description Student Health Profiles query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_50"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_50"][];
+                    $or?: components["schemas"]["Filter_50"][];
+                    $not?: components["schemas"]["Filter_50"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78165,7 +87488,54 @@ export interface operations {
         /** @description Student Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_51"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    disciplinaryActionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_51"][];
+                    $or?: components["schemas"]["Filter_51"][];
+                    $not?: components["schemas"]["Filter_51"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78251,7 +87621,54 @@ export interface operations {
         /** @description Student Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_51"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    disciplinaryActionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_51"][];
+                    $or?: components["schemas"]["Filter_51"][];
+                    $not?: components["schemas"]["Filter_51"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78348,7 +87765,54 @@ export interface operations {
         /** @description Student Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_51"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    disciplinaryActionId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_51"][];
+                    $or?: components["schemas"]["Filter_51"][];
+                    $not?: components["schemas"]["Filter_51"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78522,7 +87986,43 @@ export interface operations {
         /** @description Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_52"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_52"][];
+                    $or?: components["schemas"]["Filter_52"][];
+                    $not?: components["schemas"]["Filter_52"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78608,7 +88108,43 @@ export interface operations {
         /** @description Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_52"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_52"][];
+                    $or?: components["schemas"]["Filter_52"][];
+                    $not?: components["schemas"]["Filter_52"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78705,7 +88241,43 @@ export interface operations {
         /** @description Disciplinary Actions query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_52"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    name?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_52"][];
+                    $or?: components["schemas"]["Filter_52"][];
+                    $not?: components["schemas"]["Filter_52"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78879,7 +88451,54 @@ export interface operations {
         /** @description Student Incident Involvements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_53"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    incidentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    role?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_53"][];
+                    $or?: components["schemas"]["Filter_53"][];
+                    $not?: components["schemas"]["Filter_53"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -78965,7 +88584,54 @@ export interface operations {
         /** @description Student Incident Involvements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_53"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    incidentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    role?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_53"][];
+                    $or?: components["schemas"]["Filter_53"][];
+                    $not?: components["schemas"]["Filter_53"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79062,7 +88728,54 @@ export interface operations {
         /** @description Student Incident Involvements query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_53"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    incidentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    role?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_53"][];
+                    $or?: components["schemas"]["Filter_53"][];
+                    $not?: components["schemas"]["Filter_53"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79236,7 +88949,43 @@ export interface operations {
         /** @description Incidents query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_54"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_54"][];
+                    $or?: components["schemas"]["Filter_54"][];
+                    $not?: components["schemas"]["Filter_54"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79322,7 +89071,43 @@ export interface operations {
         /** @description Incidents query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_54"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_54"][];
+                    $or?: components["schemas"]["Filter_54"][];
+                    $not?: components["schemas"]["Filter_54"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79419,7 +89204,43 @@ export interface operations {
         /** @description Incidents query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_54"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    title?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_54"][];
+                    $or?: components["schemas"]["Filter_54"][];
+                    $not?: components["schemas"]["Filter_54"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79593,7 +89414,109 @@ export interface operations {
         /** @description Document Issuances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_55"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    templateKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    requestId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_55"][];
+                    $or?: components["schemas"]["Filter_55"][];
+                    $not?: components["schemas"]["Filter_55"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79679,7 +89602,109 @@ export interface operations {
         /** @description Document Issuances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_55"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    templateKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    requestId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_55"][];
+                    $or?: components["schemas"]["Filter_55"][];
+                    $not?: components["schemas"]["Filter_55"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */
@@ -79776,7 +89801,109 @@ export interface operations {
         /** @description Document Issuances query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_55"] & {
+                "application/json": {
+                    id?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    schoolId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    templateKey?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    sourceId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    studentId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    classGroupId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    academicYearId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    status?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    requestId?: string | {
+                        $eq?: string;
+                        $ne?: string;
+                        $in?: string[];
+                        $nin?: string[];
+                        $exists?: boolean;
+                        $gt?: string;
+                        $gte?: string;
+                        $lt?: string;
+                        $lte?: string;
+                    };
+                    $and?: components["schemas"]["Filter_55"][];
+                    $or?: components["schemas"]["Filter_55"][];
+                    $not?: components["schemas"]["Filter_55"];
                     $orderBy?: {
                         field: string;
                         /** @enum {string} */

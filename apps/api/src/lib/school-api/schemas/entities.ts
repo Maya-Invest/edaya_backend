@@ -40,13 +40,7 @@ export const scheduleResponseSchema = responseSchema<ScheduleInput>('Schedule', 
 export const lessonSessionResponseSchema = responseSchema<LessonSessionInput>('LessonSession', unwrapShape(lessonSessionSchema))
 export const attendanceSheetResponseSchema = responseSchema<AttendanceSheetInput>('AttendanceSheet', unwrapShape(attendanceSheetSchema))
 export const calendarEventResponseSchema = responseSchema<CalendarEventInput>('CalendarEvent', unwrapShape(calendarEventSchema))
-// `date` and `lessonSessionId` are deprecated copies of the record's sheet, kept for mobile builds released before
-// the sheet model; see package/domain-service/src/capabilities/attendance/legacy-record-view.ts.
-export const attendanceResponseSchema = responseSchema<AttendanceRecordInput>('Attendance', {
-  ...unwrapShape(attendanceRecordSchema),
-  date: z.string().datetime().optional().openapi({ deprecated: true, description: 'Deprecated: the sheet date. Read the record\'s attendance sheet instead.' }),
-  lessonSessionId: z.string().optional().openapi({ deprecated: true, description: 'Deprecated: the sheet\'s lesson. Read the record\'s attendance sheet instead.' }),
-})
+export const attendanceResponseSchema = responseSchema<AttendanceRecordInput>('Attendance', unwrapShape(attendanceRecordSchema))
 export const announcementResponseSchema = responseSchema<AnnouncementInput>('Announcement', unwrapShape(announcementSchema))
 export const announcementTargetResponseSchema = responseSchema<AnnouncementTargetInput>('AnnouncementTarget', unwrapShape(announcementTargetSchema))
 export const messageDeliveryResponseSchema = responseSchema<MessageDeliveryInput>('MessageDelivery', unwrapShape(messageDeliverySchema))
@@ -333,8 +327,6 @@ export const attendanceQuerySchema = createQueryOptionsSchema({
   sheetId: field.id(),
   studentId: field.id(),
   status: field.string(),
-  // Deprecated: matched through the lesson's sheet id, for mobile builds released before the sheet model.
-  lessonSessionId: field.id(),
 })
 
 export const announcementQuerySchema = createQueryOptionsSchema({
@@ -353,7 +345,9 @@ export const announcementTargetQuerySchema = createQueryOptionsSchema({
 
 export const messageDeliveryQuerySchema = createQueryOptionsSchema({
   id: field.id(),
+  schoolId: field.id(),
   announcementId: field.id(),
+  sourceKey: field.string(),
   subjectId: field.id(),
   recipientKind: field.string(),
   recipientId: field.id(),

@@ -147,7 +147,7 @@ export const materializedOccurrenceCommandListResponseSchema = z.array(
 ).openapi('MaterializedOccurrenceCommandListResponse')
 /** A mark after an arrival or a staff correction, with the mark's new correction version. */
 export const attendanceMarkResponseSchema = z.object({ version: z.number().int(), record: attendanceResponseSchema }).openapi('AttendanceMarkResponse')
-export const attendanceDepartureResponseSchema = z.object({ version: z.number().int(), departedAt: z.string().datetime() }).openapi('TeacherAttendanceDepartureResponse')
+export const attendanceDepartureResponseSchema = z.object({ version: z.number().int(), departedAt: z.string().datetime() }).openapi('AttendanceDepartureResponse')
 export const attendanceCommandListResponseSchema = z.array(attendanceResponseSchema).openapi('AttendanceCommandListResponse')
 export const assessmentResultCommandListResponseSchema = z.array(assessmentResultResponseSchema).openapi('AssessmentResultCommandListResponse')
 export const messageDeliveryCommandListResponseSchema = z.array(messageDeliveryResponseSchema).openapi('MessageDeliveryCommandListResponse')
@@ -424,10 +424,6 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   recordAttendanceArrival: attendanceMarkResponseSchema,
   recordAttendanceDeparture: attendanceDepartureResponseSchema,
   correctAttendanceMark: attendanceMarkResponseSchema,
-  saveTeacherAttendanceDraft: teacherWorkflowStateResponseSchema,
-  submitTeacherAttendance: teacherWorkflowStateResponseSchema,
-  recordTeacherAttendanceArrival: teacherWorkflowStateResponseSchema,
-  recordTeacherAttendanceDeparture: attendanceDepartureResponseSchema,
   requestTeacherCorrection: teacherCorrectionResponseSchema,
   reviseTeacherCorrection: teacherCorrectionResponseSchema,
   publishReportCommentCorrection: teacherCorrectionResponseSchema,
@@ -556,10 +552,6 @@ export const commandResponseByMethod: Record<string, z.ZodTypeAny> = {
   cancelLessonSession: lessonSessionResponseSchema,
   updateLessonSession: lessonSessionResponseSchema,
   rescheduleOccurrence: materializedOccurrenceCommandResponseSchema,
-  recordAttendance: attendanceResponseSchema,
-  recordDailyAttendance: attendanceResponseSchema,
-  recordLessonSessionAttendance: attendanceCommandListResponseSchema,
-  recordClassDailyAttendance: attendanceCommandListResponseSchema,
   reviewAttendanceJustification: attendanceResponseSchema,
   createAnnouncement: announcementResponseSchema,
   updateAnnouncement: announcementResponseSchema,

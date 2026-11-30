@@ -43,20 +43,16 @@ export const teacherCorrectionSchema = z.object({
 export type TeacherCorrection = z.infer<typeof teacherCorrectionSchema>
 export const dailyAttendanceStatusInput = z.object({ classGroupId: id, date: z.string().date() })
 
-export const attendanceCallSchema = z.object({
-  requestId: id.max(200),
-  expectedVersion: z.number().int().nonnegative(),
-  anchor: z.discriminatedUnion('kind', [z.object({ kind: z.literal('lesson'), lessonSessionId: id }).strict(), z.object({ kind: z.literal('daily'), classGroupId: id, date: zodDate() }).strict()]),
-  entries: z.array(z.object({ studentId: id, status: z.enum(['present', 'absent', 'late']), notes: text.optional(), teacherExplanation: text.optional() }).strict()).max(500),
-}).strict()
-/** Shared call commands for staff and teachers: the call is named by its occurrence (a lesson, or a class and day). */
+/** What an attendance call is for: a lesson, or one class on one calendar day. */
+const attendanceOccurrenceSchema = z.discriminatedUnion('kind', [z.object({ kind: z.literal('lesson'), lessonSessionId: id }).strict(), z.object({ kind: z.literal('daily'), classGroupId: id, date: zodDate() }).strict()])
+/** Shared call commands for staff and teachers: the call is named by its occurrence. */
 export const attendanceCallCommandSchema = z.object({
   requestId: id.max(200),
   expectedVersion: z.number().int().nonnegative(),
-  occurrence: attendanceCallSchema.shape.anchor,
-  entries: attendanceCallSchema.shape.entries,
+  occurrence: attendanceOccurrenceSchema,
+  entries: z.array(z.object({ studentId: id, status: z.enum(['present', 'absent', 'late']), notes: text.optional(), teacherExplanation: text.optional() }).strict()).max(500),
 }).strict()
-export const attendanceCallQuerySchema = z.object({ occurrence: attendanceCallSchema.shape.anchor }).strict()
+export const attendanceCallQuerySchema = z.object({ occurrence: attendanceOccurrenceSchema }).strict()
 /** Staff with attendance validation correct a submitted mark directly; teachers request a correction instead. */
 export const correctAttendanceMarkSchema = z.object({
   requestId: id.max(200),

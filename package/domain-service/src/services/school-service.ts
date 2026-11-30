@@ -20,7 +20,6 @@ import { getAssessmentEditorContext } from '../capabilities/assessments/queries/
 import { getAssessmentMarksReview, listAssessmentMarksReviews } from '../capabilities/assessments/queries/marks-review'
 import { getTeacherSubjectPeriodSummary } from '../capabilities/assessments/queries/teacher-subject-period-summary'
 import { AttendanceWorkflow } from '../capabilities/attendance/attendance-workflow'
-import { LegacyStaffAttendanceMarks } from '../capabilities/attendance/legacy-staff-marks'
 import { BehaviorServiceWorkflow } from '../capabilities/behavior/behavior-workflow'
 import { readIncidentLessonOptions } from '../capabilities/behavior/queries/incident-lesson-options'
 import { getTeacherIncidentDetail, getTeacherIncidents } from '../capabilities/behavior/queries/teacher-incidents'
@@ -100,7 +99,6 @@ export class SchoolService {
   get familyFeedbackWorkflow(): FamilyFeedbackServiceWorkflow { return this.workflow('familyFeedbackWorkflow', base => new FamilyFeedbackServiceWorkflow(base)) }
   get teacherCorrectionsWorkflow(): TeacherCorrectionsWorkflow { return this.workflow('teacherCorrectionsWorkflow', base => new TeacherCorrectionsWorkflow(base)) }
   get attendanceWorkflow(): AttendanceWorkflow { return this.workflow('attendanceWorkflow', base => new AttendanceWorkflow(base)) }
-  get legacyStaffAttendanceWorkflow(): LegacyStaffAttendanceMarks { return this.workflow('legacyStaffAttendanceWorkflow', base => new LegacyStaffAttendanceMarks(base)) }
   get conversationsWorkflow(): ConversationsWorkflow { return this.workflow('conversationsWorkflow', base => new ConversationsWorkflow(base)) }
 
   /** Command handlers resolve their workflow when invoked, not when the map is built. */
@@ -127,7 +125,6 @@ export class SchoolService {
 
   getAttendanceCall(input: Parameters<AttendanceWorkflow['getCall']>[0]) { return this.attendanceWorkflow.getCall(input) }
   /** @deprecated Use `getAttendanceCall`. */
-  getTeacherAttendanceCall(input: Parameters<AttendanceWorkflow['getLegacyCall']>[0]) { return this.attendanceWorkflow.getLegacyCall(input) }
   /** @deprecated `getAttendanceCall` returns `submitted` for any occurrence. */
   getTeacherDailyAttendanceStatus(input: Parameters<AttendanceWorkflow['getDailyStatus']>[0]) { return this.attendanceWorkflow.getDailyStatus(input) }
   async getTeacherWorkflowState(input: Parameters<TeacherCorrectionsWorkflow['getWorkflowState']>[0]) { return this.teacherCorrectionsWorkflow.getWorkflowState(input) }
@@ -411,7 +408,6 @@ function lazyWorkflowHandlers(service: SchoolService): Parameters<typeof createS
     get conversations() { return service.conversationsWorkflow },
     get teacherCorrections() { return service.teacherCorrectionsWorkflow },
     get attendance() { return service.attendanceWorkflow },
-    get legacyStaffAttendance() { return service.legacyStaffAttendanceWorkflow },
     get setup() { return service.setupWorkflow },
     get accessControl() { return service.accessControlWorkflow },
     get accountInvitation() { return service.accountInvitationWorkflow },

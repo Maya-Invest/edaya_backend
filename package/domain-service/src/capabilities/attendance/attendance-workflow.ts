@@ -1,10 +1,10 @@
-import type { AttendanceOccurrence, AttendanceSheet, CommandJson, TeacherWorkflowState } from '@edaya/core'
+import type { AttendanceOccurrence, CommandJson, TeacherWorkflowState } from '@edaya/core'
 import type { z } from 'zod'
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { SchoolCommandKey } from '../../services/runtime/school-command-catalog'
 import type { AttendanceWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { attendanceArrivalSchema, attendanceCallCommandSchema, attendanceCallQuerySchema, attendanceCallSchema, AttendanceJustificationStatus, AttendanceRecord, AttendanceSheetKind, AttendanceSheetStatus, AttendanceStatus, BusinessRuleViolationError, correctAttendanceMarkSchema, dailyAttendanceStatusInput } from '@edaya/core'
+import { attendanceArrivalSchema, attendanceCallCommandSchema, attendanceCallQuerySchema, AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceSheetKind, AttendanceSheetStatus, AttendanceStatus, BusinessRuleViolationError, correctAttendanceMarkSchema, dailyAttendanceStatusInput } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { academicStateLock } from '../academics/marks-state'
@@ -21,7 +21,6 @@ function fail(code: string, message: string): never {
 }
 
 type CallInput = z.infer<typeof attendanceCallCommandSchema>
-type MarkTimeInput = z.infer<typeof attendanceArrivalSchema>
 
 export interface ReviewAttendanceJustificationInput {
   assessmentId?: string
@@ -37,11 +36,6 @@ export interface RequestAttendanceJustificationInput {
   studentId: string
   attendanceId: string
   reason: string
-}
-
-/** The pre-sheet response of the teacher call commands, kept until clients read sheets. */
-function legacyCallState(sheet: AttendanceSheet): TeacherWorkflowState {
-  return { schoolId: sheet.schoolId, workflow: 'attendance', targetId: sheet.id, version: sheet.version, locked: sheet.submitted, payload: { entries: sheet.draftEntries, rosterStudentIds: sheet.rosterStudentIds }, history: sheet.history }
 }
 
 /**
@@ -97,6 +91,14 @@ export class AttendanceWorkflow {
     if (occurrence.kind === AttendanceSheetKind.Daily)
       await this.base.access.entity('attendanceSheets').assertSave(sheet, existing)
     return { ...context, sheet, existing }
+  }
+
+  /** A class takes its calls one way: per lesson, or once a day. Reads and corrections of earlier calls stay open after a change. */
+  private async assertAttendanceMode(classGroupId: string, kind: AttendanceSheetKind) {
+    const classGroup = await schoolBound(this.repositories.classGroups, this.actor.schoolId).findById(classGroupId)
+    const expected = classGroup?.attendanceMode === AttendanceMode.Daily ? AttendanceSheetKind.Daily : AttendanceSheetKind.Lesson
+    if (kind !== expected)
+      fail('ATTENDANCE_MODE_MISMATCH', expected === AttendanceSheetKind.Daily ? 'This class takes attendance once a day' : 'This class takes attendance per lesson')
   }
 
   private async roster(classGroupId: string, at: Date, classSubjectId?: string) {
@@ -155,12 +157,7 @@ export class AttendanceWorkflow {
     return { key: context.sheetId, version: sheet?.version ?? 0, submitted, entries: submitted ? official.map(r => ({ studentId: r.studentId, status: r.status, notes: r.notes, teacherExplanation: r.teacherExplanation })) : savedEntries, records: official, students: students.map(s => ({ id: s.id, firstName: s.firstName, lastName: s.lastName })) }
   }
 
-  /** @deprecated Use {@link getCall}; kept for clients that still send `anchor`. */
-  getLegacyCall(input: { anchor: z.input<typeof attendanceCallSchema>['anchor'] }) {
-    return this.getCall({ occurrence: input.anchor })
-  }
-
-  /** @deprecated Teacher-only daily status; `getCall` returns `submitted` for any occurrence. */
+  /** Teacher-only daily status for the home screen; `getCall` also returns `submitted` for any occurrence. */
   async getDailyStatus(raw: z.input<typeof dailyAttendanceStatusInput>) {
     if (this.actor.kind !== 'teacher')
       denyResourceAccess()
@@ -176,24 +173,19 @@ export class AttendanceWorkflow {
   /** Saves a draft of the call, or submits it once every pupil on the roster has a mark. */
   saveDraft(raw: z.input<typeof attendanceCallCommandSchema>) {
     const input = attendanceCallCommandSchema.parse(raw)
-    return this.call('saveAttendanceDraft', 'save', input, sheet => sheet.data)
+    return this.call('saveAttendanceDraft', 'save', input)
   }
 
   submit(raw: z.input<typeof attendanceCallCommandSchema>) {
     const input = attendanceCallCommandSchema.parse(raw)
-    return this.call('submitAttendance', 'submit', input, sheet => sheet.data)
+    return this.call('submitAttendance', 'submit', input)
   }
 
-  /** @deprecated `saveTeacherAttendanceDraft` / `submitTeacherAttendance`: same call, legacy input and response. */
-  legacyCall(action: 'save' | 'submit', raw: z.input<typeof attendanceCallSchema>) {
-    const { anchor, ...rest } = attendanceCallSchema.parse(raw)
-    return this.call(action === 'save' ? 'saveTeacherAttendanceDraft' : 'submitTeacherAttendance', action, { ...rest, occurrence: anchor }, legacyCallState)
-  }
-
-  private call<T>(command: SchoolCommandKey, action: 'save' | 'submit', input: CallInput, present: (sheet: AttendanceSheet) => T) {
+  private call(command: SchoolCommandKey, action: 'save' | 'submit', input: CallInput) {
     const occurrence = input.occurrence as AttendanceOccurrence
     return this.run(command, input, () => this.callContext(occurrence), async () => {
       const context = await this.callContext(occurrence)
+      await this.assertAttendanceMode(context.classGroupId, context.kind)
       const sheet = context.existing
       const existing = await this.repositories.attendance.findOne({ sheetId: context.sheetId })
       if (sheet?.submitted || existing)
@@ -227,7 +219,7 @@ export class AttendanceWorkflow {
         for (const [index, record] of records.entries()) await this.rememberMark(record.id, 'initial_submission', { original: record.data, teacherExplanation: entries[index]?.teacherExplanation ?? null })
         await runWorkflowNotifications(this.base, ATTENDANCE_RECORDED_EVENT_KEY, { records, schoolId: this.actor.schoolId })
       }
-      return present(next)
+      return next.data
     })
   }
 
@@ -235,16 +227,8 @@ export class AttendanceWorkflow {
 
   /** Turns a recorded absence into a late arrival while the call is live. */
   recordArrival(raw: z.input<typeof attendanceArrivalSchema>) {
-    return this.arrival('recordAttendanceArrival', attendanceArrivalSchema.parse(raw), ({ record }) => ({ version: record.version, record: record.mark }))
-  }
-
-  /** @deprecated `recordTeacherAttendanceArrival`: same arrival, legacy response. */
-  legacyArrival(raw: z.input<typeof attendanceArrivalSchema>) {
-    return this.arrival('recordTeacherAttendanceArrival', attendanceArrivalSchema.parse(raw), ({ state }) => state)
-  }
-
-  private arrival<T>(command: SchoolCommandKey, input: MarkTimeInput, present: (result: { state: TeacherWorkflowState, record: { version: number, mark: AttendanceRecord['data'] } }) => T) {
-    return this.run(command, input, () => this.base.access.teacherCorrections.assertAttendanceRecord(input.recordId), async () => {
+    const input = attendanceArrivalSchema.parse(raw)
+    return this.run('recordAttendanceArrival', input, () => this.base.access.teacherCorrections.assertAttendanceRecord(input.recordId), async () => {
       const record = await this.requireMark(input.recordId)
       const state = await this.markState(record.id)
       if ((state?.version ?? 0) !== input.expectedVersion)
@@ -259,14 +243,14 @@ export class AttendanceWorkflow {
       await this.repositories.attendance.save(updated)
       await runWorkflowNotifications(this.base, ATTENDANCE_RECORDED_EVENT_KEY, { records: [updated], schoolId: this.actor.schoolId, correction: true })
       const saved = await this.rememberMark(record.id, 'arrival', { ...state?.payload, occurredAt: input.occurredAt.toISOString(), previous: record.data })
-      return present({ state: saved, record: { version: saved.version, mark: updated.data } })
+      return { version: saved.version, record: updated.data }
     })
   }
 
   /** Records when a present or late pupil left, once per mark, during the call. */
-  recordDeparture(raw: z.input<typeof attendanceArrivalSchema>, command: SchoolCommandKey = 'recordAttendanceDeparture') {
+  recordDeparture(raw: z.input<typeof attendanceArrivalSchema>) {
     const input = attendanceArrivalSchema.parse(raw)
-    return this.run(command, input, () => this.base.access.teacherCorrections.assertAttendanceRecord(input.recordId), async () => {
+    return this.run('recordAttendanceDeparture', input, () => this.base.access.teacherCorrections.assertAttendanceRecord(input.recordId), async () => {
       const record = await this.requireMark(input.recordId)
       const state = await this.markState(record.id)
       if ((state?.version ?? 0) !== input.expectedVersion)

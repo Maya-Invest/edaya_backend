@@ -91,4 +91,19 @@ describe('shared attendance call', () => {
     expect(sheet).toMatchObject({ id: key, kind: 'daily', status: AttendanceSheetStatus.Submitted })
     expect(await f.repositories.attendance.count({ sheetId: key })).toBe(students.length)
   })
+
+  test('a class takes calls in its own attendance mode only', async () => {
+    const f = await fixture()
+    const daily = { kind: 'daily' as const, classGroupId: 'cg1', date: new Date() }
+    // cg1 records per lesson: a daily call is refused, while reading it stays possible.
+    const { students } = await f.registrar.getAttendanceCall({ occurrence: daily })
+    const entries = students.map(s => ({ studentId: s.id, status: 'present' as const }))
+    await expect(f.registrar.attendanceWorkflow.saveDraft({ requestId: 'daily-draft', expectedVersion: 0, occurrence: daily, entries })).rejects.toMatchObject({ code: 'ATTENDANCE_MODE_MISMATCH' })
+
+    const group = (await f.repositories.classGroups.findById('cg1'))!
+    await f.repositories.classGroups.save(new ClassGroup(withShortName({ ...group.data, attendanceMode: AttendanceMode.Daily })))
+    await expect(f.teacher.attendanceWorkflow.submit({ requestId: 'lesson-submit', expectedVersion: 0, occurrence: lesson, entries })).rejects.toMatchObject({ code: 'ATTENDANCE_MODE_MISMATCH' })
+    expect(await f.repositories.attendanceSheets.findById('lesson:call')).toBeUndefined()
+    expect(await f.repositories.attendanceSheets.findById(`daily:cg1:${daily.date.toISOString().slice(0, 10)}`)).toBeUndefined()
+  })
 })

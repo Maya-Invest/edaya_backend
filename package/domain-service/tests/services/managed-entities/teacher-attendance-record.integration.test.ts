@@ -1,5 +1,5 @@
 import { AuthorizationError, createTeacherActorMetadata } from '@edaya/authorization'
-import { AttendanceStatus, LessonSession, noOpNotificationGateway, TeacherAssignment, TeacherAssignmentKind } from '@edaya/core'
+import { AttendanceRecord, AttendanceStatus, LessonSession, noOpNotificationGateway, TeacherAssignment, TeacherAssignmentKind } from '@edaya/core'
 import { SchoolService } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
@@ -29,21 +29,22 @@ describe('teacher attendance and logbook writes use current subject and homeroom
   })
 
   test('subject teacher submits a private complete call; unrelated students and removed assignments are denied', async () => {
-    const input = { requestId: 'draft', expectedVersion: 0, anchor: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' as const }] }
-    await service.attendanceWorkflow.legacyCall('save', input)
+    const input = { requestId: 'draft', expectedVersion: 0, occurrence: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' as const }] }
+    await service.attendanceWorkflow.saveDraft(input)
     expect(await fixture.repositories.attendance.count()).toBe(0)
-    await expect(service.legacyStaffAttendanceWorkflow.recordAttendance({ id: 'legacy', studentId: 'student-a', lessonSessionId: 'lesson', status: AttendanceStatus.Present })).rejects.toMatchObject({ code: 'ATTENDANCE_CALL_COMMAND_REQUIRED' })
-    await expect(service.attendanceWorkflow.legacyCall('save', { ...input, requestId: 'other', expectedVersion: 1, entries: [{ studentId: 'student-other', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
-    await service.attendanceWorkflow.legacyCall('submit', { ...input, requestId: 'finish', expectedVersion: 1 })
+    // Records become official only through the call; a direct write is refused.
+    await expect(service.baseService.entities.attendance.save(new AttendanceRecord({ id: 'direct', schoolId: 'school-a', sheetId: 'lesson:lesson', studentId: 'student-a', status: AttendanceStatus.Present }))).rejects.toMatchObject({ code: 'ATTENDANCE_CALL_COMMAND_REQUIRED' })
+    await expect(service.attendanceWorkflow.saveDraft({ ...input, requestId: 'other', expectedVersion: 1, entries: [{ studentId: 'student-other', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
+    await service.attendanceWorkflow.submit({ ...input, requestId: 'finish', expectedVersion: 1 })
     expect(await fixture.repositories.attendance.count()).toBe(1)
     await fixture.repositories.teacherAssignments.delete('teaching')
-    await expect(service.getTeacherAttendanceCall({ anchor: input.anchor })).rejects.toBeInstanceOf(AuthorizationError)
+    await expect(service.getAttendanceCall({ occurrence: input.occurrence })).rejects.toBeInstanceOf(AuthorizationError)
   })
 
   test('homeroom assignment cannot submit subject lesson attendance', async () => {
     await fixture.repositories.teacherAssignments.delete('teaching')
     await fixture.repositories.teacherAssignments.save(new TeacherAssignment({ id: 'homeroom', teacherId: 'teacher-a', academicYearId: 'year-a', classGroupId: 'class-a', kind: TeacherAssignmentKind.Homeroom }))
-    await expect(service.attendanceWorkflow.legacyCall('submit', { requestId: 'denied', expectedVersion: 0, anchor: { kind: 'lesson', lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
+    await expect(service.attendanceWorkflow.submit({ requestId: 'denied', expectedVersion: 0, occurrence: { kind: 'lesson', lessonSessionId: 'lesson' }, entries: [{ studentId: 'student-a', status: 'present' }] })).rejects.toBeInstanceOf(AuthorizationError)
     expect(await fixture.repositories.attendance.count()).toBe(0)
   })
 

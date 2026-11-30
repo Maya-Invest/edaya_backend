@@ -1,8 +1,7 @@
-import { attendanceRecordCreateSchema, paymentCreateSchema, schoolCreateSchema, studentClassEnrollmentCreateSchema, studentCreateSchema } from '@edaya/core'
+import { paymentCreateSchema, schoolCreateSchema, studentClassEnrollmentCreateSchema, studentCreateSchema } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
 import {
   enrollStudentCommandSchema,
-  recordAttendanceCommandSchema,
   recordPaymentCommandSchema,
   registerSchoolCommandSchema,
   registerStudentCommandSchema,
@@ -90,13 +89,6 @@ describe('API command schemas cover core create required fields', () => {
     assertCommandCoversCoreCreate(enrollStudentCommandSchema, studentClassEnrollmentCreateSchema, {
       // Assigned by enrollment workflow from class group / existing enrollments.
       allowedOmissions: ['academicYearId', 'enrollmentIndex', 'enrolledAt'],
-    })
-  })
-
-  test('recordAttendanceCommand', () => {
-    assertCommandCoversCoreCreate(recordAttendanceCommandSchema, attendanceRecordCreateSchema, {
-      // The school and sheet are resolved from the lesson the command names.
-      allowedOmissions: ['schoolId', 'sheetId'],
     })
   })
 

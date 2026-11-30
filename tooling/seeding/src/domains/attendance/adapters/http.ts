@@ -20,13 +20,36 @@ export function createHttpAttendanceSeedPort(
 
   type Occurrence = { kind: 'lesson', lessonSessionId: string } | { kind: 'daily', classGroupId: string, date: Date }
 
+  async function classGroupOf(occurrence: Occurrence): Promise<string> {
+    if (occurrence.kind === 'daily')
+      return occurrence.classGroupId
+    const lesson = await postEntityFindOne(requestOptions, 'lessonSessions', { id: occurrence.lessonSessionId }) as { classGroupId?: string } | undefined
+    if (!lesson?.classGroupId)
+      throw new Error(`Lesson session ${occurrence.lessonSessionId} was not materialized`)
+    return lesson.classGroupId
+  }
+
   // One shared call per occurrence: listed pupils keep their mark, the rest of the roster is present.
+  // A class takes calls in its own attendance mode only, so history in the other mode (a class that
+  // changed mode during the year) is taken with the class briefly switched, then restored.
   async function submitCall(occurrence: Occurrence, statusByStudent: Readonly<Record<string, string>>, requestId: string): Promise<void> {
     const call = await postCoreQuery(requestOptions, 'getAttendanceCall', { occurrence }) as { version: number, submitted: boolean, students: Array<{ id: string }> }
     if (call.submitted)
       return
     const entries = call.students.map(student => ({ studentId: student.id, status: statusByStudent[student.id] ?? 'present' }))
-    await postCoreCommand(requestOptions, 'submitAttendance', { requestId, expectedVersion: call.version, occurrence, entries })
+    const classGroupId = await classGroupOf(occurrence)
+    const group = await postEntityFindOne(requestOptions, 'classGroups', { id: classGroupId }) as { attendanceMode?: string } | undefined
+    const mode = occurrence.kind === 'daily' ? 'daily' : 'session'
+    const declared = group?.attendanceMode ?? 'session'
+    if (declared !== mode)
+      await postCoreCommand(requestOptions, 'updateClassGroupConfiguration', { classGroupId, attendanceMode: mode })
+    try {
+      await postCoreCommand(requestOptions, 'submitAttendance', { requestId, expectedVersion: call.version, occurrence, entries })
+    }
+    finally {
+      if (declared !== mode)
+        await postCoreCommand(requestOptions, 'updateClassGroupConfiguration', { classGroupId, attendanceMode: declared })
+    }
   }
 
   return {
