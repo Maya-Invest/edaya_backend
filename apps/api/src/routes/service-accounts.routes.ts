@@ -1,13 +1,13 @@
 import type { AppRouteHandler } from '@/http/types'
-import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
-import { createServiceAccountRequestSchema, createServiceAccountResponseSchema, rotateServiceAccountKeyRequestSchema, rotateServiceAccountKeyResponseSchema, serializeServiceAccount, serviceAccountResponseSchema, updateServiceAccountRequestSchema } from '@/lib/service-accounts/schemas'
-import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
-import { clientRouteOperation } from '@/lib/school-api/openapi/client-extensions'
-import { schoolApiPath } from '@/lib/school-api/routes/paths'
 import { createServiceAccount, listServiceAccounts, revokeServiceAccount, rotateServiceAccountKey, updateServiceAccount } from '@edaya/authorization'
 import { createRoute, z } from '@hono/zod-openapi'
 import * as HttpStatusCodes from 'stoker/http-status-codes'
 import { jsonContent } from 'stoker/openapi/helpers'
+import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
+import { clientRouteOperation } from '@/lib/school-api/openapi/client-extensions'
+import { schoolApiPath } from '@/lib/school-api/routes/paths'
+import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
+import { createServiceAccountRequestSchema, createServiceAccountResponseSchema, rotateServiceAccountKeyRequestSchema, rotateServiceAccountKeyResponseSchema, serializeServiceAccount, serviceAccountResponseSchema, updateServiceAccountRequestSchema } from '@/lib/service-accounts/schemas'
 
 export const createServiceAccountRoute = createRoute({
   method: 'post',

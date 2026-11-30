@@ -2,9 +2,9 @@ import type { AuthContact, BusinessPreferences, BusinessProfileScope, PhoneMetho
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import type { BusinessPreferencesWorkflowRepositories } from '../../../services/runtime/workflow-repository-catalog'
 import { createHash, randomInt, randomUUID } from 'node:crypto'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../../services/runtime/workflow-repository-catalog'
+import { denyResourceAccess } from '../access'
 
 export const initialBusinessPreferences: BusinessPreferences = {
   emailSource: 'use_sign_in',

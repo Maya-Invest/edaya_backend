@@ -1,11 +1,11 @@
-import type { ActorMetadata } from '@edaya/authorization'
 import type { NotificationGatewayPort, NotificationInspectionPort } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
+import type { ActorMetadata } from '../access'
 import type { NotificationDeliveryListFilters } from './read-model'
 import { randomUUID } from 'node:crypto'
-import { PlatformPolicies } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { repositoriesOf } from '../../shared/repositories'
+import { PlatformPolicies } from '../access'
 import { inspectDelivery, listInspectedDeliveries } from './read-model'
 
 export interface PlatformInspectionDeps {

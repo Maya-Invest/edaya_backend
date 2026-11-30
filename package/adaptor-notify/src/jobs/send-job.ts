@@ -1,9 +1,8 @@
-import type { DeliveryMetadata } from './dispatch-message'
 import type { EmailTransportPort, NormalizedDeliveryEvent, ResolveInvitationDispatchRecipient, ResolveNotificationDispatchRecipient, SchoolDeliveryAdapters, SmsTransportPort } from '@edaya/core'
-import { businessMessage, invitationMessage } from './dispatch-message'
-import { recoverInterruptedSubmissions } from './recover-submissions'
 import type { FcmTransport } from '../push/fcm'
 import type { NotifySql } from '../store/types'
+import type { DeliveryMetadata } from './dispatch-message'
+import type { NotifySendChannel } from './route-channels'
 import { randomUUID } from 'node:crypto'
 import { buildNotifyChannelId, normalizeEmail } from '../ids'
 import {
@@ -13,9 +12,10 @@ import {
   listJobRecipients,
   upsertJobRecipient,
 } from '../store/queries'
-import type { NotifySendChannel } from './route-channels'
-import { resolveSendChannels } from './route-channels'
 import { reportPendingDeliveryEvents } from './delivery-events'
+import { businessMessage, invitationMessage } from './dispatch-message'
+import { recoverInterruptedSubmissions } from './recover-submissions'
+import { resolveSendChannels } from './route-channels'
 
 export interface SendJobDependencies {
   openInvitationToken?: (id: string, envelope: string) => string

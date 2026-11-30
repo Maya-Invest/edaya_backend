@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'bun:test'
 import type { Environment } from '@/runtime/shared/env/schema'
-import { resolveRepoLocalDataPath } from '@/runtime/shared/env/repo-root'
+import { describe, expect, it } from 'bun:test'
 import { isPersistedLocalDataDeployment } from '@/dev/persisted-local-data'
+import { resolveRepoLocalDataPath } from '@/runtime/shared/env/repo-root'
 
 const persistedLocalEnv: Pick<Environment, 'RUNTIME' | 'DATABASE_URL'> = {
   RUNTIME: 'local',

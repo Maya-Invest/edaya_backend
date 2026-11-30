@@ -1,12 +1,11 @@
-import { invitationSecurity } from './invitation-security'
-import { ImportFormatAdapter } from '@edaya/adaptor-import-format'
 import type { NotifyWriter } from '@edaya/adaptor-notify'
 import type { PostgresTransactionalDb } from '@edaya/adaptor-postgres'
 import type { FileStoragePort, InvitationDeliveryPort, NotificationGatewayPort } from '@edaya/core'
+import type { SQL } from 'drizzle-orm'
 import type { DirectoryClient } from '../../identity/server/index'
 import type { Environment } from '@/runtime/shared/env/schema'
+import { ImportFormatAdapter } from '@edaya/adaptor-import-format'
 import { PostgresAtomicExecution, PostgresCommandJournal, PostgresDurableWork, PostgresImportStore, PostgresSchoolRepositories, resolveMigrationDriver } from '@edaya/adaptor-postgres'
-import type { SQL } from 'drizzle-orm'
 import { ApiSchoolApplication } from '@/lib/school-api/application'
 import { createAuthContactResolver } from '@/runtime/shared/adapters/auth-contact-resolver'
 import { resolveDocumentRenderer } from '@/runtime/shared/adapters/document-renderer'
@@ -15,6 +14,7 @@ import { resolveInvitationDelivery } from '@/runtime/shared/adapters/invitation-
 import { resolveNotificationGateway } from '@/runtime/shared/adapters/notification-gateway'
 import { createAppLogger } from '@/runtime/shared/adapters/pino-logger'
 import { resolveAccountInvitationsEnabled, resolveProfilePhotoMaxBytes } from '@/runtime/shared/env/derived'
+import { invitationSecurity } from './invitation-security'
 
 export interface BuildSchoolApplicationOptions {
   databaseUrl?: string

@@ -3,10 +3,10 @@ import type { AccountInvitation } from '@edaya/core'
 import type { SchoolService } from '@edaya/service'
 import type { IdentityClient } from '../../identity/server/index'
 import type { ApiSchoolApplication } from './application'
+import { randomUUID } from 'node:crypto'
 import { createSystemActorMetadata } from '@edaya/authorization'
 import { AccountInvitationContactChannel, AccountInvitationKind, BusinessRuleViolationError } from '@edaya/core'
 import { normalizeInvitationEmail } from '@edaya/service'
-import { randomUUID } from 'node:crypto'
 import { resolveAuthenticatedSession } from '@/http/dependencies/session-actor'
 
 type InvitationAcceptance = Awaited<ReturnType<SchoolService['accountInvitationWorkflow']['acceptAccountInvitationById']>>

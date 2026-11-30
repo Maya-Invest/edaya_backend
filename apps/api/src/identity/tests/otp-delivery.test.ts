@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { parseEnv } from '../env'
-import { phoneTestEnv } from './support/phone-env'
 import { createOtpDelivery } from '../otp-delivery'
 import { phoneSmsPrefixes } from '../phone-config'
+import { phoneTestEnv } from './support/phone-env'
 
 const env = phoneTestEnv
 

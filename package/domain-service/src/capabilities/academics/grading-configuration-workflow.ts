@@ -1,11 +1,11 @@
 import type { GradingPolicy } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { GradingConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, GradeLevel, gradingPolicySchema, withShortName } from '@edaya/core'
 import { normalizeCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { denyResourceAccess } from './access'
 import { GRADING_RECALCULATE_KIND } from './grading'
 import { academicStateLock } from './marks-state'
 

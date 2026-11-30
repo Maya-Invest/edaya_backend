@@ -1,7 +1,7 @@
 import type { WhatsAppTemplateRecord } from '@edaya/core'
 import type { BusinessTemplates } from '../src'
-import { expect, test } from 'bun:test'
 import { AccountInvitationKind, EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_VARIABLES } from '@edaya/core'
+import { expect, test } from 'bun:test'
 import { normalizeTemplateStatus, WhatsAppBusinessPhone, WhatsAppClient, WhatsAppInvitationPhone } from '../src'
 
 const templates = Object.fromEntries(EVENT_NOTIFICATION_TEMPLATE_KEYS.map(key => [key, Object.fromEntries((['en', 'fr'] as const).map(language => [language, { name: key.replaceAll('.', '_'), language, parameters: [...NOTIFICATION_TEMPLATE_VARIABLES[key]].slice(0, 2) }]))])) as unknown as BusinessTemplates

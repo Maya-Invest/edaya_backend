@@ -1,6 +1,6 @@
-import { methodEnabled, otpSmsEnabled } from '@/lib/sms-config'
 import type { SmsRoute } from '@edaya/adaptor-sms'
 import { z } from 'zod'
+import { methodEnabled, otpSmsEnabled } from '@/lib/sms-config'
 
 function json(value: unknown) {
   if (typeof value !== 'string')

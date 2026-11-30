@@ -1,12 +1,12 @@
 import type { OtpDeliveryPort, OtpPhonePort } from '@edaya/account'
 import type { SmsRouterPort } from '@edaya/adaptor-sms'
+import type { Environment } from './env'
 import { SmsOtpPhone } from '@edaya/adaptor-sms'
 import { WhatsAppClient, WhatsAppOtpPhone } from '@edaya/adaptor-whatsapp'
-import type { Environment } from './env'
-import { createAuthEmailSenders } from './email'
-import { createAppLogger } from './logger'
 import { methodEnabled, otpSmsEnabled } from '@/lib/sms-config'
 import { resolveSmsRouter } from '@/runtime/shared/adapters/sms-router'
+import { createAuthEmailSenders } from './email'
+import { createAppLogger } from './logger'
 
 export function createOtpDelivery(env: Environment, send: (url: string, init: RequestInit) => Promise<Response> = fetch, sms: SmsRouterPort = resolveSmsRouter(env, send)): OtpDeliveryPort {
   const { otpEmail } = createAuthEmailSenders(env, createAppLogger(env))

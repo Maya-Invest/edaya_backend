@@ -1,13 +1,13 @@
-import { publishSchoolChanges, tickScheduler } from '@/cron/scheduler/runtime'
-import { localOperations } from '../../configuration/local-operations.ts'
-import { loadLocalProcessEnv } from '@/runtime'
-import { buildLocalApiRuntime } from '@/runtime/local/build-runtime'
 import {
   parseCronJobKeysFilter,
   runCronHeartbeatWithRuntime,
   runScheduledCronWithRuntime,
 } from '@/cron/run-scheduled-cron'
+import { publishSchoolChanges, tickScheduler } from '@/cron/scheduler/runtime'
+import { loadLocalProcessEnv } from '@/runtime'
+import { buildLocalApiRuntime } from '@/runtime/local/build-runtime'
 import { createAppLogger } from '@/runtime/shared/adapters/pino-logger'
+import { localOperations } from '../../configuration/local-operations.ts'
 
 async function main(): Promise<void> {
   const env = loadLocalProcessEnv()

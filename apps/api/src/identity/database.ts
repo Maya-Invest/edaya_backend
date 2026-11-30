@@ -1,6 +1,6 @@
 import type { Environment } from './env'
-import { runAccountMigrations } from '@edaya/adaptor-account'
 import { mkdirSync } from 'node:fs'
+import { runAccountMigrations } from '@edaya/adaptor-account'
 import { runMigrations } from '@edaya/adaptor-auth'
 
 export interface AuthDatabaseHandle {

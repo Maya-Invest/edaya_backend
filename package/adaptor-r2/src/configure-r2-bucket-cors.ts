@@ -1,5 +1,5 @@
-import { PutBucketCorsCommand, S3Client } from '@aws-sdk/client-s3'
 import type { R2FileStorageConfig } from './r2-file-storage'
+import { PutBucketCorsCommand, S3Client } from '@aws-sdk/client-s3'
 import { resolveR2Endpoint } from './r2-file-storage'
 
 const DEFAULT_BROWSER_ORIGINS = ['http://localhost:5173', 'http://localhost:4173']

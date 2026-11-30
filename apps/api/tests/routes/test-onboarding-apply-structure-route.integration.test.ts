@@ -1,4 +1,3 @@
-import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 import { describe, expect, it } from 'bun:test'
 import {
   createAppRequest,
@@ -6,6 +5,7 @@ import {
   signInWithBearerThroughApp,
   signUpAuthUser,
 } from '../support/core-route-harness'
+import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 
 describe('onboarding structure templates route', () => {
   it('lists CI templates for Ivory Coast and returns empty for unsupported countries', async () => {

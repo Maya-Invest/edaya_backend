@@ -7,8 +7,8 @@ import type {
   SchoolSchedulingPort,
   SchoolSignal,
 } from '@edaya/service'
-import type { ApiRuntime } from '@/runtime/types'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import type { ApiRuntime } from '@/runtime/types'
 import {
   computeNextRunAt,
   dispatchAutoBilling,

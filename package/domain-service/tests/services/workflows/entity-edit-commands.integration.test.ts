@@ -1,4 +1,4 @@
-import { AssessmentKind, DisciplinaryAction, Incident, IncidentKind, withShortName } from '@edaya/core'
+import { Announcement, AnnouncementTarget, AnnouncementTargetKind, AssessmentKind, ClassGroup, DisciplinaryAction, Guardian, Incident, IncidentKind, StaffMember, Teacher, TeacherAssignmentKind, withShortName } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
 import { dispatchSchoolCommand } from '../../../src/services/commands/school-command-handlers'
 import { createReportCardContext } from './report-card-workflow-context'
@@ -45,5 +45,64 @@ describe('entity edit commands', () => {
     await f.repositories.disciplinaryActions.save(new DisciplinaryAction(withShortName({ id: 'detention', schoolId: 'sch1', name: 'Detention' })))
     await dispatchSchoolCommand(f.service.commands, 'removeDisciplinaryAction', { disciplinaryActionId: 'detention' })
     expect(await f.repositories.disciplinaryActions.findById('detention')).toBeUndefined()
+  })
+
+  test('teacher profile, status and assignments change only through their commands', async () => {
+    const f = await createReportCardContext()
+    await f.repositories.teachers.save(new Teacher({ id: 'teacher', schoolId: 'sch1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', subjectId: 'teacher-subject' }))
+    await dispatchSchoolCommand(f.service.commands, 'updateTeacherProfile', { teacherId: 'teacher', lastName: 'King', email: null })
+    expect((await f.repositories.teachers.findById('teacher'))!.data).toMatchObject({ firstName: 'Ada', lastName: 'King', subjectId: 'teacher-subject' })
+    expect((await f.repositories.teachers.findById('teacher'))!.email).toBeUndefined()
+    // The account link is not editable here.
+    await expect(dispatchSchoolCommand(f.service.commands, 'updateTeacherProfile', { teacherId: 'teacher', subjectId: 'someone-else' })).rejects.toThrow()
+
+    await dispatchSchoolCommand(f.service.commands, 'updateTeacherStatus', { teacherId: 'teacher', isActive: false })
+    expect((await f.repositories.teachers.findById('teacher'))!.isActive).toBe(false)
+
+    const assignment = { id: 'assignment', teacherId: 'teacher', academicYearId: 'ay1', kind: TeacherAssignmentKind.Subject, classGroupId: 'cg1', classSubjectId: 'cs1' }
+    await dispatchSchoolCommand(f.service.commands, 'assignTeacher', assignment)
+    const created = (await f.repositories.teacherAssignments.findById('assignment'))!
+    await dispatchSchoolCommand(f.service.commands, 'assignTeacher', { ...assignment, responsibility: 'Lead' })
+    expect((await f.repositories.teacherAssignments.findById('assignment'))!.data).toMatchObject({ responsibility: 'Lead', createdAt: created.createdAt })
+    await dispatchSchoolCommand(f.service.commands, 'removeTeacherAssignment', { teacherAssignmentId: 'assignment' })
+    expect(await f.repositories.teacherAssignments.findById('assignment')).toBeUndefined()
+    await dispatchSchoolCommand(f.service.commands, 'removeTeacher', { teacherId: 'teacher' })
+    expect(await f.repositories.teachers.findById('teacher')).toBeUndefined()
+  })
+
+  test('staff, guardians and empty classes are removed by command; a class with history is refused', async () => {
+    const f = await createReportCardContext()
+    await f.repositories.staffMembers.save(new StaffMember({ id: 'clerk', schoolId: 'sch1', firstName: 'Office', lastName: 'Clerk' }))
+    await dispatchSchoolCommand(f.service.commands, 'assignStaff', { id: 'clerk-cg1', staffId: 'clerk', academicYearId: 'ay1', classGroupId: 'cg1', responsibility: 'Support' })
+    await dispatchSchoolCommand(f.service.commands, 'removeStaffAssignment', { staffAssignmentId: 'clerk-cg1' })
+    expect(await f.repositories.staffAssignments.findById('clerk-cg1')).toBeUndefined()
+    await dispatchSchoolCommand(f.service.commands, 'removeStaffMember', { staffId: 'clerk' })
+    expect(await f.repositories.staffMembers.findById('clerk')).toBeUndefined()
+
+    await f.repositories.guardians.save(new Guardian({ id: 'spare-guardian', schoolId: 'sch1', firstName: 'Spare', lastName: 'Guardian' }))
+    await dispatchSchoolCommand(f.service.commands, 'removeGuardian', { guardianId: 'spare-guardian' })
+    expect(await f.repositories.guardians.findById('spare-guardian')).toBeUndefined()
+
+    const group = (await f.repositories.classGroups.findById('cg1'))!
+    await f.repositories.classGroups.save(new ClassGroup(withShortName({ ...group.data, id: 'empty-class', name: 'Empty class' })))
+    await dispatchSchoolCommand(f.service.commands, 'removeClassGroup', { classGroupId: 'empty-class' })
+    expect(await f.repositories.classGroups.findById('empty-class')).toBeUndefined()
+    await expect(dispatchSchoolCommand(f.service.commands, 'removeClassGroup', { classGroupId: 'cg1' })).rejects.toMatchObject({ code: 'CLASS_GROUP_HAS_DEPENDENCIES' })
+  })
+
+  test('announcement edits keep status; announcements and targets are removed by command', async () => {
+    const f = await createReportCardContext()
+    await f.repositories.announcements.save(new Announcement({ id: 'news', schoolId: 'sch1', title: 'News', content: 'Draft', expiresAt: new Date('2027-01-01') }))
+    await f.repositories.announcementTargets.save(new AnnouncementTarget({ id: 'news-school', announcementId: 'news', targetKind: AnnouncementTargetKind.School }))
+    const draft = (await f.repositories.announcements.findById('news'))!
+    await dispatchSchoolCommand(f.service.commands, 'updateAnnouncement', { announcementId: 'news', content: 'Final text', expiresAt: null })
+    const updated = (await f.repositories.announcements.findById('news'))!
+    expect(updated.data).toMatchObject({ title: 'News', content: 'Final text', status: draft.status })
+    expect(updated.expiresAt).toBeUndefined()
+    await expect(dispatchSchoolCommand(f.service.commands, 'updateAnnouncement', { announcementId: 'news', status: 'published' })).rejects.toThrow()
+    await dispatchSchoolCommand(f.service.commands, 'removeAnnouncementTarget', { announcementTargetId: 'news-school' })
+    expect(await f.repositories.announcementTargets.findById('news-school')).toBeUndefined()
+    await dispatchSchoolCommand(f.service.commands, 'removeAnnouncement', { announcementId: 'news' })
+    expect(await f.repositories.announcements.findById('news')).toBeUndefined()
   })
 })

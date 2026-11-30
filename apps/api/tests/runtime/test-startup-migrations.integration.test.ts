@@ -1,14 +1,14 @@
-import { PGlite } from '@electric-sql/pglite'
+import { readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import {
   getMigrationsFolder,
   MIGRATIONS_SCHEMA,
   SCHOOL_MIGRATIONS_TABLE,
 } from '@edaya/adaptor-postgres'
+import { PGlite } from '@electric-sql/pglite'
 import { describe, expect, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pglite'
-import { readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
 import { runStartupMigrations } from '@/runtime/shared/run-startup-migrations'
 
 function schoolMigrationCount(): number {

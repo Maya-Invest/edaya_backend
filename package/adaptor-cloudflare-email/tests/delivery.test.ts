@@ -1,6 +1,6 @@
-import { expect, test } from 'bun:test'
-import { AccountInvitationKind } from '@edaya/core'
 import type { EmailSendInput } from '@edaya/core'
+import { AccountInvitationKind } from '@edaya/core'
+import { expect, test } from 'bun:test'
 import { CloudflareBusinessEmail, CloudflareInvitationEmail, CloudflareOtpEmail } from '../src'
 
 test('each email purpose formats its own content and addresses the supplied recipient', async () => {

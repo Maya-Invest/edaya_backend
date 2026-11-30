@@ -1,12 +1,12 @@
-import { permitsPublicSave } from '@/lib/school-api/public-operations'
-import { describe, expect, it } from 'bun:test'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { CORE_ENTITY_KEYS } from '@edaya/service'
+import { describe, expect, it } from 'bun:test'
+import { permitsPublicSave } from '@/lib/school-api/public-operations'
 import { coreCommands, coreEntities, coreQueries } from '@/lib/school-api/registry'
+import { buildCoreRoutes } from '@/lib/school-api/routes'
 import { commandMessageResponseSchema, commandResponseByMethod } from '@/lib/school-api/schemas/command-responses'
 import { getQueryOptionFields } from '@/lib/school-api/schemas/helpers'
-import { buildCoreRoutes } from '@/lib/school-api/routes'
 
 const coreRoutePairs = buildCoreRoutes()
 
@@ -164,13 +164,24 @@ describe('core route registry contracts', () => {
       'disciplinaryActions',
       'studentDisciplinaryActions',
       'lessonSessions',
+      // People, access and messaging records (2026-11-29).
+      'staffMembers',
+      'teachers',
+      'guardians',
+      'guardianLinks',
+      'staffAssignments',
+      'teacherAssignments',
+      'announcements',
+      'announcementTargets',
+      'studentNotes',
+      'classGroups',
     ]))
   })
 
   it('answers the edit commands that replaced generic writes', () => {
-    for (const method of ['removeAssessment', 'removeIncident', 'removeDisciplinaryAction'] as const)
+    for (const method of ['removeAssessment', 'removeIncident', 'removeDisciplinaryAction', 'removeStaffMember', 'removeStaffAssignment', 'removeTeacher', 'removeTeacherAssignment', 'removeGuardian', 'removeClassGroup', 'removeAnnouncement', 'removeAnnouncementTarget'] as const)
       expect(commandResponseByMethod[method]).toBe(commandMessageResponseSchema)
-    for (const method of ['updateAssessment', 'updateIncident', 'updateLessonSession'] as const)
+    for (const method of ['updateAssessment', 'updateIncident', 'updateLessonSession', 'assignStaff', 'assignTeacher', 'updateTeacherProfile', 'updateTeacherStatus', 'updateAnnouncement'] as const)
       expect(commandResponseByMethod[method]).not.toBe(commandMessageResponseSchema)
   })
 

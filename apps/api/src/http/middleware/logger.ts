@@ -1,9 +1,9 @@
 import type { Context, MiddlewareHandler } from 'hono'
 import type { Env } from 'hono-pino'
-import { logger } from 'hono-pino'
+import type { AppBindings } from '@/http/bindings'
 import { randomUUID } from 'node:crypto'
 
-import type { AppBindings } from '@/http/bindings'
+import { logger } from 'hono-pino'
 import { createPinoLogger } from '@/runtime/shared/adapters/pino-logger'
 
 export function pinoLogger() {

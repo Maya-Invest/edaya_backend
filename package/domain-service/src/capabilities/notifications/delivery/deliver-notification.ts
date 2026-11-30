@@ -2,9 +2,9 @@ import type { AnnouncementPriority, LocalizedNotificationContent, NotificationEn
 import type { NotificationLocale } from '@edaya/notification-templates'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { AccessRepositories } from '../../shared/repositories'
-import { AccessPolicies, createSystemActorMetadata } from '@edaya/authorization'
 import { MessageDelivery } from '@edaya/core'
 import { renderSchoolEvent } from '@edaya/notification-templates'
+import { AccessPolicies, createSystemActorMetadata } from '../access'
 import { resolveRecipientSubjectId, uniqueNotificationRecipients } from './recipient-utils'
 
 export function buildNotificationDeliveryId(schoolId: string, sourceKey: string, subjectId: string, recipient: Pick<NotificationRecipient, 'kind' | 'id'>): string {

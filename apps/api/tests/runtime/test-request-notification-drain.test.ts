@@ -1,7 +1,7 @@
+import type { ApiRuntime } from '@/runtime/types'
 import { describe, expect, mock, test } from 'bun:test'
 import { closeRequestApiRuntime as closeLocalRequestApiRuntime } from '@/runtime/local/resolve-api-runtime'
 import { closeRequestApiRuntime as closeWorkerRequestApiRuntime } from '@/runtime/worker/resolve-api-runtime'
-import type { ApiRuntime } from '@/runtime/types'
 
 function createRuntime(options: {
   drain?: () => Promise<void>

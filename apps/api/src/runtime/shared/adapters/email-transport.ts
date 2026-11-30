@@ -1,7 +1,7 @@
 import type { EmailTransportPort } from '@edaya/core'
+import type { Environment } from '@/runtime/shared/env/schema'
 import { createCloudflareEmailTransport, createLocalEmailBinding } from '@edaya/adaptor-cloudflare-email'
 import { createLogEmailTransport } from '@edaya/adaptor-notify'
-import type { Environment } from '@/runtime/shared/env/schema'
 
 export function resolveEmailTransport(
   env: Environment,

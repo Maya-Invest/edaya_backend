@@ -1,10 +1,10 @@
 /// <reference types="@cloudflare/workers-types" />
 
-import type { Context } from 'hono'
 import type { ActorMetadata } from '@edaya/authorization'
 import type { SchoolService } from '@edaya/service'
-import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import type { Context } from 'hono'
 import type { AppBindings } from '@/http/bindings'
+import type { ApiSchoolApplication } from '@/lib/school-api/application'
 import { publishSchoolChanges } from '@/cron/scheduler/runtime'
 import { buildWorkerApiRuntime } from '@/runtime/worker/build-runtime'
 

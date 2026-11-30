@@ -1,9 +1,9 @@
-import { credentialLogPaths } from '@/lib/credential-log-paths'
 import type { LoggerPort } from '@edaya/core'
+import type { Logger } from 'pino'
 import type { Environment } from '@/runtime/shared/env/schema'
 import pino from 'pino'
-import type { Logger } from 'pino'
 import pretty from 'pino-pretty'
+import { credentialLogPaths } from '@/lib/credential-log-paths'
 
 const loggers = new Map<string, Logger>()
 let testLogDestination: pino.DestinationStream | undefined

@@ -1,5 +1,5 @@
-import { isPgliteDatabase } from '@edaya/adaptor-postgres'
 import type { Environment } from '@/runtime/shared/env/schema'
+import { isPgliteDatabase } from '@edaya/adaptor-postgres'
 
 export function runMigrationsOnStartup(
   env: Pick<Environment, 'DATABASE_URL'> & { RUN_MIGRATIONS_ON_STARTUP?: boolean },

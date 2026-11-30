@@ -2,6 +2,7 @@ import type { AttendanceRecord, Guardian } from '@edaya/core'
 import type { DeliverNotificationDeps } from '../delivery/deliver-notification'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
 import { AttendanceStatus, MessageDeliveryRecipientKind } from '@edaya/core'
+import { loadInBatches } from '../../shared/bounded-reads'
 import { accessRepositoriesOf, repositoriesOf } from '../../shared/repositories'
 import { deliverNotification } from '../delivery/deliver-notification'
 import { uniqueNotificationRecipients } from '../delivery/recipient-utils'
@@ -44,6 +45,8 @@ export async function handleAttendanceRecorded(
     repositories: contextRepositories,
   }
 
+  const notified = payload.records.filter(record => payload.correction || NOTIFY_STATUSES.has(record.status))
+  const students = new Map((await loadInBatches([...new Set(notified.map(record => record.studentId))], ids => contextRepositories.students.findByIds(ids))).map(student => [student.id, student]))
   for (const record of payload.records) {
     if (!payload.correction && !NOTIFY_STATUSES.has(record.status)) {
       continue
@@ -58,7 +61,7 @@ export async function handleAttendanceRecorded(
       continue
     }
 
-    const student = await contextRepositories.students.findById(record.studentId)
+    const student = students.get(record.studentId)
     const occurrence = await resolveAttendanceOccurrence(context, record)
     const classGroupName = await resolveClassGroupName(
       contextRepositories,
@@ -137,13 +140,14 @@ async function resolveAttendanceGuardianRecipients(
 ) {
   const repositories = repositoriesOf(context, ['guardianLinks', 'guardians'])
   const links = await repositories.guardianLinks.list({ studentId })
+  const guardians = new Map((await loadInBatches([...new Set(links.map(link => link.guardianId))], ids => repositories.guardians.findByIds(ids))).map(guardian => [guardian.id, guardian]))
   const recipients: Array<{ kind: MessageDeliveryRecipientKind, id: string }> = []
 
   for (const link of links) {
     if (!link.receivesAttendanceAlerts) {
       continue
     }
-    const guardian = await repositories.guardians.findById(link.guardianId)
+    const guardian = guardians.get(link.guardianId)
     if (!guardian || guardian.schoolId !== schoolId || !guardianAllowsNotifications(guardian)) {
       continue
     }

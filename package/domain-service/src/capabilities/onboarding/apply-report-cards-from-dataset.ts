@@ -1,10 +1,10 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingDataset, OnboardingDatasetGradeLevel } from './onboarding-dataset'
 import { randomUUID } from 'node:crypto'
-import { requireActorSchoolId } from '@edaya/authorization'
 import { BusinessRuleViolationError, createDefaultFamilyFeedbackTemplate, GradeLevel, ReportModule, withShortName } from '@edaya/core'
 import { repositoriesOf } from '../shared/repositories'
+import { requireActorSchoolId } from './access'
 import { datasetEntityId } from './dataset-bindings'
 
 export interface AppliedDatasetLevel {

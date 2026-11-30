@@ -1,6 +1,6 @@
 import type { BusinessMessage, InvitationMessage } from '@edaya/core'
-import { AccountInvitationKind } from '@edaya/core'
 import type { NotifyJobRow } from '../store/types'
+import { AccountInvitationKind } from '@edaya/core'
 
 export type DeliveryMetadata = Record<string, string> & Partial<Record<
   'templateVariables' | 'phoneMethod' | 'locale' | 'schoolName' | 'inviteeName' | 'actorKind' | 'expiresAt' | 'encryptedToken',

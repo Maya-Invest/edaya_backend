@@ -23,15 +23,24 @@ export type SchoolCommandKey
     | 'configurePeriodDefinition'
     | 'configureResource'
     | 'createClassGroup'
+    | 'removeClassGroup'
     | 'updateClassGroupConfiguration'
     | 'registerStaffMember'
     | 'registerTeacher'
     | 'updateStaffMemberStatus'
     | 'updateStaffMemberProfile'
+    | 'removeStaffMember'
     | 'updateTeacherSelfProfile'
+    | 'updateTeacherProfile'
+    | 'updateTeacherStatus'
+    | 'removeTeacher'
+    | 'assignTeacher'
+    | 'removeTeacherAssignment'
     | 'assignStaffToClass'
     | 'assignStaffToClassSubject'
     | 'assignStaffToLessonSession'
+    | 'assignStaff'
+    | 'removeStaffAssignment'
     | 'configureStaffPermissionScopeDefaults'
     | 'removeStaffPermission'
     | 'assignStaffPermission'
@@ -129,6 +138,7 @@ export type SchoolCommandKey
     | 'createStudentNote'
     | 'updateStudentNote'
     | 'updateGuardianProfile'
+    | 'removeGuardian'
     | 'updateGuardianStudentLink'
     | 'createSchedule'
     | 'saveSchedule'
@@ -146,6 +156,9 @@ export type SchoolCommandKey
     | 'generateClassGroupTimetable'
     | 'generateSchoolTimetable'
     | 'createAnnouncement'
+    | 'updateAnnouncement'
+    | 'removeAnnouncement'
+    | 'removeAnnouncementTarget'
     | 'addTarget'
     | 'publishAnnouncement'
     | 'recordDelivery'
@@ -250,15 +263,24 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'configurePeriodDefinition',
   'configureResource',
   'createClassGroup',
+  'removeClassGroup',
   'updateClassGroupConfiguration',
   'registerStaffMember',
   'registerTeacher',
   'updateStaffMemberStatus',
   'updateStaffMemberProfile',
+  'removeStaffMember',
   'updateTeacherSelfProfile',
+  'updateTeacherProfile',
+  'updateTeacherStatus',
+  'removeTeacher',
+  'assignTeacher',
+  'removeTeacherAssignment',
   'assignStaffToClass',
   'assignStaffToClassSubject',
   'assignStaffToLessonSession',
+  'assignStaff',
+  'removeStaffAssignment',
   'configureStaffPermissionScopeDefaults',
   'removeStaffPermission',
   'assignStaffPermission',
@@ -356,6 +378,7 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'createStudentNote',
   'updateStudentNote',
   'updateGuardianProfile',
+  'removeGuardian',
   'updateGuardianStudentLink',
   'createSchedule',
   'saveSchedule',
@@ -373,6 +396,9 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'generateClassGroupTimetable',
   'generateSchoolTimetable',
   'createAnnouncement',
+  'updateAnnouncement',
+  'removeAnnouncement',
+  'removeAnnouncementTarget',
   'addTarget',
   'publishAnnouncement',
   'recordDelivery',

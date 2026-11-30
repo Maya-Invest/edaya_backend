@@ -1,11 +1,11 @@
-import { expect, test } from 'bun:test'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
 import type { DatabaseHandle } from '@/runtime/types'
-import { createApiRuntime, createNotificationDispatcher } from '@/runtime/shared/create-api-runtime'
-import { resolveFileStorage } from '@/runtime/shared/adapters/file-storage'
-import { createPgliteTestEnv } from '../support/pglite-env'
 import { createNotifySqlFromDrizzle } from '@edaya/adaptor-notify'
+import { expect, test } from 'bun:test'
+import { resolveFileStorage } from '@/runtime/shared/adapters/file-storage'
 import { resolveSmsTransport } from '@/runtime/shared/adapters/sms-transport'
+import { createApiRuntime, createNotificationDispatcher } from '@/runtime/shared/create-api-runtime'
+import { createPgliteTestEnv } from '../support/pglite-env'
 
 for (const API_ORIGIN of ['https://staging.api.edayaplus.com', 'https://api.edayaplus.com']) {
   test(`${API_ORIGIN}: shared notification composition retains ordinary recipients and selects Worker adapters`, async () => {

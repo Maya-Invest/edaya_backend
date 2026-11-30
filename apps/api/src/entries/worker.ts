@@ -1,8 +1,8 @@
-/// <reference types="@cloudflare/workers-types" />
-import { isPaused, maintenanceResponse } from '@/operational-controls'
+import type { CronJobDispatchQueueBody } from '@/cron/cron-job-dispatch-payload'
 import { listTemplateDefinitions } from '@edaya/adaptor-docs'
 
-import type { CronJobDispatchQueueBody } from '@/cron/cron-job-dispatch-payload'
+/// <reference types="@cloudflare/workers-types" />
+import { isPaused, maintenanceResponse } from '@/operational-controls'
 
 // AJV uses code generation, which Workers allow only during module initialization.
 // Keep document validators eager while deferring the rest of the application.

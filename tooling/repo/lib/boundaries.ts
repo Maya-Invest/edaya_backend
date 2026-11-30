@@ -14,6 +14,8 @@ export interface BoundaryCheck {
   pattern: RegExp
   searchPath: string
   excludePath?: string
+  /** Files whose repo-relative path matches are exempt, for rules that allow one designated file per folder. */
+  excludeFile?: RegExp
 }
 
 export interface BoundaryViolation {
@@ -65,6 +67,13 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /this\.baseService\.repositories|this\.base\.repositories/,
     searchPath: 'package/domain-service/src/capabilities',
     excludePath: 'package/domain-service/src/capabilities/imports',
+  },
+  {
+    // Each capability reaches authorization through its own access.ts, so a policy change touches one file per area.
+    label: 'capability imports @edaya/authorization outside its access.ts',
+    pattern: /from ['"]@edaya\/authorization['"]/,
+    searchPath: 'package/domain-service/src/capabilities',
+    excludeFile: /\/capabilities\/[^/]+\/access\.ts$/,
   },
   {
     label: 'runtime imports http',
@@ -146,7 +155,7 @@ export function findBoundaryViolations(
     const excludedPrefix = check.excludePath
       ? `${resolve(repoRoot, check.excludePath).replaceAll('\\', '/')}/`
       : undefined
-    const matches = (statSync(searchDirectory).isFile() ? [searchDirectory] : [...walkFiles(searchDirectory)]).filter(filePath => !excludedPrefix || !filePath.replaceAll('\\', '/').startsWith(excludedPrefix)).flatMap(filePath => (
+    const matches = (statSync(searchDirectory).isFile() ? [searchDirectory] : [...walkFiles(searchDirectory)]).filter(filePath => !excludedPrefix || !filePath.replaceAll('\\', '/').startsWith(excludedPrefix)).filter(filePath => !check.excludeFile?.test(filePath.replaceAll('\\', '/'))).flatMap(filePath => (
       findMatchesInFile(filePath, check.pattern, repoRoot)
     ))
 

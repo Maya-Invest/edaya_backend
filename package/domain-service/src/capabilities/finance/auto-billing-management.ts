@@ -1,8 +1,8 @@
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 import { AUTO_BILLING_WORK_KIND } from './auto-billing'
 
 export async function getAutoBillingOptions(base: BaseSchoolService) {

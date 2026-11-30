@@ -1,15 +1,15 @@
+import type { SchoolApiRoutePair } from './shared'
 import type { AppRouteHandler } from '@/http/types'
-import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
-import { executeSchoolCommand } from '@/lib/school-api/execute-command'
-import { serializeCommandResult } from '@/lib/school-api/dispatch/commands'
-import { coreCommands } from '@/lib/school-api/registry'
-import { commandRouteOperation } from '@/lib/school-api/openapi/client-extensions'
 import { createRoute } from '@hono/zod-openapi'
 import * as HttpStatusCodes from 'stoker/http-status-codes'
 import { jsonContent } from 'stoker/openapi/helpers'
-import { coreRouteErrorResponses, validatedJson } from './shared'
-import type { SchoolApiRoutePair } from './shared'
+import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
+import { serializeCommandResult } from '@/lib/school-api/dispatch/commands'
+import { executeSchoolCommand } from '@/lib/school-api/execute-command'
+import { commandRouteOperation } from '@/lib/school-api/openapi/client-extensions'
+import { coreCommands } from '@/lib/school-api/registry'
 import { schoolApiPath } from './paths'
+import { coreRouteErrorResponses, validatedJson } from './shared'
 
 export function buildCommandRoutes(): SchoolApiRoutePair[] {
   const pairs: SchoolApiRoutePair[] = []

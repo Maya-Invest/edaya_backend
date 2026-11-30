@@ -1,9 +1,9 @@
-import { localOperations } from '../../../configuration/local-operations'
-import { Database } from 'bun:sqlite'
+import type { SchedulerDatabase } from '@/runtime/shared/adapters/sqlite-scheduler'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
-import type { SchedulerDatabase } from '@/runtime/shared/adapters/sqlite-scheduler'
+import { Database } from 'bun:sqlite'
+import { localOperations } from '../../../configuration/local-operations'
 
 export function localSchedulerPath(env: Record<string, unknown>) {
   return resolve(localOperations(env).directory, 'scheduler.sqlite')

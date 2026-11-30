@@ -1,7 +1,6 @@
 import type { Attachment, ResourceAccessScope, SchoolIssuanceAssetPurpose } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AttachmentReadPolicy, AttachmentUploadPolicy } from '../files/attachment-purpose-access'
-import { denyResourceAccess } from '@edaya/authorization'
 import {
   AttachmentOwnerKind,
   AttachmentStatus,
@@ -14,8 +13,9 @@ import {
   SCHOOL_SIGNATURE_PURPOSE,
   SCHOOL_STAMP_PURPOSE,
 } from '@edaya/core'
-import { validateAttachmentSave } from '../../services/entities/config/school/attachment'
+import { validateAttachmentSave } from '../files/entity-configs/attachment'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 const SCHOOL_ACTOR_KINDS = new Set(['staff', 'teacher', 'guardian', 'student', 'system'])

@@ -1,10 +1,11 @@
 import type { ReportModuleInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { ReportConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, GradeLevel, ReportModule, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { loadInBatches } from '../shared/bounded-reads'
+import { denyResourceAccess } from './access'
 import { academicStateLock } from './marks-state'
 import { invalidateReportConfiguration } from './report-configuration'
 
@@ -94,8 +95,9 @@ export class ReportConfigurationWorkflow {
           const assignments = input.assignments ?? []
           if (new Set(assignments.map(row => row.subjectId)).size !== assignments.length)
             throw new BusinessRuleViolationError('REPORT_SUBJECT_DUPLICATED', 'Assign each subject once per command')
+          const subjects = new Map((await loadInBatches(assignments.map(row => row.subjectId), ids => repositories.subjects.findByIds(ids))).map(subject => [subject.id, subject]))
           for (const assignment of assignments) {
-            const subject = await repositories.subjects.findById(assignment.subjectId)
+            const subject = subjects.get(assignment.subjectId)
             if (!subject || subject.schoolId !== level.schoolId || subject.gradeLevelId !== level.id || subject.academicYearId !== input.academicYearId)
               denyResourceAccess()
             if (assignment.moduleId)

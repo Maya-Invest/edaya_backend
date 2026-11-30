@@ -1,6 +1,6 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { StudentClassEnrollment } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import type { SubjectParticipationRepositories } from './repositories'
 import { StudentSubjectEnrollment } from '@edaya/core'
 import { enrollmentBounds, persistSubjectEnrollment } from './persistence'

@@ -1,12 +1,12 @@
 import type { ClaimedDurableWork, GradingPolicy } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { SchoolApplication } from '../../services/school-application'
-import { createSystemActorMetadata } from '@edaya/authorization'
 import { GradeLevel, ReportCardAggregationSource, ReportCardResult, ReportCardResultStatus, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { AssessmentsServiceWorkflow } from '../assessments/assessments-workflow'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
 import { repositoriesOf } from '../shared/repositories'
+import { createSystemActorMetadata } from './access'
 import { GRADING_RECALCULATE_KIND, recalculateGrade } from './grading'
 import { academicStateLock } from './marks-state'
 

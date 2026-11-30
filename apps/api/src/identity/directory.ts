@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm'
-import { sql } from 'drizzle-orm'
 import type { IdentityRuntime } from './runtime'
 import type { DirectoryClient } from './server'
+import { sql } from 'drizzle-orm'
 
 function rows<T>(result: unknown): T[] {
   if (Array.isArray(result))

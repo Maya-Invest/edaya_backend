@@ -1,6 +1,6 @@
 import type { CloudflareEmailBinding } from './transport'
-import { EmailSubmissionRejected } from './transport'
 import { z } from 'zod'
+import { EmailSubmissionRejected } from './transport'
 
 const deliveryResponse = z.object({
   success: z.literal(true),

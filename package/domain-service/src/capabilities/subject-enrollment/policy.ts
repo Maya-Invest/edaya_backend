@@ -1,7 +1,7 @@
 import type { ClassSubject, Subject } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { BusinessRuleViolationError } from '@edaya/core'
-import { validateSubjectSave } from '../../services/entities/config/academics/subject'
+import { validateSubjectSave } from '../academics/entity-configs/subject'
 import { accessRepositoriesOf } from '../shared/repositories'
 import { reconcileSubjectChange } from './mutation-hooks'
 

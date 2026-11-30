@@ -1,8 +1,8 @@
-import type { AuthorizationRepositories, SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { GrantScope, Permission, PermissionResolutionWarning, StaffManualPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
-import { AccessFacts, assertGrantDelegation, validateGrantTargets } from '@edaya/authorization'
+import type { AuthorizationRepositories, SchoolScopedActorMetadata } from './access'
 import { BusinessRuleViolationError, grantScopesEquivalent, StaffManualPermissionAssignment as ManualAssignment, StaffPermissionProfileBinding as ProfileBinding, scopesForPermission, StaffPermissionAssignment } from '@edaya/core'
+import { AccessFacts, assertGrantDelegation, validateGrantTargets } from './access'
 
 export interface PermissionGrantChange {
   staffId: string

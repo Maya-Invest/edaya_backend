@@ -1,7 +1,7 @@
 import { MessageDeliveryRecipientKind } from '@edaya/core'
 import { expect, test } from 'bun:test'
-import { createNotifyNotificationGateway } from '../src/notification-gateway'
 import { drainPendingSchoolNotifications } from '../src/jobs/drain-jobs'
+import { createNotifyNotificationGateway } from '../src/notification-gateway'
 import { createTestNotifyRuntime } from './harness'
 
 test('partial device failure retries only that installation; token rotation and logout remain isolated', async () => {

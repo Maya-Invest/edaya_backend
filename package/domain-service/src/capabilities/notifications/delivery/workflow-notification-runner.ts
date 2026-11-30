@@ -1,7 +1,7 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { NotificationGatewayPort } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { BaseSchoolService } from '../../../services/base-school-service'
+import type { SchoolScopedActorMetadata } from '../access'
 import type { NotificationTemplateService } from '../templates/notification-template-service'
 
 export interface WorkflowNotificationContext {

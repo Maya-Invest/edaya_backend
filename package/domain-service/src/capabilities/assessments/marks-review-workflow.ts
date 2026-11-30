@@ -1,11 +1,11 @@
 import type { Assessment } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { Assessment as AssessmentEntity, AssessmentResult as AssessmentResultEntity, BusinessRuleViolationError } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { academicStateLock, assertMarkDesignation, assertMarksDraft, assertMarksRevision, assessmentRoster, invalidateAssessmentDrafts } from '../academics/marks-state'
 import { ASSESSMENT_RESULT_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
+import { denyResourceAccess } from './access'
 
 export interface MarksReviewInput {
   requestId: string

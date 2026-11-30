@@ -1,16 +1,16 @@
-import { MessageDeliveryStatus } from '@edaya/core'
-import { seedAuthorizationRelationships } from '../../../../package/adaptor-postgres/tests/support/authorization-database'
-import type { ApiRuntime } from '@/runtime/types'
 import type { SchedulerMessage } from '@edaya/service'
+import type { ApiRuntime } from '@/runtime/types'
 import { observeSchoolWork, SchoolSchedulerSignals } from '@edaya/adaptor-postgres'
+import { MessageDeliveryStatus } from '@edaya/core'
+import { schedulerLeaseMs } from '@edaya/service'
 import { expect, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pglite'
 import { consumeScheduler, publishSchoolChanges, tickScheduler } from '@/cron/scheduler/runtime'
-import { SqliteScheduler } from '@/runtime/shared/adapters/sqlite-scheduler'
-import { schedulerLeaseMs } from '@edaya/service'
 import { openLocalScheduler } from '@/runtime/local/scheduler-database'
-import { useNativePolicyApps } from '../support/native-policy-app'
+import { SqliteScheduler } from '@/runtime/shared/adapters/sqlite-scheduler'
 import { sqliteSchedulerAdmin } from '@/runtime/shared/adapters/sqlite-scheduler-admin'
+import { seedAuthorizationRelationships } from '../../../../package/adaptor-postgres/tests/support/authorization-database'
+import { useNativePolicyApps } from '../support/native-policy-app'
 
 const fixture = useNativePolicyApps()
 test('committed deadlines, lost publication, cancellation and replay use the migrated School database', async () => {

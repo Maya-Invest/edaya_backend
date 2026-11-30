@@ -1,11 +1,11 @@
-import { resolveFcmTransport } from '@edaya/adaptor-fcm'
-import { methodEnabled } from '@/lib/sms-config'
-import { schoolDeliveryAdapters, schoolPhoneAdapters, whatsAppClient } from './adapters/school-delivery'
-import { resolveSmsRouter } from './adapters/sms-router'
-import { createSystemActorMetadata } from '@edaya/authorization'
-import { resolveInvitationDispatchRecipient, resolveNotificationDispatchRecipient } from '@edaya/service'
-import { SchoolSchedulerSignals, transactionContext } from '@edaya/adaptor-postgres'
+import type { NotifyRuntime, NotifySql, NotifyWriter } from '@edaya/adaptor-notify'
 import type { PostgresTransactionalDb } from '@edaya/adaptor-postgres'
+import type { SmsTransportPort } from '@edaya/core'
+import type { IdentityClient } from '../../identity/server/index'
+import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import type { Environment } from '@/runtime/shared/env/schema'
+import type { ApiRuntime, DatabaseHandle } from '@/runtime/types'
+import { resolveFcmTransport } from '@edaya/adaptor-fcm'
 import {
   createNotifyRuntime,
   createNotifySqlFromDrizzle,
@@ -16,20 +16,20 @@ import {
   replaceWhatsAppTemplateCatalog,
   sendJob,
 } from '@edaya/adaptor-notify'
-import type { NotifyRuntime, NotifySql, NotifyWriter } from '@edaya/adaptor-notify'
-import type { SmsTransportPort } from '@edaya/core'
-import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import { SchoolSchedulerSignals, transactionContext } from '@edaya/adaptor-postgres'
+import { createSystemActorMetadata } from '@edaya/authorization'
+import { resolveInvitationDispatchRecipient, resolveNotificationDispatchRecipient } from '@edaya/service'
 import { composeIdentity } from '@/identity/composition'
-import { applyInProcessNotifyDeliveryEvent } from '@/runtime/shared/adapters/notify-delivery-sink'
-import { isNotifyConfigured } from '@/runtime/shared/adapters/notification-gateway'
+import { methodEnabled } from '@/lib/sms-config'
 import { resolveEmailTransport } from '@/runtime/shared/adapters/email-transport'
-import { resolveSmsTransport } from '@/runtime/shared/adapters/sms-transport'
+import { isNotifyConfigured } from '@/runtime/shared/adapters/notification-gateway'
+import { applyInProcessNotifyDeliveryEvent } from '@/runtime/shared/adapters/notify-delivery-sink'
 import { createAppLogger } from '@/runtime/shared/adapters/pino-logger'
-import type { Environment } from '@/runtime/shared/env/schema'
-import type { ApiRuntime, DatabaseHandle } from '@/runtime/types'
-import type { IdentityClient } from '../../identity/server/index'
-
+import { resolveSmsTransport } from '@/runtime/shared/adapters/sms-transport'
 import { resolveWebappOrigin } from '@/runtime/shared/env/derived'
+import { schoolDeliveryAdapters, schoolPhoneAdapters, whatsAppClient } from './adapters/school-delivery'
+
+import { resolveSmsRouter } from './adapters/sms-router'
 import { invitationSecurity } from './invitation-security'
 
 export interface InitSchoolApplicationExtras {

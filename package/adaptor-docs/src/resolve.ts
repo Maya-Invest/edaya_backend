@@ -1,10 +1,10 @@
 import type { BrowserRunBinding } from './adapters/browser-run-pdf-renderer'
+import type { DocsRendererEnv } from './env'
+import type { PdfRenderer } from './ports/pdf-renderer'
 import { createBrowserRunPdfRenderer } from './adapters/browser-run-pdf-renderer'
 import { createChromePdfRenderer, detectChromeExecutable } from './adapters/chrome-pdf-renderer'
 import { createGotenbergPdfRenderer } from './adapters/gotenberg-pdf-renderer'
 import { createStubPdfRenderer } from './adapters/stub-pdf-renderer'
-import type { DocsRendererEnv } from './env'
-import type { PdfRenderer } from './ports/pdf-renderer'
 
 export type ResolvedPdfRendererKind = 'browser' | 'gotenberg' | 'chrome' | 'stub'
 

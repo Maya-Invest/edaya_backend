@@ -1,4 +1,5 @@
 import type { ChildProcess } from 'node:child_process'
+import type { PdfRenderer, PdfRenderInput } from '../ports/pdf-renderer'
 import { spawn } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
@@ -6,7 +7,6 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-import type { PdfRenderer, PdfRenderInput } from '../ports/pdf-renderer'
 
 const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

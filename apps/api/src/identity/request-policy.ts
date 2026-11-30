@@ -1,6 +1,6 @@
 import type { Environment } from './env'
-import { resolveAllowlistedApiOrigin } from './env'
 import { AuthError } from '@edaya/account'
+import { resolveAllowlistedApiOrigin } from './env'
 
 export function authCookieName(env: Environment) {
   return new URL(env.BETTER_AUTH_URL).protocol === 'https:' ? '__Host-edaya_session' : 'edaya_session'

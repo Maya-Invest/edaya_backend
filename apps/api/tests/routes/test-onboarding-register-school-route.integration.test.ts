@@ -1,9 +1,8 @@
-import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
-import { describe, expect, it } from 'bun:test'
-import indexRouter from '@/app-router'
 import type { AppBindings } from '@/http/types'
 import type { Environment } from '@/runtime/shared/env/schema'
+import { describe, expect, it } from 'bun:test'
 import { Hono } from 'hono'
+import indexRouter from '@/app-router'
 import {
   createAppRequest,
   createCoreRouteTestApp,
@@ -11,6 +10,7 @@ import {
   signInWithBearerThroughApp,
   signUpAuthUser,
 } from '../support/core-route-harness'
+import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 
 describe('onboarding register-school route', () => {
   it('registers a school and links the signed-in user as owner', async () => {

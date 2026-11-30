@@ -1,12 +1,13 @@
-import type { AnnouncementInput, AnnouncementTarget, AnnouncementTargetInput, MessageDeliveryRecipientKind, MessageDeliveryStatus, StaffMember } from '@edaya/core'
+import type { AnnouncementInput, AnnouncementTarget, AnnouncementTargetInput, MessageDeliveryRecipientKind, MessageDeliveryStatus, RemoveAnnouncementInput, RemoveAnnouncementTargetInput, StaffMember, UpdateAnnouncementInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { CommunicationsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess, isInteractiveActor } from '@edaya/authorization'
-import { Announcement, AnnouncementStatus, AnnouncementTarget as AnnouncementTargetEntity, BusinessRuleViolationError, MessageDeliveryStatus as DeliveryStatus, MessageDelivery, StaffMember as StaffMemberEntity } from '@edaya/core'
+import { Announcement, AnnouncementStatus, AnnouncementTarget as AnnouncementTargetEntity, BusinessRuleViolationError, MessageDeliveryStatus as DeliveryStatus, MessageDelivery, removeAnnouncementSchema, removeAnnouncementTargetSchema, StaffMember as StaffMemberEntity, updateAnnouncementSchema } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-
 import { ANNOUNCEMENT_PUBLISHED_EVENT_KEY, buildNotificationDeliveryId, runWorkflowNotifications } from '../notifications'
+
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { applyEdits } from '../shared/edits'
+import { denyResourceAccess, isInteractiveActor } from './access'
 
 export interface PublishAnnouncementInput {
   announcementId: string
@@ -134,6 +135,34 @@ export class CommunicationsServiceWorkflow extends BaseServiceWorkflow {
       const target = new AnnouncementTargetEntity(input)
       await this.baseService.entities.announcementTargets.save(target)
       return target
+    })
+  }
+
+  /** Text, priority and expiry; publishing and targeting have their own commands. */
+  async updateAnnouncement(raw: UpdateAnnouncementInput): Promise<Announcement> {
+    const { announcementId, ...changes } = updateAnnouncementSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.requireAnnouncement(announcementId)
+      const announcement = new Announcement(applyEdits(existing.data, changes))
+      await this.baseService.entities.announcements.save(announcement)
+      return announcement
+    })
+  }
+
+  async removeAnnouncement(raw: RemoveAnnouncementInput): Promise<void> {
+    const { announcementId } = removeAnnouncementSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireAnnouncement(announcementId)
+      await this.baseService.entities.announcements.delete(announcementId)
+    })
+  }
+
+  async removeAnnouncementTarget(raw: RemoveAnnouncementTargetInput): Promise<void> {
+    const { announcementTargetId } = removeAnnouncementTargetSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      if (!await this.baseService.entities.announcementTargets.findById(announcementTargetId))
+        denyResourceAccess()
+      await this.baseService.entities.announcementTargets.delete(announcementTargetId)
     })
   }
 

@@ -1,11 +1,12 @@
-import { permitsPublicSave } from '../public-operations'
-import { coreEntities } from '@/lib/school-api/registry'
-import { entityRouteOperation } from '@/lib/school-api/openapi/client-extensions'
-import { arraySchema } from '@/lib/school-api/schemas/helpers'
+import type { SchoolApiRoutePair } from './shared'
 import { createRoute, z } from '@hono/zod-openapi'
 import * as HttpStatusCodes from 'stoker/http-status-codes'
 import { jsonContent } from 'stoker/openapi/helpers'
 import { createMessageObjectSchema } from 'stoker/openapi/schemas'
+import { entityRouteOperation } from '@/lib/school-api/openapi/client-extensions'
+import { coreEntities } from '@/lib/school-api/registry'
+import { arraySchema } from '@/lib/school-api/schemas/helpers'
+import { permitsPublicSave } from '../public-operations'
 import {
   entityBatchDeleteHandler,
   entityBatchSaveHandler,
@@ -16,9 +17,8 @@ import {
   entityOneHandler,
   entitySaveHandler,
 } from './entity-handlers'
-import { coreRouteErrorResponses } from './shared'
-import type { SchoolApiRoutePair } from './shared'
 import { schoolApiPath } from './paths'
+import { coreRouteErrorResponses } from './shared'
 
 const idParamSchema = z.object({ id: z.string().min(1) }).openapi('CoreEntityIdParam')
 const deleteEntitySchema = z.object({ id: z.string().min(1) }).openapi('CoreEntityDelete')

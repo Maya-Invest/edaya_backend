@@ -1,10 +1,10 @@
 /* eslint-disable node/no-process-env */
-import { loadLocalConfiguration } from '../../../../configuration/index.ts'
-import { parseRuntimeEnv } from '@/runtime/shared/env/schema'
 import type { Environment } from '@/runtime/shared/env/schema'
 import {
   resolveRepoLocalDatabaseUrl,
 } from '@/runtime/shared/env/repo-root'
+import { parseRuntimeEnv } from '@/runtime/shared/env/schema'
+import { loadLocalConfiguration } from '../../../../configuration/index.ts'
 
 function normalizeLocalDataPaths(env: Environment): Environment {
   return {

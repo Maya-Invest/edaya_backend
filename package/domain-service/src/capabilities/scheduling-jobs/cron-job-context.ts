@@ -1,5 +1,5 @@
-import type { SystemActorMetadata } from '@edaya/authorization'
 import type { SchoolService } from '../../services/school-service'
+import type { SystemActorMetadata } from './access'
 
 export interface SchoolCronJobContext {
   readonly asOf: Date

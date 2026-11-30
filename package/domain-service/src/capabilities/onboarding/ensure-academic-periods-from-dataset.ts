@@ -1,4 +1,4 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingDataset } from './onboarding-dataset'
 import { AcademicPeriodType, BusinessRuleViolationError } from '@edaya/core'

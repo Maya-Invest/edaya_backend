@@ -1,8 +1,8 @@
+import type { Environment } from '@/runtime/shared/env/schema'
+import type { DatabaseHandle } from '@/runtime/types'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isPgliteDatabase, resolvePersistedPgliteDataDir } from '@edaya/adaptor-postgres'
-import type { Environment } from '@/runtime/shared/env/schema'
-import type { DatabaseHandle } from '@/runtime/types'
 import { createPgliteSchoolDatabase } from '@/runtime/shared/school-database'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..')

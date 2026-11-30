@@ -1,11 +1,11 @@
+import type { AppRouteHandler } from '@/http/types'
 import { classRosterMembersInput, studentDirectoryInput, studentDirectoryPage } from '@edaya/core'
 import { createRoute, z } from '@hono/zod-openapi'
 import { jsonContent } from 'stoker/openapi/helpers'
-import type { AppRouteHandler } from '@/http/types'
 import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
 import { queryRouteOperation } from '@/lib/school-api/openapi/client-extensions'
-import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 import { actorQueryHandler } from '@/lib/school-api/routes/actor-query-handler'
+import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 
 export const studentDirectoryQuery = studentDirectoryInput.openapi('StudentDirectoryQuery')
 export const classRosterMembersQuery = classRosterMembersInput.openapi('ClassRosterMembersQuery')

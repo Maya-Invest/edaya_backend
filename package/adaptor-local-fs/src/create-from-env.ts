@@ -1,5 +1,5 @@
-import { createLocalFileStorage } from './local-file-storage'
 import type { LocalFileStorageConfig, LocalFileStorageEnvironment } from './types'
+import { createLocalFileStorage } from './local-file-storage'
 import {
   DEFAULT_LOCAL_FILES_ROOT,
   DEFAULT_LOCAL_FILES_URL,

@@ -1,5 +1,5 @@
 import type { FixtureAttendanceMark, FixtureAttendanceSession, FixtureDataset } from '@edaya/fixtures'
-import type { AttendanceSeedPort } from './port'
+import type { AttendanceSeedMarkRef, AttendanceSeedPort } from './port'
 
 function attendanceSeedRecord(record: FixtureAttendanceMark) {
   const lessonSessionId = record.lessonSessionId
@@ -30,13 +30,13 @@ async function seedAttendanceSession(
     endTime: session.session.endTime,
   })
 
-  for (const record of session.records) {
-    const seedRecord = attendanceSeedRecord(record)
-    if (seedRecord.lessonSessionId !== lessonSessionId) {
-      throw new Error(`Attendance record ${record.id} lessonSessionId does not match materialized session`)
+  const marks = session.records.map(attendanceSeedRecord)
+  for (const mark of marks) {
+    if (mark.lessonSessionId !== lessonSessionId) {
+      throw new Error(`Attendance record ${mark.id} lessonSessionId does not match materialized session`)
     }
-    await port.recordAttendance(seedRecord)
   }
+  await port.recordLessonCall(lessonSessionId, marks)
 
   return session.records.length
 }
@@ -62,8 +62,16 @@ export async function seedDevAttendance(
 
   recordCount += await seedAttendanceSession(port, dataset.schoolId, attendanceSessions.todaySession)
 
+  const marksById = new Map<string, AttendanceSeedMarkRef>(
+    [...attendanceSessions.absenceSessions, attendanceSessions.todaySession]
+      .flatMap(session => session.records.map(attendanceSeedRecord))
+      .map(mark => [mark.id, { recordId: mark.id, lessonSessionId: mark.lessonSessionId, studentId: mark.studentId }]),
+  )
   for (const recordId of new Set<string>(attendanceSessions.pendingJustificationRecordIds)) {
-    await port.markJustificationPending(recordId, 'Awaiting parent justification')
+    const mark = marksById.get(recordId)
+    if (!mark)
+      throw new Error(`Pending justification ${recordId} is not a seeded attendance mark`)
+    await port.markJustificationPending(mark, 'Awaiting parent justification')
   }
 
   for (const day of dataset.extensions?.dailyAttendanceDays ?? []) {

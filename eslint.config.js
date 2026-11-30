@@ -73,10 +73,8 @@ export default antfu({
     }],
   },
 }, {
-  // The API and the delivery/storage adaptors keep their import order as written.
   files: ['apps/api/**', 'package/adaptor-{cloudflare-email,docs,fcm,local-fs,notify,r2,sms,whatsapp}/**'],
   rules: {
-    'perfectionist/sort-imports': 'off',
     'unicorn/filename-case': ['error', { case: 'kebabCase', ignore: ['README.md'] }],
   },
 }, {

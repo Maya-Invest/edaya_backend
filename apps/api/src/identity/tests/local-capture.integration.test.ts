@@ -2,9 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'bun:test'
+import { parseEnv } from '../env'
 import { createCapturedIdentity } from '../local/capture'
 import { createOtpDelivery } from '../otp-delivery'
-import { parseEnv } from '../env'
 
 const origin = 'http://127.0.0.1:9999'
 const source = { ALLOW_PUBLIC_ACCOUNT_REGISTRATION: true, NODE_ENV: 'development', RUNTIME: 'local', LOG_LEVEL: 'silent', BETTER_AUTH_SECRET: 'local-capture-disposable-secret-at-least-32-characters', BETTER_AUTH_URL: origin, FIRST_PARTY_API_ORIGINS: origin, TRUSTED_ORIGINS: origin, EMAIL_TRANSPORT: 'log' }

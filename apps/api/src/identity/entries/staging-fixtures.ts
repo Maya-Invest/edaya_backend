@@ -1,9 +1,9 @@
 /* eslint-disable node/no-process-env -- Local and fixture process configuration. */
-import { createAccountRepository, rows } from '@edaya/adaptor-account'
 import { createHash, randomBytes } from 'node:crypto'
-import { sql as query } from 'drizzle-orm'
 import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
+import { createAccountRepository, rows } from '@edaya/adaptor-account'
+import { sql as query } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { parseEnv } from '../env'

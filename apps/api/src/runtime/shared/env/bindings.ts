@@ -1,5 +1,5 @@
-import { resolveDatabaseUrl } from '@/runtime/shared/env/hyperdrive'
 import type { RuntimeBindings, RuntimeKind } from '@/runtime/types'
+import { resolveDatabaseUrl } from '@/runtime/shared/env/hyperdrive'
 
 export function inferRuntimeKind(source: RuntimeBindings): RuntimeKind {
   const value = source.RUNTIME

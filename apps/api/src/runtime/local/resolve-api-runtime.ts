@@ -1,9 +1,9 @@
 import type { Context } from 'hono'
+import type { AppBindings } from '@/http/bindings'
+import type { ApiRuntime } from '@/runtime/types'
 import { publishSchoolChanges } from '@/cron/scheduler/runtime'
 import { getApiRuntime } from '@/runtime/local/registry'
 import { drainRequestNotifications } from '@/runtime/shared/request-school-work'
-import type { AppBindings } from '@/http/bindings'
-import type { ApiRuntime } from '@/runtime/types'
 
 export async function resolveApiRuntime(c: Context<AppBindings>): Promise<ApiRuntime> {
   const existing = c.var.apiRuntime

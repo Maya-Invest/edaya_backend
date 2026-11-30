@@ -1,9 +1,9 @@
 import type { SmsRouterPort } from '@edaya/adaptor-sms'
 import type { Environment } from './env'
-import { createAuthEmailSenders } from './email'
-import { createAppLogger } from './logger'
 import { teacherCodeMessage } from '@edaya/notification-templates'
 import { methodEnabled, otpSmsEnabled } from '@/lib/sms-config'
+import { createAuthEmailSenders } from './email'
+import { createAppLogger } from './logger'
 
 export function quickCodeDelivery(env: Environment, sms: SmsRouterPort) {
   const email = createAuthEmailSenders(env, createAppLogger(env))

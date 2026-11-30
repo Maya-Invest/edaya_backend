@@ -1,9 +1,9 @@
-import { buildInMemoryApiRuntime } from '@/runtime/in-memory/build-runtime'
-import { buildLocalApiRuntime } from '@/runtime/local/build-runtime'
-import { createRuntimeRegistry } from '@/runtime/shared/process-registry'
-import { runMigrationsOnStartup as localRunMigrationsOnStartup } from '@/runtime/local/profile'
 import type { Environment } from '@/runtime/shared/env/schema'
 import type { ApiRuntime } from '@/runtime/types'
+import { buildInMemoryApiRuntime } from '@/runtime/in-memory/build-runtime'
+import { buildLocalApiRuntime } from '@/runtime/local/build-runtime'
+import { runMigrationsOnStartup as localRunMigrationsOnStartup } from '@/runtime/local/profile'
+import { createRuntimeRegistry } from '@/runtime/shared/process-registry'
 
 function runMigrationsOnStartup(env: Environment): boolean {
   if (env.RUNTIME === 'in-memory') {

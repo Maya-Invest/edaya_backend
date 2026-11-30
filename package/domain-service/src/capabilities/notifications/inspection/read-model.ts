@@ -8,8 +8,8 @@ import type {
   QueryOptions,
 } from '@edaya/core'
 import type { NotificationConfirmationLevel, NotificationInspectionChannel } from './confirmation'
-import { denyResourceAccess } from '@edaya/authorization'
 import { maskInvitationContact } from '@edaya/core'
+import { denyResourceAccess } from '../access'
 import { confirmChannel, inspectionChannel } from './confirmation'
 
 export interface NotificationDeliveryListFilters {

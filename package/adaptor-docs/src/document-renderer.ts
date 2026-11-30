@@ -1,6 +1,6 @@
 import type { DocumentRendererPort, DocumentRenderInput } from '@edaya/core'
-import { DocumentRenderError } from './errors'
 import type { PdfRenderer } from './ports/pdf-renderer'
+import { DocumentRenderError } from './errors'
 import { renderDocument } from './services/render-document'
 
 export interface CreateDocumentRendererOptions {

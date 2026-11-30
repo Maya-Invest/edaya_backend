@@ -1,6 +1,6 @@
 import type { Environment } from './env'
-import { createAccountRepository } from '@edaya/adaptor-account'
 import { randomUUID } from 'node:crypto'
+import { createAccountRepository } from '@edaya/adaptor-account'
 import { z } from 'zod'
 
 export const fixtureAccountsSchema = z.array(z.object({ email: z.string().email().transform(value => value.trim().toLowerCase()), name: z.string().min(1) }).strip()).min(1).max(1000).superRefine((accounts, context) => {

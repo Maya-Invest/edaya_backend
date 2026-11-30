@@ -1,12 +1,12 @@
 import type { AutoBillingRun, ClaimedDurableWork } from '@edaya/core'
 import type { SchoolApplication } from '../../services/school-application'
-import { createSystemActorMetadata } from '@edaya/authorization'
 import { ServiceEnrollmentSource, StudentServiceEnrollment } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
 import { repositoriesOf } from '../shared/repositories'
 import { acceptedCatalogTerms } from './accepted-catalog-terms'
+import { createSystemActorMetadata } from './access'
 import { assignmentLock, AUTO_BILLING_WORK_KIND, billingConfigurationRevision, isAutoBillingEligible } from './auto-billing'
 import { materializeServiceCharge } from './materialize-service-charge'
 

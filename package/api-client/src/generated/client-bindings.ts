@@ -123,53 +123,53 @@ export const clientBindings = {
       "staffMembers": {
         "publicName": "staff-members",
         "schemaName": "StaffMember",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "staffAssignments": {
         "publicName": "staff-assignments",
         "schemaName": "StaffAssignment",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "teachers": {
         "publicName": "teachers",
         "schemaName": "Teacher",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "teacherAssignments": {
         "publicName": "teacher-assignments",
         "schemaName": "TeacherAssignment",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "teacherUnavailabilities": {
@@ -435,27 +435,27 @@ export const clientBindings = {
       "announcements": {
         "publicName": "announcements",
         "schemaName": "Announcement",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "announcementTargets": {
         "publicName": "announcement-targets",
         "schemaName": "AnnouncementTarget",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "messageDeliveries": {
@@ -526,14 +526,14 @@ export const clientBindings = {
       "classGroups": {
         "publicName": "class-groups",
         "schemaName": "ClassGroup",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "classSubjects": {
@@ -682,40 +682,40 @@ export const clientBindings = {
       "guardians": {
         "publicName": "guardians",
         "schemaName": "Guardian",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "guardianLinks": {
         "publicName": "guardian-links",
         "schemaName": "GuardianStudentLink",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentNotes": {
         "publicName": "student-notes",
         "schemaName": "StudentNote",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentPhotoSubmissions": {
@@ -866,6 +866,11 @@ export const clientBindings = {
         "requestSchemaName": "CreateClassGroupCommand",
         "responseSchemaName": "ClassGroup"
       },
+      "removeClassGroup": {
+        "publicName": "remove-class-group",
+        "requestSchemaName": "RemoveClassGroupCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "updateClassGroupConfiguration": {
         "publicName": "update-class-group-configuration",
         "requestSchemaName": "UpdateClassGroupConfigurationCommand",
@@ -896,10 +901,40 @@ export const clientBindings = {
         "requestSchemaName": "UpdateStaffMemberProfileCommand",
         "responseSchemaName": "StaffMember"
       },
+      "removeStaffMember": {
+        "publicName": "remove-staff-member",
+        "requestSchemaName": "RemoveStaffMemberCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "updateTeacherSelfProfile": {
         "publicName": "update-teacher-self-profile",
         "requestSchemaName": "UpdateTeacherSelfProfileCommand",
         "responseSchemaName": "Teacher"
+      },
+      "updateTeacherProfile": {
+        "publicName": "update-teacher-profile",
+        "requestSchemaName": "UpdateTeacherProfileCommand",
+        "responseSchemaName": "Teacher"
+      },
+      "updateTeacherStatus": {
+        "publicName": "update-teacher-status",
+        "requestSchemaName": "UpdateTeacherStatusCommand",
+        "responseSchemaName": "Teacher"
+      },
+      "removeTeacher": {
+        "publicName": "remove-teacher",
+        "requestSchemaName": "RemoveTeacherCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
+      "assignTeacher": {
+        "publicName": "assign-teacher",
+        "requestSchemaName": "AssignTeacherCommand",
+        "responseSchemaName": "TeacherAssignment"
+      },
+      "removeTeacherAssignment": {
+        "publicName": "remove-teacher-assignment",
+        "requestSchemaName": "RemoveTeacherAssignmentCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "linkActorSubject": {
         "publicName": "link-actor-subject",
@@ -945,6 +980,16 @@ export const clientBindings = {
         "publicName": "assign-staff-to-lesson-session",
         "requestSchemaName": "AssignStaffToLessonSessionCommand",
         "responseSchemaName": "StaffAssignment"
+      },
+      "assignStaff": {
+        "publicName": "assign-staff",
+        "requestSchemaName": "AssignStaffCommand",
+        "responseSchemaName": "StaffAssignment"
+      },
+      "removeStaffAssignment": {
+        "publicName": "remove-staff-assignment",
+        "requestSchemaName": "RemoveStaffAssignmentCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "configureStaffPermissionScopeDefaults": {
         "publicName": "configure-staff-permission-scope-defaults",
@@ -1080,6 +1125,11 @@ export const clientBindings = {
         "publicName": "update-guardian-profile",
         "requestSchemaName": "UpdateGuardianProfileCommand",
         "responseSchemaName": "Guardian"
+      },
+      "removeGuardian": {
+        "publicName": "remove-guardian",
+        "requestSchemaName": "RemoveGuardianCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "updateGuardianStudentLink": {
         "publicName": "update-guardian-student-link",
@@ -1820,6 +1870,21 @@ export const clientBindings = {
         "publicName": "create-announcement",
         "requestSchemaName": "CreateAnnouncementCommand",
         "responseSchemaName": "Announcement"
+      },
+      "updateAnnouncement": {
+        "publicName": "update-announcement",
+        "requestSchemaName": "UpdateAnnouncementCommand",
+        "responseSchemaName": "Announcement"
+      },
+      "removeAnnouncement": {
+        "publicName": "remove-announcement",
+        "requestSchemaName": "RemoveAnnouncementCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
+      "removeAnnouncementTarget": {
+        "publicName": "remove-announcement-target",
+        "requestSchemaName": "RemoveAnnouncementTargetCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "addTarget": {
         "publicName": "add-target",

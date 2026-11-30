@@ -1,11 +1,11 @@
-import type { EdayaSparkS2sKeyMode } from '@edaya/authorization'
 import type { School } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { EdayaSparkS2sKeyMode } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import { randomUUID } from 'node:crypto'
-import { createSchoolBootstrapActor, provisionEdayaSparkReadS2sClient } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { repositoriesOf } from '../shared/repositories'
+import { createSchoolBootstrapActor, provisionEdayaSparkReadS2sClient } from './access'
 
 export interface RegisterSchoolOwnerSession {
   user: {

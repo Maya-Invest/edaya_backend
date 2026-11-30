@@ -2,9 +2,9 @@ import type { ClassGroup, Subject, SubjectMatter } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { randomUUID } from 'node:crypto'
 import { BusinessRuleViolationError, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus } from '@edaya/core'
-import { assertClassSubjectGradingMutable, assertClassSubjectUnused } from '../../services/entities/config/academics/class-subject'
 import { repositoriesOf } from '../shared/repositories'
 import { reconcileOffering } from '../subject-enrollment/reconcile'
+import { assertClassSubjectGradingMutable, assertClassSubjectUnused } from './entity-configs/class-subject'
 import { academicStateLock } from './marks-state'
 
 export interface SyncClassSubjectOptions {

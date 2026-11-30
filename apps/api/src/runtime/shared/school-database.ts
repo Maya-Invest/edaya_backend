@@ -1,5 +1,5 @@
-import { mkdirSync } from 'node:fs'
 import type { DatabaseHandle } from '@/runtime/types'
+import { mkdirSync } from 'node:fs'
 
 /** Worker/Hyperdrive pool options for node-postgres (`pg`). */
 export const postgresPoolOptions = {

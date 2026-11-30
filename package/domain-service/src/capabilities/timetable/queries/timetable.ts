@@ -1,7 +1,7 @@
 import type { Assessment, Filter, LessonSession, OccurrenceStatus } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
-import { effectiveAt } from '@edaya/authorization'
 import { AssessmentKind, normalizeDate, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
+import { effectiveAt } from '../access'
 
 export type TimetableEventKind = 'lesson' | 'assessment'
 

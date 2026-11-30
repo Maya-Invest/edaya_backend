@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
 import { AccountInvitationKind } from '@edaya/core'
+import { expect, test } from 'bun:test'
 import { SmsBusinessPhone, SmsInvitationPhone } from '../src'
 
 function router(sent: string[]) {

@@ -1,4 +1,4 @@
-import type { appendIncidentFollowUpSchema, AttachmentInput, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RemoveAssessmentInput, RemoveDisciplinaryActionInput, RemoveIncidentInput, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, UpdateAssessmentInput, UpdateIncidentInput, UpdateLessonSessionInput, validateTeacherLogbookSchema } from '@edaya/core'
+import type { appendIncidentFollowUpSchema, AssignTeacherInput, AttachmentInput, DecideMarksCorrectionInput, decideTeacherCorrectionSchema, editTeacherIncidentSchema, RejectMarksCorrectionInput, rejectTeacherCorrectionSchema, RemoveAnnouncementInput, RemoveAnnouncementTargetInput, RemoveAssessmentInput, RemoveClassGroupInput, RemoveDisciplinaryActionInput, RemoveGuardianInput, RemoveIncidentInput, RemoveStaffAssignmentInput, RemoveStaffMemberInput, RemoveTeacherAssignmentInput, RemoveTeacherInput, RequestMarksCorrectionInput, requestTeacherCorrectionSchema, ReviseMarksCorrectionInput, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, takeOverTeacherIncidentSchema, UpdateAnnouncementInput, UpdateAssessmentInput, UpdateIncidentInput, UpdateLessonSessionInput, UpdateTeacherProfileInput, UpdateTeacherStatusInput, validateTeacherLogbookSchema } from '@edaya/core'
 import type { z } from 'zod'
 import type {
   AcademicsServiceWorkflow,
@@ -232,15 +232,24 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     configurePeriodDefinition: payload => workflows.setup.configurePeriodDefinition(payload as ConfigurePeriodDefinitionInput),
     configureResource: payload => workflows.setup.configureResource(payload as ConfigureResourceInput),
     createClassGroup: payload => workflows.setup.createClassGroup(payload as CreateClassGroupInput),
+    removeClassGroup: payload => workflows.setup.removeClassGroup(payload as RemoveClassGroupInput),
     updateClassGroupConfiguration: payload => workflows.setup.updateClassGroupConfiguration(payload as UpdateClassGroupConfigurationInput),
     registerStaffMember: payload => workflows.setup.registerStaffMember(payload as RegisterStaffMemberInput),
     registerTeacher: payload => workflows.setup.registerTeacher(payload as RegisterTeacherInput),
     updateStaffMemberStatus: payload => workflows.setup.updateStaffMemberStatus(payload as UpdateStaffMemberStatusInput),
     updateStaffMemberProfile: payload => workflows.setup.updateStaffMemberProfile(payload as UpdateStaffMemberProfileInput),
+    removeStaffMember: payload => workflows.setup.removeStaffMember(payload as RemoveStaffMemberInput),
     updateTeacherSelfProfile: payload => workflows.setup.updateTeacherSelfProfile(payload as UpdateTeacherSelfProfileInput),
+    updateTeacherProfile: payload => workflows.setup.updateTeacherProfile(payload as UpdateTeacherProfileInput),
+    updateTeacherStatus: payload => workflows.setup.updateTeacherStatus(payload as UpdateTeacherStatusInput),
+    removeTeacher: payload => workflows.setup.removeTeacher(payload as RemoveTeacherInput),
+    assignTeacher: payload => workflows.setup.assignTeacher(payload as AssignTeacherInput),
+    removeTeacherAssignment: payload => workflows.setup.removeTeacherAssignment(payload as RemoveTeacherAssignmentInput),
     assignStaffToClass: payload => workflows.setup.assignStaffToClass(payload as AssignStaffInput),
     assignStaffToClassSubject: payload => workflows.setup.assignStaffToClassSubject(payload as AssignStaffInput),
     assignStaffToLessonSession: payload => workflows.setup.assignStaffToLessonSession(payload as AssignStaffInput),
+    assignStaff: payload => workflows.setup.assignStaff(payload as AssignStaffInput),
+    removeStaffAssignment: payload => workflows.setup.removeStaffAssignment(payload as RemoveStaffAssignmentInput),
     configureStaffPermissionScopeDefaults: payload => workflows.accessControl.configureStaffPermissionScopeDefaults(payload as Parameters<typeof workflows.accessControl.configureStaffPermissionScopeDefaults>[0]),
     removeStaffPermission: payload => workflows.accessControl.removeStaffPermission(payload as { assignmentId: string }),
     assignStaffPermission: payload => workflows.accessControl.assignStaffPermission(payload as Parameters<typeof workflows.accessControl.assignStaffPermission>[0]),
@@ -336,6 +345,7 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     createStudentNote: payload => workflows.student.createStudentNote(payload as CreateStudentNoteInput),
     updateStudentNote: payload => workflows.student.updateStudentNote(payload as UpdateStudentNoteInput),
     updateGuardianProfile: payload => workflows.student.updateGuardianProfile(payload as UpdateGuardianProfileInput),
+    removeGuardian: payload => workflows.student.removeGuardian(payload as RemoveGuardianInput),
     updateGuardianStudentLink: payload => workflows.student.updateGuardianStudentLink(payload as UpdateGuardianStudentLinkInput),
     createTeacherSignatureUpload: payload => workflows.documents.createTeacherSignatureUpload(payload as CreateTeacherSignatureUploadInput),
     completeTeacherSignatureUpload: payload => workflows.documents.completeTeacherSignatureUpload(payload as CompleteTeacherSignatureUploadInput),
@@ -377,6 +387,9 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     generateSchoolTimetable: payload => workflows.timetableGeneration.generateSchoolTimetable(payload as GenerateSchoolTimetableInput),
     // communications
     createAnnouncement: payload => workflows.communications.createAnnouncement(payload as CreateAnnouncementInput),
+    updateAnnouncement: payload => workflows.communications.updateAnnouncement(payload as UpdateAnnouncementInput),
+    removeAnnouncement: payload => workflows.communications.removeAnnouncement(payload as RemoveAnnouncementInput),
+    removeAnnouncementTarget: payload => workflows.communications.removeAnnouncementTarget(payload as RemoveAnnouncementTargetInput),
     addTarget: payload => workflows.communications.addTarget(payload as AddAnnouncementTargetInput),
     publishAnnouncement: payload => workflows.communications.publishAnnouncement(payload as PublishAnnouncementInput),
     recordDelivery: payload => workflows.communications.recordDelivery(payload as RecordDeliveryInput),

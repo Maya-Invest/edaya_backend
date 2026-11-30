@@ -1,7 +1,7 @@
-import { MessageDeliveryStatus } from '@edaya/core'
 import type { NormalizedDeliveryEvent } from '@edaya/core'
-import { createSystemActorMetadata } from '@edaya/authorization'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import { createSystemActorMetadata } from '@edaya/authorization'
+import { MessageDeliveryStatus } from '@edaya/core'
 
 const DELIVERY_STATUS_BY_EVENT = {
   sent: MessageDeliveryStatus.Sent,

@@ -1,7 +1,7 @@
-import type { ActorMetadata } from '@edaya/authorization'
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import type { CommandExecution } from '../../services/commands/command-execution'
 import type { SchoolService } from '../../services/school-service'
+import type { ActorMetadata } from './access'
 
 /** Public onboarding surface of `SchoolApplication` / `ApiSchoolApplication`. */
 export interface OnboardingSchoolApplication {

@@ -1,10 +1,10 @@
 import type { CoreEntityRepositories, Payment } from '@edaya/core'
 import type { EntityConfigFactory, EntityTenantResolver } from '../../../services/entities/entity-config'
-import { denyResourceAccess } from '@edaya/authorization'
 import { AttachmentOwnerKind, BusinessRuleViolationError, PaymentKind, PaymentStatus } from '@edaya/core'
 import { config } from '../../../services/entities/entity-config'
 import { dateTime } from '../../../services/entities/entity-config/helper-utils'
 import { indirectTenant } from '../../../services/entities/entity-config/tenant'
+import { denyResourceAccess } from '../access'
 import { assertSchoolCurrency } from '../school-currency'
 
 export const paymentConfig: EntityConfigFactory<Payment> = ({ repositories, atomicExecution }) =>

@@ -1,12 +1,12 @@
-import { Buffer } from 'node:buffer'
 import type { AppBindings } from '@/http/types'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import { Buffer } from 'node:buffer'
 import { createStaffActorMetadata } from '@edaya/authorization'
 import { IMPORT_MAX_FILE_BYTES } from '@edaya/core'
 import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
-import importsRouter from '@/routes/imports.routes'
 import { requestBodyLimit } from '@/http/middleware/request-body-limit'
+import importsRouter from '@/routes/imports.routes'
 
 function fixture(authenticated = true) {
   const received: unknown[] = []

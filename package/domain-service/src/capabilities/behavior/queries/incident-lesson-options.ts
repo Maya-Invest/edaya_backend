@@ -1,9 +1,9 @@
 import type { IncidentLessonOptionsInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { incidentLessonOptionsPageSize } from '@edaya/core'
 import { repositoriesOf } from '../../shared/repositories'
 import { scopedIdCursor } from '../../shared/scoped-id-cursor'
+import { denyResourceAccess } from '../access'
 
 export function readIncidentLessonOptions(base: BaseSchoolService, input: IncidentLessonOptionsInput) {
   const repositories = repositoriesOf(base, ['incidentLessonOptions'])

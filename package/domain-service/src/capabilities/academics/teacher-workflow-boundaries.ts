@@ -1,6 +1,6 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { CoreEntityKey, CoreEntityMap } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import { BusinessRuleViolationError } from '@edaya/core'
 
 /** Shared by single, batch and delete paths. Named commands own lifecycle transitions. */

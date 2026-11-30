@@ -1,6 +1,6 @@
 import type { InvitationDeliveryInput, InvitationDeliveryPort } from '@edaya/core'
-import { deliverInvitation, revokeInvitation } from './operations'
 import type { NotifyWriter } from './runtime'
+import { deliverInvitation, revokeInvitation } from './operations'
 
 export function createNotifyInvitationDeliveryPort(runtime: NotifyWriter): InvitationDeliveryPort {
   return {

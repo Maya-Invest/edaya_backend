@@ -1,5 +1,5 @@
-import type { AuthorizationRepositories } from '@edaya/authorization'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { AuthorizationRepositories } from './access'
 
 /** Anything that carries repositories: the base service, a handler context, the application. */
 export interface RepositoryOwner<Key extends keyof SchoolRepositories = keyof SchoolRepositories> {

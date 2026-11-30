@@ -1,9 +1,9 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { jsonContent } from 'stoker/openapi/helpers'
 import { queryRouteOperation } from '@/lib/school-api/openapi/client-extensions'
+import { actorQueryHandler } from '@/lib/school-api/routes/actor-query-handler'
 import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 import { guardianPeriodResultsResponseSchema as periodResults } from '@/lib/school-api/schemas/queries'
-import { actorQueryHandler } from '@/lib/school-api/routes/actor-query-handler'
 
 export const overviewQuery = z.object({ studentId: z.string().min(1), periodId: z.string().min(1) }).openapi('GuardianPeriodOverviewQuery')
 const overviewResponse = periodResults.omit({ marks: true }).openapi('GuardianPeriodOverview')

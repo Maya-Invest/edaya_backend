@@ -1,6 +1,6 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { Assessment, AssessmentResult, StudentClassEnrollment } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import { Assessment as AssessmentEntity, BusinessRuleViolationError } from '@edaya/core'
 import { loadParticipation, subjectRoster } from '../subject-enrollment/participation'
 

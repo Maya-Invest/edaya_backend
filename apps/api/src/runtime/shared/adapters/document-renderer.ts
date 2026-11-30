@@ -1,6 +1,6 @@
-import { createDocumentRenderer, resolvePdfRenderer } from '@edaya/adaptor-docs'
 import type { DocumentRendererPort, LoggerPort } from '@edaya/core'
 import type { Environment } from '@/runtime/shared/env/schema'
+import { createDocumentRenderer, resolvePdfRenderer } from '@edaya/adaptor-docs'
 
 export function isDocumentRendererConfigured(env: Environment | undefined): boolean {
   if (!env || env.LOG_LEVEL === 'silent' || env.RUNTIME === 'in-memory') {

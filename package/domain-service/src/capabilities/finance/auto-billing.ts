@@ -1,12 +1,12 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { AutoBillingRun, CatalogService } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import type { EntityConfigFactoryInput } from '../../services/entities/entity-config'
-import { resolveAuditActorId } from '@edaya/authorization'
+import type { SchoolScopedActorMetadata } from './access'
 import { BusinessRuleViolationError, CatalogServiceStatus, StudentClassEnrollmentStatus } from '@edaya/core'
 import { CommandExecution, digestCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { repositoriesOf } from '../shared/repositories'
+import { resolveAuditActorId } from './access'
 
 export const AUTO_BILLING_WORK_KIND = 'finance.auto-billing'
 export const assignmentLock = (feeId: string, studentId: string, yearId: string) => `service-assignment:${feeId}:${studentId}:${yearId}`

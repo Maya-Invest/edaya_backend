@@ -68,14 +68,15 @@ export class SchoolApplication {
 
   async accountRequiresPrivilegedTotp(accountId: string): Promise<boolean> {
     const repos = this.repositories
-    if ((await repos.platformUsers.findBySubjectId(accountId))?.isActive || await repos.schools.findOne({ ownerSubjectId: accountId }))
+    // Runs on every privileged sign-in: independent reads go out together, and each school membership is checked in parallel.
+    const [platformUser, ownedSchool, staff] = await Promise.all([
+      repos.platformUsers.findBySubjectId(accountId),
+      repos.schools.findOne({ ownerSubjectId: accountId }),
+      repos.staffMembers.list({ subjectId: accountId, isActive: true, accountKind: 'human' }),
+    ])
+    if (platformUser?.isActive || ownedSchool)
       return true
-    const staff = await repos.staffMembers.list({ subjectId: accountId, isActive: true, accountKind: 'human' })
-    for (const member of staff) {
-      if (await staffInvitationRequiresTotp(repos, member.schoolId, member.id))
-        return true
-    }
-    return false
+    return (await Promise.all(staff.map(member => staffInvitationRequiresTotp(repos, member.schoolId, member.id)))).some(Boolean)
   }
 
   async reviewInvitationClaim(digest: string) {

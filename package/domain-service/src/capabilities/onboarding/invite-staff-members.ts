@@ -1,10 +1,10 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingStaffInviteRoleKey } from './staff-invite-roles'
-import { AuthorizationError, AuthorizationErrorCode } from '@edaya/authorization'
 import { AccountInvitationContactChannel, AccountInvitationKind, BusinessRuleViolationError, presetScopeSelections } from '@edaya/core'
 import { ensureSchoolPermissionProfiles } from '../access-control/seed-staff-permission-profiles'
 import { repositoriesOf } from '../shared/repositories'
+import { AuthorizationError, AuthorizationErrorCode } from './access'
 import { getStaffInvitePermissionPreset } from './default-access-roles'
 import { ACCESS_ROLE_ID_BY_INVITE_ROLE, isOnboardingStaffInviteRoleKey } from './staff-invite-roles'
 

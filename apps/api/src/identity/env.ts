@@ -1,8 +1,8 @@
-import { methodEnabled, smsEnvironmentFields, validateSmsEnvironment } from '@/lib/sms-config'
-import { resolveTermsMode, termsModeSchema } from '@/lib/terms-mode'
 import process from 'node:process'
-
 import { z } from 'zod'
+import { methodEnabled, smsEnvironmentFields, validateSmsEnvironment } from '@/lib/sms-config'
+
+import { resolveTermsMode, termsModeSchema } from '@/lib/terms-mode'
 import { templatesSchema } from './phone-config'
 
 const envBoolean = z.preprocess((value) => {

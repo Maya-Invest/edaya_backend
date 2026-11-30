@@ -16,7 +16,6 @@ function isGuarded(fileName: string): boolean {
   if (SEAMS[path])
     return false
   return (path.startsWith('src/capabilities/') && !path.startsWith('src/capabilities/imports/') && path !== 'src/capabilities/shared/repositories.ts')
-    || path.startsWith('src/services/entities/config/')
     || path === 'src/services/entities/entity-config/tenant.ts'
 }
 

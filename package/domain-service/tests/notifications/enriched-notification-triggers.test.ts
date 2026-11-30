@@ -85,6 +85,7 @@ const schoolRepositories = {
       schoolId: 'sch1',
       subjectId: 'subject-stu1',
     }),
+    findByIds: async (ids: readonly string[]) => ids.map(id => ({ id, schoolId: 'sch1', subjectId: `subject-${id}` })),
   },
 }
 

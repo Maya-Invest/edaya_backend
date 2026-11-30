@@ -1,8 +1,8 @@
 import { AccountInvitationKind } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
 import { NotifySendError } from '../src/errors'
-import { drainPendingSchoolNotifications } from '../src/jobs/drain-jobs'
 import { createNotifyInvitationDeliveryPort } from '../src/invitation-delivery'
+import { drainPendingSchoolNotifications } from '../src/jobs/drain-jobs'
 import { createTestNotifyRuntime, unimplementedTestSms } from './harness'
 
 async function invitationHarness(options: Parameters<typeof createTestNotifyRuntime>[0] = {}) {

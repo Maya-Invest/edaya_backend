@@ -1,4 +1,5 @@
 export * from './announcement'
+export * from './announcement-commands'
 export * from './announcement-target'
 export * from './conversation'
 export * from './message-delivery'

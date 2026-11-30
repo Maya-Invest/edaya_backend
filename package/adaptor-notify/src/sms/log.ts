@@ -1,6 +1,6 @@
 import type { SmsTransportPort } from '@edaya/core'
-import { smsMessageReference } from '@edaya/core'
 import { createLogSmsProvider } from '@edaya/adaptor-sms'
+import { smsMessageReference } from '@edaya/core'
 
 export function createLogSmsTransport(log: (message: string, extra?: Record<string, unknown>) => void): SmsTransportPort {
   const provider = createLogSmsProvider(log)

@@ -1,8 +1,7 @@
-import type { AcademicPeriod, AcademicPeriodInput, AcademicYear, Attachment, AttachmentInput, ClassGroupInput, GradeLevel, GradeLevelInput, HumanIdentifierGroup, PeriodDefinition, PeriodDefinitionInput, Resource, ResourceAssignmentInput, ResourceInput, School, SchoolInput, StaffAssignment, StaffAssignmentInput, StaffMember, StaffMemberInput, StaffProfileRole, Teacher, TeacherInput } from '@edaya/core'
+import type { AcademicPeriod, AcademicPeriodInput, AcademicYear, AssignTeacherInput, Attachment, AttachmentInput, ClassGroupInput, GradeLevel, GradeLevelInput, HumanIdentifierGroup, PeriodDefinition, PeriodDefinitionInput, RemoveClassGroupInput, RemoveStaffAssignmentInput, RemoveStaffMemberInput, RemoveTeacherAssignmentInput, RemoveTeacherInput, Resource, ResourceAssignmentInput, ResourceInput, School, SchoolInput, StaffAssignment, StaffAssignmentInput, StaffMember, StaffMemberInput, StaffProfileRole, Teacher, TeacherAssignment, TeacherInput, UpdateTeacherProfileInput, UpdateTeacherStatusInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { SetupWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess } from '@edaya/authorization'
-import { AcademicPeriod as AcademicPeriodEntity, AcademicYear as AcademicYearEntity, AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, ClassGroup, GradeLevel as GradeLevelEntity, PeriodDefinition as PeriodDefinitionEntity, ResourceAssignment, Resource as ResourceEntity, School as SchoolEntity, StaffAssignment as StaffAssignmentEntity, StaffMember as StaffMemberEntity, Teacher as TeacherEntity, withShortName } from '@edaya/core'
+import { AcademicPeriod as AcademicPeriodEntity, AcademicYear as AcademicYearEntity, AccountInvitationKind, assignTeacherSchema, AttachmentOwnerKind, BusinessRuleViolationError, ClassGroup, GradeLevel as GradeLevelEntity, PeriodDefinition as PeriodDefinitionEntity, removeClassGroupSchema, removeStaffAssignmentSchema, removeStaffMemberSchema, removeTeacherAssignmentSchema, removeTeacherSchema, ResourceAssignment, Resource as ResourceEntity, School as SchoolEntity, StaffAssignment as StaffAssignmentEntity, StaffMember as StaffMemberEntity, TeacherAssignment as TeacherAssignmentEntity, Teacher as TeacherEntity, updateTeacherProfileSchema, updateTeacherStatusSchema, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { requireSchool } from '../../services/require-school'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
@@ -12,11 +11,13 @@ import { ensureSchoolPermissionProfiles } from '../access-control/seed-staff-per
 import { completeAttachmentUpload } from '../files/attachment-uploads'
 import { assertImmediatePortraitPhotoUrl } from '../files/profile-photo-access'
 import { assertGenericAttachmentIsNotPortrait } from '../files/profile-photo-uploads'
-
 import { removeAttachment } from '../files/remove-attachment'
+
 import { scheduleAccountInvitationIfEligible } from '../invitations'
 import { seedSchoolNotificationTemplates } from '../notifications/templates/seed-school-notification-templates'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { applyEdits } from '../shared/edits'
+import { denyResourceAccess } from './access'
 
 export interface CreateAcademicYearInput {
   id: string
@@ -546,6 +547,79 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
     return this.baseService.atomicExecution.execute(async () => {
       await this.baseService.entities.resourceAssignments.delete(resourceAssignmentId ?? id ?? '')
     })
+  }
+
+  /** Any scope (school, class, class subject or lesson); the scoped assign commands are kept for existing clients. */
+  async assignStaff(input: AssignStaffInput): Promise<StaffAssignment> {
+    return this.baseService.atomicExecution.execute(async () => this.saveStaffAssignment(input))
+  }
+
+  async removeStaffAssignment(raw: RemoveStaffAssignmentInput): Promise<void> {
+    const { staffAssignmentId } = removeStaffAssignmentSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.staffAssignments, staffAssignmentId)
+      await this.baseService.entities.staffAssignments.delete(staffAssignmentId)
+    })
+  }
+
+  async removeStaffMember(raw: RemoveStaffMemberInput): Promise<void> {
+    const { staffId } = removeStaffMemberSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.staffMembers, staffId)
+      await this.baseService.entities.staffMembers.delete(staffId)
+    })
+  }
+
+  /** Staff edit of a teacher's identity and contact details; omitted fields keep their value and null clears one. */
+  async updateTeacherProfile(raw: UpdateTeacherProfileInput): Promise<Teacher> {
+    const { teacherId, ...changes } = updateTeacherProfileSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.requireEntity(this.baseService.entities.teachers, teacherId)
+      await assertImmediatePortraitPhotoUrl(this.baseService, AttachmentOwnerKind.Teacher, teacherId, changes.photoUrl)
+      return this.saveConstructed(this.baseService.entities.teachers, new TeacherEntity(applyEdits(existing.data, changes)))
+    })
+  }
+
+  async updateTeacherStatus(raw: UpdateTeacherStatusInput): Promise<Teacher> {
+    const { teacherId, isActive } = updateTeacherStatusSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.requireEntity(this.baseService.entities.teachers, teacherId)
+      return this.saveConstructed(this.baseService.entities.teachers, new TeacherEntity({ ...existing.data, isActive }))
+    })
+  }
+
+  async removeTeacher(raw: RemoveTeacherInput): Promise<void> {
+    const { teacherId } = removeTeacherSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.teachers, teacherId)
+      await this.baseService.entities.teachers.delete(teacherId)
+    })
+  }
+
+  /** Creates or updates a teacher's class or subject assignment, keeping its original creation date. */
+  async assignTeacher(raw: AssignTeacherInput): Promise<TeacherAssignment> {
+    const input = assignTeacherSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.baseService.entities.teacherAssignments.findById(input.id)
+      return this.saveConstructed(this.baseService.entities.teacherAssignments, new TeacherAssignmentEntity({ ...input, createdAt: existing?.createdAt, updatedAt: existing ? new Date() : undefined }))
+    })
+  }
+
+  async removeTeacherAssignment(raw: RemoveTeacherAssignmentInput): Promise<void> {
+    const { teacherAssignmentId } = removeTeacherAssignmentSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.teacherAssignments, teacherAssignmentId)
+      await this.baseService.entities.teacherAssignments.delete(teacherAssignmentId)
+    })
+  }
+
+  /** Only a class with no pupils, subjects, lessons or other history can go; the entity check lists what blocks it. */
+  async removeClassGroup(raw: RemoveClassGroupInput): Promise<void> {
+    const { classGroupId } = removeClassGroupSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.classGroups, classGroupId)
+      await this.baseService.entities.classGroups.delete(classGroupId)
+    }, { lockKeys: [academicStateLock(this.baseService.actor.schoolId)] })
   }
 
   async registerAttachment(input: RegisterAttachmentInput): Promise<Attachment> {

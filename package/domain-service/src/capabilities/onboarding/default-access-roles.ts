@@ -1,5 +1,5 @@
-import { ACCOUNTANT_PERMISSIONS, COORDINATOR_PERMISSIONS } from '@edaya/authorization'
 import { corePermissionDefinition, Permission } from '@edaya/core'
+import { ACCOUNTANT_PERMISSIONS, COORDINATOR_PERMISSIONS } from './access'
 
 export interface StaffInvitePermissionPreset {
   id: string

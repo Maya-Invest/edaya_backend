@@ -1,8 +1,8 @@
 import type { SchoolApplication } from '../../services/school-application'
 import type { SchoolCronJobContext } from '../scheduling-jobs/cron-job-context'
-import { createSystemActorMetadata } from '@edaya/authorization'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
 import { repositoriesOf } from '../shared/repositories'
+import { createSystemActorMetadata } from './access'
 import { sweepExpiredStudentPortraitAttachments } from './student-photo-lifecycle'
 
 export const PRIVATE_FILE_CLEANUP_KIND = 'private-file.cleanup'

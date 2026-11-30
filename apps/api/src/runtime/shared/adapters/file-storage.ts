@@ -1,4 +1,5 @@
-import { createInMemoryFileStorage, noOpFileStorage } from '@edaya/core'
+import type { FileStoragePort, LoggerPort } from '@edaya/core'
+import type { Environment } from '@/runtime/shared/env/schema'
 import {
   createLocalFileStorageFromEnv,
   resolveLocalFileStorageConfig,
@@ -8,8 +9,7 @@ import {
   isR2FileStorageConfigured,
   resolveR2EndpointFromEnv,
 } from '@edaya/adaptor-r2'
-import type { FileStoragePort, LoggerPort } from '@edaya/core'
-import type { Environment } from '@/runtime/shared/env/schema'
+import { createInMemoryFileStorage, noOpFileStorage } from '@edaya/core'
 import { isPersistedLocalDataDeployment } from '@/dev/persisted-local-data'
 import { createLocalDevFileStorage } from '@/runtime/shared/adapters/local-dev-file-storage'
 import { resolveRepoLocalDataPath } from '@/runtime/shared/env/repo-root'

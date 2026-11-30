@@ -1,9 +1,9 @@
 import type { AttachmentOwnerKind, CommandJson } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { Attachment, BusinessRuleViolationError } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 
 interface RemovedAttachmentReference extends Record<string, CommandJson> {
   attachmentId: string

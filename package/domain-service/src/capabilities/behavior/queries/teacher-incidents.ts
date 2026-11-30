@@ -1,11 +1,11 @@
 import type { TeacherIncidentDetailInput, TeacherIncidentsInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import type { TeacherCorrectionsWorkflow } from '../../corrections/teacher-corrections-workflow'
-import { denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, teacherIncidentsPageSize } from '@edaya/core'
 import { z } from 'zod'
 import { repositoriesOf } from '../../shared/repositories'
 import { scopedIdCursor } from '../../shared/scoped-id-cursor'
+import { denyResourceAccess } from '../access'
 
 const boundary = z.tuple([z.string().datetime(), z.string().min(1)])
 export function getTeacherIncidents(base: BaseSchoolService, input: TeacherIncidentsInput) {

@@ -1,10 +1,10 @@
-import { resolveTermsMode, termsModeSchema } from '@/lib/terms-mode'
-import { smsEnvironmentFields, validateSmsEnvironment } from '@/lib/sms-config'
 import type { BrowserRunBinding } from '@edaya/adaptor-docs'
 import type { CloudflareEmailBinding } from '@edaya/adaptor-notify'
 import type { RuntimeBindings, RuntimeKind } from '@/runtime/types'
 import type { CronJobsQueueBinding } from '@/runtime/worker/adapters/cloudflare-queue-cron-job-dispatcher'
 import { z } from 'zod'
+import { smsEnvironmentFields, validateSmsEnvironment } from '@/lib/sms-config'
+import { resolveTermsMode, termsModeSchema } from '@/lib/terms-mode'
 import { inferRuntimeKind, prepareRuntimeBindings } from '@/runtime/shared/env/bindings'
 
 import { envBooleanSchema } from './boolean'

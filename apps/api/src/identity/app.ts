@@ -1,11 +1,11 @@
 import type { Environment } from './env'
+import type { IdentityRuntime } from './runtime'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
 import { isAccountAuthRoute } from './account-auth'
 import { toIdentityRequest } from './auth-request'
 import { resolveCorsOrigin } from './cors'
-import type { IdentityRuntime } from './runtime'
 import { resolveIdentityRuntime } from './runtime'
 
 export interface IdentityAppEnv {

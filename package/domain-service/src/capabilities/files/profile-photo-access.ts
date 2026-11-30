@@ -1,8 +1,7 @@
-import type { AccessPolicies } from '@edaya/authorization'
 import type { Attachment, ResourceAccessScope } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
+import type { AccessPolicies } from './access'
 import type { AttachmentReadPolicy, AttachmentUploadPolicy } from './attachment-purpose-access'
-import { denyResourceAccess } from '@edaya/authorization'
 import {
   AttachmentOwnerKind,
   AttachmentStatus,
@@ -19,6 +18,7 @@ import {
 import { documentArtifactReadPolicyForAttachment } from '../documents/document-artifact-access'
 import { isSchoolIssuanceAssetPurpose, schoolIssuanceAssetReadPolicy } from '../documents/issuance-asset-access'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 import { teacherSignatureReadPolicy } from './teacher-signatures'
 
 export async function requireCurrentGuardianStudentLink(

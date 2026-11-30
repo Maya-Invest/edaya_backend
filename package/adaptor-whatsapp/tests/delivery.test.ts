@@ -1,7 +1,7 @@
-import { expect, test } from 'bun:test'
-import { AccountInvitationKind, EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_VARIABLES } from '@edaya/core'
-import { WhatsAppBusinessPhone, WhatsAppClient, WhatsAppInvitationPhone, WhatsAppOtpPhone } from '../src'
 import type { BusinessTemplates } from '../src'
+import { AccountInvitationKind, EVENT_NOTIFICATION_TEMPLATE_KEYS, NOTIFICATION_TEMPLATE_VARIABLES } from '@edaya/core'
+import { expect, test } from 'bun:test'
+import { WhatsAppBusinessPhone, WhatsAppClient, WhatsAppInvitationPhone, WhatsAppOtpPhone } from '../src'
 
 test('every event maps both locales and submits the approved variable order', async () => {
   const bodies: { template: { language: { code: string }, components: { type: string, sub_type?: string, index?: string, parameters: { type: string, text: string }[] }[] } }[] = []

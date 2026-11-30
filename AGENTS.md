@@ -36,6 +36,7 @@ After permission, relationship, or seed changes, verify teacher and family porta
 | Package boundaries | [docs/reference/integrations-restructure.md](docs/reference/integrations-restructure.md) |
 | Architecture review and plan | [docs/proposals/backend-architecture-review-2026-11.md](docs/proposals/backend-architecture-review-2026-11.md) |
 | Client alignment checklist | [docs/proposals/client-alignment.md](docs/proposals/client-alignment.md) |
+| Client alignment plan | [docs/proposals/client-alignment-plan.md](docs/proposals/client-alignment-plan.md) |
 | Notification router | [docs/architecture/notification-router.md](docs/architecture/notification-router.md) |
 | Document renderer | [docs/architecture/document-renderer.md](docs/architecture/document-renderer.md) |
 | Platform actors and S2S keys | [docs/architecture/platform-actors-and-s2s-keys.md](docs/architecture/platform-actors-and-s2s-keys.md) |

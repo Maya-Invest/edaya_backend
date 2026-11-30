@@ -1,12 +1,12 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { ClassSubject, StudentClassEnrollment, Subject } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
 import type { EntityBusinessHooks } from '../../services/entities/managed-entity-service'
 import type { AccessRepositories } from '../shared/repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import type { SubjectParticipationRepositories } from './repositories'
-import { createAccessPolicies } from '@edaya/authorization'
 import { Permission } from '@edaya/core'
 import { invalidateReportConfiguration, subjectReportConfigurationChanged } from '../academics/report-configuration'
+import { createAccessPolicies } from './access'
 import { reconcileOffering, reconcilePlacement, reconcileSubjectPolicy } from './reconcile'
 
 export const placementParticipationHooks: EntityBusinessHooks<StudentClassEnrollment> = {

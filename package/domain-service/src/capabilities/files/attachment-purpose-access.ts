@@ -1,8 +1,8 @@
 import type { Attachment, ResourceAccessScope } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { attachmentPurposeSchema, GENERAL_ATTACHMENT_PURPOSE } from '@edaya/core'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 
 /** Internal hook from a named feature policy, never deserialized from a request. */
 export interface AttachmentReadPolicy {

@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
 import { AccountInvitationKind } from '@edaya/core'
+import { expect, test } from 'bun:test'
 import { createSmsRouter, SmsBusinessPhone, SmsInvitationPhone, SmsOtpPhone } from '../src'
 
 test('all three SMS purposes share routing while clients select only SMS', async () => {

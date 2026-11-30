@@ -1,4 +1,9 @@
 import type { AppRouteHandler } from '@/http/types'
+import { createPlatformUser, deactivatePlatformUser, listPlatformUsers, PlatformPolicies } from '@edaya/authorization'
+import { BusinessRuleViolationError } from '@edaya/core'
+import { createRoute, z } from '@hono/zod-openapi'
+import * as HttpStatusCodes from 'stoker/http-status-codes'
+import { jsonContent } from 'stoker/openapi/helpers'
 import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
 import {
   createPlatformUserRequestSchema,
@@ -6,14 +11,9 @@ import {
   platformUserResponseSchema,
   serializePlatformUser,
 } from '@/lib/platform/schemas'
-import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 import { clientRouteOperation } from '@/lib/school-api/openapi/client-extensions'
 import { schoolApiPath } from '@/lib/school-api/routes/paths'
-import { BusinessRuleViolationError } from '@edaya/core'
-import { createPlatformUser, deactivatePlatformUser, listPlatformUsers, PlatformPolicies } from '@edaya/authorization'
-import { createRoute, z } from '@hono/zod-openapi'
-import * as HttpStatusCodes from 'stoker/http-status-codes'
-import { jsonContent } from 'stoker/openapi/helpers'
+import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 
 export const getPlatformMeRoute = createRoute({
   method: 'get',

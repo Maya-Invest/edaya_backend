@@ -1,11 +1,11 @@
-/* eslint dot-notation: "off" -- Import snapshots are index-signature records. */
-import type { AccessPolicies } from '@edaya/authorization'
 import type { CoreEntityKey, CoreEntityMap, ImportBatch, ImportJson, ImportRecord, ImportReferenceAssertion, ImportReferenceScope, ImportRow, ImportType, QueryOptions } from '@edaya/core'
 import type { SchoolService } from '../../services/school-service'
-import { ImportAccessPolicy, importResources } from '@edaya/authorization'
+/* eslint dot-notation: "off" -- Import snapshots are index-signature records. */
+import type { AccessPolicies } from './access'
 import { AcademicDiscipline, applyImportCollection, applyImportScalars, BusinessRuleViolationError, ClassGroup, Guardian, GuardianStudentLink, IMPORT_TEMPLATES, isBlankImportValue, normalizeHumanIdentifier, normalizeImportKey, normalizeReferenceText, PaymentMethod, PlacementStatus, resolveImportReference, ServiceEnrollmentStatus, StaffMember, Student, StudentAcademicYearProfile, StudentClassEnrollmentStatus, Subject, SubjectMatter, suggestShortName, Teacher, TeacherAcademicYearProfile, TeacherAssignment, withShortName } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
 import { acceptedCatalogTerms } from '../finance/accepted-catalog-terms'
+import { ImportAccessPolicy, importResources } from './access'
 import { importJson, normalizeImportValues } from './normalization'
 
 export class ImportBusinessIssue extends BusinessRuleViolationError {

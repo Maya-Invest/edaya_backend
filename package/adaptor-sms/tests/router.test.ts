@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
 import { smsMessageReference } from '@edaya/core'
+import { expect, test } from 'bun:test'
 import { createSmsRouter } from '../src'
 
 const message = { to: '+2250712345678', body: 'test', attemptId: 'attempt' }

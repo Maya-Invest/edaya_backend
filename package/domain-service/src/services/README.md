@@ -12,7 +12,7 @@ src/
     runtime/              # Entity/command catalogs, core-entity-map re-exports
     entities/
       managed-entity-service.ts
-      config/             # Per-entity *Config factories
+      config/index.ts     # Registry barrel: re-exports every capability's entity configs
       entity-config/      # Tenant, auth, and config DSL
     commands/             # School command handlers (catalog dispatch)
     account-linking/      # Link platform subjects to actors
@@ -31,12 +31,16 @@ src/
 |------|----------|
 | New entity or command catalog entry | `services/runtime/` |
 | Managed-entity CRUD orchestration | `services/entities/managed-entity-service.ts` |
-| Entity tenant and business validation config | `services/entities/config/<context>/` |
 | Multi-step business process | `capabilities/<context>/<context>-workflow.ts`, reading only the repositories its scope declares in `services/runtime/workflow-repository-catalog.ts` |
 | Capability read model | `capabilities/<context>/queries/` |
-| Capability entity configs | `capabilities/<context>/entity-configs/` |
+| Entity tenant and business validation config | `capabilities/<context>/entity-configs/` (the config linter keeps `services/entities/config/` to its `index.ts`) |
 | Command handler wired to catalog | `services/commands/school-command-handlers.ts` |
 | Actor ↔ subject linking | `services/account-linking/` |
+
+Each capability folder also holds:
+
+- `access.ts`, its only importer of `@edaya/authorization` (the boundary check rejects direct imports elsewhere in `capabilities/`), so a policy change touches one file per area;
+- `command-schemas.ts`, the plain-zod input schemas for its commands. The API wraps each with `.openapi('Name')` and adds nothing else; schemas that build on a named OpenAPI component stay in `apps/api/src/lib/school-api/schemas/commands.ts` so the document keeps its `$ref`s. New command inputs go in `command-schemas.ts` or, when the use case parses them, next to the entity in `@edaya/core`.
 
 Workflows receive a `BaseSchoolService` for authorization, entities and gateways, and pick their repositories with `pickWorkflowRepositories(<scope>, base.repositories)`; the boundary check rejects `this.base.repositories` inside `capabilities/`.
 
@@ -46,7 +50,7 @@ Standalone capability functions declare what they read in one of three ways:
 - `accessRepositoriesOf(base, [...extras])` when they build their own `AccessPolicies`, which reads every authorization repository.
 - A `Pick<SchoolRepositories, …>` parameter (or a named alias such as `SubjectParticipationRepositories`) when a caller hands repositories in.
 
-`tests/services/capability-repository-dependencies.test.ts` uses the type checker to fail on any read from the full bundle in `capabilities/` (except `imports/`) and `services/entities/config/`. It allows only the engine seams: entity-config factories naming their own repository, the notification trigger and handler registries, and `prepareBatch`. Workflows that need the creation helpers extend `capabilities/shared/base-service-workflow.ts`. The boundary check also rejects new `services/workflows` or `services/queries` modules.
+`tests/services/capability-repository-dependencies.test.ts` uses the type checker to fail on any read from the full bundle in `capabilities/` (except `imports/`). It allows only the engine seams: entity-config factories naming their own repository, the notification trigger and handler registries, and `prepareBatch`. Workflows that need the creation helpers extend `capabilities/shared/base-service-workflow.ts`. The boundary check also rejects new `services/workflows` or `services/queries` modules.
 
 ## Teacher correction lifecycle
 

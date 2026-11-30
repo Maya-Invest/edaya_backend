@@ -1,12 +1,12 @@
 import type { AttendanceOccurrence, AttendanceSheet, AttendanceStatus, ClassGroup, LessonSession } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AttendanceWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { AttendanceJustificationStatus, AttendanceMode, AttendanceRecord, AttendanceSheetKind, AttendanceSheetStatus, BusinessRuleViolationError, OccurrenceStatus, StudentClassEnrollmentStatus } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { academicStateLock } from '../academics/marks-state'
 import { ATTENDANCE_RECORDED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { denyResourceAccess, resolveAuditActorId } from './access'
 import { resolveAttendanceOccurrence, startSheet } from './occurrence'
 
 export interface RecordAttendanceInput {

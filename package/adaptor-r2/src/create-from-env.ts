@@ -1,6 +1,6 @@
+import type { R2FileStorageConfig } from './r2-file-storage'
 import type { R2Environment } from './types'
 import { createR2FileStorage, resolveR2Endpoint } from './r2-file-storage'
-import type { R2FileStorageConfig } from './r2-file-storage'
 
 export interface ConfiguredR2Environment {
   R2_ACCESS_KEY_ID: string

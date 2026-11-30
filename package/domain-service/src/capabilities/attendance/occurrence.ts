@@ -1,8 +1,8 @@
 import type { AttendanceOccurrence, AttendanceSheet } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
-import { denyResourceAccess } from '@edaya/authorization'
 import { AttendanceSheet as AttendanceSheetEntity, attendanceSheetId, AttendanceSheetKind, normalizeDate } from '@edaya/core'
 import { schoolBound } from '../shared/school-bound'
+import { denyResourceAccess } from './access'
 
 const DAY_MS = 86_400_000
 

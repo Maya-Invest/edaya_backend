@@ -1,5 +1,5 @@
-import { permitsPublicSave } from '@/lib/school-api/public-operations'
 import type { CoreCommandConfig, CoreEntityConfig, CoreQueryConfig } from '@/lib/school-api/registry'
+import { permitsPublicSave } from '@/lib/school-api/public-operations'
 import { getOpenApiSchemaName } from '@/lib/school-api/schemas/schema-name'
 
 export const X_EDAYA_KIND = 'x-edaya-kind'

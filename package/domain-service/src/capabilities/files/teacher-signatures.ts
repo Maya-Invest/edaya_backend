@@ -1,10 +1,10 @@
 import type { Attachment, Teacher } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AttachmentReadPolicy, AttachmentUploadPolicy } from './attachment-purpose-access'
-import { denyResourceAccess } from '@edaya/authorization'
 import { AttachmentOwnerKind, AttachmentStatus, BusinessRuleViolationError, resourceAccessScope, TEACHER_SIGNATURE_CAPABILITY, TEACHER_SIGNATURE_MAX_BYTES, TEACHER_SIGNATURE_PURPOSE } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 import { completeAttachmentUpload, createAttachmentUpload } from './attachment-uploads'
 import { validateTeacherSignaturePng } from './teacher-signature-image'
 

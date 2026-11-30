@@ -1,8 +1,8 @@
 import type { ClassRosterMembersInput, StudentDirectoryInput, StudentDirectoryPage, StudentDirectoryScopes } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, studentDirectoryRelations } from '@edaya/core'
 import { repositoriesOf } from '../../shared/repositories'
+import { AuthorizationError, denyResourceAccess } from '../access'
 
 async function directoryScopes(base: BaseSchoolService, input: StudentDirectoryInput) {
   if (base.actor.kind !== 'staff' || base.actor.accountKind !== 'human')

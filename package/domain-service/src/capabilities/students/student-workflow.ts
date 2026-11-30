@@ -1,4 +1,4 @@
-import type { Attachment, AttachmentInput, ClassGroup, GuardianInput, GuardianStudentLink as GuardianStudentLinkType, ManageStudentSubjectEnrollmentsInput, StudentHealthProfile, StudentHealthProfileInput, StudentInput, StudentNote, StudentNoteInput, StudentPhotoSubmission } from '@edaya/core'
+import type { Attachment, AttachmentInput, ClassGroup, GuardianInput, GuardianStudentLink as GuardianStudentLinkType, ManageStudentSubjectEnrollmentsInput, RemoveGuardianInput, StudentHealthProfile, StudentHealthProfileInput, StudentInput, StudentNote, StudentNoteInput, StudentPhotoSubmission } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { StudentWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type {
@@ -11,8 +11,7 @@ import type {
   WithdrawStudentPhotoSubmissionInput,
 } from '../files/student-photos'
 import { randomUUID } from 'node:crypto'
-import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
-import { AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, EnrollmentEndReason, Guardian, GuardianStudentLink, ProgressionDecision, Student, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentHealthProfile as StudentHealthProfileEntity, StudentNote as StudentNoteEntity, StudentStatus } from '@edaya/core'
+import { AccountInvitationKind, AttachmentOwnerKind, BusinessRuleViolationError, EnrollmentEndReason, Guardian, GuardianStudentLink, ProgressionDecision, removeGuardianSchema, Student, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentHealthProfile as StudentHealthProfileEntity, StudentNote as StudentNoteEntity, StudentStatus } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import {
   completeProfilePhotoUpload,
@@ -28,6 +27,7 @@ import { initialBusinessPreferences } from '../notifications/delivery/business-p
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { manageSubjectEnrollments } from '../subject-enrollment/subject-enrollment-workflow'
 import { carrySubjectChoices, subjectTransferImpact } from '../subject-enrollment/transfer'
+import { denyResourceAccess, resolveAuditActorId } from './access'
 
 export interface EnrollStudentInput {
   enrolledAt?: Date
@@ -517,6 +517,14 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       })
       await this.baseService.entities.studentNotes.save(note)
       return note
+    })
+  }
+
+  async removeGuardian(raw: RemoveGuardianInput): Promise<void> {
+    const { guardianId } = removeGuardianSchema.parse(raw)
+    return this.baseService.atomicExecution.execute(async () => {
+      await this.requireEntity(this.baseService.entities.guardians, guardianId)
+      await this.baseService.entities.guardians.delete(guardianId)
     })
   }
 

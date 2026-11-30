@@ -189,16 +189,17 @@ As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the wor
 | Attendance commands | One call command family for staff and teachers (`save-attendance-draft`, `submit-attendance`, `record-attendance-arrival`, `record-attendance-departure`, `get-attendance-call`) plus `correct-attendance-mark` for staff who validate attendance. Attendance moved to `capabilities/attendance/` with an explicit repository scope; the teacher-named commands and the four staff record commands remain as deprecated aliases until clients switch. The OpenAPI change is additive only. |
 | Config linter | `tests/services/managed-entities/config-linter.test.ts` now scans every `capabilities/<area>/entity-configs/` folder as well as the legacy config root. Moving the finance configs in the pilot had quietly removed them from its checks; they are covered again. |
 | 1.5 formatting | One style repo-wide: the root `eslint.config.js` (antfu defaults: single quotes, no semicolons, two-space indent). The API and eight adaptor configs (double quotes, semicolons) and the codegen tab style are gone; their non-style rules moved into the root config as file-scoped blocks. The API and those adaptors keep `perfectionist/sort-imports` off so no import moved. `lint:fix` reformatted 438 files; every changed file except the two edited configs parses to the same syntax tree as before. The commit is listed in `.git-blame-ignore-revs`. |
+| 3.1 entity configs | All 53 entity configs moved from `services/entities/config/<context>/` to `capabilities/<area>/entity-configs/`; `services/entities/config/index.ts` remains as the registry barrel, and the config linter fails if anything else is added there. |
+| Family feedback split | `family-feedback-workflow.ts` (1,595 lines) became a 59-line delegating class plus `context.ts` (shared lookups and projections), `templates.ts`, `campaigns.ts`, `responses.ts`, `family-feedback-reads.ts`, `audience.ts`, `scheduler.ts` and `types.ts`. Public API unchanged. |
+| Import order | The API and the eight delivery/storage adaptors now follow the root `perfectionist/sort-imports` order like every other package. |
+| 4.2 authorization containment | Each capability imports `@edaya/authorization` only through its own `access.ts` (23 areas); a boundary rule rejects direct imports elsewhere in `capabilities/`. |
+| 2.5 command schemas | 156 command input schemas and their helpers moved to `capabilities/<area>/command-schemas.ts` (plain zod, field builders in `shared/command-schema-fields.ts`). The API keeps one `.openapi('Name')` line per schema; the generated OpenAPI is byte-identical. 58 stay in the API: 40 already wrap core schemas, and 18 build on named OpenAPI components. |
+| 4.3 performance | Per-item reads on request paths are batched: the corrections inbox page (four reads per row → four per page), curriculum lookups in logbook corrections, guardian and pupil lookups in notification handlers and recipient resolution, report-module subject assignment, and the due-assessment scan. The privileged-TOTP sign-in check issues its independent reads together and checks school memberships in parallel. Benchmarks in [docs/performance](../performance/backend-rework-2026-11.md). Loops left sequential are writes whose order matters (finance settlements, subject-enrollment persistence, permission grants). |
 | 3.2 explicit dependencies (all capabilities) | Standalone capability functions and entity-config helpers now declare their repositories: `repositoriesOf(owner, keys)` (an identity function that only narrows the type), `accessRepositoriesOf` for code that builds its own `AccessPolicies`, or `Pick<SchoolRepositories, …>` parameters, computed with the type checker so each list is exactly what the function reads, including what it passes on. That covers about 330 full-bundle reads across about 150 files. The subject-enrollment helpers share `SubjectParticipationRepositories`, and the student workflow reads them through its `student` scope instead of a broad field. A type-aware test (`capability-repository-dependencies.test.ts`) fails on any new read from the full bundle outside the engine seams (entity-config factories, the notification trigger and handler registries, `prepareBatch`). |
 
-### Deferred, with reasons
+### Remaining
 
-| Step | Reason |
-| --- | --- |
-| 2.5 command schemas | Lower value than assumed (see the F5 correction) and high churn (121 schemas). Do it per capability, alongside the 3.1 moves. |
-| 4.1 CRUD review | Product decision; see the table below. Changing exposure breaks clients. `message-deliveries`, attendance and the six stateful entities are done; the client work is tracked in [client-alignment.md](./client-alignment.md). |
-| 4.2 authorization containment | Do per capability, with 3.1. |
-| 4.3 performance | Benchmark first. `accountRequiresPrivilegedTotp` makes up to three small queries per membership, on sign-in only, so it is not worth changing unmeasured. |
+Nothing on the backend. Every exposure decision in 4.1 is made (see the table below), and the work that needs the web and mobile apps (switching to the new commands, then removing the deprecated attendance commands and renaming `attendance`) is tracked in [client-alignment.md](./client-alignment.md).
 
 ### Attendance findings (2026-11-29)
 
@@ -215,16 +216,15 @@ As of 2026-11-29. Nothing below is committed; it sits on top of `dev` in the wor
 
 ### Generic CRUD decisions needed (4.1)
 
-Suggested classification of the `PUBLIC_CRUD` entities (31 at review time, 22 now). *Reference* keeps generic CRUD; *stateful* should become command-only once the frontend uses commands.
+Suggested classification of the `PUBLIC_CRUD` entities (31 at review time, 12 now: reference data and school setup, kept by decision). *Reference* keeps generic CRUD; *stateful* should become command-only once the frontend uses commands.
 
 | Suggested | Entities |
 | --- | --- |
-| Reference data | `academic-periods`, `academic-years`, `grade-levels`, `grade-scales`, `period-definitions`, `subject-categories`, `resources`, `resource-assignments`, `schedules`, `teacher-unavailabilities`, `calendar-events` |
+| Kept generic (decided 2026-11-29) | `schools`, `academic-periods`, `academic-years`, `grade-levels`, `grade-scales`, `period-definitions`, `subject-categories`, `resources`, `resource-assignments`, `schedules`, `teacher-unavailabilities`, `calendar-events` |
 | Decided | `message-deliveries` is now `COMMAND_ONLY` (2026-11-29). Deliveries change only through `recordDelivery`, `applyDeliveryEvent`, `markDeliveryRead` and the notification pipeline; the generic `save`, `batch-save`, `delete` and `batch-delete` routes are removed. |
 | Decided | `attendance` and `attendances` are now `COMMAND_ONLY` (2026-11-29); see Attendance findings. |
 | Decided | `assessments`, `incidents`, `student-incident-involvements`, `disciplinary-actions`, `student-disciplinary-actions` and `lesson-sessions` are now `COMMAND_ONLY` (2026-11-29). New commands cover what clients wrote generically: `update-assessment`, `remove-assessment`, `update-incident`, `remove-incident`, `remove-disciplinary-action`, `update-lesson-session`. Client changes are listed in [client-alignment.md](./client-alignment.md). |
-| Identity and access | `schools`, `staff-members`, `staff-assignments`, `teachers`, `teacher-assignments`, `guardians`, `guardian-links` |
-| Messaging and notes | `announcements`, `announcement-targets`, `student-notes`, `class-groups` |
+| Decided | `staff-members`, `staff-assignments`, `teachers`, `teacher-assignments`, `guardians`, `guardian-links`, `announcements`, `announcement-targets`, `student-notes` and `class-groups` are now `COMMAND_ONLY` (2026-11-29), with 13 new commands for the writes clients still made generically; see [client-alignment.md](./client-alignment.md). `schools` keeps generic writes with the setup entities. |
 
 ## Risks
 

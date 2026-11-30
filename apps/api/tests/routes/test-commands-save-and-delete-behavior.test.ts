@@ -1,9 +1,9 @@
+import type { AppBindings } from '@/http/types'
+import { ActorAssuranceLevel } from '@edaya/authorization'
+import { GradeLevel } from '@edaya/core'
 import { describe, expect, it, mock } from 'bun:test'
 import { Hono } from 'hono'
 import indexRouter from '@/app-router'
-import { GradeLevel } from '@edaya/core'
-import { ActorAssuranceLevel } from '@edaya/authorization'
-import type { AppBindings } from '@/http/types'
 
 describe('core entity and command routes', () => {
   const mockActor = {

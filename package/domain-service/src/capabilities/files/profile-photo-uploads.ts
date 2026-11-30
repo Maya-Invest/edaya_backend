@@ -1,7 +1,7 @@
 import type { Attachment, AttachmentInput, AttachmentOwnerKind } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { isProfilePhotoPurpose, profilePhotoPurposeForOwner } from '@edaya/core'
+import { denyResourceAccess } from './access'
 import { completeAttachmentUpload, createAttachmentUpload } from './attachment-uploads'
 import { profilePhotoUploadPolicy } from './profile-photo-access'
 import { retainUnsubmittedStudentPortrait } from './student-photo-lifecycle'

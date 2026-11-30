@@ -1,13 +1,13 @@
 import type { CalendarEventInput, ClassGroup, ScheduleInput, UpdateLessonSessionInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { SchedulingWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, updateLessonSessionSchema } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { academicStateLock } from '../academics/marks-state'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
-
 import { applyEdits } from '../shared/edits'
+
+import { denyResourceAccess } from './access'
 import { materializeOccurrences } from './materialize-occurrences'
 import { assertNoSessionConflict } from './schedule-conflicts'
 

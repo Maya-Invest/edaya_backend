@@ -2,11 +2,11 @@ import type { Conversation, ConversationPlacement, ConversationReadScope } from 
 import type { z } from 'zod'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { ConversationsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createStaffActorMetadata, denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, CONVERSATION_NOTIFY_KIND, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, markConversationReadSchema, Permission, replyConversationSchema, resolveConversationSchema, startConversationSchema, startTeacherConversationSchema, teacherGuardianRecipientsQuerySchema } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { schoolBound } from '../shared/school-bound'
+import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createStaffActorMetadata, denyResourceAccess } from './access'
 
 export class ConversationsWorkflow {
   private readonly repositories: ConversationsWorkflowRepositories

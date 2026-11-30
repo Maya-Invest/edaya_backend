@@ -1,5 +1,5 @@
-import { PDFDocument } from 'pdf-lib'
 import type { SignatureSlot } from '../types'
+import { PDFDocument } from 'pdf-lib'
 
 function resolvePageIndex(page: SignatureSlot['position']['page'], pageCount: number): number {
   if (page === 'first') {

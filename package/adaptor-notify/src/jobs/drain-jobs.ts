@@ -1,5 +1,5 @@
-import { recoverInterruptedSubmissions } from './recover-submissions'
 import type { NotifyRuntime } from '../runtime'
+import { recoverInterruptedSubmissions } from './recover-submissions'
 import { sendJob } from './send-job'
 
 /** Poll durable school notification and invitation intent. */

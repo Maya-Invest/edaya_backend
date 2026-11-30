@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { serve } from '@hono/node-server'
 import api from '@/app'
+import { runCronHeartbeatWithRuntime } from '@/cron/run-scheduled-cron'
 import { getApiRuntime, resetApiRuntimesForTests } from '@/runtime/local/registry'
 import { parseRuntimeEnv } from '@/runtime/shared/env'
 import { loadLocalProcessEnv } from '@/runtime/shared/env/local-loader'
@@ -8,10 +9,9 @@ import { localOperations } from '../../../configuration/local-operations.ts'
 import { createAuthEmailSenders } from '../email'
 import { createAppLogger } from '../logger'
 import { attachIdentityRuntime } from '../runtime'
+import { startFixtureBackgroundTasks } from './background'
 import { createTestingIdentity } from './composition'
 import { parseTestingEnv } from './env'
-import { startFixtureBackgroundTasks } from './background'
-import { runCronHeartbeatWithRuntime } from '@/cron/run-scheduled-cron'
 
 /** Disposable identity configuration; only email settings come from local .env. */
 export async function startTestingServer(source: Record<string, string | undefined>) {

@@ -3,7 +3,6 @@ import type { z } from 'zod'
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { TeacherCorrectionsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { AuthorizationError, denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { appendIncidentFollowUpSchema, AttendanceJustificationStatus, BusinessRuleViolationError, ClassSubjectProgress, decideTeacherCorrectionSchema, DocumentIssuanceStatus, editTeacherIncidentSchema, Incident, IncidentInvolvementRole, LessonSession, Permission, rejectTeacherCorrectionSchema, ReportCardResult, ReportCardResultSection, ReportCardResultStatus, requestTeacherCorrectionSchema, reviseTeacherCorrectionSchema, saveTeacherLogbookSchema, StudentIncidentInvolvement, takeOverTeacherIncidentSchema, teacherCorrectionSchema, teacherCorrectionsQuerySchema, validateTeacherLogbookSchema } from '@edaya/core'
 import { normalizeCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
@@ -17,6 +16,8 @@ import { REPORT_CARD_TEMPLATE_KEY } from '../documents/catalog'
 import { DOCUMENT_RENDER_KIND } from '../documents/durable-document-render'
 import { persistRequestedIssuance } from '../documents/persist-requested-issuance'
 import { notifyTeacherCorrection } from '../notifications/teacher-correction-notifications'
+import { loadInBatches } from '../shared/bounded-reads'
+import { AuthorizationError, denyResourceAccess, resolveAuditActorId } from './access'
 
 const permissions = { attendance: Permission.ATTENDANCE_VALIDATE, report_comments: Permission.REPORT_CARD_REVIEW_COMMENTS, logbook: Permission.CLASS_LOGBOOK_VALIDATE, discipline: Permission.DISCIPLINE_VALIDATE } as const
 const equal = (a: unknown, b: unknown) => normalizeCommandRequest(JSON.parse(JSON.stringify(a ?? null))) === normalizeCommandRequest(JSON.parse(JSON.stringify(b ?? null)))
@@ -340,8 +341,9 @@ export class TeacherCorrectionsWorkflow {
     if (new Set(proposal.progress.map(p => p.matterId)).size !== proposal.progress.length)
       fail('DUPLICATE_PROGRESS', 'Each curriculum item may appear only once')
     const existing = await this.repositories.classSubjectProgress.list({ lessonSessionId: lesson.id })
+    const matters = new Map((await loadInBatches(proposal.progress.map(p => p.matterId), ids => this.repositories.classSubjectMatters.findByIds(ids))).map(m => [m.id, m]))
     for (const item of proposal.progress) {
-      const matter = await this.repositories.classSubjectMatters.findById(item.matterId)
+      const matter = matters.get(item.matterId)
       if (!matter || matter.classSubjectId !== lesson.classSubjectId)
         denyResourceAccess()
       const row = existing.find(p => p.classSubjectMatterId === matter.id)
@@ -509,11 +511,12 @@ export class TeacherCorrectionsWorkflow {
     const history = await this.state(row.workflow, row.targetId)
     const fieldNames: Record<string, string> = {}
     if (row.proposal.workflow === 'logbook' && row.before.workflow === 'logbook') {
-      for (const id of new Set([...row.proposal.progress, ...row.before.progress].map(p => p.matterId))) {
-        const matter = await this.repositories.classSubjectMatters.findById(id)
-        const subjectMatter = matter ? await this.repositories.subjectMatters.findById(matter.subjectMatterId) : undefined
+      const matters = await loadInBatches([...new Set([...row.proposal.progress, ...row.before.progress].map(p => p.matterId))], ids => this.repositories.classSubjectMatters.findByIds(ids))
+      const subjectMatters = new Map((await loadInBatches([...new Set(matters.map(m => m.subjectMatterId))], ids => this.repositories.subjectMatters.findByIds(ids))).map(m => [m.id, m]))
+      for (const matter of matters) {
+        const subjectMatter = subjectMatters.get(matter.subjectMatterId)
         if (subjectMatter)
-          fieldNames[id] = subjectMatter.name
+          fieldNames[matter.id] = subjectMatter.name
       }
     }
     if (row.proposal.workflow === 'report_comments') {
@@ -583,12 +586,24 @@ export class TeacherCorrectionsWorkflow {
     }
     items.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
     const page = []
-    for (const row of items.slice(input.offset, input.offset + input.limit)) {
-      const teacher = await this.repositories.teachers.forSchool!(this.actor.schoolId).findOne({ subjectId: row.authorSubjectId })
-      const staff = teacher ? undefined : await this.repositories.staffMembers.forSchool!(this.actor.schoolId).findOne({ subjectId: row.authorSubjectId })
-      const group = await this.repositories.classGroups.findById(row.classGroupId)
-      const students = await this.repositories.students.findByIds(row.studentIds)
-      const name = teacher ?? staff
+    // One read per kind for the whole page instead of four per row.
+    const pageRows = items.slice(input.offset, input.offset + input.limit)
+    const authorIds = [...new Set(pageRows.map(row => row.authorSubjectId))]
+    const [authorTeachers, authorStaff, groups, pupils] = await Promise.all([
+      authorIds.length ? this.repositories.teachers.forSchool!(this.actor.schoolId).list({ subjectId: { $in: authorIds } }) : [],
+      authorIds.length ? this.repositories.staffMembers.forSchool!(this.actor.schoolId).list({ subjectId: { $in: authorIds } }) : [],
+      loadInBatches([...new Set(pageRows.map(row => row.classGroupId))], ids => this.repositories.classGroups.findByIds(ids)),
+      loadInBatches([...new Set(pageRows.flatMap(row => row.studentIds))], ids => this.repositories.students.findByIds(ids)),
+    ])
+    const firstBySubject = <T extends { subjectId?: string }>(rows: readonly T[]) => rows.reduce((map, item) => item.subjectId && !map.has(item.subjectId) ? map.set(item.subjectId, item) : map, new Map<string, T>())
+    const teacherBySubject = firstBySubject(authorTeachers)
+    const staffBySubject = firstBySubject(authorStaff)
+    const groupById = new Map(groups.map(group => [group.id, group]))
+    const pupilById = new Map(pupils.map(pupil => [pupil.id, pupil]))
+    for (const row of pageRows) {
+      const name = teacherBySubject.get(row.authorSubjectId) ?? staffBySubject.get(row.authorSubjectId)
+      const group = groupById.get(row.classGroupId)
+      const students = row.studentIds.flatMap(id => pupilById.get(id) ?? [])
       page.push({ ...row, title: 'title' in row ? row.title : row.workflow === 'discipline' && row.before.workflow === 'discipline' ? row.before.title : group?.name ?? '', className: group?.name ?? '', teacherName: name ? `${name.firstName} ${name.lastName}` : '', students: students.map(s => ({ id: s.id, name: s.fullName })) })
     }
     const facetRows: Array<{ classGroupId: string, authorSubjectId: string, studentIds: string[] }> = []

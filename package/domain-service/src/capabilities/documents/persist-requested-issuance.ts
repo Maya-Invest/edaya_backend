@@ -2,7 +2,6 @@ import type { DocumentIssuance, DocumentTemplateKey } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AssembledDocumentSource } from './assemble-document-source'
 import type { DocumentLocale } from './catalog'
-import { resolveAuditActorId } from '@edaya/authorization'
 import {
   BusinessRuleViolationError,
   DOCUMENT_FAILURES,
@@ -13,6 +12,7 @@ import {
   documentNumberSeriesId,
 } from '@edaya/core'
 import { repositoriesOf } from '../shared/repositories'
+import { resolveAuditActorId } from './access'
 import { getDocumentTemplateCatalogEntry } from './catalog'
 import { retainIssuanceSnapshotAssets } from './issuance-asset-lifecycle'
 

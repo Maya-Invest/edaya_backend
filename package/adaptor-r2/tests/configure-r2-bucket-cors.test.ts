@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import { PutBucketCorsCommand, S3Client } from '@aws-sdk/client-s3'
+import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import {
   buildBrowserUploadCorsOrigins,
   buildR2BucketCorsRules,

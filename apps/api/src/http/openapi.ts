@@ -1,7 +1,7 @@
-import { registerAuthContract } from '@/identity/openapi'
+import type { AppOpenAPI } from '@/http/types'
 import { Scalar } from '@scalar/hono-api-reference'
 
-import type { AppOpenAPI } from '@/http/types'
+import { registerAuthContract } from '@/identity/openapi'
 
 import packageJSON from '../../package.json'
 

@@ -1,9 +1,9 @@
 import type { GuardianFeesInput, GuardianPaymentInput, GuardianSettlementInput, SettlementBoundary } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, guardianFeesQuery, guardianPaymentQuery, guardianSettlementQuery } from '@edaya/core'
 import { z } from 'zod'
 import { repositoriesOf } from '../../shared/repositories'
+import { denyResourceAccess } from '../access'
 import { requireSchoolCurrency } from '../school-currency'
 
 async function financeContext(base: BaseSchoolService, input: GuardianFeesInput) {

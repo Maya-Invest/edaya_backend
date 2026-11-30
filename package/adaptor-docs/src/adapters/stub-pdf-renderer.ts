@@ -1,5 +1,5 @@
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 import type { PdfRenderer } from '../ports/pdf-renderer'
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib'
 
 async function createStubPdfBytes(paper: 'A4' | 'Letter', orientation: 'portrait' | 'landscape'): Promise<Uint8Array> {
   const portrait = paper === 'Letter' ? [612, 792] as const : [595.28, 841.89] as const

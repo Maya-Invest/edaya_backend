@@ -1,7 +1,7 @@
-import { createSmsRouter } from '@edaya/adaptor-sms'
-import { attachIdentityRuntime } from '../runtime'
 import type { Environment } from '../env'
+import { createSmsRouter } from '@edaya/adaptor-sms'
 import { assertCaptureEnvironment, createCapturedIdentity } from '../local/capture'
+import { attachIdentityRuntime } from '../runtime'
 
 export function assertTestingEnvironment(env: Environment) {
   if (env.NODE_ENV !== 'test')

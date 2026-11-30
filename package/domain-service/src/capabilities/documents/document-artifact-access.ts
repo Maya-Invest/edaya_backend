@@ -1,9 +1,9 @@
 import type { Attachment, DocumentIssuance } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AttachmentReadPolicy } from '../files/attachment-purpose-access'
-import { denyResourceAccess } from '@edaya/authorization'
 import { AttachmentOwnerKind, DOCUMENT_ISSUANCE_PURPOSE, resourceAccessScope } from '@edaya/core'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 
 export function documentArtifactReadPolicy(base: BaseSchoolService, issuance: DocumentIssuance): AttachmentReadPolicy {
   const repositories = repositoriesOf(base, ['documentIssuances'])

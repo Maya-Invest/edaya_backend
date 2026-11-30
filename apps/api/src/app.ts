@@ -1,6 +1,6 @@
-import configureOpenAPI from '@/http/openapi'
-import createApp from '@/http/create-app'
 import appRouter from '@/app-router'
+import createApp from '@/http/create-app'
+import configureOpenAPI from '@/http/openapi'
 
 const app = createApp()
 

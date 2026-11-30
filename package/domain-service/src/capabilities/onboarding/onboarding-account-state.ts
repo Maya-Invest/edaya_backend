@@ -1,5 +1,5 @@
-import type { ActorMetadata } from '@edaya/authorization'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { ActorMetadata } from './access'
 import { BusinessRuleViolationError } from '@edaya/core'
 
 export type OnboardingStepNumber = 1 | 2 | 3 | 4

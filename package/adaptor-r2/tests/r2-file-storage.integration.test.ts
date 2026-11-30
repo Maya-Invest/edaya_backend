@@ -1,6 +1,6 @@
+import type { R2Environment } from '../src/types'
 import { afterAll, describe, expect, it } from 'bun:test'
 import { createR2FileStorage } from '../src/r2-file-storage'
-import type { R2Environment } from '../src/types'
 
 function readIntegrationR2Env(): (Required<Pick<R2Environment, 'R2_ACCESS_KEY_ID' | 'R2_SECRET_ACCESS_KEY' | 'R2_BUCKET_NAME'>> & R2Environment) | undefined {
   const env = process.env as NodeJS.ProcessEnv & R2Environment

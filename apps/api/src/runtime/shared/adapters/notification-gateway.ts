@@ -1,8 +1,8 @@
-import { createNotifyNotificationGateway } from '@edaya/adaptor-notify'
 import type { NotifyWriter } from '@edaya/adaptor-notify'
 import type { LoggerPort, NotificationGatewayPort } from '@edaya/core'
-import { noOpNotificationGateway } from '@edaya/core'
 import type { Environment } from '@/runtime/shared/env/schema'
+import { createNotifyNotificationGateway } from '@edaya/adaptor-notify'
+import { noOpNotificationGateway } from '@edaya/core'
 
 export function isNotifyConfigured(env: Environment | undefined): boolean {
   return Boolean(env && (env.RUNTIME === 'local' || env.RUNTIME === 'worker'))

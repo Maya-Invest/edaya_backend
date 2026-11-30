@@ -1,7 +1,7 @@
+import type { SmsTransportPort } from '@edaya/core'
 import type { EmailTransportPort } from '../src/email/port'
 import type { FcmTransport } from '../src/push/fcm'
 import type { NotifyRuntime } from '../src/runtime'
-import type { SmsTransportPort } from '@edaya/core'
 import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'

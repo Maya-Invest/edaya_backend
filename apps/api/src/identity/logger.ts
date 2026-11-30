@@ -1,8 +1,8 @@
-import { credentialLogPaths } from '@/lib/credential-log-paths'
-import type { Environment } from './env'
 import type { Logger } from 'pino'
+import type { Environment } from './env'
 import pino from 'pino'
 import pretty from 'pino-pretty'
+import { credentialLogPaths } from '@/lib/credential-log-paths'
 
 type BetterAuthLogLevel = 'debug' | 'info' | 'warn' | 'error'
 const loggers = new Map<string, Logger>()

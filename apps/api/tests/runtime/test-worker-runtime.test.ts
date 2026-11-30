@@ -1,9 +1,6 @@
+import type { AppBindings } from '@/http/bindings'
 import { describe, expect, it } from 'bun:test'
 import { Hono } from 'hono'
-import type { AppBindings } from '@/http/bindings'
-import { createApiRuntime } from '@/runtime/shared/create-api-runtime'
-import { closeRequestApiRuntime } from '@/runtime/worker/resolve-api-runtime'
-import { createPgliteTestEnv } from '../support/pglite-env'
 import { createDependenciesInjection } from '@/http/dependency-injection'
 import {
   parseEnv,
@@ -12,7 +9,10 @@ import {
   usesHyperdriveBinding,
 } from '@/runtime'
 import * as localProfile from '@/runtime/local/profile'
+import { createApiRuntime } from '@/runtime/shared/create-api-runtime'
 import { createRuntimeRegistry } from '@/runtime/shared/process-registry'
+import { closeRequestApiRuntime } from '@/runtime/worker/resolve-api-runtime'
+import { createPgliteTestEnv } from '../support/pglite-env'
 
 describe('resolveDatabaseUrl', () => {
   it('prefers Hyperdrive on the worker runtime', () => {

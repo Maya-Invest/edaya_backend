@@ -1,10 +1,10 @@
 /// <reference types="@cloudflare/workers-types" />
 import type { Context } from 'hono'
-import { publishSchoolChanges } from '@/cron/scheduler/runtime'
-import { buildWorkerApiRuntime } from '@/runtime/worker/build-runtime'
-import { drainRequestNotifications } from '@/runtime/shared/request-school-work'
 import type { AppBindings } from '@/http/bindings'
 import type { ApiRuntime } from '@/runtime/types'
+import { publishSchoolChanges } from '@/cron/scheduler/runtime'
+import { drainRequestNotifications } from '@/runtime/shared/request-school-work'
+import { buildWorkerApiRuntime } from '@/runtime/worker/build-runtime'
 
 export async function resolveApiRuntime(c: Context<AppBindings>): Promise<ApiRuntime> {
   const existing = c.var.apiRuntime

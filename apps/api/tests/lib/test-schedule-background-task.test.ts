@@ -1,6 +1,6 @@
 import { describe, expect, mock, spyOn, test } from 'bun:test'
-import * as buildRuntimeModule from '@/runtime/worker/build-runtime'
 import { scheduleBackgroundTask } from '@/lib/school-api/schedule-background-task'
+import * as buildRuntimeModule from '@/runtime/worker/build-runtime'
 import { createTestStaffActor } from '../support/staff-actor-fixture'
 
 function createScheduleContext(options: {

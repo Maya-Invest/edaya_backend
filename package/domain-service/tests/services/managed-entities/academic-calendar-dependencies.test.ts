@@ -1,7 +1,7 @@
 import type { SchoolRepositories } from '../../../src/ports/school-repositories'
 import { AcademicPeriod, AcademicYear, CORE_ENTITY_KEYS, withShortName } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
-import { assertAcademicPeriodUnused, validateAcademicYearDelete } from '../../../src/services/entities/config/school/academic-calendar-dependencies'
+import { assertAcademicPeriodUnused, validateAcademicYearDelete } from '../../../src/capabilities/setup/entity-configs/academic-calendar-dependencies'
 
 function repositories(overrides: Record<string, unknown> = {}): SchoolRepositories {
   return Object.fromEntries([

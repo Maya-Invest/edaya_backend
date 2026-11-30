@@ -1,11 +1,11 @@
-import { resolveCronJobDispatcher } from './resolve-cron-job-dispatcher'
+import type { Environment } from '@/runtime/shared/env/schema'
+import type { ApiRuntime, DatabaseHandle } from '@/runtime/types'
 import { createAppLogger } from '@/runtime/shared/adapters/pino-logger'
 import { SqliteScheduler } from '@/runtime/shared/adapters/sqlite-scheduler'
 import { createApiRuntime } from '@/runtime/shared/create-api-runtime'
 import { buildSchoolApplication } from '@/runtime/shared/school-application'
 import { createSchoolDatabase } from '@/runtime/worker/school-database'
-import type { Environment } from '@/runtime/shared/env/schema'
-import type { ApiRuntime, DatabaseHandle } from '@/runtime/types'
+import { resolveCronJobDispatcher } from './resolve-cron-job-dispatcher'
 
 export async function buildWorkerApiRuntime(env: Environment): Promise<ApiRuntime> {
   let schoolHandlePromise: Promise<DatabaseHandle> | null = null

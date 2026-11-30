@@ -1,6 +1,6 @@
 import type { SchoolRepositories } from '@edaya/service'
-import type { IdentityClaims, IdentityClient } from '../../identity/server/index'
 import type { Context } from 'hono'
+import type { IdentityClaims, IdentityClient } from '../../identity/server/index'
 
 import type { DependencyModule } from '@/http/dependency-injection'
 import type { AppBindings } from '@/http/types'

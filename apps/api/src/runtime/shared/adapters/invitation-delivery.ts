@@ -1,9 +1,9 @@
-import { createNotifyInvitationDeliveryPort } from '@edaya/adaptor-notify'
 import type { NotifyWriter } from '@edaya/adaptor-notify'
 import type { InvitationDeliveryPort } from '@edaya/core'
+import type { Environment } from '@/runtime/shared/env/schema'
+import { createNotifyInvitationDeliveryPort } from '@edaya/adaptor-notify'
 import { noOpInvitationDeliveryPort } from '@edaya/core'
 import { isNotifyConfigured } from '@/runtime/shared/adapters/notification-gateway'
-import type { Environment } from '@/runtime/shared/env/schema'
 
 export function resolveInvitationDelivery(
   env: Environment | undefined,

@@ -1,11 +1,11 @@
 import type { GuardianHighlightsInput, GuardianHomeScopes } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { guardianHomeResources } from '@edaya/core'
 import { familyPaperTemplates } from '../../documents/catalog'
 import { requireCurrentGuardianStudentLink } from '../../files/profile-photo-access'
 import { repositoriesOf } from '../../shared/repositories'
 import { schoolDayStart } from '../../subject-enrollment/dates'
+import { AuthorizationError, denyResourceAccess } from '../access'
 
 export async function readGuardianHighlights(base: BaseSchoolService, input: GuardianHighlightsInput) {
   const repositories = repositoriesOf(base, ['guardianHome', 'schools'])

@@ -1,9 +1,9 @@
 import type { CoreEntityKey, StudentAttendanceHistoryInput, StudentGradeHistoryInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import { DomainValidationError, studentAttendanceHistoryInput, studentGradeHistoryInput } from '@edaya/core'
 import { z } from 'zod'
 import { repositoriesOf } from '../../shared/repositories'
+import { AuthorizationError, denyResourceAccess } from '../access'
 
 const cursorFields = z.tuple([z.string(), z.string(), z.string().nullable(), z.string(), z.string().min(1)])
 function readBoundary(kind: 'attendance' | 'grades', input: StudentGradeHistoryInput) {

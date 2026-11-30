@@ -14,8 +14,9 @@ async function resolveStudentRecipients(
   studentIds: readonly string[],
 ): Promise<NotificationRecipient[]> {
   const recipients: NotificationRecipient[] = []
+  const students = new Map((await loadInBatches([...new Set(studentIds)], ids => repositories.students.findByIds(ids))).map(student => [student.id, student]))
   for (const studentId of studentIds) {
-    const student = await repositories.students.findById(studentId)
+    const student = students.get(studentId)
     if (!student || student.schoolId !== schoolId || !student.subjectId) {
       continue
     }

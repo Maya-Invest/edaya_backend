@@ -1,4 +1,4 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import { randomUUID } from 'node:crypto'
 import { AcademicPeriodType, BusinessRuleViolationError } from '@edaya/core'

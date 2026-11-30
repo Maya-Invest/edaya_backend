@@ -2,10 +2,10 @@ import type { AcademicPeriod, ClassGroup, CoreEntityKey, HumanIdentifierGroup, S
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { WorkflowBaseRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { randomUUID } from 'node:crypto'
-import { AuthorizationError, AuthorizationErrorCode, denyResourceAccess, requireActorSchoolId } from '@edaya/authorization'
 import { BusinessRuleViolationError, shortNameSchema, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { AuthorizationError, AuthorizationErrorCode, denyResourceAccess, requireActorSchoolId } from './access'
 
 export class BaseServiceWorkflow {
   /** Lookups shared by the helpers below; subclasses declare their own repositories. */

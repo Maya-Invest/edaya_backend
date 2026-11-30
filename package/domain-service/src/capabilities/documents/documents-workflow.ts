@@ -5,7 +5,6 @@ import type { AttachmentReadPolicy } from '../files/attachment-purpose-access'
 import type { AssembleDocumentInput } from './assemble-document-source'
 import type { DocumentLocale } from './catalog'
 import type { DocumentIssuanceProjection } from './document-projection'
-import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import {
   BusinessRuleViolationError,
   DOCUMENT_BATCH_LIMIT,
@@ -17,6 +16,7 @@ import { pickWorkflowRepositories } from '../../services/runtime/workflow-reposi
 import { grantAttachmentDownload } from '../files/grant-attachment-download'
 import { clearTeacherSignature, completeTeacherSignatureUpload, createTeacherSignatureUpload } from '../files/teacher-signatures'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
+import { denyResourceAccess, resolveAuditActorId } from './access'
 import { assembleDocumentSource } from './assemble-document-source'
 import { documentTemplatesVisibleTo, getDocumentTemplateCatalogEntry } from './catalog'
 import { documentArtifactReadPolicy } from './document-artifact-access'

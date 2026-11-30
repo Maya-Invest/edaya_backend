@@ -1,10 +1,10 @@
 import type { ResourceAccessScope } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, School, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
-import { validateSchoolOwnership } from '../../services/entities/config/school/validate-school-ownership'
+import { validateSchoolOwnership } from '../setup/entity-configs/validate-school-ownership'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 
 /** Internal fixture admission only; never exposed as a school HTTP command. */
 export async function initializeFixtureSchoolOwner(base: BaseSchoolService, input: { schoolId: string, staffId: string, subjectId: string }): Promise<void> {

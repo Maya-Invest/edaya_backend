@@ -1,5 +1,5 @@
-import { createInvitationSecurity, transientInvitationSecurity } from '@edaya/service'
 import type { Environment } from './env/schema'
+import { createInvitationSecurity, transientInvitationSecurity } from '@edaya/service'
 
 export function invitationSecurity(env?: Environment) {
   if (env?.BETTER_AUTH_SECRET)

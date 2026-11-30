@@ -1,8 +1,8 @@
 import type { ResolveInvitationDispatchRecipient } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { AccountInvitationContactChannel, AccountInvitationStatus } from '@edaya/core'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 
 /** Read current credential lifecycle through school/action scope before a queued invitation is sent. */
 export async function resolveInvitationDispatchRecipient(

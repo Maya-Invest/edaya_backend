@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { describe, expect, it } from 'bun:test'
 import { buildClientBindings } from '@/lib/school-api/client-bindings'
 import { extractClientBindingsFromOpenApi } from '../../../../tooling/repo/codegen/src/index'
 

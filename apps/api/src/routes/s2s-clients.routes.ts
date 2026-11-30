@@ -1,4 +1,8 @@
 import type { AppRouteHandler } from '@/http/types'
+import { createS2sClient, listS2sClients, revokeS2sClient, rotateS2sClientKey } from '@edaya/authorization'
+import { createRoute, z } from '@hono/zod-openapi'
+import * as HttpStatusCodes from 'stoker/http-status-codes'
+import { jsonContent } from 'stoker/openapi/helpers'
 import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
 import {
   createS2sClientRequestSchema,
@@ -8,13 +12,9 @@ import {
   s2sClientResponseSchema,
   serializeS2sClient,
 } from '@/lib/platform/schemas'
-import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 import { clientRouteOperation } from '@/lib/school-api/openapi/client-extensions'
 import { schoolApiPath } from '@/lib/school-api/routes/paths'
-import { createS2sClient, listS2sClients, revokeS2sClient, rotateS2sClientKey } from '@edaya/authorization'
-import { createRoute, z } from '@hono/zod-openapi'
-import * as HttpStatusCodes from 'stoker/http-status-codes'
-import { jsonContent } from 'stoker/openapi/helpers'
+import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 
 export const listS2sClientsRoute = createRoute({
   method: 'get',

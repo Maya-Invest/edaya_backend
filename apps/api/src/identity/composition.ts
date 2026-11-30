@@ -1,11 +1,11 @@
-import type { Environment as ApiEnvironment } from '@/runtime/shared/env/schema'
 import type { CreateIdentityRuntimeOptions, IdentityRuntime } from './runtime'
 import type { IdentityClient } from './server'
+import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import type { Environment as ApiEnvironment } from '@/runtime/shared/env/schema'
+import { createAccountDirectory } from './directory'
 import { parseEnv } from './env'
 import { attachedIdentityRuntime, createIdentityRuntime } from './runtime'
-import { createAccountDirectory } from './directory'
 import { verifyIdentityToken } from './server'
-import type { ApiSchoolApplication } from '@/lib/school-api/application'
 
 /** One lazy Account connection owned by the enclosing API runtime. */
 export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSchoolApplication>, options: Pick<CreateIdentityRuntimeOptions, 'delivery' | 'smsRouter' | 'schoolReceipt' | 'whatsappTemplateStatus'> = {}) {

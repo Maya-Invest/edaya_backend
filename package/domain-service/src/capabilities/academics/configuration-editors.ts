@@ -1,10 +1,10 @@
 import type { GradeScaleInput, GradeScaleRange } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { GradingConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { denyResourceAccess } from '@edaya/authorization'
 import { BusinessRuleViolationError, GradeScale, rangesFromThresholds, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { denyResourceAccess } from './access'
 import { academicStateLock } from './marks-state'
 
 export interface ConfigureGradeScaleInput {

@@ -1,9 +1,9 @@
 /* eslint-disable node/no-process-env -- test harness syncs LOCAL_FILES_URL for embedded server */
+import type { Environment } from '@/runtime/shared/env/schema'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createLocalFileStorageApp } from '@edaya/adaptor-local-fs'
-import type { Environment } from '@/runtime/shared/env/schema'
 import { createPgliteTestEnv } from './pglite-env'
 
 export interface EmbeddedLocalFilesServer {

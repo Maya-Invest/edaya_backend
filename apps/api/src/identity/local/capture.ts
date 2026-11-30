@@ -1,13 +1,13 @@
 import type { OtpDeliveryPort } from '@edaya/account'
+import type { AuthOtpDeliveryInput } from '../email'
 import type { Environment } from '../env'
 import type { CreateIdentityRuntimeOptions } from '../runtime'
-import type { AuthOtpDeliveryInput } from '../email'
 import { appendFileSync, closeSync, fchmodSync, openSync } from 'node:fs'
 import { AuthError } from '@edaya/account'
 import { z } from 'zod'
 import { createIdentityApp } from '../app'
-import { attachIdentityRuntime, createIdentityRuntime } from '../runtime'
 import { assertAuthRequest, authCredential } from '../request-policy'
+import { attachIdentityRuntime, createIdentityRuntime } from '../runtime'
 
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]'])
 export function assertCaptureEnvironment(env: Environment) {

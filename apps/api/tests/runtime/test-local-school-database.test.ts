@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { createPgliteTestEnv } from '../support/pglite-env'
 import { createSchoolDatabase } from '@/runtime/local/school-database'
+import { createPgliteTestEnv } from '../support/pglite-env'
 
 describe('local createSchoolDatabase', () => {
   it('rejects postgres DATABASE_URL', async () => {

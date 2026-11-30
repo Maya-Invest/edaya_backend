@@ -1,6 +1,6 @@
+import type { NotifyRecipientRow } from '../src/store/types'
 import { describe, expect, test } from 'bun:test'
 import { resolveSendChannels } from '../src/jobs/route-channels'
-import type { NotifyRecipientRow } from '../src/store/types'
 
 function recipient(overrides: Partial<NotifyRecipientRow> = {}): NotifyRecipientRow {
   return {

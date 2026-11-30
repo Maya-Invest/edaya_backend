@@ -1,6 +1,5 @@
 import type { Attachment, Student, StudentPhotoSubmission } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import {
   AttachmentOwnerKind,
   AttachmentStatus,
@@ -13,6 +12,7 @@ import {
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { notifyStudentPhotoReviewed } from '../notifications/handlers/student-photo-reviewed'
 import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess, resolveAuditActorId } from './access'
 import { requireCurrentGuardianStudentLink } from './profile-photo-access'
 import {
   releasePendingStudentPortrait,

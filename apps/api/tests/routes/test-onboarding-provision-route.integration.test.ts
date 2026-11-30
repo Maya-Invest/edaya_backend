@@ -1,4 +1,3 @@
-import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 import { resolveOnboardingDataset } from '@edaya/fixtures/onboarding'
 import { describe, expect, it } from 'bun:test'
 import {
@@ -8,6 +7,7 @@ import {
   signInWithBearerThroughApp,
   signUpAuthUser,
 } from '../support/core-route-harness'
+import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 
 const typicalProvisionBody = {
   school: {

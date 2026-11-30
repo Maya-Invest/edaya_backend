@@ -6,7 +6,6 @@ import type {
   TeacherFeedbackSelection,
 } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { AuthorizationError, denyResourceAccess } from '@edaya/authorization'
 import {
   FamilyFeedbackCampaignStatus,
   familyFeedbackSnapshotId,
@@ -15,7 +14,7 @@ import {
 import { formatPersonName } from '../../notifications/templates/format-notification-variables'
 import { groupByKey, loadInBatches } from '../../shared/bounded-reads'
 import { repositoriesOf } from '../../shared/repositories'
-import { assertFamilyFeedbackManage, assertFamilyFeedbackRead } from '../access'
+import { assertFamilyFeedbackManage, assertFamilyFeedbackRead, AuthorizationError, denyResourceAccess } from '../access'
 
 export type FamilyFeedbackSlotState = 'open' | 'completed' | 'already_completed' | 'closed' | 'revoked'
 

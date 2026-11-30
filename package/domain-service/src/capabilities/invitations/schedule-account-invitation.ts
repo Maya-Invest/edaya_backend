@@ -1,7 +1,7 @@
 import type { AccountInvitationKind, Guardian, StaffMember } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { AuthorizationError } from '@edaya/authorization'
 import { AccountInvitationContactChannel } from '@edaya/core'
+import { AuthorizationError } from './access'
 
 import { AccountInvitationServiceWorkflow } from './account-invitation-workflow'
 import { normalizeInvitationEmail } from './resolve-invitation-contact'

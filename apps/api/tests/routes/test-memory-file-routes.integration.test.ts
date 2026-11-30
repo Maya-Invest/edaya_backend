@@ -1,7 +1,7 @@
-import { AttachmentOwnerKind, createInMemoryFileStorage, noOpNotificationGateway, School, StaffMember, withShortName } from '@edaya/core'
 import type { AppBindings } from '@/http/types'
 import { PostgresCommandJournal } from '@edaya/adaptor-postgres'
 import { createStaffActorMetadata } from '@edaya/authorization'
+import { AttachmentOwnerKind, createInMemoryFileStorage, noOpNotificationGateway, School, StaffMember, withShortName } from '@edaya/core'
 import { createAttachmentUpload } from '@edaya/service'
 import { describe, expect, it } from 'bun:test'
 import { Hono } from 'hono'

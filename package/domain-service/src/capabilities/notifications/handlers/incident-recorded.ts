@@ -1,6 +1,7 @@
 import type { Guardian, Incident, StudentIncidentInvolvement } from '@edaya/core'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
 import { MessageDeliveryRecipientKind } from '@edaya/core'
+import { loadInBatches } from '../../shared/bounded-reads'
 import { accessRepositoriesOf, repositoriesOf } from '../../shared/repositories'
 import { deliverNotification } from '../delivery/deliver-notification'
 import { uniqueNotificationRecipients } from '../delivery/recipient-utils'
@@ -82,10 +83,11 @@ async function resolveInvolvedGuardianRecipients(
 ) {
   const repositories = repositoriesOf(context, ['guardianLinks', 'guardians'])
   const links = await repositories.guardianLinks.list({ studentId })
+  const guardians = new Map((await loadInBatches([...new Set(links.map(link => link.guardianId))], ids => repositories.guardians.findByIds(ids))).map(guardian => [guardian.id, guardian]))
   const recipients: Array<{ kind: MessageDeliveryRecipientKind, id: string }> = []
 
   for (const link of links) {
-    const guardian = await repositories.guardians.findById(link.guardianId)
+    const guardian = guardians.get(link.guardianId)
     if (!guardian || guardian.schoolId !== schoolId || !guardianAllowsNotifications(guardian)) {
       continue
     }

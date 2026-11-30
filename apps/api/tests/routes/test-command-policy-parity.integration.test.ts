@@ -1,6 +1,6 @@
-import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, Announcement, AnnouncementStatus, AnnouncementTarget, AnnouncementTargetKind, MessageDelivery, MessageDeliveryStatus, Permission, School, StaffMember, StaffPermissionAssignment, SubjectMatter, withShortName } from '@edaya/core'
 import type { SchoolCommandKey } from '@edaya/service'
 import { ActorAssuranceLevel, AuthorizationError, createServiceStaffActorMetadata, createStaffActorMetadata, createSystemActorMetadata } from '@edaya/authorization'
+import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, Announcement, AnnouncementStatus, AnnouncementTarget, AnnouncementTargetKind, MessageDelivery, MessageDeliveryStatus, Permission, School, StaffMember, StaffPermissionAssignment, SubjectMatter, withShortName } from '@edaya/core'
 import { dispatchSchoolCommand } from '@edaya/service'
 import { expect, test } from 'bun:test'
 import { coreCommands } from '@/lib/school-api/registry'

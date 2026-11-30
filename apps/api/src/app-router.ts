@@ -1,28 +1,11 @@
-import invitationClaims from '@/identity/invitation-claims.routes'
-import businessPreferencesRouter from './routes/business-preferences.routes'
-import { guardianChildPhotoHandler, guardianChildPhotoQuery, guardianChildPhotoRoute, guardianPapersHandler, guardianPapersQuery, guardianPapersRoute } from '@/routes/guardian-child-profile.routes'
-import { classReportRosterHandler, classReportRosterQuery, classReportRosterRoute } from '@/routes/class-report-roster.routes'
-import { incidentLessonOptionsHandler, incidentLessonOptionsQuery, incidentLessonOptionsRoute } from '@/routes/incident-lesson-options.routes'
-import { historyExportHandler, historyExportQuery, historyExportRoute, historyHandler, historyQuery, historyRoute } from '@/routes/staff-feedback-history.routes'
-import { teacherIncidentDetailHandler, teacherIncidentDetailQuery, teacherIncidentDetailRoute, teacherIncidentsHandler, teacherIncidentsQuery, teacherIncidentsRoute } from '@/routes/teacher-incidents.routes'
-import { logbookQuery, teacherLogbookHandler, teacherLogbookRoute } from '@/routes/teacher-logbook.routes'
-import { guardianOccurrenceHandler, guardianOccurrenceRoute, occurrenceQuery } from '@/routes/guardian-occurrence.routes'
-import { feesQuery, guardianFeesHandler, guardianFeesRoute, guardianPaymentHandler, guardianPaymentRoute, guardianSettlementsHandler, guardianSettlementsRoute, paymentQuery, settlementsQuery } from '@/routes/guardian-payment.routes'
-import { attendanceHandler, attendanceQuery, attendanceRoute, gradeHandler, gradeQuery, gradeRoute } from '@/routes/student-history.routes'
-import { deliveryHandler, deliveryQuery, deliveryRoute, unreadHandler, unreadQuery, unreadRoute } from '@/routes/delivery-inbox.routes'
-import { overviewHandler, overviewQuery, overviewRoute, subjectHandler, subjectQuery, subjectRoute } from '@/routes/guardian-period-reads.routes'
-import { portraitGrantsHandler, portraitGrantsRoute } from '@/routes/student-portrait-grants.routes'
-import { dailyAttendanceStatusHandler, dailyAttendanceStatusQuery, dailyAttendanceStatusRoute } from '@/routes/teacher-daily-attendance-status.routes'
-import { choicesHandler, choicesQuery, choicesRoute, highlightsHandler, highlightsQuery, highlightsRoute } from '@/routes/guardian-home.routes'
-import { guardianFeedbackHandler, guardianFeedbackQuery, guardianFeedbackRoute, staffFeedbackHandler, staffFeedbackQuery, staffFeedbackRoute, staffOptionsHandler, staffOptionsQuery, staffOptionsRoute, staffTeacherTargetsHandler, staffTeacherTargetsQuery, staffTeacherTargetsRoute, teacherFeedbackHandler, teacherFeedbackQuery, teacherFeedbackRoute } from '@/routes/family-feedback-lists.routes'
-import { classRosterMembersHandler, classRosterMembersQuery, classRosterMembersRoute, studentDirectoryHandler, studentDirectoryQuery, studentDirectoryRoute } from '@/routes/student-directory.routes'
-import { conversationCountHandler, conversationCountQuery, conversationCountRoute } from '@/routes/conversation-count.routes'
-import quickCodes from '@/routes/teacher-quick-code.routes'
-import importsRouter from '@/routes/imports.routes'
+import { createRoute } from '@hono/zod-openapi'
+import * as HttpStatusCodes from 'stoker/http-status-codes'
+import { jsonContent } from 'stoker/openapi/helpers'
+import { createMessageObjectSchema } from 'stoker/openapi/schemas'
 import { createRouter } from '@/http/create-app'
-import { edayaSparkResolveGuardianHandler, edayaSparkResolveGuardianRoute } from '@/routes/edaya-spark-internal.routes'
+import invitationClaims from '@/identity/invitation-claims.routes'
+import { buildCoreRoutes } from '@/lib/school-api/routes'
 import { getAuthorizationProfilesHandler, getAuthorizationProfilesRoute } from '@/routes/authorization-profiles.routes'
-import { getEffectiveGrantsHandler, getEffectiveGrantsRoute } from '@/routes/effective-grants.routes'
 import {
   getPermissionCatalogHandler,
   getPermissionCatalogRoute,
@@ -31,44 +14,41 @@ import {
   postScopeSelectionsRenderHandler,
   postScopeSelectionsRenderRoute,
 } from '@/routes/authorization.routes'
+import { classReportRosterHandler, classReportRosterQuery, classReportRosterRoute } from '@/routes/class-report-roster.routes'
+import { conversationCountHandler, conversationCountQuery, conversationCountRoute } from '@/routes/conversation-count.routes'
+import { deliveryHandler, deliveryQuery, deliveryRoute, unreadHandler, unreadQuery, unreadRoute } from '@/routes/delivery-inbox.routes'
+import { edayaSparkResolveGuardianHandler, edayaSparkResolveGuardianRoute } from '@/routes/edaya-spark-internal.routes'
+import { getEffectiveGrantsHandler, getEffectiveGrantsRoute } from '@/routes/effective-grants.routes'
+import { guardianFeedbackHandler, guardianFeedbackQuery, guardianFeedbackRoute, staffFeedbackHandler, staffFeedbackQuery, staffFeedbackRoute, staffOptionsHandler, staffOptionsQuery, staffOptionsRoute, staffTeacherTargetsHandler, staffTeacherTargetsQuery, staffTeacherTargetsRoute, teacherFeedbackHandler, teacherFeedbackQuery, teacherFeedbackRoute } from '@/routes/family-feedback-lists.routes'
 import {
-  createServiceAccountHandler,
-  createServiceAccountRoute,
-  listServiceAccountsHandler,
-  listServiceAccountsRoute,
-  revokeServiceAccountHandler,
-  revokeServiceAccountRoute,
-  rotateServiceAccountKeyHandler,
-  rotateServiceAccountKeyRoute,
-  updateServiceAccountHandler,
-  updateServiceAccountRoute,
-} from '@/routes/service-accounts.routes'
+  createFileUploadIntentHandler,
+  createFileUploadIntentRoute,
+  getFileContentHandler,
+  getFileContentRoute,
+  getFileDownloadUrlHandler,
+  getFileDownloadUrlRoute,
+  getMemoryFileHandler,
+  getMemoryFileRoute,
+  putMemoryFileHandler,
+  putMemoryFileRoute,
+} from '@/routes/file-storage.routes'
+import { guardianChildPhotoHandler, guardianChildPhotoQuery, guardianChildPhotoRoute, guardianPapersHandler, guardianPapersQuery, guardianPapersRoute } from '@/routes/guardian-child-profile.routes'
+import { choicesHandler, choicesQuery, choicesRoute, highlightsHandler, highlightsQuery, highlightsRoute } from '@/routes/guardian-home.routes'
+import { guardianOccurrenceHandler, guardianOccurrenceRoute, occurrenceQuery } from '@/routes/guardian-occurrence.routes'
+import { feesQuery, guardianFeesHandler, guardianFeesRoute, guardianPaymentHandler, guardianPaymentRoute, guardianSettlementsHandler, guardianSettlementsRoute, paymentQuery, settlementsQuery } from '@/routes/guardian-payment.routes'
+import { overviewHandler, overviewQuery, overviewRoute, subjectHandler, subjectQuery, subjectRoute } from '@/routes/guardian-period-reads.routes'
+import importsRouter from '@/routes/imports.routes'
+import { incidentLessonOptionsHandler, incidentLessonOptionsQuery, incidentLessonOptionsRoute } from '@/routes/incident-lesson-options.routes'
 import {
-  createPlatformUserHandler,
-  createPlatformUserRoute,
-  deactivatePlatformUserHandler,
-  deactivatePlatformUserRoute,
-  getPlatformMeHandler,
-  getPlatformMeRoute,
-  listPlatformUsersHandler,
-  listPlatformUsersRoute,
-} from '@/routes/platform-users.routes'
-import {
-  getPlatformNotificationDeliveryInspectionHandler,
-  getPlatformNotificationDeliveryInspectionRoute,
-  listPlatformNotificationDeliveriesHandler,
-  listPlatformNotificationDeliveriesRoute,
-} from '@/routes/platform-notification-inspection.routes'
-import {
-  createS2sClientHandler,
-  createS2sClientRoute,
-  listS2sClientsHandler,
-  listS2sClientsRoute,
-  revokeS2sClientHandler,
-  revokeS2sClientRoute,
-  rotateS2sClientKeyHandler,
-  rotateS2sClientKeyRoute,
-} from '@/routes/s2s-clients.routes'
+  acceptMyInvitationHandler,
+  acceptMyInvitationRoute,
+  invitationPhoneOptionsHandler,
+  invitationPhoneOptionsRoute,
+  listMyInvitationsHandler,
+  listMyInvitationsRoute,
+  schoolMessagingMethodsHandler,
+  schoolMessagingMethodsRoute,
+} from '@/routes/invitation.routes'
 import {
   onboardingAccountStatusHandler,
   onboardingAccountStatusRoute,
@@ -90,32 +70,52 @@ import {
   onboardingRegisterSchoolRoute,
 } from '@/routes/onboarding.routes'
 import {
-  acceptMyInvitationHandler,
-  acceptMyInvitationRoute,
-  invitationPhoneOptionsHandler,
-  invitationPhoneOptionsRoute,
-  listMyInvitationsHandler,
-  listMyInvitationsRoute,
-  schoolMessagingMethodsHandler,
-  schoolMessagingMethodsRoute,
-} from '@/routes/invitation.routes'
+  getPlatformNotificationDeliveryInspectionHandler,
+  getPlatformNotificationDeliveryInspectionRoute,
+  listPlatformNotificationDeliveriesHandler,
+  listPlatformNotificationDeliveriesRoute,
+} from '@/routes/platform-notification-inspection.routes'
 import {
-  createFileUploadIntentHandler,
-  createFileUploadIntentRoute,
-  getFileContentHandler,
-  getFileContentRoute,
-  getFileDownloadUrlHandler,
-  getFileDownloadUrlRoute,
-  getMemoryFileHandler,
-  getMemoryFileRoute,
-  putMemoryFileHandler,
-  putMemoryFileRoute,
-} from '@/routes/file-storage.routes'
-import { createRoute } from '@hono/zod-openapi'
-import * as HttpStatusCodes from 'stoker/http-status-codes'
-import { jsonContent } from 'stoker/openapi/helpers'
-import { createMessageObjectSchema } from 'stoker/openapi/schemas'
-import { buildCoreRoutes } from '@/lib/school-api/routes'
+  createPlatformUserHandler,
+  createPlatformUserRoute,
+  deactivatePlatformUserHandler,
+  deactivatePlatformUserRoute,
+  getPlatformMeHandler,
+  getPlatformMeRoute,
+  listPlatformUsersHandler,
+  listPlatformUsersRoute,
+} from '@/routes/platform-users.routes'
+import {
+  createS2sClientHandler,
+  createS2sClientRoute,
+  listS2sClientsHandler,
+  listS2sClientsRoute,
+  revokeS2sClientHandler,
+  revokeS2sClientRoute,
+  rotateS2sClientKeyHandler,
+  rotateS2sClientKeyRoute,
+} from '@/routes/s2s-clients.routes'
+import {
+  createServiceAccountHandler,
+  createServiceAccountRoute,
+  listServiceAccountsHandler,
+  listServiceAccountsRoute,
+  revokeServiceAccountHandler,
+  revokeServiceAccountRoute,
+  rotateServiceAccountKeyHandler,
+  rotateServiceAccountKeyRoute,
+  updateServiceAccountHandler,
+  updateServiceAccountRoute,
+} from '@/routes/service-accounts.routes'
+import { historyExportHandler, historyExportQuery, historyExportRoute, historyHandler, historyQuery, historyRoute } from '@/routes/staff-feedback-history.routes'
+import { classRosterMembersHandler, classRosterMembersQuery, classRosterMembersRoute, studentDirectoryHandler, studentDirectoryQuery, studentDirectoryRoute } from '@/routes/student-directory.routes'
+import { attendanceHandler, attendanceQuery, attendanceRoute, gradeHandler, gradeQuery, gradeRoute } from '@/routes/student-history.routes'
+import { portraitGrantsHandler, portraitGrantsRoute } from '@/routes/student-portrait-grants.routes'
+import { dailyAttendanceStatusHandler, dailyAttendanceStatusQuery, dailyAttendanceStatusRoute } from '@/routes/teacher-daily-attendance-status.routes'
+import { teacherIncidentDetailHandler, teacherIncidentDetailQuery, teacherIncidentDetailRoute, teacherIncidentsHandler, teacherIncidentsQuery, teacherIncidentsRoute } from '@/routes/teacher-incidents.routes'
+import { logbookQuery, teacherLogbookHandler, teacherLogbookRoute } from '@/routes/teacher-logbook.routes'
+import quickCodes from '@/routes/teacher-quick-code.routes'
+import businessPreferencesRouter from './routes/business-preferences.routes'
 
 // Index route
 const router = createRouter()

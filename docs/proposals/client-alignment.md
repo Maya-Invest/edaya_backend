@@ -2,7 +2,7 @@
 
 What `edaya_frontend` and `edaya_mobile` must change to match the reworked backend, and what the backend removes once they have. This is a living checklist: add to it whenever a backend change needs client work, and tick items off in the client PRs.
 
-Status as of 2026-11-29: the backend changes below are in place; no client work has started.
+Status as of 2026-11-29: the backend changes below are in place; no client work has started. The phased plan is in [client-alignment-plan.md](./client-alignment-plan.md).
 
 ## Release order
 
@@ -46,22 +46,91 @@ No production code writes these entities generically. Tests do:
 - [ ] `tooling/integration_tests/test/teacher_portal_integration_test.dart`: lesson fixture (`lessonSessions.save`).
 - [ ] `packages/edaya_shared/test/offline_demo_test.dart`: copies demo lessons with `lessonSessions.save`; check whether the offline demo client still exposes `save` after regeneration.
 
+## People, access and messaging writes replaced by commands
+
+Decided 2026-11-29: `staff-members`, `teachers`, `guardians`, `guardian-links`, `staff-assignments`, `teacher-assignments`, `announcements`, `announcement-targets`, `student-notes` and `class-groups` are command-only. Reads are unchanged. Twelve entities keep generic writes (reference data and school setup): `schools`, `academic-years`, `academic-periods`, `period-definitions`, `grade-levels`, `grade-scales`, `subject-categories`, `resources`, `resource-assignments`, `schedules`, `calendar-events`, `teacher-unavailabilities`.
+
+| Today (generic route) | Replace with | Notes |
+| --- | --- | --- |
+| `teachers.save` (name, contact, identity, photo) | `update-teacher-profile` `{ teacherId, firstName?, lastName?, identifier?, sourceFullName?, email?, phone?, photoUrl? }` | `null` clears an optional field. Same photo checks as staff portraits. |
+| `teachers.save` (`isActive`) | `update-teacher-status` `{ teacherId, isActive }` | |
+| `teachers.delete` | `remove-teacher` `{ teacherId }` | |
+| `teacher-assignments.save` | `assign-teacher` (the assignment: `id`, `teacherId`, `academicYearId`, `kind`, `classGroupId?`, `classSubjectId?`, `responsibility?`, `status?`, `startsAt?`, `endsAt?`) | Creates or updates; the server keeps `createdAt` and sets `updatedAt`. |
+| `teacher-assignments.delete` | `remove-teacher-assignment` `{ teacherAssignmentId }` | |
+| `staff-assignments.save` (school-wide fallback) | `assign-staff` (any scope) | The scoped `assign-staff-to-class`, `-class-subject` and `-lesson-session` stay. |
+| `staff-assignments.delete` | `remove-staff-assignment` `{ staffAssignmentId }` | |
+| `staff-members.delete` | `remove-staff-member` `{ staffId }` | Edits already use `update-staff-member-profile` / `-status`. |
+| `guardians.delete` | `remove-guardian` `{ guardianId }` | Edits already use `update-guardian-profile`. |
+| `class-groups.delete` | `remove-class-group` `{ classGroupId }` | Refused with `CLASS_GROUP_HAS_DEPENDENCIES` while the class has pupils, subjects, lessons, assessments, incidents or other history. |
+| `announcements.save` (edit) | `update-announcement` `{ announcementId, title?, content?, priority?, expiresAt? }` | Publishing stays on `publish-announcement`. |
+| `announcements.delete` | `remove-announcement` `{ announcementId }` | |
+| `announcement-targets.delete` | `remove-announcement-target` `{ announcementTargetId }` | |
+| `student-notes.*`, `guardian-links.*` | `create-student-note`, `update-student-note`, `link-guardian-to-student`, `update-guardian-student-link` | No client writes these generically today. There is no command to delete a guardian link. |
+
+### Web
+
+- [ ] `src/lib/api/mutations/profile-photo.mutations.ts`: teacher branch → `updateTeacherProfile({ teacherId, photoUrl })`.
+- [ ] `src/routes/(app)/school/teachers/lib/teacher-detail-mutations.ts`: profile save → `updateTeacherProfile` (changed fields only); status save → `updateTeacherStatus`; delete → `removeTeacher`; assignment save/delete → `assignTeacher` / `removeTeacherAssignment`.
+- [ ] `src/routes/(app)/configuration/tools/teacher-assignments/lib/teacher-assignments-mutations.ts`: `assignTeacher` / `removeTeacherAssignment`.
+- [ ] `src/lib/api/mutations/staff-assignments.mutations.ts`: replace the `staffAssignments.save` fallback with `assignStaff`; delete → `removeStaffAssignment`.
+- [ ] `src/routes/(app)/configuration/structure/classes/classes-page.svelte.ts`: staff assignment save/delete → `assignStaff` (or the scoped command) / `removeStaffAssignment`.
+- [ ] `src/routes/(app)/school/staff/lib/staff-detail-mutations.ts`: delete → `removeStaffMember`.
+- [ ] `src/routes/(app)/school/guardians/lib/guardian-detail-mutations.ts`: delete → `removeGuardian`.
+- [ ] `src/lib/api/mutations/academic.mutations.ts`: class delete → `removeClassGroup`.
+- [ ] `src/lib/school/delete-class-group-cleanup.ts`: the teacher- and staff-assignment deletes → `removeTeacherAssignment` / `removeStaffAssignment` (or drop the pre-clean-up and let `removeClassGroup` report what blocks it).
+- [ ] `src/routes/(app)/school/announcements/lib/announcement-detail-mutations.ts`: edit → `updateAnnouncement`; target delete → `removeAnnouncementTarget`; delete → `removeAnnouncement`.
+- [ ] Integration tests that wait on or call the removed routes: `tests/integration/permission-profiles-browser.ts` (`staff-members/delete`), `tests/integration/setup/journey-context.ts` (`announcement-targets/delete`), `tests/integration/setup/journey-api.ts` (`teachers/save`, `teacher-assignments/save`, `staff-members/save`), `tests/integration/support/secondary-accounts.ts` and `tests/integration/support/assignment-workflows.ts` (`teacher-assignments/save` and `/delete`).
+
+### Mobile
+
+- [ ] `apps/teacher/test/integration/teacher_workflows_integration_test.dart`: creates a class (`classGroups.save`) and a teacher assignment (`teacherAssignments.save`); use `create-class-group` and `assign-teacher`.
+- [ ] `apps/guardian/test/integration/guardian_features_integration_test.dart`: tears down with `guardianLinks.delete`; no command deletes links, so isolate the fixture instead (or end the link with `update-guardian-student-link`).
+
+### Backend (done)
+
+- Seeding over HTTP now uses `assign-teacher` for teacher assignments and `update-teacher-profile` for teacher photos.
+
 ## Attendance
 
-Details and command shapes are in [attendance-model-rebuild.md](./attendance-model-rebuild.md#client-step-remaining).
+Details and command shapes are in [attendance-model-rebuild.md](./attendance-model-rebuild.md#client-step-remaining). Contract changes since the clients' current generated code: `attendances` is gone (read `attendance-sheets`); an `attendance` record has `schoolId` and `sheetId` instead of `date`, `lessonSessionId`, `assessmentId` and `attendanceId`; assessment-anchored attendance no longer exists; `record-attendance` requires `lessonSessionId`.
 
-- [ ] Web and mobile read `attendance-sheets` instead of `attendances`, and read record dates and lessons through the sheet.
-- [ ] Mobile and web use the shared call commands (`get-attendance-call`, `save-attendance-draft`, `submit-attendance`, `record-attendance-arrival`, `record-attendance-departure`). Staff corrections use `correct-attendance-mark`.
-- [ ] Seeding (backend repo, `tooling/seeding`) replaces the four staff record commands with `submit-attendance`.
+### Web
+
+Reads (join records to their sheet for the date and lesson):
+
+- [ ] `src/lib/api/attendance-data.ts`: `entities.attendances.get` / `.list` → `entities.attendanceSheets`; record filters by `attendanceId`/`date` → by `sheetId`.
+- [ ] `src/lib/api/session-detail-data.ts`: records by `lessonSessionId` → the lesson sheet (`lesson:<lessonSessionId>`); drop the `assessmentId` branch.
+- [ ] `src/lib/api/student-drawer-data.ts`: drop `assessmentIds`; lessons through sheets; `entities.attendances.list` → `attendanceSheets`.
+- [ ] `src/lib/api/school-life-data.ts`, `src/lib/api/people-data.ts`: record filters by `lessonSessionId` → `sheetId`.
+- [ ] `src/lib/smart-components/attendance-review/attendance-review-state.svelte.ts`: record `date`/lesson now come from the sheet. `reviewAttendanceJustification` is unchanged.
+
+Writes (staff currently use the four deprecated record commands):
+
+- [ ] `src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/attendance/session-attendance-tab.svelte.ts` (`recordAttendance`, `recordLessonSessionAttendance`) and `src/routes/(app)/classes/[classId]/attendance/attendance-page.svelte.ts` and `[[id]]/attendance-day-detail.svelte.ts` (`recordClassDailyAttendance`, `recordDailyAttendance`): load with `getAttendanceCall({ occurrence })`, then `saveAttendanceDraft` / `submitAttendance` with `{ requestId, expectedVersion, occurrence, entries }`. After submission, staff with `ATTENDANCE_VALIDATE` change one mark with `correctAttendanceMark`; other staff request a correction.
+- [ ] `src/routes/(app)/school/students/[[id]]/(tabs)/attendance/student-attendance-tab.svelte.ts` (`recordDailyAttendance` for one pupil): `correctAttendanceMark` on the existing record, or the class daily call when no sheet exists yet.
+- [ ] `src/lib/school/delete-class-group-cleanup.ts`: remove the `attendances` reads and deletes (see the generic-writes section).
+
+### Mobile
+
+- [ ] Teacher app, `apps/teacher/lib/features/session/live_session_controller.dart` and `apps/teacher/lib/features/classes/daily_attendance_page.dart`: `get-teacher-attendance-call` → `get-attendance-call` with `{ occurrence }` instead of `{ anchor }`; `save-teacher-attendance-draft` / `submit-teacher-attendance` → `save-attendance-draft` / `submit-attendance` (same body with `occurrence`); `record-teacher-attendance-arrival` / `-departure` → `record-attendance-arrival` / `-departure`, whose responses are `{ version, record }` and `{ version, departedAt }` rather than the call state, so refresh the call after them.
+- [ ] Offline outbox, `packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart` and `teacher_outbox_models.dart`: queued entries are stored with the old command names and `anchor` bodies. On upgrade, rewrite pending entries to the new names and `occurrence`, keeping their request ids so a replay is still idempotent. The backend keeps the old names until devices have drained (see the release order).
+- [ ] Demo client, `packages/edaya_shared/lib/src/demo/demo_teaching.dart`: answer the new command and query names.
+- [ ] Guardian app, `apps/guardian/lib/features/calendar/session_detail_controller.dart` and `packages/edaya_shared/lib/src/api/attendance_data.dart`: records no longer carry `date` or `lessonSessionId`; read the sheet (`attendance-sheets`) for the date and lesson. Until the plan's clean-up gate, the backend keeps serving deprecated `date` and `lessonSessionId` on records and accepts a `lessonSessionId` filter, so released builds keep working; new code must not rely on them.
+- [ ] Teacher home keeps `getTeacherDailyAttendanceStatus`; there is no shared replacement and none is planned.
+
+### Seeding (backend)
+
+- [x] `tooling/seeding` no longer calls the four staff record commands: HTTP seeding uses `get-attendance-call` + `submit-attendance`, and the in-process installer writes submitted sheets directly (2026-11-29).
 
 ## After the clients ship
 
 Backend clean-up, once no client calls the old surface:
 
-- [ ] Remove the teacher-named attendance commands and queries (`save-teacher-attendance-draft`, `submit-teacher-attendance`, `record-teacher-attendance-arrival`, `record-teacher-attendance-departure`, `get-teacher-attendance-call` and the `teacher-daily-attendance-status` route).
+- [ ] Remove the teacher-named attendance commands and query (`save-teacher-attendance-draft`, `submit-teacher-attendance`, `record-teacher-attendance-arrival`, `record-teacher-attendance-departure`, `get-teacher-attendance-call`) once supported mobile versions no longer send them, including from offline outboxes. Keep the `teacher-daily-attendance-status` route: the teacher home uses it.
 - [ ] Remove `record-attendance`, `record-daily-attendance`, `record-lesson-session-attendance`, `record-class-daily-attendance` and `capabilities/attendance/legacy-staff-marks.ts`.
+- [ ] Remove the attendance read compatibility (`capabilities/attendance/legacy-record-view.ts`, its use in the API entity operations, and the deprecated `lessonSessionId` filter and `date` / `lessonSessionId` record fields).
 - [ ] Rename the public `attendance` entity to `attendance-records`.
 
 ## Still to decide
 
-The remaining generic-write entities are listed in [backend-architecture-review-2026-11.md](./backend-architecture-review-2026-11.md#generic-crud-decisions-needed-41). Any further switch to command-only adds rows here.
+Nothing pending. The twelve entities that keep generic writes are listed above; switching any of them later adds rows here.

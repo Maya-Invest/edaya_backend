@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import configureOpenAPI from '@/http/openapi'
-import { createRouter } from '@/http/create-app'
 import indexRouter from '@/app-router'
+import { createRouter } from '@/http/create-app'
+import configureOpenAPI from '@/http/openapi'
 
 describe('OpenAPI document', () => {
   it('generates /doc without unsupported Zod schema errors', async () => {

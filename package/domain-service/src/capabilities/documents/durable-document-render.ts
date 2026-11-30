@@ -1,7 +1,6 @@
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
 import type { ClaimedDurableWork, DocumentIssuance } from '@edaya/core'
 import type { SchoolApplication } from '../../services/school-application'
-import { createSystemActorMetadata } from '@edaya/authorization'
 import {
   Attachment,
   AttachmentOwnerKind,
@@ -13,12 +12,13 @@ import {
   DocumentIssuanceStatus,
   resourceAccessScope,
 } from '@edaya/core'
-import { validateAttachmentSave } from '../../services/entities/config/school/attachment'
 import { hydrateReportRevision } from '../academics/report-comment-revisions'
 import { buildStorageKey } from '../files/build-storage-key'
+import { validateAttachmentSave } from '../files/entity-configs/attachment'
 import { REPORT_CARD_PUBLISHED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
 import { repositoriesOf } from '../shared/repositories'
+import { createSystemActorMetadata } from './access'
 import { assembleDocumentSource, assembleInputFromIssuance } from './assemble-document-source'
 import { documentArtifactFileName } from './document-projection'
 import { hydrateDocumentPayload } from './hydrate-document-payload'

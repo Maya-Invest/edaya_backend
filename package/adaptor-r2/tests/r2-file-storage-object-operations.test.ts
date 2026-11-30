@@ -1,4 +1,3 @@
-import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -6,6 +5,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3'
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { createR2FileStorage, resolveR2Endpoint } from '../src/r2-file-storage'
 
 describe('resolveR2Endpoint', () => {

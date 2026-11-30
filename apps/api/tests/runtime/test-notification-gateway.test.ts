@@ -1,10 +1,10 @@
 import { noOpNotificationGateway } from '@edaya/core'
 import { describe, expect, it } from 'bun:test'
-import { createPgliteTestEnv } from '../support/pglite-env'
 import {
   isNotifyConfigured,
   resolveNotificationGateway,
 } from '@/runtime/shared/adapters/notification-gateway'
+import { createPgliteTestEnv } from '../support/pglite-env'
 
 describe('isNotifyConfigured', () => {
   it('is false on the in-memory runtime', () => {

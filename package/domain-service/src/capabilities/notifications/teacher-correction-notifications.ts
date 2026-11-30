@@ -1,10 +1,10 @@
 import type { Permission } from '@edaya/core'
 import type { NotificationLocale } from '@edaya/notification-templates'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createStaffActorMetadata } from '@edaya/authorization'
 import { MessageDeliveryRecipientKind } from '@edaya/core'
 import { teacherCorrectionAlert } from '@edaya/notification-templates'
 import { accessRepositoriesOf } from '../shared/repositories'
+import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createStaffActorMetadata } from './access'
 import { deliverNotification } from './delivery/deliver-notification'
 
 export async function notifyTeacherCorrection(base: BaseSchoolService, row: { id: string, schoolId: string, classGroupId: string, authorSubjectId: string, version: number, reason: string, assessmentId?: string, workflow?: string, periodId?: string, studentIds?: string[] }, action: 'requested' | 'revised' | 'approved' | 'rejected', permission: Permission) {

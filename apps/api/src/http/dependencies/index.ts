@@ -1,12 +1,12 @@
-import { createDependenciesInjection as createHonoDependenciesInjection } from '@/http/dependency-injection'
-import type { DependencyModule } from '@/http/dependency-injection'
 import type { MiddlewareHandler } from 'hono'
-import { closeRequestApiRuntime } from '@/runtime/resolve-api-runtime'
+import type { DependencyModule } from '@/http/dependency-injection'
 import type { AppBindings } from '@/http/types'
-import { identityClientDependency } from './auth'
-import { sessionActorDependency } from './session-actor'
-import { schoolAppDependency } from './school-app'
+import { createDependenciesInjection as createHonoDependenciesInjection } from '@/http/dependency-injection'
+import { closeRequestApiRuntime } from '@/runtime/resolve-api-runtime'
 import { trackRequestSchoolWork } from '@/runtime/shared/request-school-work'
+import { identityClientDependency } from './auth'
+import { schoolAppDependency } from './school-app'
+import { sessionActorDependency } from './session-actor'
 
 export type { DependencyModule }
 

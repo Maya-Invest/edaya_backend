@@ -1,4 +1,3 @@
-import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 import { describe, expect, it, spyOn } from 'bun:test'
 import {
   createAppRequest,
@@ -6,6 +5,7 @@ import {
   signInWithBearerThroughApp,
   signUpAuthUser,
 } from '../support/core-route-harness'
+import { requestReviewedOnboarding } from '../support/reviewed-onboarding-request'
 
 describe('onboarding invite-staff-members route', () => {
   it('creates permission assignments and registers invited staff', async () => {

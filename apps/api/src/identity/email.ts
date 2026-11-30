@@ -1,9 +1,9 @@
-import { CloudflareOtpEmail, createCloudflareEmailTransport } from '@edaya/adaptor-cloudflare-email'
 import type { OtpEmailPort } from '@edaya/account'
-import type { CloudflareEmailBinding, Environment } from './env'
-import { createLocalEmailBinding } from './local-email'
 import type { NotificationLocale } from '@edaya/notification-templates'
+import type { CloudflareEmailBinding, Environment } from './env'
+import { CloudflareOtpEmail, createCloudflareEmailTransport } from '@edaya/adaptor-cloudflare-email'
 import { authOtpEmailCopy, teacherCodeEmailSubject, verificationLinkEmailCopy } from '@edaya/notification-templates'
+import { createLocalEmailBinding } from './local-email'
 
 /** Better Auth emails carry no language today; callers may pass one once the account preference exists. */
 const AUTH_EMAIL_LOCALE: NotificationLocale = 'en'

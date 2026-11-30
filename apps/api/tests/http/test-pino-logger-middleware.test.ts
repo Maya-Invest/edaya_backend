@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'bun:test'
-import { parseEnv } from '@/runtime'
-import { pinoLogger } from '@/http/middleware/logger'
-import { createPinoLogger, resetAppLoggersForTests, setAppLogDestinationForTests } from '@/runtime/shared/adapters/pino-logger'
-import { Hono } from 'hono'
 import type { AppBindings } from '@/http/types'
+import { describe, expect, it } from 'bun:test'
+import { Hono } from 'hono'
+import { pinoLogger } from '@/http/middleware/logger'
+import { parseEnv } from '@/runtime'
+import { createPinoLogger, resetAppLoggersForTests, setAppLogDestinationForTests } from '@/runtime/shared/adapters/pino-logger'
 
 const baseEnv = parseEnv({
   RUNTIME: 'in-memory',

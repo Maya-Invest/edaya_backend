@@ -8,11 +8,11 @@ See [docs/reference/runtime-boundaries.md](../../../../docs/reference/runtime-bo
 
 ```typescript
 import type { ApiRuntime, Environment } from '@/runtime'
-import { getApiRuntime, resetApiRuntimesForTests } from '@/runtime/local/registry'
 import {
   loadLocalProcessEnv,
   parseRuntimeEnv,
 } from '@/runtime'
+import { getApiRuntime, resetApiRuntimesForTests } from '@/runtime/local/registry'
 ```
 
 Middleware imports `@/runtime/resolve-api-runtime` (tsconfig defaults to `local/`; Wrangler aliases to `worker/`).

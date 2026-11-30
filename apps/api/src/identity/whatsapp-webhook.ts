@@ -1,9 +1,9 @@
 import type { AccountService, DeliveryReceipt } from '@edaya/account'
 import type { WhatsAppTemplateStatus } from '@edaya/core'
 import type { Environment } from './env'
-import { normalizeTemplateStatus } from '@edaya/adaptor-whatsapp'
 import { Buffer } from 'node:buffer'
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { normalizeTemplateStatus } from '@edaya/adaptor-whatsapp'
 import { z } from 'zod'
 
 const receiptSchema = z.object({

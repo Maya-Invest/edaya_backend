@@ -1,8 +1,8 @@
 import type { BaseSchoolService } from '../../../services/base-school-service'
-import { denyResourceAccess } from '@edaya/authorization'
 import { deliveryInboxQuery, DomainValidationError, Permission } from '@edaya/core'
 import { z } from 'zod'
 import { repositoriesOf } from '../../shared/repositories'
+import { denyResourceAccess } from '../access'
 
 const cursor = z.tuple([z.string().datetime(), z.string().min(1)])
 export async function getDeliveryInbox(base: BaseSchoolService, input: { limit?: number, cursor?: string }) {

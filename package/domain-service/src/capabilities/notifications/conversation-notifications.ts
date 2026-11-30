@@ -1,10 +1,10 @@
 import type { NotificationRecipient } from '@edaya/core'
 import type { SchoolApplication } from '../../services/school-application'
-import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createGuardianActorMetadata, createStaffActorMetadata, createSystemActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
 import { CONVERSATION_NOTIFY_KIND, MessageDeliveryRecipientKind } from '@edaya/core'
 import { conversationMessageAlert } from '@edaya/notification-templates'
 import { runDurableWorkBatch } from '../scheduling-jobs/durable-work'
 import { accessRepositoriesOf } from '../shared/repositories'
+import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createGuardianActorMetadata, createStaffActorMetadata, createSystemActorMetadata, createTeacherActorMetadata } from './access'
 import { deliverNotification } from './delivery/deliver-notification'
 
 /** Persisted message references are resolved only by this admitted durable handler. */

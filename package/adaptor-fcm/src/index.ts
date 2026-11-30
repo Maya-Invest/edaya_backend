@@ -1,6 +1,6 @@
 import type { AdapterPreview, BusinessMessage, BusinessPushPort, SubmissionResult } from '@edaya/core'
-import { FcmRejection } from './transport'
 import type { FcmTransport } from './transport'
+import { FcmRejection } from './transport'
 
 export * from './transport'
 

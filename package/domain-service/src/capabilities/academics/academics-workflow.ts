@@ -2,14 +2,14 @@ import type { ClassSubjectMatter, Subject, SubjectCategoryEntity, SubjectCategor
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AcademicsWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type { SyncClassSubjectOptions } from './subject-sync'
-import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, ClassSubject, ClassSubjectProgress, SubjectCategoryEntity as SubjectCategoryRecord, Subject as SubjectEntity, SubjectMatter as SubjectMatterEntity, withShortName } from '@edaya/core'
-import { assertClassSubjectGradingMutable } from '../../services/entities/config/academics/class-subject'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
-
 import * as intake from '../students/intake'
 import { assertParticipationRevision, saveSubjectPolicy } from '../subject-enrollment/policy'
+
+import { denyResourceAccess, resolveAuditActorId } from './access'
+import { assertClassSubjectGradingMutable } from './entity-configs/class-subject'
 import { academicStateLock } from './marks-state'
 import { removeMirroredClassSubjects, syncSubjectMatterToClassSubject, syncSubjectsToClassGroup, syncSubjectToAllClassGroups } from './subject-sync'
 import { assertTeacherWorkflowWrite } from './teacher-workflow-boundaries'

@@ -1,8 +1,8 @@
 import type { OtpEmailPort, OtpMessage } from '@edaya/account'
 import type { AdapterPreview, BusinessEmailPort, BusinessMessage, EmailSendInput, EmailTransportPort, InvitationEmailPort, InvitationMessage, SubmissionResult } from '@edaya/core'
 
-import { EmailSubmissionRejected } from './transport'
 import { invitationEmailInstructions, otpEmailCopy } from '@edaya/notification-templates'
+import { EmailSubmissionRejected } from './transport'
 
 export * from './transport'
 export * from './local'

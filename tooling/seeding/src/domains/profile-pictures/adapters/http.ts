@@ -5,7 +5,7 @@ import { AttachmentStatus, parseAttachmentIdFromContentUrl, profilePhotoPurposeF
 import { buildAttachmentContentUrl } from '@edaya/service'
 import { ApiError } from '@maya-invest/edaya-api-client'
 import { withSeedPortError } from '../../../support/seed-port-error'
-import { postCoreCommand, postEntityFindById, postEntitySave } from '../../../transport/http/core-entity'
+import { postCoreCommand } from '../../../transport/http/core-entity'
 import { createSeedSchoolClient } from '../../../transport/http/school-client'
 import { retryPhotoOperation } from './retry'
 
@@ -142,10 +142,7 @@ export function createHttpProfilePicturesSeedPort(
       await postCoreCommand(requestOptions, 'updateStaffMemberProfile', { staffId, photoUrl })
     }),
     setTeacherPhotoUrl: (teacherId, photoUrl) => withSeedPortError('profilePictures.setTeacherPhotoUrl', async () => {
-      const teacher = await postEntityFindById(requestOptions, 'teachers', teacherId)
-      if (!teacher || typeof teacher !== 'object')
-        throw new Error(`Teacher ${teacherId} not found`)
-      await postEntitySave(requestOptions, 'teachers', { ...teacher, photoUrl })
+      await postCoreCommand(requestOptions, 'updateTeacherProfile', { teacherId, photoUrl })
     }),
   }
 }

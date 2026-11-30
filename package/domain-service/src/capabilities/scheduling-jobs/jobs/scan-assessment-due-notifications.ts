@@ -8,6 +8,7 @@ import {
   assessmentDueSoonDeliverAfter,
   assessmentDueSoonIdempotencyKey,
 } from '../../notifications/triggers/assessment-due-soon'
+import { loadInBatches } from '../../shared/bounded-reads'
 import { repositoriesOf } from '../../shared/repositories'
 import { isInJobNotificationWindow } from '../due-window'
 
@@ -18,6 +19,8 @@ export async function scanAssessmentDueNotifications(
   const assessments = await context.service.baseService.entities.assessments.list({})
   let processed = 0
   let skipped = 0
+  const due = assessments.filter(assessment => shouldNotifyAssessmentDueSoon(assessment, context.asOf))
+  const classGroups = new Map((await loadInBatches([...new Set(due.map(assessment => assessment.classGroupId))], ids => repositories.classGroups.findByIds(ids))).map(group => [group.id, group]))
 
   for (const assessment of assessments) {
     if (!shouldNotifyAssessmentDueSoon(assessment, context.asOf)) {
@@ -25,7 +28,7 @@ export async function scanAssessmentDueNotifications(
       continue
     }
 
-    const classGroup = await repositories.classGroups.findById(assessment.classGroupId)
+    const classGroup = classGroups.get(assessment.classGroupId)
     if (!classGroup || classGroup.schoolId !== context.actor.schoolId) {
       skipped += 1
       continue
