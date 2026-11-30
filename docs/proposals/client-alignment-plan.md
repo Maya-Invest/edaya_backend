@@ -43,6 +43,8 @@ The web app's `webadmin` uses none of the removed routes.
 
 Start with W0, then W1–W5 in any order (they touch different features); W6 last.
 
+**Status (2026-11-30): done, uncommitted, on `edaya_frontend` branch `feat/backend-client-alignment`.** `bun run verify` passes. The supervised `attendance-ui` browser suite passes. Compared scenario by scenario with a baseline run of `dev` against its last qualified backend, the provisioned journey has no regressions (46 failing scenarios against 649 on the baseline); the remaining failures, and the onboarding and account-settings suites, fail on the baseline too (local environment: student setup through the UI, invitation mail delivery).
+
 | PR | Scope | Checklist section | Size |
 | --- | --- | --- | --- |
 | W0 | Regenerate the client from the candidate; no code changes. Record the type-check errors as the PR worklist (the PR itself lands with W1). | Release order | XS |
@@ -56,6 +58,8 @@ Start with W0, then W1–W5 in any order (they touch different features); W6 las
 Verification for each PR: `bun run verify` in `edaya_frontend`. Before merging W6: the full supervised browser suite (`bun repo test integration`) against the candidate backend.
 
 ## Phase 2: mobile (`edaya_mobile`)
+
+**Status (2026-11-30): done, uncommitted, on `edaya_mobile` branch `feat/backend-client-alignment`.** M0 needs no commit: the generated client is not tracked and was already current. `melos run verify` passes analysis and every unit test; its last step (the Apple tooling Ruby test) fails locally on a missing Bundler 2.5.23, which is unrelated. All three live suites pass against this backend checkout: `api`, `guardian_v2` (its history probe looked for the removed `attendanceId` record field; fixed in the test) and `teacher_v2`. `teacher_v2` needed one backend change, now uncommitted in this repository: schedule materialization names the subject's teachers on each lesson (see "Decided during client alignment" in the checklist). The manual offline upgrade run is still to do before release.
 
 | PR | Scope | Checklist section | Size |
 | --- | --- | --- | --- |

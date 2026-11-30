@@ -1,7 +1,7 @@
 import type { CalendarEventInput, ClassGroup, ScheduleInput, UpdateLessonSessionInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { SchedulingWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
-import { BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, updateLessonSessionSchema } from '@edaya/core'
+import { BusinessRuleViolationError, CalendarEvent, calendarEventBlocksTimetable, CalendarEventScopeKind, civilDateKey, LessonSession, normalizeDate, OccurrenceStatus, Schedule, ScheduleKind, TeacherAssignmentKind, TeacherAssignmentStatus, updateLessonSessionSchema } from '@edaya/core'
 import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import { academicStateLock } from '../academics/marks-state'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
@@ -101,11 +101,21 @@ export class SchedulingServiceWorkflow extends BaseServiceWorkflow {
     const school = await this.requireSchool(classGroup.schoolId)
     const displayLabel = await this.resolveLessonDisplayLabel(schedule)
     const nonSchoolDates = await this.buildNonSchoolDates(classGroup)
+    // Each lesson names the teachers assigned to its subject on that day, as
+    // generated lessons do, so it appears on their timetables.
+    const assignments = await this.repositories.teacherAssignments.list({
+      classSubjectId: schedule.classSubjectId!,
+      kind: TeacherAssignmentKind.Subject,
+      status: TeacherAssignmentStatus.Active,
+    })
+    const teachersAt = ({ startsAt, endsAt }: { startsAt: Date, endsAt: Date }) => [...new Set(assignments
+      .filter(assignment => (!assignment.startsAt || assignment.startsAt < endsAt) && (!assignment.endsAt || startsAt < assignment.endsAt))
+      .map(assignment => assignment.teacherId))]
     return this.withAcademicState(() => materializeOccurrences({
       list: () => this.repositories.lessonSessions.list({ scheduleId: schedule.id }),
       save: entity => this.baseService.entities.lessonSessions.save(entity),
-      create: occurrence => new LessonSession({ ...occurrence, schoolId: schedule.schoolId, classGroupId: classGroup.id, scheduleId: schedule.id, classSubjectId: schedule.classSubjectId!, status: OccurrenceStatus.Pending, isException: false }),
-      update: (existing, occurrence) => existing.copyWith({ ...occurrence, classSubjectId: schedule.classSubjectId! }),
+      create: occurrence => new LessonSession({ ...occurrence, schoolId: schedule.schoolId, classGroupId: classGroup.id, scheduleId: schedule.id, classSubjectId: schedule.classSubjectId!, timetableTeacherIds: teachersAt(occurrence), status: OccurrenceStatus.Pending, isException: false }),
+      update: (existing, occurrence) => existing.copyWith({ ...occurrence, classSubjectId: schedule.classSubjectId!, timetableTeacherIds: teachersAt(occurrence) }),
       assertNoConflict: occurrence => this.assertNoScheduleConflict({ ...occurrence, classGroupId: classGroup.id, excludeLessonSessionId: occurrence.id }),
     }, { schedule, academicYear, displayLabel, nonSchoolDates, enforceConflicts: school.enforceScheduleConflicts }))
   }

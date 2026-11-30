@@ -1,4 +1,5 @@
-import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, ScheduleKind, withShortName } from '@edaya/core'
+import type { TeacherAssignmentInput } from '@edaya/core'
+import { AcademicPeriod, Assessment, AssessmentKind, AttendanceJustificationStatus, AttendanceMode, AttendanceStatus, BusinessRuleViolationError, CalendarEventKind, CalendarEventScopeKind, DayOfWeek, LessonSession, MessageDeliveryRecipientKind, OccurrenceStatus, ScheduleKind, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus, withShortName } from '@edaya/core'
 import { RecordingNotificationGateway } from '@edaya/core/testing'
 import {
   describe,
@@ -374,6 +375,44 @@ describe('SchoolService scheduling workflows', () => {
     expect(result).toHaveLength(1)
     expect((await lessonSessions.findById('sched-thu:2026-05-28'))?.displayLabel).toBe('Math')
     expect((await lessonSessions.findById('sched-thu:2026-05-28'))?.startsAt.toISOString()).toBe('2026-05-28T08:00:00.000Z')
+  })
+
+  test('materializeSchedule names the teachers assigned to the subject on each lesson', async () => {
+    const stale = new LessonSession({
+      id: 'sched-thu:2026-05-28',
+      schoolId: 'sch1',
+      classGroupId: 'cg_daily',
+      scheduleId: 'sched-thu',
+      classSubjectId: 'cs1',
+      displayLabel: 'Math',
+      timetableTeacherIds: ['former'],
+      status: OccurrenceStatus.Pending,
+      isException: false,
+      startsAt: new Date('2026-05-28T08:00:00.000Z'),
+      endsAt: new Date('2026-05-28T09:00:00.000Z'),
+    })
+    const { lessonSessions, repositories, service } = await createSchedulingContext({
+      extraLessonSessions: { [stale.id]: stale },
+      schedules: [
+        { id: 'sched-thu', schoolId: 'sch1', classGroupId: 'cg_daily', scheduleKind: ScheduleKind.Lesson, title: 'Math', isRecurring: true, dayOfWeek: DayOfWeek.Thursday, startTime: '08:00', endTime: '09:00', classSubjectId: 'cs1' },
+        { id: 'sched-wed', schoolId: 'sch1', classGroupId: 'cg_daily', scheduleKind: ScheduleKind.Lesson, title: 'Math', isRecurring: false, specificDate: new Date('2026-05-27'), startTime: '10:00', endTime: '11:00', classSubjectId: 'cs1' },
+      ],
+      academicYear: { startDate: new Date('2026-05-27T00:00:00Z'), endDate: new Date('2026-05-28T23:59:59Z') },
+    })
+    const assignment = (id: string, changes: Partial<TeacherAssignmentInput>) => repositories.teacherAssignments.save(new TeacherAssignment({ id, teacherId: id, academicYearId: 'ay1', kind: TeacherAssignmentKind.Subject, classSubjectId: 'cs1', status: TeacherAssignmentStatus.Active, ...changes }))
+    await assignment('current', {})
+    await assignment('from-thursday', { startsAt: new Date('2026-05-28T00:00:00Z') })
+    await assignment('ended', { endsAt: new Date('2026-05-01T00:00:00Z') })
+    await assignment('ended-status', { status: TeacherAssignmentStatus.Ended, endsAt: new Date('2026-12-31T00:00:00Z') })
+    await assignment('other-subject', { classSubjectId: 'cs2' })
+    await assignment('homeroom', { kind: TeacherAssignmentKind.Homeroom, classSubjectId: undefined, classGroupId: 'cg_daily' })
+
+    await service.schedulingWorkflow.materializeSchedule({ scheduleId: 'sched-wed' })
+    await service.schedulingWorkflow.materializeSchedule({ scheduleId: 'sched-thu' })
+
+    expect((await lessonSessions.findById('sched-wed:2026-05-27'))?.timetableTeacherIds).toEqual(['current'])
+    // A resync replaces the teachers named when the lesson was first materialized.
+    expect((await lessonSessions.findById('sched-thu:2026-05-28'))?.timetableTeacherIds).toEqual(['current', 'from-thursday'])
   })
 
   test('materializeSchedule rejects overlapping occurrences when conflict enforcement is enabled', async () => {
