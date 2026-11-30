@@ -144,6 +144,7 @@ export const staffMemberQuerySchema = createQueryOptionsSchema({
   lastName: field.string(),
   identifier: field.string(),
   isActive: field.boolean(),
+  accountKind: field.string(),
 })
 
 export const teacherQuerySchema = createQueryOptionsSchema({
@@ -253,6 +254,7 @@ export const catalogServiceQuerySchema = createQueryOptionsSchema({
 
 export const studentServiceEnrollmentQuerySchema = createQueryOptionsSchema({
   id: field.id(),
+  schoolId: field.id(),
   studentId: field.id(),
   catalogServiceId: field.id(),
   academicYearId: field.id(),
@@ -276,6 +278,7 @@ export const studentYearAccountQuerySchema = createQueryOptionsSchema({
 
 export const paymentQuerySchema = createQueryOptionsSchema({
   id: field.id(),
+  schoolId: field.id(),
   accountId: field.id(),
   academicYearId: field.id(),
   method: field.string(),
@@ -302,6 +305,7 @@ export const lessonSessionQuerySchema = createQueryOptionsSchema({
   classSubjectId: field.id(),
   status: field.string(),
   displayLabel: field.string(),
+  startsAt: field.date(),
 })
 
 export const attendanceSheetQuerySchema = createQueryOptionsSchema({
@@ -511,6 +515,7 @@ export const studentDisciplinaryActionQuerySchema = createQueryOptionsSchema({
   schoolId: field.id(),
   studentId: field.id(),
   disciplinaryActionId: field.id(),
+  incidentId: field.id(),
 })
 
 export const disciplinaryActionQuerySchema = createQueryOptionsSchema({
@@ -529,6 +534,8 @@ export const studentIncidentInvolvementQuerySchema = createQueryOptionsSchema({
 export const incidentQuerySchema = createQueryOptionsSchema({
   id: field.id(),
   schoolId: field.id(),
+  classGroupId: field.id(),
+  reporterId: field.id(),
   title: field.string(),
 })
 

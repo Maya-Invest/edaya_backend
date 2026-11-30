@@ -179,7 +179,7 @@ export function createQueryOptionsSchema<T extends Record<string, unknown>>(
     $orderBy: z.array(sortOptionSchema).optional(),
     $limit: z.number().int().positive().optional(),
     $offset: z.number().int().nonnegative().optional(),
-  }).strict()
+  }).strict().openapi(`${schemaName}Query`)
 
   queryOptionFields.set(queryOptionsSchema, Object.keys(allowedFields))
   queryOptionFieldSchemas.set(queryOptionsSchema, allowedFields as Record<string, z.ZodTypeAny>)
