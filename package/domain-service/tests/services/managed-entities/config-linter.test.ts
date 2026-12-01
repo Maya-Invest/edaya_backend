@@ -1,29 +1,29 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
-const configRoot = join(import.meta.dir, '../../../src/services/entities/config')
+const sourceRoot = join(import.meta.dir, '../../../src')
+const configRoot = join(sourceRoot, 'services/entities/config')
+const capabilitiesRoot = join(sourceRoot, 'capabilities')
 
-const indirectParentGateExceptions = new Set([
-  'scheduling/attendance.ts',
-])
+const indirectParentGateExceptions = new Set<string>([])
 
 const directDeleteGateExceptions = new Set([
-  'access/account-invitation.ts',
-  'messaging/message-delivery.ts',
-  'messaging/school-notification-templates.ts',
-  'scheduling/calendar-event.ts',
-  'scheduling/period-definition.ts',
-  'school/attachment.ts',
-  'school/school.ts',
-  'school/staff-manual-permission-assignment.ts',
-  'school/staff-permission-profile-binding.ts',
-  'school/staff-permission-scope-defaults.ts',
-  'students/disciplinary-action.ts',
-  'students/guardian-student-link.ts',
-  'students/student-health-profile.ts',
-  'students/student-note.ts',
-  'students/student-photo-submission.ts',
+  'capabilities/invitations/entity-configs/account-invitation.ts',
+  'capabilities/communications/entity-configs/message-delivery.ts',
+  'capabilities/notifications/entity-configs/school-notification-templates.ts',
+  'capabilities/scheduling/entity-configs/calendar-event.ts',
+  'capabilities/scheduling/entity-configs/period-definition.ts',
+  'capabilities/files/entity-configs/attachment.ts',
+  'capabilities/setup/entity-configs/school.ts',
+  'capabilities/behavior/entity-configs/disciplinary-action.ts',
+  'capabilities/students/entity-configs/guardian-student-link.ts',
+  'capabilities/students/entity-configs/student-health-profile.ts',
+  'capabilities/students/entity-configs/student-note.ts',
+  'capabilities/files/entity-configs/student-photo-submission.ts',
+  'capabilities/access-control/entity-configs/staff-manual-permission-assignment.ts',
+  'capabilities/access-control/entity-configs/staff-permission-profile-binding.ts',
+  'capabilities/access-control/entity-configs/staff-permission-scope-defaults.ts',
 ])
 
 interface ConfigSource {
@@ -31,22 +31,33 @@ interface ConfigSource {
   source: string
 }
 
-function listConfigSources(directory = configRoot): ConfigSource[] {
+function readConfigTree(directory: string, base: string, prefix = ''): ConfigSource[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = join(directory, entry.name)
     if (entry.isDirectory())
-      return listConfigSources(entryPath)
+      return readConfigTree(entryPath, base, prefix)
     if (!entry.name.endsWith('.ts'))
       return []
 
     return [{
-      path: relative(configRoot, entryPath).replaceAll('\\', '/'),
+      path: `${prefix}${relative(base, entryPath).replaceAll('\\', '/')}`,
       source: readFileSync(entryPath, 'utf8'),
     }]
   })
 }
 
+/** Every `capabilities/<area>/entity-configs/` folder, with paths relative to `src/`. */
+function listConfigSources(): ConfigSource[] {
+  return readdirSync(capabilitiesRoot, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(join(capabilitiesRoot, entry.name, 'entity-configs')))
+    .flatMap(entry => readConfigTree(join(capabilitiesRoot, entry.name, 'entity-configs'), sourceRoot))
+}
+
 describe('entity config linter', () => {
+  test('keeps only the registry in services/entities/config; configs live with their capability', () => {
+    expect(readdirSync(configRoot)).toEqual(['index.ts'])
+  })
+
   test('rejects authorization bypasses in entity configs', () => {
     const noopConfigs = listConfigSources()
       .filter(config => /noop(?:Save|Delete)Access/.test(config.source))

@@ -35,8 +35,9 @@ describe('school command keys', () => {
       extra: [],
     })
     expect(keyDifference(Object.keys(createSchoolCommandHandlers({
-      conversations: {} as import('../../src/services/workflows/conversations').ConversationsWorkflow,
+      conversations: {} as import('../../src/capabilities/conversations/conversations-workflow').ConversationsWorkflow,
       teacherCorrections: service.teacherCorrectionsWorkflow,
+      attendance: service.attendanceWorkflow,
       setup: service.setupWorkflow,
       accessControl: service.accessControlWorkflow,
       accountInvitation: service.accountInvitationWorkflow,

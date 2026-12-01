@@ -1,4 +1,3 @@
-import type { ActivitiesSeedPort } from '../domains/activities/port'
 import type { AssessmentsSeedPort } from '../domains/assessments/port'
 import type { AttachmentsSeedPort } from '../domains/attachments/port'
 import type { AttendanceSeedPort } from '../domains/attendance/port'
@@ -23,8 +22,6 @@ import { resolveExpectedCounts } from '@edaya/fixtures/meta/fixture-counts'
 import { resolveDevSeedContext } from '@edaya/fixtures/meta/resolve-dev-seed-context'
 import { syncDevStaffAuthAndOwner } from '../bootstrap/dev-staff-auth-seed'
 import { syncDevAuthAndGuardianInboxProbes } from '../bootstrap/sync-dev-auth-inbox'
-import { createInProcessActivitiesSeedPort } from '../domains/activities/adapters/in-process'
-import { seedDevActivities } from '../domains/activities/workflow'
 import { createInProcessAssessmentsSeedPort } from '../domains/assessments/adapters/in-process'
 import { countDevAssessmentSeedOperations, seedDevAssessments } from '../domains/assessments/workflow'
 import { createInProcessAttachmentsSeedPort } from '../domains/attachments/adapters/in-process'
@@ -89,8 +86,6 @@ export type DevSchoolSeedResult
       lessonSessions: number
       assessments: number
       assessmentResults: number
-      activities: number
-      activityEnrollments: number
       calendarEvents: number
       incidents: number
       attendanceRecords: number
@@ -122,7 +117,6 @@ export interface RunDevSchoolSeedOptions {
   assessmentsPort?: AssessmentsSeedPort
   reportCardsPort?: ReportCardsSeedPort
   financePort?: FinanceSeedPort
-  activitiesPort?: ActivitiesSeedPort
   schoolLifePort?: SchoolLifeSeedPort
   studentSupportPort?: StudentSupportSeedPort
   disciplinePort?: DisciplineSeedPort
@@ -180,8 +174,6 @@ export async function runDevSchoolSeed(
     ?? createInProcessFinanceSeedPort(requireSeedApplication(application, 'financePort'))
   const documentsPort = options?.documentsPort
     ?? createInProcessDocumentsSeedPort(requireSeedApplication(application, 'documentsPort'))
-  const activitiesPort = options?.activitiesPort
-    ?? createInProcessActivitiesSeedPort(requireSeedApplication(application, 'activitiesPort'))
   const schoolLifePort = options?.schoolLifePort
     ?? createInProcessSchoolLifeSeedPort(requireSeedApplication(application, 'schoolLifePort'))
   const studentSupportPort = options?.studentSupportPort
@@ -269,8 +261,6 @@ export async function runDevSchoolSeed(
     )
   }
 
-  const activitiesCounts = await runSchoolSeedStep(options?.progress, async () =>
-    seedDevActivities(activitiesPort, seedDataset))
   await runSchoolSeedStep(options?.progress, async () => {
     await seedDevScheduling(schedulingPort, seedDataset)
   })
@@ -353,8 +343,6 @@ export async function runDevSchoolSeed(
     lessonSessions: fixtureCounts['lesson-sessions'] ?? 0,
     assessments: fixtureCounts.assessments ?? 0,
     assessmentResults: fixtureCounts['assessment-results'] ?? 0,
-    activities: activitiesCounts.activities,
-    activityEnrollments: activitiesCounts.activityEnrollments,
     calendarEvents: schoolLifeCounts.calendarEvents,
     incidents: schoolLifeCounts.incidents,
     attendanceRecords: attendanceRecordCount,

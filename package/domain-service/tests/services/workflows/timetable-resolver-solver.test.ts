@@ -1,8 +1,8 @@
 import type { SchoolRepositories } from '@edaya/service'
-import type { ResolvedTimetableCell, TimetableGenerationDefaults, TimetablePlacement, TimetableSubjectDemand } from '../../../src/services/workflows/timetable-generation'
+import type { ResolvedTimetableCell, TimetableGenerationDefaults, TimetablePlacement, TimetableSubjectDemand } from '../../../src/capabilities/timetable/timetable-generation-workflow'
 import { AcademicYear, CalendarEvent, CalendarEventKind, CalendarEventScopeKind, ClassGroup, DayOfWeek, PeriodDefinition, TimetableGenerationMode, withShortName } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
-import { resolveTimetableSpace, resolveWeeklyTemplateSpace, solveTimetable, spreadWeeklyTemplate, WEEKLY_TEMPLATE_WEEK_KEY } from '../../../src/services/workflows/timetable-generation'
+import { resolveTimetableSpace, resolveWeeklyTemplateSpace, solveTimetable, spreadWeeklyTemplate, WEEKLY_TEMPLATE_WEEK_KEY } from '../../../src/capabilities/timetable/timetable-generation-workflow'
 
 const weekStart = new Date('2026-09-07T00:00:00.000Z')
 const weekEnd = new Date('2026-09-11T00:00:00.000Z')

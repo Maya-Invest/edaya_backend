@@ -5,45 +5,45 @@ import type {
   SchedulerMessage,
   SchedulerPort,
   SchedulerWork,
-} from "@edaya/service";
-import { schedulerMaxAttempts as maxHandoffs, schedulerLeaseMs } from "@edaya/service";
+} from '@edaya/service'
+import { schedulerMaxAttempts as maxHandoffs, schedulerLeaseMs } from '@edaya/service'
 /** Common subset of a D1 binding and the persisted local SQLite adapter. */
 export interface SchedulerDatabase {
   prepare: (query: string) => {
     bind: (...values: (string | number | null)[]) => {
-      all: <T>() => Promise<{ results: T[]; meta?: { rows_read?: number; rows_written?: number } }>;
-    };
-  };
+      all: <T>() => Promise<{ results: T[], meta?: { rows_read?: number, rows_written?: number } }>
+    }
+  }
 }
 
 export class SqliteScheduler implements SchedulerPort {
-  readonly usage = { rowsRead: 0, rowsWritten: 0 };
+  readonly usage = { rowsRead: 0, rowsWritten: 0 }
   constructor(private readonly db: SchedulerDatabase) {}
   async query<T>(statement: string, ...values: (number | string | null)[]): Promise<T[]> {
     const result = await this.db
       .prepare(statement)
       .bind(...values)
-      .all<T>();
-    this.usage.rowsRead += result.meta?.rows_read ?? 0;
-    this.usage.rowsWritten += result.meta?.rows_written ?? 0;
-    return result.results;
+      .all<T>()
+    this.usage.rowsRead += result.meta?.rows_read ?? 0
+    this.usage.rowsWritten += result.meta?.rows_written ?? 0
+    return result.results
   }
 
   private async workRows(statement: string, ...values: (number | string | null)[]) {
     const rows = await this.query<{
-      ref: string;
-      kind: string;
-      revision: number;
-      cron_expression: string | null;
-      due_at: number | null;
-      available_at: number | null;
-      lease: string | null;
-      attempts: number;
-      dead: number;
-      projection_pending: number;
-      replay_requested: number;
-      failure: string | null;
-    }>(statement, ...values);
+      ref: string
+      kind: string
+      revision: number
+      cron_expression: string | null
+      due_at: number | null
+      available_at: number | null
+      lease: string | null
+      attempts: number
+      dead: number
+      projection_pending: number
+      replay_requested: number
+      failure: string | null
+    }>(statement, ...values)
     return rows.map((row): SchedulerWork => ({
       ref: row.ref,
       kind: row.kind,
@@ -57,13 +57,13 @@ export class SqliteScheduler implements SchedulerPort {
       replayRequested: !!row.replay_requested,
       exhausted: !!row.dead,
       failure: row.failure,
-    }));
+    }))
   }
 
   async project(ref: string, kind: string, revision: number, due: number | null) {
     // A later revision with the same deadline keeps its lease and retry budget.
     const preserveDispatch
-      = "excluded.due_at IS scheduler_work.due_at AND scheduler_work.projection_pending=0 AND (scheduler_work.dead=0 OR scheduler_work.due_at IS NOT NULL)";
+      = 'excluded.due_at IS scheduler_work.due_at AND scheduler_work.projection_pending=0 AND (scheduler_work.dead=0 OR scheduler_work.due_at IS NOT NULL)'
     await this.query(
       `INSERT INTO scheduler_work(ref,kind,revision,due_at,available_at) VALUES(?,?,?,?,?)
       ON CONFLICT(ref) DO UPDATE SET revision=excluded.revision,kind=excluded.kind, due_at=excluded.due_at,replay_requested=0,projection_pending=0,
@@ -79,7 +79,7 @@ export class SqliteScheduler implements SchedulerPort {
       revision,
       due,
       due,
-    );
+    )
   }
 
   async deferProjection(ref: string, kind: string, revision: number, now: number) {
@@ -92,7 +92,7 @@ export class SqliteScheduler implements SchedulerPort {
       kind,
       revision,
       now,
-    );
+    )
   }
 
   async exhausted(ref: string, kind: string, revision: number, attempts: number, code: string) {
@@ -108,46 +108,28 @@ export class SqliteScheduler implements SchedulerPort {
       revision,
       attempts,
       code,
-    );
-    return updated.length > 0;
+    )
+    return updated.length > 0
   }
 
   async wakePublisher() {
     await this.query(`INSERT INTO scheduler_work(ref,kind,revision,due_at,available_at)
       VALUES('school-publish','school-publish',1,0,0) ON CONFLICT(ref) DO UPDATE SET
-      revision=revision+1,due_at=0,available_at=0,lease=NULL,executing=0 WHERE dead=0 AND (available_at IS NULL OR executing=1)`);
+      revision=revision+1,due_at=0,available_at=0,lease=NULL,executing=0 WHERE dead=0 AND (available_at IS NULL OR executing=1)`)
   }
 
   async get(ref: string) {
-    return (await this.workRows("SELECT * FROM scheduler_work WHERE ref=?", ref))[0];
-  }
-
-  async dueBusiness(now: number) {
-    return this.query<{ ref: string; kind: string }>(
-      `SELECT ref,kind FROM scheduler_work WHERE dead=0 AND available_at<=?
-        AND ref NOT IN ('school-recovery','identity-cleanup','school-publish')`,
-      now,
-    );
-  }
-
-  async advanceShadowRecovery(expected: SchedulerWork, next: number | null) {
-    await this.query(
-      "UPDATE scheduler_work SET available_at=?,due_at=? WHERE ref='school-recovery' AND available_at=? AND revision=?",
-      next,
-      next,
-      expected.availableAt,
-      expected.revision,
-    );
+    return (await this.workRows('SELECT * FROM scheduler_work WHERE ref=?', ref))[0]
   }
 
   async schedules(): Promise<CronJobSchedule[]> {
     const rows = await this.query<{
-      id: string;
-      kind: CronJobKey;
-      expression: string;
-      enabled: number;
-      next_run_at: number;
-    }>("SELECT * FROM schedules");
+      id: string
+      kind: CronJobKey
+      expression: string
+      enabled: number
+      next_run_at: number
+    }>('SELECT * FROM schedules')
     return rows.map(row => ({
       id: row.id,
       jobKey: row.kind,
@@ -155,13 +137,13 @@ export class SqliteScheduler implements SchedulerPort {
       enabled: !!row.enabled,
       nextRunAt: new Date(row.next_run_at),
       lastDispatchedAt: null,
-    }));
+    }))
   }
 
   async importDefinitions(rows: ScheduleDefinition[]) {
     if (!rows.length)
-      return;
-    const placeholders = rows.map(() => "(?,?,?,?,?,?)").join(",");
+      return
+    const placeholders = rows.map(() => '(?,?,?,?,?,?)').join(',')
     await this.query(
       `INSERT INTO schedules(id,kind,expression,enabled,next_run_at,revision) VALUES ${placeholders}
       ON CONFLICT(kind) DO UPDATE SET id=excluded.id,expression=excluded.expression,enabled=excluded.enabled,
@@ -174,7 +156,7 @@ export class SqliteScheduler implements SchedulerPort {
         row.nextRunAt.getTime(),
         row.revision,
       ]),
-    );
+    )
   }
 
   async claim(now: number) {
@@ -192,7 +174,7 @@ export class SqliteScheduler implements SchedulerPort {
       maxHandoffs,
       maxHandoffs,
       now,
-    );
+    )
   }
 
   async begin(message: SchedulerMessage, now: number) {
@@ -205,7 +187,7 @@ export class SqliteScheduler implements SchedulerPort {
         message.lease,
         now,
       )
-    )[0];
+    )[0]
   }
 
   async finish(work: SchedulerWork, next: number | null) {
@@ -217,8 +199,8 @@ export class SqliteScheduler implements SchedulerPort {
       work.ref,
       work.lease,
       work.revision,
-    );
-    return updated.length > 0;
+    )
+    return updated.length > 0
   }
 
   async fail(work: SchedulerWork, now: number, code: string) {
@@ -230,6 +212,6 @@ export class SqliteScheduler implements SchedulerPort {
       maxHandoffs,
       work.ref,
       work.lease,
-    );
+    )
   }
 }

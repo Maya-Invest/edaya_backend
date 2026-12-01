@@ -1,5 +1,6 @@
 import type { CronJobDispatcherPort, CronJobDispatchMessage, CronOccurrence } from '../../ports/platform'
 import type { DurableCronApplication } from './durable-cron'
+import { repositoriesOf } from '../shared/repositories'
 import { CRON_JOB_KEYS } from './cron-job-catalog'
 import { CRON_DISPATCH_KIND, CRON_EXECUTE_KIND, cronExecutionId, dispatchCronOccurrences } from './durable-cron'
 
@@ -18,7 +19,8 @@ export async function tickCronSchedules(
   options: { asOf: Date, requestIdPrefix: string },
 ): Promise<CronHeartbeatSummary> {
   const { application } = deps
-  const schedules = application.repositories.cronJobSchedules
+  const repositories = repositoriesOf(application, ['cronJobSchedules', 'schools'])
+  const schedules = repositories.cronJobSchedules
   for (const candidate of await schedules.listDue(options.asOf)) {
     await application.atomicExecution.execute(async () => {
       // A competing heartbeat may have advanced this schedule while we waited.
@@ -51,7 +53,7 @@ export async function tickCronSchedules(
           input: { scheduleId: schedule.id, jobKey: schedule.jobKey, scheduledFor: schedule.nextRunAt, asOf: options.asOf },
           resultMode: 'ordinary',
           authorize: async () => {
-            if (!await application.repositories.schools.findById(schoolId))
+            if (!await repositories.schools.findById(schoolId))
               throw new Error('Cron school unavailable')
           },
           execute: async () => {

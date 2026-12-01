@@ -1,6 +1,6 @@
 import { SubjectMatter, withShortName } from '@edaya/core'
 import { expect, test } from 'bun:test'
-import { validateSubjectMatterSave } from '../../../../src/services/entities/config/academics/subject-matter'
+import { validateSubjectMatterSave } from '../../../../src/capabilities/academics/entity-configs/subject-matter'
 
 const chapter = new SubjectMatter(withShortName({ id: 'chapter', subjectId: 'subject', name: 'Algebra', sequenceOrder: 1 }))
 const repositories = { subjects: { findById: async () => ({ id: 'subject' }) } } as never

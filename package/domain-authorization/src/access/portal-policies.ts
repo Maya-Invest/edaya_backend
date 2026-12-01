@@ -4,7 +4,6 @@ import type { AccessFacts } from './facts'
 import { AttachmentOwnerKind as Owner, Permission as P } from '@edaya/core'
 
 const teacherReads = new Set([
-  P.ACTIVITY_READ,
   P.ACADEMIC_CATALOG_READ,
   P.PERSONAL_COMMUNICATIONS_READ,
   P.TIMETABLE_READ,
@@ -23,7 +22,6 @@ const teacherReads = new Set([
 ])
 const teacherWrites = new Set([P.GRADE_MANAGE, P.ASSESSMENT_MANAGE, P.CLASS_LOGBOOK_MANAGE, P.ATTENDANCE_RECORD, P.DISCIPLINE_CREATE, P.REPORT_CARD_COMMENT])
 const familyReads = new Set([
-  P.ACTIVITY_READ,
   P.ACADEMIC_CATALOG_READ,
   P.WORKSPACE_ACCESS,
   P.STUDENT_READ,
@@ -52,10 +50,7 @@ const classResources = new Set<CoreEntityKey>([
   'gradeLevels',
   'schedules',
   'lessonSessions',
-  'activitySessions',
-  'attendances',
-  'activities',
-  'classActivityEnrollments',
+  'attendanceSheets',
   'calendarEvents',
 ])
 const teacherResources = new Set<CoreEntityKey>([
@@ -88,7 +83,6 @@ const familyResources = new Set<CoreEntityKey>([
   'studentYearAccounts',
   'payments',
   'attachments',
-  'activityEnrollments',
   'studentPhotoSubmissions',
   'documentIssuances',
 ])
@@ -133,8 +127,6 @@ export async function teacherPolicy(facts: AccessFacts, action: P, resource: Cor
         attachmentOwners: [Owner.Student, Owner.StudentClassEnrollment, Owner.AttendanceRecord, Owner.AssessmentResult, Owner.ReportCard, Owner.Incident, Owner.StudentDisciplinaryAction],
       })))
     }
-    if (resource === 'activitySessions' || resource === 'activities' || resource === 'classActivityEnrollments')
-      return visibleRows(homeroomClauses)
     return visibleRows([...subjectClauses, ...homeroomClauses])
   }
   switch (action) {
@@ -144,14 +136,13 @@ export async function teacherPolicy(facts: AccessFacts, action: P, resource: Cor
     case P.CLASS_LOGBOOK_MANAGE:
       return (resource === undefined || ['lessonSessions', 'classSubjectProgress', 'classSubjectMatters', 'classGroups', 'classSubjects'].includes(resource)) ? subjectClauses : []
     case P.ATTENDANCE_RECORD:
-      if (resource === undefined || resource === 'attendance') {
+      // Subject teachers take lesson calls; homeroom teachers take the class daily call.
+      if (resource === undefined || resource === 'attendance' || resource === 'attendanceSheets') {
         return [
           ...subjectClauses.map(clause => ({ ...clause, attendanceMode: 'session' as const })),
           ...homeroomClauses.map(clause => ({ ...clause, attendanceMode: 'daily' as const })),
         ]
       }
-      if (resource === 'attendances')
-        return homeroomClauses
       if (resource === 'lessonSessions' || resource === 'assessments' || resource === 'classSubjects')
         return subjectClauses
       return resource === 'students' || resource === 'classGroups' ? [...subjectClauses, ...homeroomClauses] : []

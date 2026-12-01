@@ -1,7 +1,7 @@
 import type { Assessment, AssessmentResult, ClassSubject, GradingPolicy, ReportCardAggregation, ReportCardResult } from '@edaya/core'
 import { roundGrade } from '@edaya/core'
-import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards } from '../../services/workflows/report-card-aggregation'
 import { groupByKey } from '../shared/bounded-reads'
+import { buildSubjectAverageFromAssessments, buildSubjectAverageFromPriorReportCards } from './report-card-aggregation'
 
 interface Ranking { rank: number, participantCount: number }
 
@@ -32,7 +32,7 @@ export function evaluationRankings(assessments: Assessment[], results: Assessmen
     const eligible = (byAssessment.get(assessment.id) ?? []).filter(result =>
       roster.has(result.studentId) && result.designation !== 'absent' && result.designation !== 'exempt')
     const groups = groupByKey(eligible, ({ calculation }) => calculation
-      ? JSON.stringify([calculation.scaleId, calculation.scaleRevision, calculation.policyRevision, calculation.units])
+      ? JSON.stringify([calculation.scaleId, calculation.scaleRevision, calculation.policyRevision])
       : 'legacy')
     for (const rows of groups.values()) {
       const entries = rows.flatMap((row) => {

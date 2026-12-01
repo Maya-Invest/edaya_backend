@@ -1,5 +1,5 @@
 import { ACCOUNTANT_PERMISSIONS, ActorAssuranceLevel, ASSIGNMENT_SCOPED_PERMISSIONS, AuthorizationErrorCode, COORDINATOR_PERMISSIONS, createStaffActorMetadata, Permission } from '@edaya/authorization'
-import { AcademicPeriodType, AttendanceStatus, GradeLevel, School, StaffMember, Subject, withShortName } from '@edaya/core'
+import { AcademicPeriodType, GradeLevel, School, StaffMember, Subject, withShortName } from '@edaya/core'
 import { expect, it } from 'bun:test'
 import { describeIntegration } from '../support/suite-runner'
 import { createAcademicPeriod, createClassGroup, createFixtureSubjectCategory, publishAcademicPeriod, saveClassSubject, saveFee, saveGuardian, saveLessonSession, saveSchool, saveStaffAssignment, saveStaffMember, saveStudent, seedStaffPermissionTemplate, updateSchool, withFixtureDiscipline } from '../utils/core-service-helpers'
@@ -230,13 +230,13 @@ describeIntegration('Actor Role and Assurance Permission Policies', () => {
     }))
 
     // Teachers can record attendance for their sessions
-    const attendance = await teacherApp.schedulingWorkflow.recordAttendance({
-      id: 'attendance-1',
-      studentId: 'active-student',
-      lessonSessionId: 'active-session',
-      status: AttendanceStatus.Present,
+    const attendance = await teacherApp.attendanceWorkflow.submit({
+      requestId: 'attendance-1',
+      expectedVersion: 0,
+      occurrence: { kind: 'lesson', lessonSessionId: 'active-session' },
+      entries: [{ studentId: 'active-student', status: 'present' }],
     })
-    expect(attendance.id).toBe('attendance-1')
+    expect(attendance).toMatchObject({ id: 'lesson:active-session', status: 'submitted' })
 
     // Teachers are denied managing the academic setup configuration
     await expect(updateSchool(teacherApp, {

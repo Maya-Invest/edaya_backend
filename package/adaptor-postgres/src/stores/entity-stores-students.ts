@@ -15,7 +15,6 @@ import {
   StudentPhotoSubmission as StudentPhotoSubmissionCtor,
   StudentSubjectEnrollment as StudentSubjectEnrollmentCtor,
 } from '@edaya/core'
-import { deserializeJsonb } from '../lib/mappers'
 import { customStore, defaultStore } from '../lib/store-factory'
 import * as schema from '../postgres-schema'
 
@@ -78,18 +77,19 @@ export function createStudentsEntityStores(db: StoreDatabase): Pick<EntityStores
     studentHealthProfiles: customStore(
       db,
       schema.studentHealthProfiles,
-      (entity: InstanceType<typeof StudentHealthProfileCtor>) => ({ ...entity.data, bloodType: entity.bloodType ?? null, allergies: entity.allergies ?? null, medicalConditions: entity.medicalConditions ?? null, medications: entity.medications ?? null, clinicalNotes: entity.clinicalNotes ?? null, emergencyProtocols: entity.emergencyProtocols ?? null, lastVisit: entity.lastVisit ?? null }),
+      (entity: InstanceType<typeof StudentHealthProfileCtor>) => ({
+        ...entity.data,
+        bloodType: entity.bloodType ?? null,
+        allergies: entity.allergies ?? null,
+        emergencyProtocols: entity.emergencyProtocols ?? null,
+      }),
       row => new StudentHealthProfileCtor({
         id: row.id,
         schoolId: row.schoolId,
         studentId: row.studentId,
-        bloodType: row.bloodType,
-        allergies: deserializeJsonb(row.allergies),
-        medicalConditions: deserializeJsonb(row.medicalConditions),
-        medications: row.medications ?? undefined,
-        clinicalNotes: row.clinicalNotes ?? undefined,
+        bloodType: row.bloodType ?? undefined,
+        allergies: row.allergies ?? undefined,
         emergencyProtocols: row.emergencyProtocols ?? undefined,
-        lastVisit: row.lastVisit ?? undefined,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       }),

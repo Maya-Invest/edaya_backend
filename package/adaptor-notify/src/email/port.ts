@@ -1,1 +1,1 @@
-export type { EmailSendInput, EmailTransportPort } from "@edaya/core";
+export type { EmailSendInput, EmailTransportPort } from '@edaya/core'

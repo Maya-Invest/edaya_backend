@@ -20,7 +20,7 @@ export {
   LEGACY_FINANCE_TABLES,
   resetDisposableFinanceRecords,
 } from './lib/reset-finance'
-export { PostgresAtomicExecution, type PostgresTransactionalDb, transactionContext } from './lib/transaction'
+export { observeSchoolWork, PostgresAtomicExecution, type PostgresTransactionalDb, transactionContext } from './lib/transaction'
 export * as schema from './postgres-schema'
 export { PostgresSchoolRepositories } from './postgres-school-repositories'
 export { asStoreDatabase, PostgresStore, type StoreDatabase } from './postgres-store'

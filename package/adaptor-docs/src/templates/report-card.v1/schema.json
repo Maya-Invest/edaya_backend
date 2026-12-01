@@ -6,7 +6,6 @@
   "required": ["studentName", "periodLabel", "schoolName", "subjects"],
   "additionalProperties": false,
   "properties": {
-    "aggregateLabel": { "type": "string" },
     "gradingMaximum": { "type": "string" },
     "republicLabel": { "type": "string" },
     "ministryLabel": { "type": "string" },

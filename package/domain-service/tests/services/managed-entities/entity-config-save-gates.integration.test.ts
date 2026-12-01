@@ -3,13 +3,14 @@ import {
   AuthorizationError,
   createStaffActorMetadata,
 } from '@edaya/authorization'
-import { AcademicPeriod, AcademicPeriodType, AcademicYear, Announcement, AnnouncementTarget, AnnouncementTargetKind, Assessment, AssessmentKind, AssessmentResult, AttendanceJustificationStatus, AttendanceRecord, AttendanceStatus, AttendanceSummary, BusinessRuleViolationError, ChargeStatus, ClassGroup, ClassSubject, DisciplinaryAction, EnrollmentEndReason, GradeLevel, GradeScale, Incident, IncidentInvolvementRole, IncidentKind, IncidentStatus, LessonSession, OccurrenceStatus, Payment, PaymentKind, PaymentMethod, PaymentStatus, Permission, ReportCardResult, ReportCardResultStatus, ReportModule, Resource, ResourceAssignment, ResourceKind, School, StaffMember, StaffPermissionAssignment, Student, StudentCharge, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentIncidentInvolvement, StudentYearAccount, studentYearAccountId, Subject, SubjectColor, withShortName } from '@edaya/core'
+import { AcademicPeriod, AcademicPeriodType, AcademicYear, Announcement, AnnouncementTarget, AnnouncementTargetKind, Assessment, AssessmentKind, AssessmentResult, AttendanceJustificationStatus, AttendanceStatus, AttendanceSummary, BusinessRuleViolationError, ChargeStatus, ClassGroup, ClassSubject, DisciplinaryAction, EnrollmentEndReason, GradeLevel, GradeScale, Incident, IncidentInvolvementRole, IncidentKind, IncidentStatus, LessonSession, OccurrenceStatus, Payment, PaymentKind, PaymentMethod, PaymentStatus, Permission, ReportCardResult, ReportCardResultStatus, ReportModule, Resource, ResourceAssignment, ResourceKind, School, StaffMember, StaffPermissionAssignment, Student, StudentCharge, StudentClassEnrollment, StudentClassEnrollmentStatus, StudentDisciplinaryAction, StudentDisciplinaryActionStatus, StudentIncidentInvolvement, StudentYearAccount, studentYearAccountId, Subject, SubjectColor, withShortName } from '@edaya/core'
 import { validateStudentChargeSave } from '@edaya/service'
 import {
   describe,
   expect,
   test,
 } from 'bun:test'
+import { lessonMark } from '../../support/attendance-marks'
 import { createCurriculumTestApp as createTestApp } from '../../support/create-test-app'
 import { createAcademicTestApp } from './academic-test-app'
 
@@ -365,14 +366,11 @@ describe('Entity config save gates', () => {
       endsAt: new Date('2026-05-01T09:00:00Z'),
     }))
     await repositories.StudentClassEnrollmentRepository.save(new StudentClassEnrollment({ id: 'enrollment-1', studentId: 'student-1', classGroupId: 'class-1', academicYearId: 'year-1', enrollmentIndex: 1 }))
-    const attendance = new AttendanceRecord({
+    const attendance = await lessonMark({ attendance: repositories.attendanceRepository, attendanceSheets: repositories.attendanceSheetRepository, lessonSessions: repositories.lessonSessionRepository }, 'session-1', {
       id: 'attendance-1',
       studentId: 'student-1',
-      lessonSessionId: 'session-1',
-      date: new Date('2026-05-01T08:00:00Z'),
       status: AttendanceStatus.Late,
     })
-    await repositories.attendanceRepository.save(attendance)
 
     await expect(app.baseService.entities.attendance.save(attendance.copyWith({
       justificationStatus: AttendanceJustificationStatus.Excused,

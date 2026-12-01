@@ -1,5 +1,6 @@
 import type { AcademicYear, ClassGroup, StudentSubjectEnrollment as Enrollment, School, Student, StudentClassEnrollment, Subject } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SubjectParticipationRepositories } from './repositories'
 import type { SubjectInvalidationWork, SubjectWork } from './work'
 import { BusinessRuleViolationError, ClassSubject, StudentSubjectEnrollment } from '@edaya/core'
 import { loadInBatches } from '../shared/bounded-reads'
@@ -15,7 +16,7 @@ export interface ParticipationContext {
   student: Student
   school: School | undefined
 }
-export async function enrollmentBounds(repositories: SchoolRepositories, placementId: string, classSubjectId: string, context?: ParticipationContext) {
+export async function enrollmentBounds(repositories: Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'classSubjects' | 'enrollments' | 'schools' | 'students' | 'subjects'>, placementId: string, classSubjectId: string, context?: ParticipationContext) {
   const [placement, offering] = context ? [context.placement, context.offering] : await Promise.all([repositories.enrollments.findById(placementId), repositories.classSubjects.findById(classSubjectId)])
   if (!placement || !offering || placement.id !== placementId || offering.id !== classSubjectId || placement.classGroupId !== offering.classGroupId)
     throw new BusinessRuleViolationError('SUBJECT_ENROLLMENT_PLACEMENT_INVALID', 'Subject must belong to the student’s class placement')
@@ -29,20 +30,20 @@ export async function enrollmentBounds(repositories: SchoolRepositories, placeme
   return { placement, offering, year, group, subject, timeZone, start: new Date(Math.max(placement.enrolledAt.getTime(), yearStart.getTime())), end: new Date(Math.min(placement.endedAt?.getTime() ?? Infinity, yearEnd.getTime())) }
 }
 
-export async function bumpParticipation(repositories: SchoolRepositories, classSubjectId: string): Promise<void> {
+export async function bumpParticipation(repositories: Pick<SchoolRepositories, 'classSubjects'>, classSubjectId: string): Promise<void> {
   const offering = await repositories.classSubjects.findById(classSubjectId)
   if (offering)
     await repositories.classSubjects.save(new ClassSubject({ ...offering.data, participationRevision: offering.participationRevision + 1 }))
 }
 
-export async function persistSubjectEnrollment(repositories: SchoolRepositories, row: Enrollment, previous?: Enrollment, snapshot?: SubjectInvalidationWork, context?: { bounds: Awaited<ReturnType<typeof enrollmentBounds>>, existing: readonly Enrollment[] }): Promise<void> {
+export async function persistSubjectEnrollment(repositories: SubjectParticipationRepositories, row: Enrollment, previous?: Enrollment, snapshot?: SubjectInvalidationWork, context?: { bounds: Awaited<ReturnType<typeof enrollmentBounds>>, existing: readonly Enrollment[] }): Promise<void> {
   const { bounds, work } = await validateSubjectEnrollment(repositories, row, snapshot, context)
   await repositories.subjectEnrollments.save(row)
   await invalidateSubjectWork(repositories, work, bounds.placement.studentId, previous, row)
   await bumpParticipation(repositories, row.classSubjectId)
 }
 
-async function validateSubjectEnrollment(repositories: SchoolRepositories, row: Enrollment, snapshot?: SubjectInvalidationWork, context?: { bounds: Awaited<ReturnType<typeof enrollmentBounds>>, existing: readonly Enrollment[] }) {
+async function validateSubjectEnrollment(repositories: Pick<SchoolRepositories, 'academicPeriods' | 'academicYears' | 'assessmentResults' | 'assessments' | 'attendance' | 'attendanceSheets' | 'classGroups' | 'classSubjects' | 'enrollments' | 'lessonSessions' | 'results' | 'schools' | 'students' | 'subjectEnrollments' | 'subjects'>, row: Enrollment, snapshot?: SubjectInvalidationWork, context?: { bounds: Awaited<ReturnType<typeof enrollmentBounds>>, existing: readonly Enrollment[] }) {
   const bounds = context?.bounds ?? await enrollmentBounds(repositories, row.studentClassEnrollmentId, row.classSubjectId)
   if (bounds.placement.id !== row.studentClassEnrollmentId || bounds.offering.id !== row.classSubjectId)
     throw new BusinessRuleViolationError('SUBJECT_ENROLLMENT_PLACEMENT_INVALID', 'Participation context does not match the selection')
@@ -63,7 +64,7 @@ export interface ParticipationChange {
 }
 
 /** Caller holds academic-state in the placement transaction. Reuses individual validation/invalidation. */
-export async function persistSubjectEnrollments(repositories: SchoolRepositories, changes: readonly ParticipationChange[]): Promise<void> {
+export async function persistSubjectEnrollments(repositories: SubjectParticipationRepositories, changes: readonly ParticipationChange[]): Promise<void> {
   const pairs = new Set<string>()
   const prepared = []
   for (const change of changes) {
@@ -86,7 +87,7 @@ export async function persistSubjectEnrollments(repositories: SchoolRepositories
 }
 
 /** Called only under academic-state; no catch-and-delete fallback and no dependent cascades. */
-export async function withdrawSubjectEnrollment(repositories: SchoolRepositories, row: Enrollment, actorId: string, at: Date, snapshot?: SubjectWork) {
+export async function withdrawSubjectEnrollment(repositories: Pick<SchoolRepositories, 'academicPeriods' | 'assessmentDependencies' | 'assessmentResults' | 'assessments' | 'attendance' | 'attendanceSheets' | 'classGroups' | 'classSubjects' | 'enrollments' | 'lessonSessions' | 'results' | 'subjectEnrollments'>, row: Enrollment, actorId: string, at: Date, snapshot?: SubjectWork) {
   if (row.deletedAt)
     return
   const placement = await repositories.enrollments.findById(row.studentClassEnrollmentId)

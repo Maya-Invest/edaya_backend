@@ -162,7 +162,7 @@ describeWithSeededSchool('dev seed contract', (getContext) => {
     for (const fixture of demoCiDataset.extensions?.reportConfigurationFixtures ?? []) {
       const definition = fixture
       const level = (await application.repositories.gradeLevels.findById(definition.gradeLevelId))!
-      expect(level.gradingPolicyFor(definition.academicYearId)).toMatchObject({ status: 'completed', mode: 'numeric-first', scale: { id: definition.gradeScaleId } })
+      expect(level.gradingPolicyFor(definition.academicYearId)).toMatchObject({ status: 'completed', scale: { id: definition.gradeScaleId } })
     }
     for (const fixture of demoCiDataset.extensions?.reportCardResults ?? []) {
       const report = (await application.repositories.results.findById(fixture.id))!

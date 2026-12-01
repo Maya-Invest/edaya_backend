@@ -1,7 +1,7 @@
 import { AuthorizationError } from '@edaya/authorization'
 import { Subject, withShortName } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
-import { validateSubjectDelete, validateSubjectSave } from '../../../../src/services/entities/config/academics/subject'
+import { validateSubjectDelete, validateSubjectSave } from '../../../../src/capabilities/academics/entity-configs/subject'
 
 const subject = new Subject(withShortName({ id: 'subject', disciplineId: 'discipline', schoolId: 'school', gradeLevelId: 'grade', academicYearId: 'year', name: 'Math', categoryId: 'category' }))
 function repositories(overrides: Record<string, unknown> = {}) {

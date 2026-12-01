@@ -8,7 +8,7 @@ function repositories(overrides: Partial<SchoolRepositories> = {}): SchoolReposi
   return {
     academicYears: { findById: mock(async () => ({ id: 'year-1', schoolId: 'school', startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') })) },
     assessmentResults: { findById: mock(async () => ({ id: 'result-1', studentId: 'student-1' })) },
-    attendance: { findById: mock(async () => ({ id: 'attendance-1', studentId: 'student-1', lessonSessionId: 'session-1' })) },
+    attendance: { findById: mock(async () => ({ id: 'attendance-1', schoolId: 'school', sheetId: 'lesson:session-1', studentId: 'student-1' })) },
     classGroups: { findById: mock(async () => ({ id: 'class-1', schoolId: 'school', academicYearId: 'year-1' })) },
     classSubjects: { findById: mock(async () => ({ id: 'subject-1', classGroupId: 'class-1' })) },
     enrollments: {
@@ -62,7 +62,6 @@ describe('entity config edge gates', () => {
     await validateAttachmentSave(attachment(AttachmentOwnerKind.Guardian, 'guardian-1'), undefined, repos)
     await validateAttachmentSave(attachment(AttachmentOwnerKind.Staff, 'staff-1'), undefined, repos)
     await validateAttachmentSave(attachment(AttachmentOwnerKind.Teacher, 'teacher-1'), undefined, repos)
-    await validateAttachmentSave(attachment(AttachmentOwnerKind.StudentHealthProfile, 'health-1'), undefined, repos)
     await validateAttachmentSave(attachment(AttachmentOwnerKind.StudentClassEnrollment, 'enrollment-1'), undefined, repos)
     await validateAttachmentSave(attachment(AttachmentOwnerKind.AttendanceRecord, 'attendance-1'), undefined, repos)
     await validateAttachmentSave(attachment(AttachmentOwnerKind.Incident, 'incident-1'), undefined, repos)

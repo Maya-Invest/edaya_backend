@@ -21,7 +21,7 @@ test('submitted ranks compare captured reporting precision and count eligible sc
   expect(evaluationRankings([new Assessment({ ...assessment.data, marksStatus: 'draft', marksReview: {} })], marks).size).toBe(0)
 })
 
-test('mention points tie at captured school precision and scale revisions form separate cohorts', () => {
+test('normalized scores tie at captured school precision and scale revisions form separate cohorts', () => {
   const scores = [3.25, 3.21, 1, 0]
   const ids = scores.map((_, i) => String(i))
   const assessment = new Assessment({ id: 'mention', classGroupId: 'class', classSubjectId: 'music', periodId: 'term', title: 'Performance', kind: AssessmentKind.Quiz, lessonSessionId: 'lesson', coefficient: 1, maxScore: 4, marksStatus: 'submitted', marksReview: { rosterStudentIds: ids, submittedBy: 'teacher' } })
@@ -29,7 +29,8 @@ test('mention points tie at captured school precision and scale revisions form s
     id: String(i),
     studentId: String(i),
     assessmentId: assessment.id,
-    calculation: { mode: 'mention-first', value, reportedValue: Math.trunc(10 * value) / 10, policyRevision: 2, scaleId: 'mentions', scaleRevision: i === 2 ? 1 : 2, maximum: 4, units: 'points', decimalPlaces: 1, roundingMode: 'truncate', mention: { id: 'A', code: 'A', label: 'Mastery' }, provenance: 'mention-points' },
+    score: value,
+    calculation: { value, reportedValue: Math.trunc(10 * value) / 10, policyRevision: 2, scaleId: 'mentions', scaleRevision: i === 2 ? 1 : 2, maximum: 4, decimalPlaces: 1, roundingMode: 'truncate', mention: { id: 'A', code: 'A', label: 'Mastery' } },
   }))
   expect([...evaluationRankings([assessment], results).values()]).toEqual([
     { rank: 1, participantCount: 3 },

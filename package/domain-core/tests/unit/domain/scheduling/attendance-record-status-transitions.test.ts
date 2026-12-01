@@ -4,9 +4,9 @@ import { describe, expect, it } from 'bun:test'
 describe('Attendance record status transitions and validation', () => {
   const baseArgs = {
     id: 'record-1',
+    schoolId: 'school-1',
+    sheetId: 'lesson:session-1',
     studentId: 'student-1',
-    lessonSessionId: 'session-1',
-    date: new Date('2026-09-01T08:00:00Z'),
     status: AttendanceStatus.Absent,
     justificationStatus: AttendanceJustificationStatus.None,
   }
@@ -87,10 +87,10 @@ describe('Attendance record status transitions and validation', () => {
 
 describe('buildOccurrenceAttendanceSummary', () => {
   it('correctly aggregates attendance records', () => {
-    const r1 = new AttendanceRecord({ id: '1', studentId: 's1', lessonSessionId: 'ses1', date: new Date(), status: AttendanceStatus.Present })
-    const r2 = new AttendanceRecord({ id: '2', studentId: 's2', lessonSessionId: 'ses1', date: new Date(), status: AttendanceStatus.Absent, justificationStatus: AttendanceJustificationStatus.None })
-    const r3 = new AttendanceRecord({ id: '3', studentId: 's3', lessonSessionId: 'ses1', date: new Date(), status: AttendanceStatus.Absent, justificationStatus: AttendanceJustificationStatus.Excused, justifiedAt: new Date(), justifiedByStaffId: 'st1' })
-    const r4 = new AttendanceRecord({ id: '4', studentId: 's4', lessonSessionId: 'ses1', date: new Date(), status: AttendanceStatus.Late })
+    const r1 = new AttendanceRecord({ id: '1', studentId: 's1', schoolId: 'school-1', sheetId: 'lesson:ses1', status: AttendanceStatus.Present })
+    const r2 = new AttendanceRecord({ id: '2', studentId: 's2', schoolId: 'school-1', sheetId: 'lesson:ses1', status: AttendanceStatus.Absent, justificationStatus: AttendanceJustificationStatus.None })
+    const r3 = new AttendanceRecord({ id: '3', studentId: 's3', schoolId: 'school-1', sheetId: 'lesson:ses1', status: AttendanceStatus.Absent, justificationStatus: AttendanceJustificationStatus.Excused, justifiedAt: new Date(), justifiedByStaffId: 'st1' })
+    const r4 = new AttendanceRecord({ id: '4', studentId: 's4', schoolId: 'school-1', sheetId: 'lesson:ses1', status: AttendanceStatus.Late })
 
     const summary = buildOccurrenceAttendanceSummary([r1, r2, r3, r4], 5)
 

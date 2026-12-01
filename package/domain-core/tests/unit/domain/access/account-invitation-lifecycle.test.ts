@@ -44,7 +44,7 @@ describe('AccountInvitation lifecycle helpers', () => {
 
     expect(publicInvitation).toMatchObject({
       id: 'inv-1',
-      contactValue: 'staff@school.edu',
+      contactValue: 's•••@school.edu',
       status: AccountInvitationStatus.Pending,
     })
     expect('tokenHash' in publicInvitation).toBe(false)

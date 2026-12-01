@@ -51,13 +51,6 @@ export async function validateScopeSelectionTargets(facts: AccessFacts, grant: {
           denied('Grant placement belongs to a different academic year')
         break
       }
-      case 'activity': {
-        if (scope.activityId)
-          await facts.one('activities', scope.activityId)
-        if (scope.classGroupId && (await facts.one('classGroups', scope.classGroupId)).academicYearId !== grant.academicYearId)
-          denied()
-        break
-      }
     }
   }
 }
@@ -68,8 +61,6 @@ async function contains(facts: AccessFacts, held: AuthorityScope, requested: Aut
     return true
   if (requested.kind === 'all')
     return false
-  if (held.kind === 'activity' && requested.kind === 'activity_session')
-    return (!held.activityId || held.activityId === requested.activityId) && (!held.classGroupId || held.classGroupId === requested.classGroupId)
   if (held.kind !== 'grade_level' && held.kind !== 'subject' && !(held.kind === 'all' && ['grade_level', 'subject'].includes(held.grain)))
     return false
   let gradeLevelId: string | undefined

@@ -3,26 +3,34 @@ import { z } from 'zod'
 
 export const staffFeedbackOptionsInput = z.object({
   academicYearId: z.string().min(1),
-  picker: z.enum(['both', 'assignments', 'moderators']),
   q: z.string().trim().max(200).optional(),
-  after: z.string().min(1).optional(),
 })
 export type StaffFeedbackOptionsInput = z.infer<typeof staffFeedbackOptionsInput>
 
-export const feedbackAssignmentChoice = z.object({
+export const feedbackTemplateChoice = z.object({
   id: z.string(),
-  teacherName: z.string().nullable(),
-  subjectName: z.string().nullable(),
-  classGroupId: z.string().nullable(),
+  title: z.string(),
+  description: z.string().nullable(),
+  questionCount: z.number().int().nonnegative(),
+  allowComment: z.boolean(),
+  isDefault: z.boolean(),
 })
-export const feedbackModeratorChoice = z.object({ id: z.string(), name: z.string() })
+
+export const feedbackClassGroupChoice = z.object({
+  id: z.string(),
+  name: z.string(),
+  gradeLevelId: z.string().nullable(),
+  subjectTeacherCount: z.number().int().nonnegative(),
+  activeStudentCount: z.number().int().nonnegative(),
+})
+
 export const staffFeedbackOptionsPage = z.object({
-  assignments: z.array(feedbackAssignmentChoice),
-  moderators: z.array(feedbackModeratorChoice),
-  nextAssignment: z.string().nullable(),
-  nextModerator: z.string().nullable(),
+  templates: z.array(feedbackTemplateChoice),
+  classGroups: z.array(feedbackClassGroupChoice),
 })
-export type StaffFeedbackOptionScopes = Partial<Record<'teacherAssignments' | 'teachers' | 'classSubjects' | 'subjects' | 'staffMembers' | 'classGroups', ResourceAccessScope>>
+
+export type StaffFeedbackOptionScopes = Partial<Record<'classGroups' | 'classSubjects' | 'teacherAssignments' | 'teachers' | 'enrollments', ResourceAccessScope>>
+
 export interface StaffFeedbackOptionsPort {
   page: (schoolId: string, input: StaffFeedbackOptionsInput, scopes: StaffFeedbackOptionScopes) => Promise<z.infer<typeof staffFeedbackOptionsPage>>
 }

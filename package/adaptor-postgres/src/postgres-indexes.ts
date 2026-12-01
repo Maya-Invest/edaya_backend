@@ -145,24 +145,17 @@ export function definePerformanceIndexes(tableName: string, table: Record<string
         index('lesson_sessions_school_id_idx').on(col(table, 'schoolId')),
         index('lesson_sessions_schedule_calendar_date_idx').on(col(table, 'scheduleId'), col(table, 'calendarDate')),
       ]
-    case 'activity_sessions':
+    case 'attendance_sheets':
       return [
-        index('activity_sessions_class_group_id_idx').on(col(table, 'classGroupId')),
-        index('activity_sessions_school_id_idx').on(col(table, 'schoolId')),
-        index('activity_sessions_schedule_calendar_date_idx').on(col(table, 'scheduleId'), col(table, 'calendarDate')),
-      ]
-    case 'attendances':
-      return [
-        index('attendances_class_group_id_idx').on(col(table, 'classGroupId')),
-        index('attendances_school_id_idx').on(col(table, 'schoolId')),
+        index('attendance_sheets_school_class_date_idx').on(col(table, 'schoolId'), col(table, 'classGroupId'), col(table, 'date')),
+        uniqueIndex('attendance_sheets_lesson_session_uidx').on(col(table, 'lessonSessionId')),
       ]
     case 'calendar_events':
       return [index('calendar_events_school_year_idx').on(col(table, 'schoolId'), col(table, 'academicYearId'))]
     case 'attendance_records':
       return [
-        index('attendance_records_student_id_idx').on(col(table, 'studentId')),
-        index('attendance_records_attendance_id_idx').on(col(table, 'attendanceId')),
-        index('attendance_records_lesson_session_id_idx').on(col(table, 'lessonSessionId')),
+        uniqueIndex('attendance_records_sheet_student_uidx').on(col(table, 'sheetId'), col(table, 'studentId')),
+        index('attendance_records_school_student_idx').on(col(table, 'schoolId'), col(table, 'studentId')),
       ]
     case 'announcements':
       return [index('announcements_school_id_idx').on(col(table, 'schoolId'))]
@@ -197,18 +190,6 @@ export function definePerformanceIndexes(tableName: string, table: Record<string
       return [
         index('class_subjects_class_group_id_idx').on(col(table, 'classGroupId')),
         index('class_subjects_subject_id_idx').on(col(table, 'subjectId')),
-      ]
-    case 'activities':
-      return [index('activities_school_id_idx').on(col(table, 'schoolId'))]
-    case 'activity_enrollments':
-      return [
-        index('activity_enrollments_activity_id_idx').on(col(table, 'activityId')),
-        index('activity_enrollments_student_id_idx').on(col(table, 'studentId')),
-      ]
-    case 'class_activity_enrollments':
-      return [
-        index('class_activity_enrollments_activity_id_idx').on(col(table, 'activityId')),
-        index('class_activity_enrollments_class_group_id_idx').on(col(table, 'classGroupId')),
       ]
     case 'class_subject_matters':
       return [index('class_subject_matters_class_subject_id_idx').on(col(table, 'classSubjectId'))]
@@ -362,39 +343,59 @@ export function definePerformanceIndexes(tableName: string, table: Record<string
           col(table, 'academicYearId'),
         ),
       ]
+    case 'family_feedback_templates':
+      return [
+        index('family_feedback_templates_school_id_idx').on(col(table, 'schoolId')),
+        uniqueIndex('family_feedback_templates_default_uidx')
+          .on(col(table, 'schoolId'))
+          .where(sql`${col(table, 'isDefault')} = true and ${col(table, 'archivedAt')} is null`),
+      ]
     case 'family_feedback_campaigns':
       return [
         index('family_feedback_campaigns_school_id_idx').on(col(table, 'schoolId')),
         index('family_feedback_campaigns_status_idx').on(col(table, 'schoolId'), col(table, 'status')),
-        index('family_feedback_campaigns_assignment_idx').on(
-          col(table, 'schoolId'),
-          col(table, 'teacherAssignmentId'),
-          col(table, 'academicPeriodId'),
-        ),
+        index('family_feedback_campaigns_year_idx').on(col(table, 'schoolId'), col(table, 'academicYearId')),
+        index('family_feedback_campaigns_template_idx').on(col(table, 'schoolId'), col(table, 'templateId')),
+      ]
+    case 'family_feedback_campaign_classes':
+      return [
+        uniqueIndex('family_feedback_campaign_classes_uidx').on(col(table, 'schoolId'), col(table, 'campaignId'), col(table, 'classGroupId')),
+        index('family_feedback_campaign_classes_campaign_idx').on(col(table, 'schoolId'), col(table, 'campaignId')),
+      ]
+    case 'family_feedback_targets':
+      return [
+        uniqueIndex('family_feedback_targets_assignment_uidx').on(col(table, 'schoolId'), col(table, 'campaignId'), col(table, 'teacherAssignmentId')),
+        index('family_feedback_targets_campaign_idx').on(col(table, 'schoolId'), col(table, 'campaignId')),
+        index('family_feedback_targets_teacher_idx').on(col(table, 'schoolId'), col(table, 'teacherId')),
       ]
     case 'family_feedback_slots':
       return [
         uniqueIndex('family_feedback_slots_identity_uidx').on(
           col(table, 'schoolId'),
           col(table, 'campaignId'),
+          col(table, 'targetId'),
           col(table, 'studentId'),
-          col(table, 'teacherAssignmentId'),
         ),
         index('family_feedback_slots_campaign_idx').on(col(table, 'schoolId'), col(table, 'campaignId'), col(table, 'status')),
+        index('family_feedback_slots_target_idx').on(col(table, 'schoolId'), col(table, 'targetId'), col(table, 'status')),
         index('family_feedback_slots_student_idx').on(col(table, 'schoolId'), col(table, 'studentId')),
       ]
     case 'family_feedback_responses':
       return [
         uniqueIndex('family_feedback_responses_slot_uidx').on(col(table, 'schoolId'), col(table, 'slotId')),
         index('family_feedback_responses_campaign_idx').on(col(table, 'schoolId'), col(table, 'campaignId')),
+        index('family_feedback_responses_target_idx').on(col(table, 'schoolId'), col(table, 'targetId')),
       ]
     case 'family_feedback_snapshots':
       return [
-        uniqueIndex('family_feedback_snapshots_campaign_uidx').on(col(table, 'schoolId'), col(table, 'campaignId')),
+        uniqueIndex('family_feedback_snapshots_target_uidx').on(col(table, 'schoolId'), col(table, 'targetId')),
+        index('family_feedback_snapshots_campaign_idx').on(col(table, 'schoolId'), col(table, 'campaignId')),
+        index('family_feedback_snapshots_teacher_idx').on(col(table, 'schoolId'), col(table, 'teacherId')),
       ]
     case 'family_feedback_comment_read_audit':
       return [
         index('family_feedback_comment_read_audit_campaign_idx').on(col(table, 'schoolId'), col(table, 'campaignId')),
+        index('family_feedback_comment_read_audit_target_idx').on(col(table, 'schoolId'), col(table, 'targetId')),
       ]
     default:
       return []

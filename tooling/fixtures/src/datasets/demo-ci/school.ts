@@ -101,7 +101,7 @@ function demoCiClassName(gradeLevelId: string, index: number): string {
 }
 
 export const demoCiClassGroups = [
-  { id: 'ci-6a', schoolId: DEMO_CI_SCHOOL_ID, academicYearId: DEMO_CI_ACADEMIC_YEAR_ID, gradeLevelId: 'ci-gl-6', name: demoCiClassName('ci-gl-6', 0), capacity: 35, homeroomStaffId: 'ci-st3', attendanceMode: AttendanceMode.Daily },
+  { id: 'ci-6a', schoolId: DEMO_CI_SCHOOL_ID, academicYearId: DEMO_CI_ACADEMIC_YEAR_ID, gradeLevelId: 'ci-gl-6', name: demoCiClassName('ci-gl-6', 0), capacity: 35, homeroomStaffId: 'ci-st3', attendanceMode: AttendanceMode.Session },
   { id: 'ci-6b', schoolId: DEMO_CI_SCHOOL_ID, academicYearId: DEMO_CI_ACADEMIC_YEAR_ID, gradeLevelId: 'ci-gl-6', name: demoCiClassName('ci-gl-6', 1), capacity: 35, attendanceMode: AttendanceMode.Daily },
   { id: 'ci-5a', schoolId: DEMO_CI_SCHOOL_ID, academicYearId: DEMO_CI_ACADEMIC_YEAR_ID, gradeLevelId: 'ci-gl-5', name: demoCiClassName('ci-gl-5', 0), capacity: 35, homeroomStaffId: 'ci-st3', attendanceMode: AttendanceMode.Daily },
   { id: 'ci-4a', schoolId: DEMO_CI_SCHOOL_ID, academicYearId: DEMO_CI_ACADEMIC_YEAR_ID, gradeLevelId: 'ci-gl-4', name: demoCiClassName('ci-gl-4', 0), capacity: 35, attendanceMode: AttendanceMode.Daily },

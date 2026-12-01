@@ -1,11 +1,11 @@
-/* eslint dot-notation: "off" -- Import snapshots are index-signature records. */
-import type { AccessPolicies } from '@edaya/authorization'
 import type { CoreEntityKey, CoreEntityMap, ImportBatch, ImportJson, ImportRecord, ImportReferenceAssertion, ImportReferenceScope, ImportRow, ImportType, QueryOptions } from '@edaya/core'
 import type { SchoolService } from '../../services/school-service'
-import { ImportAccessPolicy, importResources } from '@edaya/authorization'
+/* eslint dot-notation: "off" -- Import snapshots are index-signature records. */
+import type { AccessPolicies } from './access'
 import { AcademicDiscipline, applyImportCollection, applyImportScalars, BusinessRuleViolationError, ClassGroup, Guardian, GuardianStudentLink, IMPORT_TEMPLATES, isBlankImportValue, normalizeHumanIdentifier, normalizeImportKey, normalizeReferenceText, PaymentMethod, PlacementStatus, resolveImportReference, ServiceEnrollmentStatus, StaffMember, Student, StudentAcademicYearProfile, StudentClassEnrollmentStatus, Subject, SubjectMatter, suggestShortName, Teacher, TeacherAcademicYearProfile, TeacherAssignment, withShortName } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
 import { acceptedCatalogTerms } from '../finance/accepted-catalog-terms'
+import { ImportAccessPolicy, importResources } from './access'
 import { importJson, normalizeImportValues } from './normalization'
 
 export class ImportBusinessIssue extends BusinessRuleViolationError {
@@ -574,7 +574,7 @@ export async function executeImportRow(ctx: ImportBusinessContext, row: ImportRo
         await service.studentWorkflow.updateStudentProfile({ ...fields, studentId: id } as Parameters<typeof service.studentWorkflow.updateStudentProfile>[0])
       }
       else {
-        await service.studentWorkflow.registerStudent({ ...new Student({ ...data, id, schoolId } as ConstructorParameters<typeof Student>[0]).data, sendAccountInvitation: false, requestId: row.operationId })
+        await service.studentWorkflow.registerStudent({ ...new Student({ ...data, id, schoolId } as ConstructorParameters<typeof Student>[0]).data, requestId: row.operationId })
         result['studentsRegistered'] = 1
       }
       if (annualStudent.some(field => field in data)) {

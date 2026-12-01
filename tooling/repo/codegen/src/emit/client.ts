@@ -1,155 +1,155 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type {
-	ClientBindingsDocument,
-	ClientNamespaceRouteBinding,
+  ClientBindingsDocument,
+  ClientNamespaceRouteBinding,
 } from '@maya-invest/edaya-api-client/contract'
 import { getNamespaceBindings, getNamespaceKeys } from '@maya-invest/edaya-api-client/contract'
 import { DEFAULT_CLIENT_BANNER } from './banners'
 
 export interface CreateClientEmitOptions {
-	banner?: string
-	runtimeImports?: {
-		entityResource: string
-		transport: string
-		paths: string
-	}
+  banner?: string
+  runtimeImports?: {
+    entityResource: string
+    transport: string
+    paths: string
+  }
 }
 
 const DEFAULT_RUNTIME_IMPORTS = {
-	entityResource: '../runtime/entity-resource',
-	transport: '../runtime/transport',
-	paths: '../runtime/paths',
+  entityResource: '../runtime/entity-resource',
+  transport: '../runtime/transport',
+  paths: '../runtime/paths',
 }
 
 function capitalize(value: string): string {
-	return value.charAt(0).toUpperCase() + value.slice(1)
+  return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
 function responseType(binding: ClientNamespaceRouteBinding): string {
-	if (!binding.responseSchemaName) {
-		return 'unknown'
-	}
-	const schema = `SchemaName<TSchemas, '${binding.responseSchemaName}'>`
-	return binding.responseIsArray ? `${schema}[]` : schema
+  if (!binding.responseSchemaName) {
+    return 'unknown'
+  }
+  const schema = `SchemaName<TSchemas, '${binding.responseSchemaName}'>`
+  return binding.responseIsArray ? `${schema}[]` : schema
 }
 
 function paramsType(binding: ClientNamespaceRouteBinding): string | undefined {
-	if (!binding.pathParams?.length) {
-		return undefined
-	}
-	const fields = binding.pathParams.map(param => `${param}: string`).join(', ')
-	return `{ ${fields} }`
+  if (!binding.pathParams?.length) {
+    return undefined
+  }
+  const fields = binding.pathParams.map(param => `${param}: string`).join(', ')
+  return `{ ${fields} }`
 }
 
 function namespaceMethodType(
-	key: string,
-	binding: ClientNamespaceRouteBinding,
+  key: string,
+  binding: ClientNamespaceRouteBinding,
 ): string {
-	const params = paramsType(binding)
-	const hasBody = Boolean(binding.requestSchemaName)
-	const returnType = responseType(binding)
+  const params = paramsType(binding)
+  const hasBody = Boolean(binding.requestSchemaName)
+  const returnType = responseType(binding)
 
-	if (params && hasBody) {
-		return `${key}: (params: ${params}, payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => Promise<${returnType}>`
-	}
-	if (params) {
-		return `${key}: (params: ${params}) => Promise<${returnType}>`
-	}
-	if (hasBody) {
-		return `${key}: (payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => Promise<${returnType}>`
-	}
-	return `${key}: () => Promise<${returnType}>`
+  if (params && hasBody) {
+    return `${key}: (params: ${params}, payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => Promise<${returnType}>`
+  }
+  if (params) {
+    return `${key}: (params: ${params}) => Promise<${returnType}>`
+  }
+  if (hasBody) {
+    return `${key}: (payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => Promise<${returnType}>`
+  }
+  return `${key}: () => Promise<${returnType}>`
 }
 
 function resolvePathArguments(binding: ClientNamespaceRouteBinding): string {
-	const args = [`'${binding.path}'`]
-	if (binding.pathParams?.length) {
-		args.push('params')
-	}
-	else if (binding.basePath === 'root') {
-		args.push('{}')
-	}
-	if (binding.basePath === 'root') {
-		args.push(`'root'`)
-	}
-	return args.join(', ')
+  const args = [`'${binding.path}'`]
+  if (binding.pathParams?.length) {
+    args.push('params')
+  }
+  else if (binding.basePath === 'root') {
+    args.push('{}')
+  }
+  if (binding.basePath === 'root') {
+    args.push(`'root'`)
+  }
+  return args.join(', ')
 }
 
 function namespaceMethodImplementation(
-	key: string,
-	binding: ClientNamespaceRouteBinding,
+  key: string,
+  binding: ClientNamespaceRouteBinding,
 ): string {
-	const params = paramsType(binding)
-	const hasBody = Boolean(binding.requestSchemaName)
-	const pathArgs = resolvePathArguments(binding)
-	const request = hasBody
-		? `transport.request('${binding.method}', resolveClientRoutePath(${pathArgs}), { body: payload })`
-		: `transport.request('${binding.method}', resolveClientRoutePath(${pathArgs}))`
+  const params = paramsType(binding)
+  const hasBody = Boolean(binding.requestSchemaName)
+  const pathArgs = resolvePathArguments(binding)
+  const request = hasBody
+    ? `transport.request('${binding.method}', resolveClientRoutePath(${pathArgs}), { body: payload })`
+    : `transport.request('${binding.method}', resolveClientRoutePath(${pathArgs}))`
 
-	if (params && hasBody) {
-		return `${key}: (params: ${params}, payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => ${request}`
-	}
-	if (params) {
-		return `${key}: (params: ${params}) => ${request}`
-	}
-	if (hasBody) {
-		return `${key}: (payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => ${request}`
-	}
-	return `${key}: () => ${request}`
+  if (params && hasBody) {
+    return `${key}: (params: ${params}, payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => ${request}`
+  }
+  if (params) {
+    return `${key}: (params: ${params}) => ${request}`
+  }
+  if (hasBody) {
+    return `${key}: (payload: SchemaName<TSchemas, '${binding.requestSchemaName}'>) => ${request}`
+  }
+  return `${key}: () => ${request}`
 }
 
 function buildNamespaceTypes(
-	namespace: string,
-	routes: Record<string, ClientNamespaceRouteBinding>,
+  namespace: string,
+  routes: Record<string, ClientNamespaceRouteBinding>,
 ): string {
-	const entries = Object.entries(routes)
-	if (entries.length === 0) {
-		return `type ${capitalize(namespace)}Clients<TSchemas extends Record<string, unknown>> = Record<string, never>`
-	}
+  const entries = Object.entries(routes)
+  if (entries.length === 0) {
+    return `type ${capitalize(namespace)}Clients<TSchemas extends Record<string, unknown>> = Record<string, never>`
+  }
 
-	const methods = entries
-		.map(([key, binding]) => `  ${namespaceMethodType(key, binding)}`)
-		.join('\n')
+  const methods = entries
+    .map(([key, binding]) => `  ${namespaceMethodType(key, binding)}`)
+    .join('\n')
 
-	return `type ${capitalize(namespace)}Clients<TSchemas extends Record<string, unknown>> = {\n${methods}\n}`
+  return `type ${capitalize(namespace)}Clients<TSchemas extends Record<string, unknown>> = {\n${methods}\n}`
 }
 
 function buildNamespaceImplementation(
-	namespace: string,
-	routes: Record<string, ClientNamespaceRouteBinding>,
+  namespace: string,
+  routes: Record<string, ClientNamespaceRouteBinding>,
 ): string {
-	const entries = Object.entries(routes)
-	const typeName = `${capitalize(namespace)}Clients<TSchemas>`
-	if (entries.length === 0) {
-		return `{} as ${typeName}`
-	}
+  const entries = Object.entries(routes)
+  const typeName = `${capitalize(namespace)}Clients<TSchemas>`
+  if (entries.length === 0) {
+    return `{} as ${typeName}`
+  }
 
-	const methods = entries
-		.map(([key, binding]) => `    ${namespaceMethodImplementation(key, binding)},`)
-		.join('\n')
+  const methods = entries
+    .map(([key, binding]) => `    ${namespaceMethodImplementation(key, binding)},`)
+    .join('\n')
 
-	return `{\n${methods}\n  } as ${typeName}`
+  return `{\n${methods}\n  } as ${typeName}`
 }
 
 export function formatCreateClientTypeScript(
-	bindings: ClientBindingsDocument,
-	options: CreateClientEmitOptions = {},
+  bindings: ClientBindingsDocument,
+  options: CreateClientEmitOptions = {},
 ): string {
-	const banner = options.banner ?? DEFAULT_CLIENT_BANNER
-	const runtimeImports = options.runtimeImports ?? DEFAULT_RUNTIME_IMPORTS
-	const namespaceKeys = getNamespaceKeys(bindings)
-	const namespaceTypes = namespaceKeys
-		.map(namespace => buildNamespaceTypes(namespace, getNamespaceBindings(bindings, namespace)))
-		.join('\n\n')
-	const namespaceFields = namespaceKeys
-		.map(namespace => `  ${namespace}: ${capitalize(namespace)}Clients<TSchemas>`)
-		.join('\n')
-	const namespaceAssignments = namespaceKeys
-		.map(namespace => `    ${namespace}: ${buildNamespaceImplementation(namespace, getNamespaceBindings(bindings, namespace))},`)
-		.join('\n')
+  const banner = options.banner ?? DEFAULT_CLIENT_BANNER
+  const runtimeImports = options.runtimeImports ?? DEFAULT_RUNTIME_IMPORTS
+  const namespaceKeys = getNamespaceKeys(bindings)
+  const namespaceTypes = namespaceKeys
+    .map(namespace => buildNamespaceTypes(namespace, getNamespaceBindings(bindings, namespace)))
+    .join('\n\n')
+  const namespaceFields = namespaceKeys
+    .map(namespace => `  ${namespace}: ${capitalize(namespace)}Clients<TSchemas>`)
+    .join('\n')
+  const namespaceAssignments = namespaceKeys
+    .map(namespace => `    ${namespace}: ${buildNamespaceImplementation(namespace, getNamespaceBindings(bindings, namespace))},`)
+    .join('\n')
 
-	return `${banner}
+  return `${banner}
 import type { PublicEntityOperations, PublicEntityResource } from '${runtimeImports.entityResource}'
 import type { Transport } from '${runtimeImports.transport}'
 import { EntityResource } from '${runtimeImports.entityResource}'
@@ -242,10 +242,10 @@ ${namespaceAssignments}
 }
 
 export function writeCreateClientTypeScript(
-	bindings: ClientBindingsDocument,
-	outputPath: string,
-	options: CreateClientEmitOptions = {},
+  bindings: ClientBindingsDocument,
+  outputPath: string,
+  options: CreateClientEmitOptions = {},
 ): void {
-	mkdirSync(dirname(outputPath), { recursive: true })
-	writeFileSync(outputPath, formatCreateClientTypeScript(bindings, options))
+  mkdirSync(dirname(outputPath), { recursive: true })
+  writeFileSync(outputPath, formatCreateClientTypeScript(bindings, options))
 }

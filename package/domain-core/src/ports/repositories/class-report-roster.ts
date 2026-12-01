@@ -17,7 +17,6 @@ export const classReportHeader = z.object({
   hasComment: z.boolean(),
   overallAverage: z.number().nullable(),
   grading: calculatedGradeSchema.nullable(),
-  aggregateLabel: z.string().nullable(),
   rank: z.number().int().nullable(),
   classSize: z.number().int().nullable(),
 })

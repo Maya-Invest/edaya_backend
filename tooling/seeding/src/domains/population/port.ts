@@ -6,7 +6,6 @@ export interface StudentSeedRecord {
   firstName: string
   lastName: string
   birthDate?: string
-  sendAccountInvitation?: boolean
 }
 
 export interface EnrollmentSeedRecord {

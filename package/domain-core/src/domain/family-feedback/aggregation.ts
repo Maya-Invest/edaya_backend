@@ -1,13 +1,10 @@
-import type { FamilyFeedbackAnswer, FamilyFeedbackQuestionId, FamilyFeedbackScoredValue } from './catalog'
+import type { FamilyFeedbackAnswer, FamilyFeedbackScoredValue } from './catalog'
 import type { FamilyFeedbackAggregatePayload, FamilyFeedbackQuestionAggregate } from './snapshot'
-import {
-  FAMILY_FEEDBACK_QUESTION_IDS,
-  FAMILY_FEEDBACK_SCORED_SUBJECT_THRESHOLD,
-
-} from './catalog'
+import type { FamilyFeedbackTemplateQuestion } from './template'
+import { FAMILY_FEEDBACK_FINAL_REMINDER_MS, FAMILY_FEEDBACK_SCORED_SUBJECT_THRESHOLD } from './catalog'
 
 export interface FamilyFeedbackScoredRow {
-  questionId: FamilyFeedbackQuestionId
+  questionId: string
   value: FamilyFeedbackAnswer
   guardianSubjectId: string
 }
@@ -15,12 +12,14 @@ export interface FamilyFeedbackScoredRow {
 const EMPTY_DISTRIBUTION = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } as const
 
 export function aggregateFamilyFeedback(
+  templateQuestions: readonly Pick<FamilyFeedbackTemplateQuestion, 'id' | 'label' | 'order'>[],
   rows: readonly FamilyFeedbackScoredRow[],
   eligibleSlotCount: number,
   completedSlotCount: number,
   themes?: string,
 ): FamilyFeedbackAggregatePayload {
-  const questions = FAMILY_FEEDBACK_QUESTION_IDS.map(questionId => aggregateQuestion(rows, questionId))
+  const orderedQuestions = [...templateQuestions].sort((a, b) => a.order - b.order)
+  const questions = orderedQuestions.map(question => aggregateQuestion(rows, question.id, question.label))
   const overallSuppressed = questions.some(question => question.suppressed)
   return {
     eligibleSlotCount,
@@ -34,7 +33,8 @@ export function aggregateFamilyFeedback(
 
 function aggregateQuestion(
   rows: readonly FamilyFeedbackScoredRow[],
-  questionId: FamilyFeedbackQuestionId,
+  questionId: string,
+  questionLabel: string,
 ): FamilyFeedbackQuestionAggregate {
   const forQuestion = rows.filter(row => row.questionId === questionId)
   const scored = forQuestion.filter(row => row.value !== 'cannot_assess') as Array<FamilyFeedbackScoredRow & { value: FamilyFeedbackScoredValue }>
@@ -47,6 +47,7 @@ function aggregateQuestion(
   }
   return {
     questionId,
+    questionLabel,
     suppressed,
     nScored: suppressed ? 0 : scored.length,
     nCannotAssess: suppressed ? 0 : forQuestion.length - scored.length,
@@ -60,7 +61,7 @@ export function familyFeedbackReminderTimes(openedAt: Date, closesAt: Date): Rea
   if (!(closes > opened))
     return []
   const mid = new Date(opened + (closes - opened) / 2)
-  const final = new Date(closes - 48 * 60 * 60 * 1000)
+  const final = new Date(closes - FAMILY_FEEDBACK_FINAL_REMINDER_MS)
   const times: Array<{ kind: 'mid' | 'final', at: Date }> = []
   if (mid.getTime() > opened && mid.getTime() < closes)
     times.push({ kind: 'mid', at: mid })

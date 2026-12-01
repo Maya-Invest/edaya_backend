@@ -15,7 +15,7 @@ loadLocalConfiguration(process.env)
 
 const WIPE_AUTH_SQL = [
   'TRUNCATE TABLE identity.account CASCADE; TRUNCATE TABLE identity.challenge, identity.quota;',
-  'TRUNCATE TABLE auth.verification, auth.edaya_auth_rate_buckets, auth."user" CASCADE;',
+  'TRUNCATE TABLE auth.verification, auth."user" CASCADE;',
 ].join(' ')
 
 type WipeTarget = 'local' | 'staging'

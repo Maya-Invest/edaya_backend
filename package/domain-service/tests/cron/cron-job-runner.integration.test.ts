@@ -1,4 +1,5 @@
-import { Assessment, AssessmentKind, MessageDeliveryRecipientKind, RecordingNotificationGateway } from '@edaya/core'
+import { Assessment, AssessmentKind, MessageDeliveryRecipientKind } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { SchoolApplication } from '@edaya/service'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../adaptor-postgres/src/stores/command-journal-store'

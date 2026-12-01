@@ -13,7 +13,6 @@ export const GENERAL_ATTACHMENT_PURPOSE = 'general'
 export const attachmentPurposeSchema = z.string().regex(/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/).max(100)
 
 export enum AttachmentOwnerKind {
-  StudentHealthProfile = 'student_health_profile',
   Incident = 'incident',
   Student = 'student',
   Guardian = 'guardian',

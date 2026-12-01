@@ -1,5 +1,6 @@
 import { ActorAssuranceLevel, createGuardianActorMetadata, createStaffActorMetadata } from '@edaya/authorization'
-import { AcademicPeriod, AcademicPeriodType, Assessment, AssessmentKind, AssessmentResult, ClassGroup, ClassSubject, DeadlineComplianceStatus, Permission, RecordingNotificationGateway, ReportCardAggregationSource, StaffMember, StaffPermissionAssignment, Student, StudentClassEnrollment, Subject, withShortName } from '@edaya/core'
+import { AcademicPeriod, AcademicPeriodType, Assessment, AssessmentKind, AssessmentResult, ClassGroup, ClassSubject, DeadlineComplianceStatus, Permission, ReportCardAggregationSource, StaffMember, StaffPermissionAssignment, Student, StudentClassEnrollment, Subject, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 import { seedSubjectParticipation } from '../../support/seed-subject-participation'
 import { createReportCardContext } from './report-card-workflow-context'

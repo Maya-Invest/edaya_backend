@@ -45,7 +45,7 @@ describe('report-cards seed port workflow', () => {
     const configuration = await seedDevReportCardConfiguration(port, demoCiDataset)
     expect(generated).toHaveLength(0)
     expect(policies).toHaveLength(4)
-    expect(policies.every(policy => policy.mode === 'numeric-first' && policy.scaleId === 'ci-gs-20')).toBe(true)
+    expect(policies.every(policy => policy.scaleId === 'ci-gs-20')).toBe(true)
     const counts = { ...configuration, ...await seedDevReportCardResults(port, demoCiDataset) }
 
     expect(counts).toEqual({

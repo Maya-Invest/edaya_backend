@@ -10,7 +10,6 @@ export * from './permissions'
 export * from './platform'
 export * from './scheduling'
 export * from './school'
-export * from './school-life'
 export * from './shared'
 export * from './students'
 

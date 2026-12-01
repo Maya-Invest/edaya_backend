@@ -1,8 +1,8 @@
 import type { AttachmentOwnerKind, ReadObjectResult } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { AttachmentReadPolicy } from './attachment-purpose-access'
-import { denyResourceAccess } from '@edaya/authorization'
 import { assertStorageReadLimit, AttachmentStatus, BusinessRuleViolationError } from '@edaya/core'
+import { denyResourceAccess } from './access'
 
 import { readPurposeAttachment } from './attachment-purpose-access'
 

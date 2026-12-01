@@ -3,6 +3,7 @@ export { demoCiSchoolOwnerStaffId } from './datasets/demo-ci/people'
 export type {
   FixtureAllocationPlan,
   FixtureAnnouncementMaterializePlan,
+  FixtureAttendanceMark,
   FixtureAttendanceSession,
   FixtureCalendarEvent,
   FixtureCatalogBillingTerms,

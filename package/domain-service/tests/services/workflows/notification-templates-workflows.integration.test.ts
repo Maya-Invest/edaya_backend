@@ -6,64 +6,50 @@ import { seedSchoolNotificationTemplates } from '../../../src/capabilities/notif
 import { createTestApp } from '../../support/create-test-app'
 
 describe('NotificationTemplatesServiceWorkflow', () => {
-  test('updateSchoolNotificationTemplates patches one template key', async () => {
+  test('updateSchoolNotificationConfiguration changes language and channel switches only', async () => {
     const { app: service, schoolRepositories: repositories } = await createTestApp()
     await seedSchoolNotificationTemplates(repositories, 'school')
 
-    const updated = await service.commands.updateSchoolNotificationTemplates({
+    const updated = await service.commands.updateSchoolNotificationConfiguration({
       schoolId: 'school',
-      templates: {
-        'incident.recorded': {
-          base_message: {
-            title: 'Custom incident',
-            body: 'Custom incident body',
-          },
-        },
-      },
+      defaultLocale: 'en',
+      events: { 'incident.recorded': { email: false, phone: true } },
     }) as SchoolNotificationTemplates
 
-    expect(updated.incidentRecorded.base_message.title).toBe('Custom incident')
-    expect(updated.announcementPublished.rich_message.body).toContain('{{announcementBody}}')
+    expect(updated.defaultLocale).toBe('en')
+    expect(updated.incidentRecorded).toEqual({ enable_email: false, enable_push: true, enable_sms: true })
+    expect(updated.announcementPublished).toEqual({ enable_email: true, enable_push: true, enable_sms: false })
   })
 
-  test('resetSchoolNotificationTemplates restores one key from defaults', async () => {
+  test('rejects a stale configuration update', async () => {
+    const { app: service, schoolRepositories: repositories } = await createTestApp()
+    await seedSchoolNotificationTemplates(repositories, 'school')
+    const current = (await repositories.schoolNotificationTemplates.findById('school'))!
+
+    await service.commands.updateSchoolNotificationConfiguration({ schoolId: 'school', defaultLocale: 'en', expectedUpdatedAt: current.updatedAt })
+    await expect(service.commands.updateSchoolNotificationConfiguration({ schoolId: 'school', defaultLocale: 'fr', expectedUpdatedAt: current.updatedAt }))
+      .rejects
+      .toMatchObject({ code: 'NOTIFICATION_TEMPLATE_DOCUMENT_CONFLICT' })
+  })
+
+  test('the removed template commands fail with a stable code', async () => {
     const { app: service, schoolRepositories: repositories } = await createTestApp()
     await seedSchoolNotificationTemplates(repositories, 'school')
 
-    await service.commands.updateSchoolNotificationTemplates({
-      schoolId: 'school',
-      templates: {
-        'incident.recorded': {
-          base_message: {
-            title: 'Custom incident',
-            body: 'Custom incident body',
-          },
-        },
-      },
-    })
-
-    const defaults = await buildDefaultNotificationTemplateDocument()
-    const reset = await service.commands.resetSchoolNotificationTemplates({
-      schoolId: 'school',
-      templateKey: 'incident.recorded',
-    }) as SchoolNotificationTemplates
-
-    expect(reset.incidentRecorded).toEqual(defaults.incidentRecorded)
+    await expect(service.commands.updateSchoolNotificationTemplates({ schoolId: 'school', templates: {} }))
+      .rejects
+      .toMatchObject({ code: 'NOTIFICATION_TEMPLATES_REMOVED' })
+    await expect(service.commands.resetSchoolNotificationTemplates({ schoolId: 'school' }))
+      .rejects
+      .toMatchObject({ code: 'NOTIFICATION_TEMPLATES_REMOVED' })
   })
 })
 
 describe('mergeSchoolNotificationTemplateDocument', () => {
-  test('validates merged document shape', async () => {
+  test('merges switches and keeps unspecified ones', async () => {
     const defaults = await buildDefaultNotificationTemplateDocument()
-    const merged = mergeSchoolNotificationTemplateDocument(defaults, {
-      'assessment.due_soon': {
-        rich_message: {
-          subject: 'Due soon: {{assessmentTitle}}',
-        },
-      },
-    })
-
-    expect(merged.assessmentDueSoon.rich_message.subject).toBe('Due soon: {{assessmentTitle}}')
-    expect(merged.assessmentDueSoon.rich_message.body).toBe(defaults.assessmentDueSoon.rich_message.body)
+    const merged = mergeSchoolNotificationTemplateDocument(defaults, { 'assessment.due_soon': { enable_push: false } })
+    expect(merged.assessmentDueSoon).toEqual({ enable_email: true, enable_push: false, enable_sms: false })
+    expect(merged.defaultLocale).toBe('fr')
   })
 })

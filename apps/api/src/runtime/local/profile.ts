@@ -1,12 +1,12 @@
-import { isPgliteDatabase } from "@edaya/adaptor-postgres";
-import type { Environment } from "@/runtime/shared/env/schema";
+import type { Environment } from '@/runtime/shared/env/schema'
+import { isPgliteDatabase } from '@edaya/adaptor-postgres'
 
 export function runMigrationsOnStartup(
-  env: Pick<Environment, "DATABASE_URL"> & { RUN_MIGRATIONS_ON_STARTUP?: boolean },
+  env: Pick<Environment, 'DATABASE_URL'> & { RUN_MIGRATIONS_ON_STARTUP?: boolean },
 ): boolean {
-  if (typeof env.RUN_MIGRATIONS_ON_STARTUP === "boolean") {
-    return env.RUN_MIGRATIONS_ON_STARTUP;
+  if (typeof env.RUN_MIGRATIONS_ON_STARTUP === 'boolean') {
+    return env.RUN_MIGRATIONS_ON_STARTUP
   }
 
-  return isPgliteDatabase(env.DATABASE_URL);
+  return isPgliteDatabase(env.DATABASE_URL)
 }

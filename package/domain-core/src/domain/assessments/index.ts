@@ -1,5 +1,6 @@
 export * from './annual-report-card-sources'
 export * from './assessment'
+export * from './assessment-commands'
 export * from './assessment-result'
 export * from './marks-review'
 export * from './module-report-calculation'

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { TimetableGenerationMode } from '@edaya/core'
 import { BaseSchoolService } from '../src/services/base-school-service'
-import { TimetableGenerationServiceWorkflow } from '../src/services/workflows/timetable-generation'
+import { TimetableGenerationServiceWorkflow } from '../src/capabilities/timetable/timetable-generation-workflow'
 import { closeServiceTestDatabases, resetServiceTestDatabases } from '../tests/support/database-pool'
 import { createTimetableBenchmarkFixture } from '../tests/support/timetable-benchmark-fixture'
 

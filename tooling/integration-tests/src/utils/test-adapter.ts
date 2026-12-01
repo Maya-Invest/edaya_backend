@@ -124,6 +124,7 @@ export function buildTestRepositoriesMap(repos: any) {
     lessonSessionRepository: repos.lessonSessions,
     assessmentRepository: repos.assessments,
     attendanceRepository: repos.attendance,
+    attendanceSheetRepository: repos.attendanceSheets,
     assessmentResultRepository: repos.assessmentResults,
     gradeScaleRepository: repos.gradeScales,
     reportModuleRepository: repos.reportModules,

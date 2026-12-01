@@ -99,7 +99,7 @@ export function buildAnnualReportCardV1Payload(input: AnnualReportCardDocumentCo
   rows.push({
     coefficient: String(gradedSubjects.reduce((sum, section) => sum + section.weight, 0)),
     total: gradedSubjects.length ? format(gradedSubjects.reduce((sum, section) => sum + (section.grading?.value ?? section.average!) * section.weight, 0)) : '—',
-    name: input.result.aggregateLabel ?? (lang === 'en' ? 'Overall average' : 'Moyenne générale'),
+    name: lang === 'en' ? 'Overall average' : 'Moyenne générale',
     kind: 'totals',
     average: format(input.result.overallAverage),
     rank: input.result.rank === undefined ? undefined : `${input.result.rank} / ${input.result.classSize ?? '—'}`,

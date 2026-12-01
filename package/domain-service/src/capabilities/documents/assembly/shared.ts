@@ -1,6 +1,6 @@
-import type { AccessPolicies, SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { DocumentIssuanceSnapshot, DocumentSourceType, DocumentTemplateKey } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
+import type { AccessPolicies, SchoolScopedActorMetadata } from '../access'
 import type { DocumentLocale } from '../catalog'
 import { BusinessRuleViolationError, DOCUMENT_FAILURES } from '@edaya/core'
 

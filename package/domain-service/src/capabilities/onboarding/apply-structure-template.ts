@@ -1,12 +1,13 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { AppliedDatasetLevel } from './apply-report-cards-from-dataset'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingDataset, OnboardingDatasetGradeLevel } from './onboarding-dataset'
 import type { ClassNamingMode } from './structure-naming'
-import { requireActorSchoolId } from '@edaya/authorization'
 import { BusinessRuleViolationError, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectMatterStatus, GradeLevel, Subject, SubjectColor, SubjectMatter, withShortName } from '@edaya/core'
 import { ensureDatasetCatalog, ensureDatasetSubjectCategories } from '../academics/dataset-subject-categories'
+import { repositoriesOf } from '../shared/repositories'
 
+import { requireActorSchoolId } from './access'
 import { applyReportCardsFromDataset } from './apply-report-cards-from-dataset'
 import { datasetEntityId } from './dataset-bindings'
 import { ensureAcademicPeriodsFromDataset, resolveDatasetCalendar } from './ensure-academic-periods-from-dataset'
@@ -221,7 +222,8 @@ async function persistCurriculumEntities(
   application: OnboardingSchoolApplication,
   graph: StructureBootstrapGraph,
 ): Promise<void> {
-  const repos = application.repositories
+  const repositories = repositoriesOf(application, ['gradeLevels', 'subjectMatters', 'subjects'])
+  const repos = repositories
   await repos.gradeLevels.batchSave(graph.gradeLevels)
   await repos.subjects.batchSave(graph.subjects)
   await repos.subjectMatters.batchSave(graph.subjectMatters)
@@ -231,7 +233,8 @@ async function persistClassMirrorEntities(
   application: OnboardingSchoolApplication,
   graph: StructureBootstrapGraph,
 ): Promise<void> {
-  const repos = application.repositories
+  const repositories = repositoriesOf(application, ['classGroups', 'classSubjectMatters', 'classSubjects'])
+  const repos = repositories
   await repos.classGroups.batchSave(graph.classGroups)
   await repos.classSubjects.batchSave(graph.classSubjects)
   await repos.classSubjectMatters.batchSave(graph.classSubjectMatters)

@@ -1,6 +1,5 @@
 import type { HttpSeedClient } from '../transport/http/client'
 import { createHttpAccessSeedPort } from '../domains/access/adapters/http'
-import { createHttpActivitiesSeedPort } from '../domains/activities/adapters/http'
 import { createHttpAssessmentsSeedPort } from '../domains/assessments/adapters/http'
 import { createHttpAttachmentsSeedPort } from '../domains/attachments/adapters/http'
 import { createHttpAttendanceSeedPort } from '../domains/attendance/adapters/http'
@@ -38,7 +37,6 @@ export function createHttpDomainSeedPorts(
     financePort: createHttpFinanceSeedPort({ client, serviceAccountApiKey }),
     documentsPort: createHttpDocumentsSeedPort({ client, serviceAccountApiKey }),
     familyFeedbackPort: createHttpFamilyFeedbackSeedPort({ client, serviceAccountApiKey }),
-    activitiesPort: createHttpActivitiesSeedPort({ client, serviceAccountApiKey }),
     schoolLifePort: createHttpSchoolLifeSeedPort({ client, serviceAccountApiKey }),
     studentSupportPort: createHttpStudentSupportSeedPort({ client, serviceAccountApiKey }),
     disciplinePort: createHttpDisciplineSeedPort({ client, serviceAccountApiKey }),

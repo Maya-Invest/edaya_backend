@@ -11,10 +11,7 @@ export function createInProcessStudentSupportSeedPort(
   return {
     upsertStudentHealthProfile: record =>
       withSeedPortError('studentSupport.upsertStudentHealthProfile', async () => {
-        await service.studentWorkflow.upsertStudentHealthProfile({
-          ...record,
-          lastVisit: record.lastVisit ? new Date(record.lastVisit) : undefined,
-        })
+        await service.studentWorkflow.upsertStudentHealthProfile(record)
       }),
     createStudentNote: record => withSeedPortError('studentSupport.createStudentNote', async () => {
       await service.studentWorkflow.createStudentNote({

@@ -2,6 +2,7 @@ import type { DocumentIssuanceSnapshot, ReadObjectResult, SchoolIssuanceAssetPur
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { AttachmentOwnerKind, BusinessRuleViolationError, DOCUMENT_FAILURES, DOCUMENT_RENDER_BUDGET_BYTES, SCHOOL_CREST_PURPOSE, SCHOOL_ISSUANCE_ASSET_MAX_BYTES, SCHOOL_LOGO_PURPOSE, SCHOOL_SIGNATURE_PURPOSE, SCHOOL_STAMP_PURPOSE } from '@edaya/core'
 import { loadAttachmentAsset } from '../files/load-attachment-asset'
+import { repositoriesOf } from '../shared/repositories'
 import { schoolIssuanceAssetReadPolicy } from './issuance-asset-access'
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
@@ -19,9 +20,10 @@ async function loadSlot(
   attachmentId: string | undefined,
   purpose: SchoolIssuanceAssetPurpose,
 ): Promise<ReadObjectResult | undefined> {
+  const repositories = repositoriesOf(base, ['attachments'])
   if (!attachmentId)
     return undefined
-  const attachment = await base.repositories.attachments.forSchool!(schoolId).findById(attachmentId)
+  const attachment = await repositories.attachments.forSchool!(schoolId).findById(attachmentId)
   if (!attachment)
     return undefined
   const policy = await schoolIssuanceAssetReadPolicy(base, purpose, attachment)
@@ -40,7 +42,8 @@ export async function loadSchoolIssuanceAssets(
   schoolId: string,
   snapshot?: Pick<DocumentIssuanceSnapshot, 'logoAttachmentId' | 'crestAttachmentId' | 'stampAttachmentId' | 'signatureAttachmentId'>,
 ): Promise<SchoolIssuanceAssetBytes> {
-  const school = await base.repositories.schools.findById(schoolId)
+  const repositories = repositoriesOf(base, ['schools'])
+  const school = await repositories.schools.findById(schoolId)
   if (!school || school.id !== base.actor.schoolId)
     throw new BusinessRuleViolationError(DOCUMENT_FAILURES.SOURCE_INACCESSIBLE, 'School is not available for issuance assets')
   const assets: SchoolIssuanceAssetBytes = {

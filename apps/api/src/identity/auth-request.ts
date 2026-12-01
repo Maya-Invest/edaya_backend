@@ -5,26 +5,26 @@
  */
 export function toIdentityRequest(c: {
   env: {
-    BETTER_AUTH_URL: string;
-  };
+    BETTER_AUTH_URL: string
+  }
   req: {
-    url: string;
-    method: string;
-    raw: Request;
-  };
+    url: string
+    method: string
+    raw: Request
+  }
 }): Request {
-  const incoming = new URL(c.req.url);
-  const base = new URL(c.env.BETTER_AUTH_URL);
-  const url = new URL(`${incoming.pathname}${incoming.search}`, base);
+  const incoming = new URL(c.req.url)
+  const base = new URL(c.env.BETTER_AUTH_URL)
+  const url = new URL(`${incoming.pathname}${incoming.search}`, base)
   const init: RequestInit = {
     method: c.req.method,
     headers: c.req.raw.headers,
-  };
-  if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+  }
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
     init.body = c.req.raw.body;
     (init as RequestInit & {
-      duplex?: string;
-    }).duplex = "half";
+      duplex?: string
+    }).duplex = 'half'
   }
-  return new Request(url.href, init);
+  return new Request(url.href, init)
 }

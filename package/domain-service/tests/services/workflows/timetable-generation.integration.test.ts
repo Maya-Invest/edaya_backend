@@ -26,8 +26,8 @@ import {
   withShortName,
 } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
+import { TimetableGenerationServiceWorkflow } from '../../../src/capabilities/timetable/timetable-generation-workflow'
 import { BaseSchoolService } from '../../../src/services/base-school-service'
-import { TimetableGenerationServiceWorkflow } from '../../../src/services/workflows/timetable-generation'
 import { createCurriculumTestApp as createTestApp } from '../../support/create-test-app'
 import { createTestStaffActor } from '../../support/test-actor'
 
@@ -151,7 +151,6 @@ describe('timetable generation workflow', () => {
       expect(calls.get('teacherUnavailabilities')).toHaveLength(1)
       // One read for discard, then one school-wide snapshot after the deletes.
       expect(calls.get('lessonSessions')).toHaveLength(2)
-      expect(calls.get('activitySessions')?.[0]).toMatchObject({ classGroupId: 'class-1', startsAt: { $lt: new Date('2026-09-12T00:00:00Z') }, endsAt: { $gt: weekStart } })
     })
   }
 

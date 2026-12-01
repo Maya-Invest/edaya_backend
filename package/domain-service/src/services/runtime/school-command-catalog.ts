@@ -22,18 +22,25 @@ export type SchoolCommandKey
     | 'configureGradeLevel'
     | 'configurePeriodDefinition'
     | 'configureResource'
-    | 'configureActivity'
-    | 'enrollStudentInActivity'
     | 'createClassGroup'
+    | 'removeClassGroup'
     | 'updateClassGroupConfiguration'
     | 'registerStaffMember'
     | 'registerTeacher'
     | 'updateStaffMemberStatus'
     | 'updateStaffMemberProfile'
+    | 'removeStaffMember'
     | 'updateTeacherSelfProfile'
+    | 'updateTeacherProfile'
+    | 'updateTeacherStatus'
+    | 'removeTeacher'
+    | 'assignTeacher'
+    | 'removeTeacherAssignment'
     | 'assignStaffToClass'
     | 'assignStaffToClassSubject'
     | 'assignStaffToLessonSession'
+    | 'assignStaff'
+    | 'removeStaffAssignment'
     | 'configureStaffPermissionScopeDefaults'
     | 'removeStaffPermission'
     | 'assignStaffPermission'
@@ -52,7 +59,6 @@ export type SchoolCommandKey
     | 'sendAccountInvitation'
     | 'resendAccountInvitation'
     | 'revokeAccountInvitation'
-    | 'acceptAccountInvitation'
     | 'configureSubject'
     | 'configureSubjectCategory'
     | 'configureSubjectMatter'
@@ -69,11 +75,14 @@ export type SchoolCommandKey
     | 'createGradeScale'
     | 'configureReportSettings'
     | 'createAssessment'
+    | 'updateAssessment'
+    | 'removeAssessment'
     | 'submitAssessmentMarks'
-    | 'saveTeacherAttendanceDraft'
-    | 'submitTeacherAttendance'
-    | 'recordTeacherAttendanceArrival'
-    | 'recordTeacherAttendanceDeparture'
+    | 'saveAttendanceDraft'
+    | 'submitAttendance'
+    | 'recordAttendanceArrival'
+    | 'recordAttendanceDeparture'
+    | 'correctAttendanceMark'
     | 'reviseAssessmentMarksCorrection'
     | 'requestTeacherCorrection'
     | 'reviseTeacherCorrection'
@@ -125,23 +134,23 @@ export type SchoolCommandKey
     | 'createStudentNote'
     | 'updateStudentNote'
     | 'updateGuardianProfile'
+    | 'removeGuardian'
     | 'updateGuardianStudentLink'
     | 'createSchedule'
     | 'saveSchedule'
     | 'materializeSchedule'
     | 'createCalendarEvent'
     | 'cancelLessonSession'
-    | 'cancelActivitySession'
+    | 'updateLessonSession'
     | 'rescheduleOccurrence'
-    | 'recordAttendance'
-    | 'recordDailyAttendance'
-    | 'recordLessonSessionAttendance'
-    | 'recordClassDailyAttendance'
     | 'reviewAttendanceJustification'
     | 'requestAttendanceJustification'
     | 'generateClassGroupTimetable'
     | 'generateSchoolTimetable'
     | 'createAnnouncement'
+    | 'updateAnnouncement'
+    | 'removeAnnouncement'
+    | 'removeAnnouncementTarget'
     | 'addTarget'
     | 'publishAnnouncement'
     | 'recordDelivery'
@@ -153,9 +162,13 @@ export type SchoolCommandKey
     | 'unregisterPushDevice'
     | 'updateSchoolNotificationTemplates'
     | 'resetSchoolNotificationTemplates'
+    | 'updateSchoolNotificationConfiguration'
     | 'recordIncident'
     | 'addStudentInvolvement'
     | 'configureDisciplinaryAction'
+    | 'removeDisciplinaryAction'
+    | 'updateIncident'
+    | 'removeIncident'
     | 'applyDisciplinaryAction'
     | 'updateStudentDisciplinaryActionStatus'
     | 'resolveIncident'
@@ -193,9 +206,11 @@ export type SchoolCommandKey
     | 'withdrawStudentPhotoSubmission'
     | 'reviewStudentPhoto'
     | 'publishStudentPhoto'
+    | 'createFamilyFeedbackTemplate'
+    | 'updateFamilyFeedbackTemplate'
+    | 'archiveFamilyFeedbackTemplate'
     | 'createFamilyFeedbackCampaign'
     | 'updateFamilyFeedbackCampaign'
-    | 'assignFamilyFeedbackModerator'
     | 'scheduleFamilyFeedbackCampaign'
     | 'openFamilyFeedbackCampaign'
     | 'closeFamilyFeedbackCampaign'
@@ -239,18 +254,25 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'configureGradeLevel',
   'configurePeriodDefinition',
   'configureResource',
-  'configureActivity',
-  'enrollStudentInActivity',
   'createClassGroup',
+  'removeClassGroup',
   'updateClassGroupConfiguration',
   'registerStaffMember',
   'registerTeacher',
   'updateStaffMemberStatus',
   'updateStaffMemberProfile',
+  'removeStaffMember',
   'updateTeacherSelfProfile',
+  'updateTeacherProfile',
+  'updateTeacherStatus',
+  'removeTeacher',
+  'assignTeacher',
+  'removeTeacherAssignment',
   'assignStaffToClass',
   'assignStaffToClassSubject',
   'assignStaffToLessonSession',
+  'assignStaff',
+  'removeStaffAssignment',
   'configureStaffPermissionScopeDefaults',
   'removeStaffPermission',
   'assignStaffPermission',
@@ -269,7 +291,6 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'sendAccountInvitation',
   'resendAccountInvitation',
   'revokeAccountInvitation',
-  'acceptAccountInvitation',
   'configureSubject',
   'configureSubjectCategory',
   'configureSubjectMatter',
@@ -286,11 +307,14 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'createGradeScale',
   'configureReportSettings',
   'createAssessment',
+  'updateAssessment',
+  'removeAssessment',
   'submitAssessmentMarks',
-  'saveTeacherAttendanceDraft',
-  'submitTeacherAttendance',
-  'recordTeacherAttendanceArrival',
-  'recordTeacherAttendanceDeparture',
+  'saveAttendanceDraft',
+  'submitAttendance',
+  'recordAttendanceArrival',
+  'recordAttendanceDeparture',
+  'correctAttendanceMark',
   'reviseAssessmentMarksCorrection',
   'requestTeacherCorrection',
   'reviseTeacherCorrection',
@@ -342,23 +366,23 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'createStudentNote',
   'updateStudentNote',
   'updateGuardianProfile',
+  'removeGuardian',
   'updateGuardianStudentLink',
   'createSchedule',
   'saveSchedule',
   'materializeSchedule',
   'createCalendarEvent',
   'cancelLessonSession',
-  'cancelActivitySession',
+  'updateLessonSession',
   'rescheduleOccurrence',
-  'recordAttendance',
-  'recordDailyAttendance',
-  'recordLessonSessionAttendance',
-  'recordClassDailyAttendance',
   'reviewAttendanceJustification',
   'requestAttendanceJustification',
   'generateClassGroupTimetable',
   'generateSchoolTimetable',
   'createAnnouncement',
+  'updateAnnouncement',
+  'removeAnnouncement',
+  'removeAnnouncementTarget',
   'addTarget',
   'publishAnnouncement',
   'recordDelivery',
@@ -370,9 +394,13 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'unregisterPushDevice',
   'updateSchoolNotificationTemplates',
   'resetSchoolNotificationTemplates',
+  'updateSchoolNotificationConfiguration',
   'recordIncident',
   'addStudentInvolvement',
   'configureDisciplinaryAction',
+  'removeDisciplinaryAction',
+  'updateIncident',
+  'removeIncident',
   'applyDisciplinaryAction',
   'updateStudentDisciplinaryActionStatus',
   'resolveIncident',
@@ -410,9 +438,11 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'withdrawStudentPhotoSubmission',
   'reviewStudentPhoto',
   'publishStudentPhoto',
+  'createFamilyFeedbackTemplate',
+  'updateFamilyFeedbackTemplate',
+  'archiveFamilyFeedbackTemplate',
   'createFamilyFeedbackCampaign',
   'updateFamilyFeedbackCampaign',
-  'assignFamilyFeedbackModerator',
   'scheduleFamilyFeedbackCampaign',
   'openFamilyFeedbackCampaign',
   'closeFamilyFeedbackCampaign',

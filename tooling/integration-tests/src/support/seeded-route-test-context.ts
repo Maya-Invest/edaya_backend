@@ -295,12 +295,13 @@ export function describeWithLightSchoolData(
 export function describeWithSharedRouteApp(
   name: string,
   suite: (getContext: () => AuthenticatedRouteContext) => void,
+  options: Parameters<typeof createCoreRouteTestApp>[0] = {},
 ): void {
   describe(name, () => {
     let context: AuthenticatedRouteContext
 
     beforeAll(async () => {
-      context = await createCoreRouteTestApp({ autoCleanup: false })
+      context = await createCoreRouteTestApp({ ...options, autoCleanup: false })
     }, 60_000)
 
     afterAll(async () => {
@@ -318,6 +319,7 @@ export function describeWithSharedRouteApp(
 export function describeWithStaffSchool(
   name: string,
   suite: (getContext: () => AuthenticatedRouteContext & Pick<SeededRouteTestContext, 'authHeaders'>) => void,
+  options: Parameters<typeof createCoreRouteTestApp>[0] = {},
 ): void {
   describeWithSharedRouteApp(name, (getApp) => {
     beforeAll(async () => {
@@ -332,5 +334,5 @@ export function describeWithStaffSchool(
           'content-type': 'application/json',
         }) }
     })
-  })
+  }, options)
 }

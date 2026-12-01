@@ -1,10 +1,11 @@
-import type { EdayaSparkS2sKeyMode } from '@edaya/authorization'
 import type { School } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { EdayaSparkS2sKeyMode } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import { randomUUID } from 'node:crypto'
-import { createSchoolBootstrapActor, provisionEdayaSparkReadS2sClient } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
+import { repositoriesOf } from '../shared/repositories'
+import { createSchoolBootstrapActor, provisionEdayaSparkReadS2sClient } from './access'
 
 export interface RegisterSchoolOwnerSession {
   user: {
@@ -39,7 +40,7 @@ export interface RegisterSchoolWithOwnerResult {
 interface SelectedStaffProfile { schoolId: string, staffMemberId: string }
 
 async function assertMayRegisterSchool(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardians' | 'schools' | 'staffMembers' | 'students' | 'teachers'>,
   subjectId: string,
   source?: SelectedStaffProfile,
 ): Promise<void> {
@@ -89,6 +90,7 @@ export async function registerSchoolWithOwner(
   input: RegisterSchoolWithOwnerInput,
   source?: SelectedStaffProfile,
 ): Promise<RegisterSchoolWithOwnerResult> {
+  const repositories = repositoriesOf(application, ['guardians', 's2sClients', 'schools', 'staffMembers', 'students', 'teachers'])
   const subjectId = session.user.id
 
   const schoolId = input.id ?? randomUUID()
@@ -109,8 +111,8 @@ export async function registerSchoolWithOwner(
   const service = application.forActor(actor)
 
   return service.baseService.atomicExecution.execute(async () => {
-    await assertMayRegisterSchool(application.repositories, subjectId, source)
-    if (await application.repositories.schools.findById(schoolId) || await application.repositories.staffMembers.findById(callerStaffId))
+    await assertMayRegisterSchool(repositories, subjectId, source)
+    if (await repositories.schools.findById(schoolId) || await repositories.staffMembers.findById(callerStaffId))
       throw new BusinessRuleViolationError('ONBOARDING_ID_ALREADY_USED', 'School registration requires a new school and staff profile')
     const school = await service.setupWorkflow.registerSchool({
       id: schoolId,
@@ -135,7 +137,7 @@ export async function registerSchoolWithOwner(
 
     await service.accessControlWorkflow.linkActorSubject({ staffMemberId: callerStaffId, subjectId })
 
-    const persistedSchool = await application.repositories.schools.findById(schoolId)
+    const persistedSchool = await repositories.schools.findById(schoolId)
     if (!persistedSchool?.ownerSubjectId) {
       throw new BusinessRuleViolationError(
         'ONBOARDING_OWNER_ASSIGNMENT_FAILED',
@@ -143,7 +145,7 @@ export async function registerSchoolWithOwner(
       )
     }
 
-    await provisionEdayaSparkReadS2sClient(application.repositories.s2sClients, {
+    await provisionEdayaSparkReadS2sClient(repositories.s2sClients, {
       schoolId,
       createdBySubjectId: subjectId,
       keyMode: input.edayaSparkS2sKeyMode ?? 'deterministic',

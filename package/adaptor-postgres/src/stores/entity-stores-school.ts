@@ -20,37 +20,14 @@ import {
   TeacherUnavailability as TeacherUnavailabilityCtor,
   TeacherUnavailabilityRecurrence,
 } from '@edaya/core'
-import { deserializeJsonb } from '../lib/mappers'
 import { customStore, defaultStore } from '../lib/store-factory'
 import * as schema from '../postgres-schema'
-import { ConsortiumRow } from './consortium-row'
 import {
   enumValue,
 } from './entity-store-helpers'
 
-export function createSchoolEntityStores(db: StoreDatabase): Pick<EntityStores, 'consortiums' | 'schoolsStore' | 'staffMembers' | 'staffAssignments' | 'staffPermissionProfiles' | 'staffPermissionProfileBindings' | 'staffManualPermissionAssignments' | 'staffPermissionScopeDefaults' | 'teachers' | 'teacherAssignments' | 'teacherUnavailabilities' | 'attachments' | 'resources' | 'resourceAssignments'> {
+export function createSchoolEntityStores(db: StoreDatabase): Pick<EntityStores, 'schoolsStore' | 'staffMembers' | 'staffAssignments' | 'staffPermissionProfiles' | 'staffPermissionProfileBindings' | 'staffManualPermissionAssignments' | 'staffPermissionScopeDefaults' | 'teachers' | 'teacherAssignments' | 'teacherUnavailabilities' | 'attachments' | 'resources' | 'resourceAssignments'> {
   return {
-    consortiums: customStore(
-      db,
-      schema.consortiums,
-      (entity: ConsortiumRow) => ({
-        id: entity.id,
-        name: entity.name,
-        country: entity.country ?? null,
-        ownerSubjectId: entity.ownerSubjectId,
-        sharedRules: entity.sharedRules,
-        createdAt: entity.createdAt,
-      }),
-      (row: any) => new ConsortiumRow({
-        id: row.id,
-        name: row.name,
-        country: row.country ?? undefined,
-        ownerSubjectId: row.ownerSubjectId,
-        sharedRules: deserializeJsonb(row.sharedRules) ?? { structureTemplateIds: [] },
-        createdAt: row.createdAt,
-      }),
-    ),
-
     schoolsStore: defaultStore(db, schema.schools, SchoolCtor),
 
     staffMembers: customStore(
@@ -118,7 +95,6 @@ export function createSchoolEntityStores(db: StoreDatabase): Pick<EntityStores, 
         classGroupId: entity.classGroupId ?? null,
         classSubjectId: entity.classSubjectId ?? null,
         lessonSessionId: entity.lessonSessionId ?? null,
-        activitySessionId: entity.activitySessionId ?? null,
         assessmentId: entity.assessmentId ?? null,
         createdAt: entity.createdAt,
       }),
@@ -131,7 +107,6 @@ export function createSchoolEntityStores(db: StoreDatabase): Pick<EntityStores, 
         classGroupId: row.classGroupId ?? undefined,
         classSubjectId: row.classSubjectId ?? undefined,
         lessonSessionId: row.lessonSessionId ?? undefined,
-        activitySessionId: row.activitySessionId ?? undefined,
         assessmentId: row.assessmentId ?? undefined,
         createdAt: row.createdAt,
       }),

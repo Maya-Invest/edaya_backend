@@ -1,4 +1,4 @@
-import { boolean, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { definePerformanceIndexes } from '../postgres-indexes'
 
 export const students = pgTable('students', {
@@ -123,12 +123,8 @@ export const studentHealthProfiles = pgTable('student_health_profiles', {
   schoolId: text('school_id').notNull(),
   studentId: text('student_id').notNull(),
   bloodType: text('blood_type'),
-  allergies: jsonb('allergies'),
-  medicalConditions: jsonb('medical_conditions'),
-  medications: text('medications'),
-  clinicalNotes: text('clinical_notes'),
+  allergies: text('allergies'),
   emergencyProtocols: text('emergency_protocols'),
-  lastVisit: timestamp('last_visit', { mode: 'date' }),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
   updatedAt: timestamp('updated_at', { mode: 'date' }).notNull(),
 }, table => definePerformanceIndexes('student_health_profiles', table))

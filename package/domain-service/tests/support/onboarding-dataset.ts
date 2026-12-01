@@ -26,7 +26,7 @@ export function createOnboardingTestDataset(): OnboardingDataset {
         order: 1,
         subjects: [{ code: 'MATH', name: 'Mathématiques', shortName: 'Maths', disciplineCode: 'MATH', categoryCode: 'SCI', coefficient: 4, isOptional: false, chapters: [{ code: 'ALG', title: 'Algèbre', order: 1 }], reportModuleCode: 'SCIENCE', reportOrder: 3 }],
         reportModules: [{ code: 'SCIENCE', name: 'Bilan Science', order: 1, weightingMode: 'subject_coefficients' }],
-        gradingPolicy: { gradeScaleCode: 'NUMERIC', mode: 'numeric-first', aggregateLabel: 'Moyenne générale', passThreshold: 10 },
+        gradingPolicy: { gradeScaleCode: 'NUMERIC', passThreshold: 10 },
       }],
     }],
   }

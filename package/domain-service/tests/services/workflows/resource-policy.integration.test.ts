@@ -1,5 +1,5 @@
 import { ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createStaffActorMetadata, createStudentActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { Activity, ActivityCategory, ActivitySession, Assessment, AssessmentKind, BusinessRuleViolationError, LessonSession, noOpNotificationGateway, Permission, Resource, ResourceAssignment, ResourceKind, Schedule, ScheduleKind, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { Assessment, AssessmentKind, BusinessRuleViolationError, LessonSession, noOpNotificationGateway, Permission, Resource, ResourceAssignment, ResourceKind, StaffPermissionAssignment, withShortName } from '@edaya/core'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
 import { seedAuthorizationRelationships } from '../../../../adaptor-postgres/tests/support/authorization-database'
@@ -13,7 +13,7 @@ const identity = { schoolId: 'school-a', subjectId: 'person-a', requestId: 'reso
 const staff = createStaffActorMetadata({ ...identity, staffMemberId: 'staff-a' })
 const startsAt = new Date('2026-05-01T08:00:00Z')
 const endsAt = new Date('2026-05-01T09:00:00Z')
-const targets = { lesson: { lessonSessionId: 'lesson' }, activity: { activitySessionId: 'activity' }, exam: { assessmentId: 'exam' } } as const
+const targets = { lesson: { lessonSessionId: 'lesson' }, exam: { assessmentId: 'exam' } } as const
 
 describe('resource policies and atomic placement invariants', () => {
   let fixture: Awaited<ReturnType<typeof createAuthorizationDatabase>>
@@ -28,9 +28,6 @@ describe('resource policies and atomic placement invariants', () => {
     for (const id of ['room', 'other-room', 'foreign-room'])
       await fixture.repositories.resources.save(new Resource(withShortName({ id, schoolId: id === 'foreign-room' ? 'school-b' : 'school-a', name: id, kind: ResourceKind.Location })))
     await fixture.repositories.lessonSessions.save(new LessonSession({ id: 'lesson', schoolId: 'school-a', classGroupId: 'class-a', classSubjectId: 'math-a', startsAt, endsAt, displayLabel: 'Math' }))
-    await fixture.repositories.activities.save(new Activity(withShortName({ id: 'club', schoolId: 'school-a', name: 'Club', category: ActivityCategory.Arts, coach: 'Coach', schedule: 'Friday', participants: 0, capacity: 20, description: 'Club', startDate: startsAt, endDate: endsAt })))
-    await fixture.repositories.schedules.save(new Schedule({ id: 'activity-schedule', schoolId: 'school-a', classGroupId: 'class-a', scheduleKind: ScheduleKind.Activity, activityId: 'club', title: 'Club', isRecurring: false, specificDate: startsAt, startTime: '08:00', endTime: '09:00' }))
-    await fixture.repositories.activitySessions.save(new ActivitySession({ id: 'activity', schoolId: 'school-a', classGroupId: 'class-a', scheduleId: 'activity-schedule', activityId: 'club', startsAt, endsAt, displayLabel: 'Club' }))
     await fixture.repositories.assessments.save(new Assessment({ id: 'exam', classGroupId: 'class-a', classSubjectId: 'math-a', periodId: 'period-a', title: 'Exam', kind: AssessmentKind.Quiz, maxScore: 20, startsAt, endsAt }))
   })
   afterEach(async () => releaseDatabase(fixture.db))
@@ -40,11 +37,11 @@ describe('resource policies and atomic placement invariants', () => {
     for (const [id, target] of Object.entries({ ...targets, class: { classGroupId: 'class-a' }, old: { classGroupId: 'class-old' }, foreign: { classGroupId: 'class-b' } }))
       await fixture.repositories.resourceAssignments.save(new ResourceAssignment({ id, resourceId: id === 'foreign' ? 'foreign-room' : 'room', ...target }))
     const entities = service.baseService.entities.resourceAssignments
-    expect((await entities.list()).map(row => row.id).sort()).toEqual(['activity', 'class', 'exam', 'lesson'])
-    expect(await entities.count()).toBe(4)
+    expect((await entities.list()).map(row => row.id).sort()).toEqual(['class', 'exam', 'lesson'])
+    expect(await entities.count()).toBe(3)
     expect(await entities.findById('old')).toBeUndefined()
     expect(await entities.findById('foreign')).toBeUndefined()
-    expect((await entities.list({ $limit: 2, $offset: 1, $orderBy: [{ field: 'id', direction: 'asc' }] })).map(row => row.id)).toEqual(['class', 'exam'])
+    expect((await entities.list({ $limit: 2, $offset: 1, $orderBy: [{ field: 'id', direction: 'asc' }] })).map(row => row.id)).toEqual(['exam', 'lesson'])
   })
 
   test('read authority cannot assign a resource; command writes and revocation use current configure grants', async () => {
@@ -78,7 +75,7 @@ describe('resource policies and atomic placement invariants', () => {
     expect(await fixture.repositories.resourceAssignments.count()).toBe(0)
   })
 
-  test.each([['lesson', 'activity'], ['activity', 'lesson'], ['lesson', 'exam'], ['exam', 'lesson'], ['activity', 'exam'], ['exam', 'activity']] as const)('%s and %s resource conflicts roll back the complete batch, including for an owner', async (first, second) => {
+  test.each([['lesson', 'exam'], ['exam', 'lesson']] as const)('%s and %s resource conflicts roll back the complete batch, including for an owner', async (first, second) => {
     await fixture.db.exec('UPDATE schools SET owner_subject_id = \'person-a\' WHERE id = \'school-a\'')
     await expect(service.baseService.entities.resourceAssignments.batchSave([
       new ResourceAssignment({ id: 'first', resourceId: 'room', ...targets[first] }),

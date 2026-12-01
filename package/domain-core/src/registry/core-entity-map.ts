@@ -3,20 +3,15 @@ import type {
   AcademicPeriod,
   AcademicYear,
   AccountInvitation,
-
-  Activity,
-  ActivityEnrollment,
-  ActivitySession,
   Announcement,
   AnnouncementTarget,
   Assessment,
   AssessmentResult,
   Attachment,
-  Attendance,
   AttendanceRecord,
+  AttendanceSheet,
   CalendarEvent,
   CatalogService,
-  ClassActivityEnrollment,
   ClassGroup,
   ClassSubject,
   ClassSubjectMatter,
@@ -100,8 +95,7 @@ export interface CoreEntityMap {
   payments: Payment
   schedules: Schedule
   lessonSessions: LessonSession
-  activitySessions: ActivitySession
-  attendances: Attendance
+  attendanceSheets: AttendanceSheet
   calendarEvents: CalendarEvent
   attendance: AttendanceRecord
   announcements: Announcement
@@ -115,9 +109,6 @@ export interface CoreEntityMap {
   classSubjects: ClassSubject
   classSubjectMatters: ClassSubjectMatter
   classSubjectProgress: ClassSubjectProgress
-  activities: Activity
-  activityEnrollments: ActivityEnrollment
-  classActivityEnrollments: ClassActivityEnrollment
   assessments: Assessment
   assessmentResults: AssessmentResult
   gradeScales: GradeScale
@@ -182,8 +173,7 @@ export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'payments',
   'schedules',
   'lessonSessions',
-  'activitySessions',
-  'attendances',
+  'attendanceSheets',
   'calendarEvents',
   'attendance',
   'announcements',
@@ -197,9 +187,6 @@ export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'classSubjects',
   'classSubjectMatters',
   'classSubjectProgress',
-  'activities',
-  'activityEnrollments',
-  'classActivityEnrollments',
   'assessments',
   'assessmentResults',
   'gradeScales',

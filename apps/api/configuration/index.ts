@@ -2,7 +2,6 @@
 /* eslint-disable dot-notation -- shared strict index-signature configuration */
 // Shared by local API entrypoints, repository tooling, and Bun-based repository operations.
 // This module is never imported by the deployed Worker entrypoint.
-import { validateJobCron } from "../../../package/domain-service/src/capabilities/scheduling-jobs/compute-next-run-at";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,9 +10,8 @@ import { getNodeValue, parseTree } from "jsonc-parser";
 import type { ParseError } from "jsonc-parser";
 
 export const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const configKeys = new Set(`LOCAL_OTP_CAPTURE LOCAL_OPERATIONS_ROOT RUNTIME NODE_ENV PORT LOG_LEVEL DATABASE_URL AUTH_DATABASE_URL RUN_MIGRATIONS_ON_STARTUP API_ORIGIN TRUSTED_ORIGINS REQUIRE_PRIVILEGED_TOTP ACCOUNT_SECURITY_KEY_VERSION AUTH_PROVIDER_GENERATION PHONE_AUTH_MODE SMS_ROUTES AFRICAS_TALKING_USERNAME AFRICAS_TALKING_SENDER_ID AFRICAS_TALKING_SANDBOX WHATSAPP_PHONE_NUMBER_ID WHATSAPP_BUSINESS_ACCOUNT_ID WHATSAPP_AUTH_TEMPLATES WHATSAPP_API_VERSION REQUIRE_EMAIL_VERIFICATION EMAIL_FROM EMAIL_TRANSPORT SMS_TRANSPORT CLOUDFLARE_EMAIL_ACCOUNT_ID ALLOW_PUBLIC_ACCOUNT_REGISTRATION ALLOW_PUBLIC_SCHOOL_REGISTRATION PLATFORM_BOOTSTRAP_EMAILS WEBAPP_ORIGIN TEACHER_QUICK_LOGIN_ENABLED ACCOUNT_INVITATIONS_ENABLED PROFILE_PHOTO_MAX_BYTES GOTENBERG_URL CHROME_PATH DOCS_RENDER_ON_PUBLISH R2_ACCOUNT_ID R2_ENDPOINT R2_BUCKET_NAME LOCAL_FILES_URL LOCAL_FILES_ROOT LOCAL_FILES_PORT CRON_JOB_KEYS SCHEDULER_MODE PAUSE_API PAUSE_SCHEDULER PAUSE_JOBS`.split(" "));
+export const configKeys = new Set(`LOCAL_OTP_CAPTURE LOCAL_OPERATIONS_ROOT RUNTIME NODE_ENV PORT LOG_LEVEL DATABASE_URL AUTH_DATABASE_URL RUN_MIGRATIONS_ON_STARTUP API_ORIGIN TRUSTED_ORIGINS REQUIRE_PRIVILEGED_TOTP ACCOUNT_SECURITY_KEY_VERSION AUTH_PROVIDER_GENERATION PHONE_AUTH_MODE OTP_SMS_ENABLED DISABLED_MESSAGING_ADAPTERS WHATSAPP_INVITATION_TEMPLATES WHATSAPP_BUSINESS_TEMPLATES SMS_ROUTES AFRICAS_TALKING_USERNAME AFRICAS_TALKING_SENDER_ID AFRICAS_TALKING_SANDBOX WHATSAPP_PHONE_NUMBER_ID WHATSAPP_BUSINESS_ACCOUNT_ID WHATSAPP_AUTH_TEMPLATES WHATSAPP_API_VERSION REQUIRE_EMAIL_VERIFICATION EMAIL_FROM EMAIL_TRANSPORT SMS_TRANSPORT CLOUDFLARE_EMAIL_ACCOUNT_ID ALLOW_PUBLIC_ACCOUNT_REGISTRATION ALLOW_PUBLIC_SCHOOL_REGISTRATION PLATFORM_BOOTSTRAP_EMAILS WEBAPP_ORIGIN TEACHER_QUICK_LOGIN_ENABLED ACCOUNT_INVITATIONS_ENABLED PROFILE_PHOTO_MAX_BYTES GOTENBERG_URL CHROME_PATH DOCS_RENDER_ON_PUBLISH R2_ACCOUNT_ID R2_ENDPOINT R2_BUCKET_NAME LOCAL_FILES_URL LOCAL_FILES_ROOT LOCAL_FILES_PORT CRON_JOB_KEYS SCHEDULER_MODE PAUSE_API PAUSE_SCHEDULER PAUSE_JOBS`.split(" "));
 configKeys.add("LOCAL_HEARTBEAT_MINUTES");
-configKeys.add("LEGACY_IDENTITY_CLEANUP_CRON");
 configKeys.add("AUTH_TERMS_MODE");
 configKeys.add("AUTH_TERMS_VERSION");
 export const secretKeys = new Set(`BETTER_AUTH_SECRET ACCOUNT_SECURITY_KEYS EDAYA_SPARK_RESOLVE_SECRET CLOUDFLARE_EMAIL_API_TOKEN FCM_SERVICE_ACCOUNT_JSON AFRICAS_TALKING_API_KEY WHATSAPP_ACCESS_TOKEN WHATSAPP_APP_SECRET WHATSAPP_WEBHOOK_VERIFY_TOKEN R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY LOCAL_FILES_SECRET DATABASE_URL AUTH_DATABASE_URL CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_AUTH`.split(" "));
@@ -66,8 +64,6 @@ export function validateRuntimeConfig(input: unknown, label = "configuration", t
       throw new Error(`${label}.${key}: invalid port`);
     if (key === "LOCAL_HEARTBEAT_MINUTES" && Number(item) > 35791)
       throw new Error(`${label}.${key}: interval exceeds the local timer limit`);
-    if (key === "LEGACY_IDENTITY_CLEANUP_CRON")
-      validateJobCron(item);
     if (key === "ACCOUNT_SECURITY_KEY_VERSION" && !/^[\w-]+$/.test(item))
       throw new Error(`${label}.${key}: invalid key version`);
     if (key === "SMS_ROUTES" || key === "WHATSAPP_AUTH_TEMPLATES") {
@@ -133,9 +129,13 @@ export function validateConfig(value: unknown, label = "configuration", target?:
   } & Record<string, unknown>;
 }
 export function validateSmsCredentials(values: Record<string, string>, label = "SMS configuration") {
-  if ((values["PHONE_AUTH_MODE"] ?? "disabled") === "disabled" && values["SMS_TRANSPORT"] !== "router")
-    return;
   const routes = JSON.parse(values["SMS_ROUTES"] ?? "[]");
+  const mode = values["PHONE_AUTH_MODE"] ?? "disabled";
+  const enabled = values["OTP_SMS_ENABLED"] === undefined
+    ? mode === "sms_only" || (mode === "whatsapp_first" && routes.length > 0)
+    : ["true", "1"].includes(values["OTP_SMS_ENABLED"]);
+  if (!(mode !== "disabled" && enabled) && values["SMS_TRANSPORT"] !== "router")
+    return;
   validateSmsRoutes(routes, label);
   if (!routes.length)
     throw new Error(`${label}: enabled delivery requires sms_routes`);

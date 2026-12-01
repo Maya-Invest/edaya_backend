@@ -1,8 +1,7 @@
-import type { AccessPolicies } from '@edaya/authorization'
 import type { Attachment, ResourceAccessScope } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
+import type { AccessPolicies } from './access'
 import type { AttachmentReadPolicy, AttachmentUploadPolicy } from './attachment-purpose-access'
-import { denyResourceAccess } from '@edaya/authorization'
 import {
   AttachmentOwnerKind,
   AttachmentStatus,
@@ -18,6 +17,8 @@ import {
 } from '@edaya/core'
 import { documentArtifactReadPolicyForAttachment } from '../documents/document-artifact-access'
 import { isSchoolIssuanceAssetPurpose, schoolIssuanceAssetReadPolicy } from '../documents/issuance-asset-access'
+import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess } from './access'
 import { teacherSignatureReadPolicy } from './teacher-signatures'
 
 export async function requireCurrentGuardianStudentLink(
@@ -126,7 +127,8 @@ export function publishedStudentPortraitScope(schoolId: string, studentId: strin
 }
 
 async function studentPortraitReadScope(base: BaseSchoolService, attachment: Attachment): Promise<ResourceAccessScope> {
-  const student = await base.repositories.students.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
+  const repositories = repositoriesOf(base, ['studentPhotoSubmissions', 'students'])
+  const student = await repositories.students.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
   if (!student || student.schoolId !== base.actor.schoolId || attachment.ownerKind !== AttachmentOwnerKind.Student)
     denyResourceAccess()
 
@@ -136,7 +138,7 @@ async function studentPortraitReadScope(base: BaseSchoolService, attachment: Att
     return publishedStudentPortraitScope(base.actor.schoolId, student.id, attachment.id)
   }
 
-  const submissions = await base.repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).list({
+  const submissions = await repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).list({
     studentId: student.id,
     attachmentId: attachment.id,
   })
@@ -165,9 +167,10 @@ async function studentPortraitReadScope(base: BaseSchoolService, attachment: Att
 }
 
 async function selfPortraitReadScope(base: BaseSchoolService, attachment: Attachment): Promise<ResourceAccessScope> {
+  const repositories = repositoriesOf(base, ['guardians', 'staffMembers', 'teachers'])
   const purpose = profilePhotoPurposeForOwner(attachment.ownerKind)
   if (attachment.ownerKind === AttachmentOwnerKind.Guardian) {
-    const guardian = await base.repositories.guardians.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
+    const guardian = await repositories.guardians.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
     if (!guardian)
       denyResourceAccess()
     const publishedId = guardian.photoUrl ? parseAttachmentIdFromContentUrl(guardian.photoUrl) : undefined
@@ -178,7 +181,7 @@ async function selfPortraitReadScope(base: BaseSchoolService, attachment: Attach
     }
   }
   if (attachment.ownerKind === AttachmentOwnerKind.Staff) {
-    const staff = await base.repositories.staffMembers.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
+    const staff = await repositories.staffMembers.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
     if (!staff)
       denyResourceAccess()
     const publishedId = staff.photoUrl ? parseAttachmentIdFromContentUrl(staff.photoUrl) : undefined
@@ -189,7 +192,7 @@ async function selfPortraitReadScope(base: BaseSchoolService, attachment: Attach
     }
   }
   if (attachment.ownerKind === AttachmentOwnerKind.Teacher) {
-    const teacher = await base.repositories.teachers.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
+    const teacher = await repositories.teachers.forSchool!(base.actor.schoolId).findById(attachment.ownerId)
     if (!teacher)
       denyResourceAccess()
     const publishedId = teacher.photoUrl ? parseAttachmentIdFromContentUrl(teacher.photoUrl) : undefined
@@ -223,6 +226,7 @@ export async function assertImmediatePortraitPhotoUrl(
   ownerId: string,
   photoUrl: string | null | undefined,
 ): Promise<void> {
+  const repositories = repositoriesOf(base, ['attachments'])
   if (photoUrl === undefined)
     return
   if (!photoUrl)
@@ -230,7 +234,7 @@ export async function assertImmediatePortraitPhotoUrl(
   const attachmentId = parseAttachmentIdFromContentUrl(photoUrl)
   if (!attachmentId)
     throw new BusinessRuleViolationError('PROFILE_PHOTO_URL_INVALID', 'Portrait URL must be a private content projection')
-  const attachment = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(attachmentId)
+  const attachment = await repositories.attachments.forSchool!(base.actor.schoolId).findById(attachmentId)
   const purpose = profilePhotoPurposeForOwner(ownerKind)
   if (!attachment
     || attachment.ownerKind !== ownerKind
@@ -248,7 +252,8 @@ export async function resolveAttachmentReadPolicy(
   base: BaseSchoolService,
   attachmentId: string,
 ): Promise<AttachmentReadPolicy | undefined> {
-  const attachment = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(attachmentId)
+  const repositories = repositoriesOf(base, ['attachments'])
+  const attachment = await repositories.attachments.forSchool!(base.actor.schoolId).findById(attachmentId)
   if (!attachment)
     return undefined
   if (attachment.purpose === TEACHER_SIGNATURE_PURPOSE)

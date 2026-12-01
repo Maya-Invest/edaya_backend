@@ -1,7 +1,8 @@
 import type { PostgresTransactionalDb } from '@edaya/adaptor-postgres'
 import { PostgresAtomicExecution, PostgresCommandJournal } from '@edaya/adaptor-postgres'
 import { createStaffActorMetadata, createSystemActorMetadata } from '@edaya/authorization'
-import { AcademicYear, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, noOpFileStorage, noOpNotificationGateway, Permission, RecordingInvitationDeliveryPort, School, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { AcademicYear, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, noOpFileStorage, noOpNotificationGateway, Permission, School, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { RecordingInvitationDeliveryPort } from '@edaya/core/testing'
 import { resolveOnboardingDataset } from '@edaya/fixtures/onboarding'
 import { provisionOnboarding, SchoolApplication } from '@edaya/service'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -162,21 +163,22 @@ test('concurrent identical provision requests commit one school', async () => {
 }, 30_000)
 
 test('concurrent accept of the same invitation serializes to one accepted row', async () => {
-  const { token } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
+  const { invitation: issued } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
     kind: AccountInvitationKind.Staff,
     targetId: targetStaffId,
+    contactValue: 'invited@invite.test',
     contactChannel: AccountInvitationContactChannel.Email,
-    inviteBaseUrl: 'https://app.edaya.test/invite',
+
   })
   const subjectId = 'invite-accept-subject'
   const results = await Promise.all([
-    acceptService(0).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    acceptService(0).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId,
       contactValue: 'invited@invite.test',
     }),
-    acceptService(1).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    acceptService(1).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId,
       contactValue: 'invited@invite.test',
     }),
@@ -204,10 +206,11 @@ test('accept rejects a target linked to another subject after the invite was sen
     email: 'later-linked@invite.test',
     isActive: true,
   }))
-  const { token } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
+  const { invitation: issued } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
     kind: AccountInvitationKind.Staff,
     targetId: otherTargetId,
-    inviteBaseUrl: 'https://app.edaya.test/invite',
+    contactValue: 'later-linked@invite.test',
+
   })
   await repositories[0]!.staffMembers.save(new StaffMember({
     id: otherTargetId,
@@ -218,8 +221,8 @@ test('accept rejects a target linked to another subject after the invite was sen
     isActive: true,
     subjectId: 'already-taken',
   }))
-  await expect(acceptService(0).accountInvitationWorkflow.acceptAccountInvitation({
-    token,
+  await expect(acceptService(0).accountInvitationWorkflow.acceptAccountInvitationById({
+    invitationId: issued.id,
     subjectId: 'would-replace',
     contactValue: 'later-linked@invite.test',
   })).rejects.toMatchObject({ code: 'ACTOR_SUBJECT_ALREADY_LINKED' })
@@ -239,14 +242,16 @@ test('concurrent sends of the same target leave one pending invitation', async (
     staffService(0).accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: concurrentTargetId,
+      contactValue: 'concurrent-invitee@invite.test',
       contactChannel: AccountInvitationContactChannel.Email,
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+
     }),
     staffService(1).accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: concurrentTargetId,
+      contactValue: 'concurrent-invitee@invite.test',
       contactChannel: AccountInvitationContactChannel.Email,
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+
     }),
   ])
   expect(results).toHaveLength(2)

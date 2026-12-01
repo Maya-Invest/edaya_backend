@@ -3,11 +3,19 @@ import { join, relative, resolve } from 'node:path'
 
 const IGNORED_DIRS = new Set(['node_modules', 'dist', '.svelte-kit'])
 
+/** Every library package with production sources; new packages are covered automatically. */
+const LIBRARY_PACKAGES = readdirSync(resolve(import.meta.dirname, '../../../package'), { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync(resolve(import.meta.dirname, '../../../package', entry.name, 'src')))
+  .map(entry => entry.name)
+  .sort()
+
 export interface BoundaryCheck {
   label: string
   pattern: RegExp
   searchPath: string
   excludePath?: string
+  /** Files whose repo-relative path matches are exempt, for rules that allow one designated file per folder. */
+  excludeFile?: RegExp
 }
 
 export interface BoundaryViolation {
@@ -16,7 +24,17 @@ export interface BoundaryViolation {
 }
 
 export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
-  ...['domain-core', 'domain-authorization', 'domain-service'].map(name => ({
+  ...['adaptor-sms', 'adaptor-whatsapp', 'adaptor-cloudflare-email', 'adaptor-fcm'].map(name => ({
+    label: 'delivery adapters depend only on their contracts and private clients',
+    pattern: /from ["'](?:@edaya\/(?:adaptor-|service|authorization)|drizzle-orm|pg["'/]|@\/|[^"']*(?:apps|tooling)\/)/,
+    searchPath: `package/${name}/src`,
+  })),
+  {
+    label: 'notification template catalog stays dependency-free',
+    pattern: /(?:from\s+|import\s*\()["'](?:@edaya\/|@maya-invest\/|zod|hono|drizzle-orm|pg["'/]|cloudflare:|node:|@\/|[^"']*(?:apps|tooling)\/)/,
+    searchPath: 'package/notification-templates/src',
+  },
+  ...['domain-account', 'domain-core', 'domain-authorization', 'domain-service'].map(name => ({
     label: 'domain imports infrastructure or transport',
     pattern: /(?:from\s+|import\s*\()["'](?:@edaya\/adaptor-|hono|@hono\/|exceljs|xlsx|drizzle-orm|pg["'/]|cloudflare:|[^"']*(?:apps|tooling)\/)/,
     searchPath: `package/${name}/src`,
@@ -31,11 +49,32 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /\bBaseSchoolService\b|repositories\s*:\s*SchoolRepositories\b|DocumentAssemblyContext<\s*keyof\s+SchoolRepositories/,
     searchPath: `package/domain-service/src/capabilities/${path}`,
   })),
-  ...['finance', 'assessments', 'scheduling', 'family-feedback', 'documents'].map(name => ({
-    label: 'migrated workflow bypasses its explicit repository dependencies',
+  // Use cases live in capabilities/<area>/; the service layer keeps only wiring (commands, entities, runtime).
+  {
+    label: 'code imports a legacy services workflow or query module',
+    pattern: /from ['"][^'"]*\bsrc\/services\/(?:workflows|queries)\/|from ['"](?:\.\.\/)+services\/(?:workflows|queries)\//,
+    searchPath: 'package/domain-service/src',
+  },
+  {
+    label: 'service layer reintroduces a workflow or query module',
+    pattern: /from ['"]\.{1,2}\/(?:workflows|queries)\//,
+    searchPath: 'package/domain-service/src/services',
+  },
+  {
+    // Capabilities declare their repositories; only the generic import engine addresses repositories by key.
+    // The type-aware check in package/domain-service/tests/services/capability-repository-dependencies.test.ts covers standalone functions.
+    label: 'capability bypasses its explicit repository dependencies',
     pattern: /this\.baseService\.repositories|this\.base\.repositories/,
-    searchPath: `package/domain-service/src/services/workflows/${name}.ts`,
-  })),
+    searchPath: 'package/domain-service/src/capabilities',
+    excludePath: 'package/domain-service/src/capabilities/imports',
+  },
+  {
+    // Each capability reaches authorization through its own access.ts, so a policy change touches one file per area.
+    label: 'capability imports @edaya/authorization outside its access.ts',
+    pattern: /from ['"]@edaya\/authorization['"]/,
+    searchPath: 'package/domain-service/src/capabilities',
+    excludeFile: /\/capabilities\/[^/]+\/access\.ts$/,
+  },
   {
     label: 'runtime imports http',
     pattern: /from ["']@\/http\/(?!bindings)/,
@@ -46,60 +85,17 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /from ["'](?:@edaya\/(?:repo|client-codegen|db-migrate|identity-migrate)|[^"']*tooling\/repo\/)/,
     searchPath: 'apps/api/src',
   },
-  {
-    label: 'core imports identity client',
-    pattern: /from ["'](?:@maya-invest\/edaya-identity-client|[^"']*apps\/api\/src\/identity)/,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'core imports apps',
-    pattern: /from ["']@\//,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'core imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'core imports authorization',
-    pattern: /from ["']@edaya\/authorization/,
-    searchPath: 'package/domain-core/src',
-  },
-  {
-    label: 'authorization imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/domain-authorization/src',
-  },
-  {
-    label: 'authorization imports apps',
-    pattern: /from ["']@\//,
-    searchPath: 'package/domain-authorization/src',
-  },
-  {
-    label: 'adaptor-notify imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/adaptor-notify/src',
-  },
-  {
-    label: 'adaptor-docs imports school-service',
-    pattern: /from ["']@edaya\/service/,
-    searchPath: 'package/adaptor-docs/src',
-  },
-  ...['package/domain-core', 'package/domain-authorization', 'package/domain-service'].map(
-    (searchPath): BoundaryCheck => ({
-      label: 'domain package imports identity client',
-      pattern: /from ["'](?:@maya-invest\/edaya-identity-client|[^"']*apps\/api\/src\/identity)/,
-      searchPath,
-    }),
-  ),
-  ...['package/domain-core', 'package/adaptor-postgres', 'package/adaptor-notify', 'package/adaptor-docs', 'package/adaptor-r2', 'package/adaptor-local-fs'].map(
-    (searchPath): BoundaryCheck => ({
-      label: 'package imports identity client',
-      pattern: /from ["'](?:@maya-invest\/edaya-identity-client|[^"']*apps\/api\/src\/identity)/,
-      searchPath,
-    }),
-  ),
+  ...LIBRARY_PACKAGES.map(name => ({
+    label: 'library imports an app or tooling by path',
+    pattern: /(?:from\s+|import\s*\()["'](?:@\/|[^"']*\/(?:apps|tooling)\/)/,
+    searchPath: `package/${name}/src`,
+  })),
+  ...[...LIBRARY_PACKAGES.map(name => `package/${name}/src`), 'apps/api/src'].map(searchPath => ({
+    label: 'production code imports test doubles',
+    pattern: /(?:from\s+|import\s*\()["']@edaya\/core\/testing["']/,
+    searchPath,
+    excludePath: 'apps/api/src/identity/tests',
+  })),
   {
     label: 'school imports adaptor-auth',
     pattern: /from ["'](?:@edaya\/(?:adaptor-auth|adaptor-account|account)|better-auth)/,
@@ -116,11 +112,6 @@ export const IMPORT_BOUNDARY_CHECKS: BoundaryCheck[] = [
     pattern: /from ["'](?:@edaya\/adaptor-|better-auth|hono|drizzle-orm|@\/)/,
     searchPath: 'package/domain-account/src',
   },
-  ...['domain-account', 'adaptor-account', 'adaptor-auth-better-auth'].map(name => ({
-    label: 'Account package imports application composition',
-    pattern: /from ["'](?:.*\/apps\/|@\/)/,
-    searchPath: `package/${name}/src`,
-  })),
 ]
 
 function* walkFiles(directory: string): Generator<string> {
@@ -164,7 +155,7 @@ export function findBoundaryViolations(
     const excludedPrefix = check.excludePath
       ? `${resolve(repoRoot, check.excludePath).replaceAll('\\', '/')}/`
       : undefined
-    const matches = (statSync(searchDirectory).isFile() ? [searchDirectory] : [...walkFiles(searchDirectory)]).filter(filePath => !excludedPrefix || !filePath.replaceAll('\\', '/').startsWith(excludedPrefix)).flatMap(filePath => (
+    const matches = (statSync(searchDirectory).isFile() ? [searchDirectory] : [...walkFiles(searchDirectory)]).filter(filePath => !excludedPrefix || !filePath.replaceAll('\\', '/').startsWith(excludedPrefix)).filter(filePath => !check.excludeFile?.test(filePath.replaceAll('\\', '/'))).flatMap(filePath => (
       findMatchesInFile(filePath, check.pattern, repoRoot)
     ))
 

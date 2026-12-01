@@ -7,7 +7,7 @@ const { createAuthorizationDatabase, releaseDatabase } = usePooledDatabases()
 
 // These are the intended job contracts, independently checked against the complete action vocabulary.
 const jobs = [
-  { id: 'processDueNotifications', actions: [P.ASSESSMENT_READ, P.TIMETABLE_READ, P.ACTIVITY_READ] },
+  { id: 'processDueNotifications', actions: [P.ASSESSMENT_READ, P.TIMETABLE_READ] },
   { id: 'reconcilePendingDeliveries', actions: [P.PERSONAL_COMMUNICATIONS_READ, P.COMMUNICATION_DRAFT_MANAGE] },
   { id: 'expireAccountInvitations', actions: [P.ACCESS_CONTROL_READ, P.ACCESS_CONTROL_MANAGE] },
   { id: 'notify-adapter', actions: [P.COMMUNICATION_DRAFT_MANAGE, P.PERSONAL_COMMUNICATIONS_READ] },

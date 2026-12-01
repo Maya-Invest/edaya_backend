@@ -1,0 +1,121 @@
+import type { GradingPolicy } from '@edaya/core'
+import type { BaseSchoolService } from '../../services/base-school-service'
+import type { GradingConfigurationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { BusinessRuleViolationError, GradeLevel, gradingPolicySchema, withShortName } from '@edaya/core'
+import { normalizeCommandRequest } from '../../services/commands/command-execution'
+import { schoolCommandScope } from '../../services/commands/school-command-scope'
+import { pickWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
+import { denyResourceAccess } from './access'
+import { GRADING_RECALCULATE_KIND } from './grading'
+import { academicStateLock } from './marks-state'
+
+export interface ConfigureGradingInput {
+  requestId: string
+  gradeLevelId: string
+  academicYearId: string
+  scaleId: string
+  expectedScaleRevision?: number
+  expectedRevision: number
+  confirmed: boolean
+}
+export interface RetryGradingInput { requestId: string, gradeLevelId: string, academicYearId: string, expectedRevision: number }
+
+function calculationSettings(policy: Pick<GradingPolicy, 'scale'>): string {
+  const { minScore, maxScore, decimalPlaces, roundingMode, ranges } = policy.scale
+  return normalizeCommandRequest({ scaleId: policy.scale.id, minScore, maxScore, decimalPlaces, roundingMode, ranges })
+}
+
+export class GradingConfigurationWorkflow {
+  private readonly repositories: GradingConfigurationWorkflowRepositories
+
+  constructor(private readonly base: BaseSchoolService) {
+    this.repositories = pickWorkflowRepositories('gradingConfiguration', base.repositories)
+  }
+
+  private async level(id: string): Promise<GradeLevel> {
+    const level = await this.repositories.gradeLevels.findById(id)
+    if (!level || level.schoolId !== this.base.actor.schoolId)
+      denyResourceAccess()
+    return level
+  }
+
+  private async currentYear(id: string): Promise<void> {
+    const year = await this.repositories.academicYears.findById(id)
+    if (!year || year.schoolId !== this.base.actor.schoolId)
+      denyResourceAccess()
+    if (year.status !== 'published' || !year.contains(new Date()))
+      throw new BusinessRuleViolationError('GRADING_CURRENT_YEAR_REQUIRED', 'Grading changes apply only to the current published academic year')
+  }
+
+  async configure(input: ConfigureGradingInput): Promise<GradeLevel> {
+    let queued: string | undefined
+    return this.base.commandExecution.execute({
+      scope: await schoolCommandScope(this.base.actor, 'configureGrading', input.requestId),
+      input,
+      resultMode: 'ordinary',
+      lockKeys: [academicStateLock(this.base.actor.schoolId)],
+      authorize: async () => {
+        const level = await this.level(input.gradeLevelId)
+        await this.base.access.reportCards.assertConfigureGrading(level, level)
+        await this.currentYear(input.academicYearId)
+      },
+      execute: async () => {
+        const level = await this.level(input.gradeLevelId)
+        const previous = level.gradingPolicyFor(input.academicYearId)
+        if ((previous?.revision ?? 0) !== input.expectedRevision)
+          throw new BusinessRuleViolationError('GRADING_REVISION_CONFLICT', 'Reload this grading configuration before saving')
+        const scale = await this.repositories.gradeScales.findById(input.scaleId)
+        if (!scale || scale.schoolId !== level.schoolId)
+          denyResourceAccess()
+        if (input.expectedScaleRevision !== undefined && input.expectedScaleRevision !== scale.revision)
+          throw new BusinessRuleViolationError('GRADING_REVISION_CONFLICT', 'Reload the scale before applying this grading configuration')
+        const policy = gradingPolicySchema.parse({ academicYearId: input.academicYearId, revision: (previous?.revision ?? 0) + 1, scale: scale.data })
+        const changed = !previous || calculationSettings(previous) !== calculationSettings(policy)
+        if (changed && !input.confirmed)
+          throw new BusinessRuleViolationError('GRADING_CONFIRMATION_REQUIRED', 'Confirm recalculation for the current academic year')
+        let policies = level.gradingPolicies
+        if (changed) {
+          queued = crypto.randomUUID()
+          policies = [...policies, { ...policy, status: 'updating', workId: queued, cursor: { phase: 'marks', classId: '', assessmentId: '', afterId: '' } }]
+        }
+        const updated = new GradeLevel(withShortName({ ...level.data, gradingPolicies: policies }))
+        const scope = await this.base.access.reportCards.assertConfigureGrading(updated, level)
+        await this.repositories.gradeLevels.forAccess(scope).save(updated)
+        return updated
+      },
+      persistResult: result => ({ id: result.id }),
+      replay: stored => this.level(stored.id),
+      audit: result => [{ event: 'configureGrading', resourceType: 'gradeLevels', resourceId: result.id }],
+      outbox: result => queued ? [{ id: queued, kind: GRADING_RECALCULATE_KIND, version: 1, resourceType: 'gradeLevels', resourceId: result.id }] : [],
+    })
+  }
+
+  async retry(input: RetryGradingInput): Promise<GradeLevel> {
+    let queued: string | undefined
+    return this.base.commandExecution.execute({
+      scope: await schoolCommandScope(this.base.actor, 'retryGrading', input.requestId),
+      input,
+      resultMode: 'ordinary',
+      lockKeys: [academicStateLock(this.base.actor.schoolId)],
+      authorize: async () => {
+        const level = await this.level(input.gradeLevelId)
+        await this.base.access.reportCards.assertConfigureGrading(level, level)
+        await this.currentYear(input.academicYearId)
+      },
+      execute: async () => {
+        const level = await this.level(input.gradeLevelId)
+        const policy = level.gradingPolicyFor(input.academicYearId)
+        if (!policy || policy.revision !== input.expectedRevision || policy.status === 'completed')
+          throw new BusinessRuleViolationError('GRADING_RETRY_CONFLICT', 'This configuration no longer requires an update')
+        queued = crypto.randomUUID()
+        const updated = new GradeLevel(withShortName({ ...level.data, gradingPolicies: level.gradingPolicies.map(row => row === policy ? { ...row, status: 'updating', failureCode: undefined, workId: queued } : row) }))
+        await this.repositories.gradeLevels.forSchool!(level.schoolId).save(updated)
+        return updated
+      },
+      persistResult: result => ({ id: result.id }),
+      replay: stored => this.level(stored.id),
+      audit: result => [{ event: 'retryGrading', resourceType: 'gradeLevels', resourceId: result.id }],
+      outbox: result => queued ? [{ id: queued, kind: GRADING_RECALCULATE_KIND, version: 1, resourceType: 'gradeLevels', resourceId: result.id }] : [],
+    })
+  }
+}

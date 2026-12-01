@@ -35,14 +35,15 @@ export function normalizeSchoolNotificationTemplatesQuery(
 function packTemplateRow(entity: SchoolNotificationTemplates): SchoolNotificationTemplatesRow {
   return {
     id: entity.schoolId,
+    phonePolicy: entity.data.phonePolicy ?? null,
     invitationSmsEnabled: entity.invitationSmsEnabled,
+    defaultLocale: entity.defaultLocale,
     announcementPublished: entity.announcementPublished,
     reportCardPublished: entity.reportCardPublished,
     attendanceRecorded: entity.attendanceRecorded,
     assessmentResultRecorded: entity.assessmentResultRecorded,
     incidentRecorded: entity.incidentRecorded,
     assessmentDueSoon: entity.assessmentDueSoon,
-    activityReminder: entity.activityReminder,
     calendarEventReminder: entity.calendarEventReminder,
     studentPhotoApproved: entity.studentPhotoApproved ?? null,
     studentPhotoRejected: entity.studentPhotoRejected ?? null,
@@ -58,21 +59,22 @@ function packTemplateRow(entity: SchoolNotificationTemplates): SchoolNotificatio
 
 function storedCatalog(row: SchoolNotificationTemplatesRow) {
   return {
+    phonePolicy: row.phonePolicy ?? undefined,
     invitationSmsEnabled: row.invitationSmsEnabled,
+    defaultLocale: row.defaultLocale,
     announcementPublished: row.announcementPublished,
     reportCardPublished: row.reportCardPublished,
     attendanceRecorded: row.attendanceRecorded,
     assessmentResultRecorded: row.assessmentResultRecorded,
     incidentRecorded: row.incidentRecorded,
     assessmentDueSoon: row.assessmentDueSoon,
-    activityReminder: row.activityReminder,
     calendarEventReminder: row.calendarEventReminder,
-    studentPhotoApproved: row.studentPhotoApproved!,
-    studentPhotoRejected: row.studentPhotoRejected!,
-    familyFeedbackOpened: row.familyFeedbackOpened!,
-    familyFeedbackReminder: row.familyFeedbackReminder!,
-    familyFeedbackPublished: row.familyFeedbackPublished!,
-    familyFeedbackPurgeReminder: row.familyFeedbackPurgeReminder!,
+    studentPhotoApproved: row.studentPhotoApproved ?? undefined,
+    studentPhotoRejected: row.studentPhotoRejected ?? undefined,
+    familyFeedbackOpened: row.familyFeedbackOpened ?? undefined,
+    familyFeedbackReminder: row.familyFeedbackReminder ?? undefined,
+    familyFeedbackPublished: row.familyFeedbackPublished ?? undefined,
+    familyFeedbackPurgeReminder: row.familyFeedbackPurgeReminder ?? undefined,
     accountInvitation: row.accountInvitation,
   }
 }

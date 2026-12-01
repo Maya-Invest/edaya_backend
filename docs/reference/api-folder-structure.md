@@ -14,14 +14,15 @@ src/
 ├── app.ts                     # Hono app: createApp + OpenAPI + mount app-router
 ├── app-router.ts              # Composes REST route modules (no /auth mount)
 │
-├── routes/                    # Hand-written OpenAPI route modules
+├── routes/                    # Hand-written OpenAPI route modules (`*.routes.ts`)
 │   ├── authorization.routes.ts
-│   ├── effective-grants.route.ts
+│   ├── effective-grants.routes.ts
+│   ├── guardian-*.routes.ts   # Guardian portal reads
+│   ├── teacher-*.routes.ts    # Teacher portal reads
 │   ├── onboarding.routes.ts
 │   ├── invitation.routes.ts
 │   ├── file-storage.routes.ts
-│   ├── service-accounts.routes.ts
-│   └── seed-auth.routes.ts
+│   └── service-accounts.routes.ts
 │
 ├── http/                      # App factory, CORS, DI, middleware, responses
 │   ├── bindings.ts            # AppBindings (used by http/ and runtime/)
@@ -55,6 +56,8 @@ src/
 
 - **`routes/`** — Hand-crafted OpenAPI routes only. No business logic beyond request/response wiring. Login lives on Central Identity, not this API.
 - **`lib/school-api/routes/`** — Route factories that generate the bulk of `/core/*` endpoints from `registry.ts` (commands, queries, entities). Shared helpers live in `entity-handlers.ts` and `shared.ts`.
+- **Actor-scoped reads** — A hand-written `GET` read uses `actorQueryHandler(route, (service, query) => service.method(query))` from `lib/school-api/routes/actor-query-handler.ts`. It owns `private, no-store`, the 401 for anonymous callers and error mapping, and fails type-checking if the result does not serialise to the route's 200 schema. Write a bespoke handler only for different transport behaviour (ETag revalidation, JSON bodies, identity-only entry).
+- **File names** — Route modules use the `.routes.ts` suffix.
 - **`routes/onboarding.routes.ts`** — Thin HTTP for school registration. Orchestration lives in `@edaya/service` (`capabilities/onboarding`). Template catalogs stay in `@edaya/fixtures/onboarding`.
 - **`runtime/`** — Env parsing, database handles, Account composition, Hyperdrive resolution, and the Node process runtime registry.
 - **`http/dependencies/`** — Request-scoped dependency injection: env → school runtime → auth → session actor. Worker runtimes are resolved per request and closed in `onRequestComplete`.

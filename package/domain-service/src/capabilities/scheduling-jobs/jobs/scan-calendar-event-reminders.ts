@@ -1,19 +1,21 @@
 import type { CalendarEvent } from '@edaya/core'
 import type { CronJobResult, SchoolCronJobContext } from '../cron-job-context'
 import { CalendarEventKind } from '@edaya/core'
-import { enqueueTemplatedNotification } from '../../../capabilities/notifications/templates/enqueue-templated-notification'
-import { resolveSchoolName } from '../../../capabilities/notifications/templates/resolve-school-name'
+import { resolveCalendarEventRecipients } from '../../notifications/delivery/recipient-resolvers'
+import { enqueueTemplatedNotification } from '../../notifications/templates/enqueue-templated-notification'
+import { resolveSchoolName } from '../../notifications/templates/resolve-school-name'
 import {
   CALENDAR_EVENT_REMINDER_EVENT_KEY,
   calendarEventReminderDeliverAfter,
   calendarEventReminderIdempotencyKey,
-} from '../../../capabilities/notifications/triggers/calendar-event-reminder'
-import { resolveCalendarEventRecipients } from '../../notifications/delivery/recipient-resolvers'
+} from '../../notifications/triggers/calendar-event-reminder'
+import { repositoriesOf } from '../../shared/repositories'
 import { isInJobNotificationWindow } from '../due-window'
 
 export async function scanCalendarEventReminders(
   context: SchoolCronJobContext,
 ): Promise<CronJobResult> {
+  const repositories = repositoriesOf(context.service.baseService, ['classGroups', 'enrollments', 'guardianLinks', 'guardians', 'schools', 'students'])
   const events = await context.service.baseService.entities.calendarEvents.list({})
   let processed = 0
   let skipped = 0
@@ -30,7 +32,7 @@ export async function scanCalendarEventReminders(
     }
 
     const recipients = await resolveCalendarEventRecipients(
-      context.service.baseService.repositories,
+      repositories,
       event,
     )
     if (recipients.length === 0) {
@@ -39,7 +41,7 @@ export async function scanCalendarEventReminders(
     }
 
     const schoolName = await resolveSchoolName(
-      context.service.baseService.repositories,
+      repositories,
       event.schoolId,
     )
     await enqueueTemplatedNotification(context.service.baseService, {

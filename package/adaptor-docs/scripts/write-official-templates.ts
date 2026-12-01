@@ -1,27 +1,27 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "templates");
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'templates')
 
 const TEMPLATES = [
-  { key: "schooling-certificate.v1", titleFr: "Certificat de scolarité", titleEn: "Schooling certificate", required: ["studentName", "schoolName", "schoolYear"] },
-  { key: "enrollment-record.v1", titleFr: "Fiche d'inscription", titleEn: "Enrollment record", required: ["studentName", "schoolName", "schoolYear"] },
-  { key: "student-id-card.v1", titleFr: "Carte d'élève", titleEn: "Student ID card", required: ["studentName", "schoolName"], layout: "id-card" },
-  { key: "invoice.v1", titleFr: "Facture / avis d'échéance", titleEn: "Invoice / payment notice", required: ["studentName", "schoolName", "rows"] },
-  { key: "receipt.v1", titleFr: "Quittance de paiement", titleEn: "Payment receipt", required: ["studentName", "schoolName", "paragraphs"] },
-  { key: "settlement-quittance.v1", titleFr: "Quittance de solde", titleEn: "Settlement quittance", required: ["studentName", "schoolName", "rows"] },
-  { key: "account-statement.v1", titleFr: "Relevé de compte élève", titleEn: "Student account statement", required: ["studentName", "schoolName", "rows"] },
-  { key: "payment-reminder.v1", titleFr: "Relance de paiement", titleEn: "Payment reminder", required: ["studentName", "schoolName", "rows"] },
-  { key: "withdrawal-certificate.v1", titleFr: "Certificat de radiation", titleEn: "Withdrawal certificate", required: ["studentName", "schoolName", "paragraphs"] },
-  { key: "annual-transcript.v1", titleFr: "Relevé annuel", titleEn: "Annual transcript", required: ["studentName", "schoolName", "schoolYear", "rows"] },
-  { key: "convocation.v1", titleFr: "Convocation", titleEn: "Convocation", required: ["studentName", "schoolName", "fields"] },
-  { key: "class-timetable.v1", titleFr: "Emploi du temps de classe", titleEn: "Class timetable", required: ["schoolName", "classLabel", "rows"] },
-  { key: "teacher-timetable.v1", titleFr: "Emploi du temps enseignant", titleEn: "Teacher timetable", required: ["schoolName", "rows"] },
-  { key: "class-roster.v1", titleFr: "Liste de classe", titleEn: "Class roster", required: ["schoolName", "classLabel", "rows"] },
-  { key: "attendance-sheet.v1", titleFr: "Feuille d'appel", titleEn: "Attendance sheet", required: ["schoolName", "classLabel", "rows"] },
-  { key: "incident-report.v1", titleFr: "Rapport d'incident", titleEn: "Incident report", required: ["schoolName", "paragraphs"] },
-] as const;
+  { key: 'schooling-certificate.v1', titleFr: 'Certificat de scolarité', titleEn: 'Schooling certificate', required: ['studentName', 'schoolName', 'schoolYear'] },
+  { key: 'enrollment-record.v1', titleFr: 'Fiche d\'inscription', titleEn: 'Enrollment record', required: ['studentName', 'schoolName', 'schoolYear'] },
+  { key: 'student-id-card.v1', titleFr: 'Carte d\'élève', titleEn: 'Student ID card', required: ['studentName', 'schoolName'], layout: 'id-card' },
+  { key: 'invoice.v1', titleFr: 'Facture / avis d\'échéance', titleEn: 'Invoice / payment notice', required: ['studentName', 'schoolName', 'rows'] },
+  { key: 'receipt.v1', titleFr: 'Quittance de paiement', titleEn: 'Payment receipt', required: ['studentName', 'schoolName', 'paragraphs'] },
+  { key: 'settlement-quittance.v1', titleFr: 'Quittance de solde', titleEn: 'Settlement quittance', required: ['studentName', 'schoolName', 'rows'] },
+  { key: 'account-statement.v1', titleFr: 'Relevé de compte élève', titleEn: 'Student account statement', required: ['studentName', 'schoolName', 'rows'] },
+  { key: 'payment-reminder.v1', titleFr: 'Relance de paiement', titleEn: 'Payment reminder', required: ['studentName', 'schoolName', 'rows'] },
+  { key: 'withdrawal-certificate.v1', titleFr: 'Certificat de radiation', titleEn: 'Withdrawal certificate', required: ['studentName', 'schoolName', 'paragraphs'] },
+  { key: 'annual-transcript.v1', titleFr: 'Relevé annuel', titleEn: 'Annual transcript', required: ['studentName', 'schoolName', 'schoolYear', 'rows'] },
+  { key: 'convocation.v1', titleFr: 'Convocation', titleEn: 'Convocation', required: ['studentName', 'schoolName', 'fields'] },
+  { key: 'class-timetable.v1', titleFr: 'Emploi du temps de classe', titleEn: 'Class timetable', required: ['schoolName', 'classLabel', 'rows'] },
+  { key: 'teacher-timetable.v1', titleFr: 'Emploi du temps enseignant', titleEn: 'Teacher timetable', required: ['schoolName', 'rows'] },
+  { key: 'class-roster.v1', titleFr: 'Liste de classe', titleEn: 'Class roster', required: ['schoolName', 'classLabel', 'rows'] },
+  { key: 'attendance-sheet.v1', titleFr: 'Feuille d\'appel', titleEn: 'Attendance sheet', required: ['schoolName', 'classLabel', 'rows'] },
+  { key: 'incident-report.v1', titleFr: 'Rapport d\'incident', titleEn: 'Incident report', required: ['schoolName', 'paragraphs'] },
+] as const
 
 const letterHbs = `<!DOCTYPE html>
 <html lang="{{locale}}">
@@ -84,7 +84,7 @@ const letterHbs = `<!DOCTYPE html>
     </footer>
   </body>
 </html>
-`;
+`
 
 const idCardHbs = `<!DOCTYPE html>
 <html lang="{{locale}}">
@@ -110,7 +110,7 @@ const idCardHbs = `<!DOCTYPE html>
     </article>
   </body>
 </html>
-`;
+`
 
 const styles = `@page { size: A4 portrait; margin: 14mm; }
 * { box-sizing: border-box; }
@@ -135,88 +135,88 @@ footer { margin-top: 28px; display: flex; gap: 24px; align-items: flex-end; }
 .generated { margin-left: auto; font-size: 8pt; color: #667084; }
 .id-card .card { width: 85mm; height: 54mm; border: 1px dashed #667084; padding: 8mm; position: relative; }
 .id-card .photo { width: 24mm; height: 30mm; float: right; }
-`;
+`
 
 function schema(key: string, _title: string, required: readonly string[]) {
   return {
-    $schema: "http://json-schema.org/draft-07/schema#",
+    $schema: 'http://json-schema.org/draft-07/schema#',
     $id: `https://edaya.local/templates/${key}/schema.json`,
     title: `${key} payload`,
-    type: "object",
+    type: 'object',
     required,
     additionalProperties: false,
     properties: {
-      documentTitle: { type: "string" },
-      schoolName: { type: "string", minLength: 1 },
-      schoolYear: { type: "string" },
-      schoolCity: { type: "string" },
-      schoolAddress: { type: "string" },
-      schoolPhone: { type: "string" },
-      schoolEmail: { type: "string" },
-      schoolCode: { type: "string" },
-      logoUrl: { type: "string", minLength: 1 },
-      crestUrl: { type: "string", minLength: 1 },
-      stampUrl: { type: "string", minLength: 1 },
-      signatureUrl: { type: "string", minLength: 1 },
-      photoUrl: { type: "string", minLength: 1 },
-      primaryColor: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$" },
-      studentName: { type: "string" },
-      classLabel: { type: "string" },
-      date: { type: "string" },
-      orderNumber: { type: "string" },
-      matricule: { type: "string" },
-      notes: { type: "string" },
-      watermark: { type: "boolean" },
+      documentTitle: { type: 'string' },
+      schoolName: { type: 'string', minLength: 1 },
+      schoolYear: { type: 'string' },
+      schoolCity: { type: 'string' },
+      schoolAddress: { type: 'string' },
+      schoolPhone: { type: 'string' },
+      schoolEmail: { type: 'string' },
+      schoolCode: { type: 'string' },
+      logoUrl: { type: 'string', minLength: 1 },
+      crestUrl: { type: 'string', minLength: 1 },
+      stampUrl: { type: 'string', minLength: 1 },
+      signatureUrl: { type: 'string', minLength: 1 },
+      photoUrl: { type: 'string', minLength: 1 },
+      primaryColor: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+      studentName: { type: 'string' },
+      classLabel: { type: 'string' },
+      date: { type: 'string' },
+      orderNumber: { type: 'string' },
+      matricule: { type: 'string' },
+      notes: { type: 'string' },
+      watermark: { type: 'boolean' },
       fields: {
-        type: "array",
+        type: 'array',
         items: {
-          type: "object",
-          required: ["label", "value"],
+          type: 'object',
+          required: ['label', 'value'],
           additionalProperties: false,
-          properties: { label: { type: "string" }, value: { type: "string" } },
+          properties: { label: { type: 'string' }, value: { type: 'string' } },
         },
       },
       paragraphs: {
-        type: "array",
+        type: 'array',
         items: {
-          type: "object",
-          required: ["text"],
+          type: 'object',
+          required: ['text'],
           additionalProperties: false,
-          properties: { text: { type: "string" } },
+          properties: { text: { type: 'string' } },
         },
       },
-      columns: { type: "array", items: { type: "string" } },
+      columns: { type: 'array', items: { type: 'string' } },
       rows: {
-        type: "array",
+        type: 'array',
         items: {
-          type: "object",
-          required: ["cells"],
+          type: 'object',
+          required: ['cells'],
           additionalProperties: false,
-          properties: { cells: { type: "array", items: { type: "string" } } },
+          properties: { cells: { type: 'array', items: { type: 'string' } } },
         },
       },
     },
-  };
+  }
 }
 
 function constName(key: string) {
-  return `${key.replaceAll(".", "_").replaceAll("-", "_").toUpperCase()}_ASSETS`;
+  return `${key.replaceAll('.', '_').replaceAll('-', '_').toUpperCase()}_ASSETS`
 }
 
 for (const template of TEMPLATES) {
-  const dir = join(root, template.key);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "manifest.json"), `${JSON.stringify({
+  const dir = join(root, template.key)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'manifest.json'), `${JSON.stringify({
     key: template.key,
-    formats: ["pdf"],
-    locales: ["fr", "en"],
-    version: "1.0.0",
+    formats: ['pdf'],
+    locales: ['fr', 'en'],
+    version: '1.0.0',
     title: { fr: template.titleFr, en: template.titleEn },
-  }, null, 2)}\n`);
-  writeFileSync(join(dir, "schema.json"), `${JSON.stringify(schema(template.key, template.titleEn, template.required), null, 2)}\n`);
-  writeFileSync(join(dir, "styles.css"), styles);
-  writeFileSync(join(dir, "template.hbs"), "layout" in template && template.layout === "id-card" ? idCardHbs : letterHbs);
-  writeFileSync(join(dir, "assets.ts"), `/// <reference path="../../text-modules.d.ts" />
+  }, null, 2)}\n`)
+  writeFileSync(join(dir, 'schema.json'), `${JSON.stringify(schema(template.key, template.titleEn, template.required), null, 2)}\n`)
+  writeFileSync(join(dir, 'styles.css'), styles)
+  writeFileSync(join(dir, 'template.hbs'), 'layout' in template && template.layout === 'id-card' ? idCardHbs : letterHbs)
+  writeFileSync(join(dir, 'assets.ts'), `/// <reference path="../../text-modules.d.ts" />
 import type { TemplateAssets, TemplateManifest } from "../load-assets";
 import manifestJson from "./manifest.json";
 import schemaJson from "./schema.json";
@@ -229,6 +229,6 @@ export const ${constName(template.key)}: TemplateAssets = {
   templateSpec,
   styles,
 };
-`);
-  console.log(`wrote ${template.key}`);
+`)
+  console.log(`wrote ${template.key}`)
 }

@@ -6,7 +6,6 @@ import {
 } from '../../meta/dates'
 import { IVORY_COAST_ONBOARDING_DATASET } from '../../onboarding/ivory-coast/parse-ivory-coast-templates'
 import { DEMO_CI_SCHOOL_ID } from '../../shared/ids'
-import { demoCiActivities, demoCiActivityEnrollments, demoCiClassActivityEnrollments } from './domains/activities'
 import {
   demoCiAssessmentResultScores,
   demoCiInClassAssessments,
@@ -94,9 +93,6 @@ export const demoCiDataset = {
     homeworkAssessments: demoCiHomeworkAssessments,
     homeworkSubmissions: demoCiHomeworkSubmissions,
     attendanceRecords: demoCiAttendanceRecords,
-    activities: demoCiActivities,
-    activityEnrollments: demoCiActivityEnrollments,
-    classActivityEnrollments: demoCiClassActivityEnrollments,
     catalogServices: demoCiCatalogServices,
     studentServiceEnrollments: demoCiStudentServiceEnrollments,
     payments: demoCiPayments,

@@ -21,7 +21,6 @@ try {
       await tx`TRUNCATE identity.challenge, identity.quota`
       await tx`DELETE FROM auth."user"`
       await tx`DELETE FROM auth.verification`
-      await tx`DELETE FROM auth.edaya_auth_rate_buckets`
     })
   }
   console.log('Staging identity migration/reset complete')

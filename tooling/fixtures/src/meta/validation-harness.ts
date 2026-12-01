@@ -31,8 +31,6 @@ export const SEED_ENTITY_TO_SERVICE_NAME: Record<string, string> = {
   'class-subject-progress': 'classSubjectProgress',
   'assessments': 'assessments',
   'assessment-results': 'assessmentResults',
-  'activities': 'activities',
-  'activity-enrollments': 'activityEnrollments',
   'calendar-events': 'calendarEvents',
   'incidents': 'incidents',
   'student-incident-involvements': 'studentIncidentInvolvements',

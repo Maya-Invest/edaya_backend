@@ -1,7 +1,6 @@
 import type { CoreEntityKey, MessageDelivery, NotificationDispatchRequest } from '@edaya/core'
 import type { AccessPolicies } from './access-policies'
-import { AssessmentKind, CalendarEventKind, MessageDeliveryStatus, Permission, resourceAccessScope } from '@edaya/core'
-import { activityReminderStudentIds } from './activity-reminder-students'
+import { AssessmentKind, attendanceSheetMatchesSourceKey, CalendarEventKind, MessageDeliveryStatus, Permission, resourceAccessScope } from '@edaya/core'
 import { AccessFacts, denied } from './facts'
 
 /** Durable dispatch binds personal communications to the exact persisted recipient and source. */
@@ -39,7 +38,7 @@ export class NotificationDeliveryAccessPolicy {
   }
 
   private async assertSource(facts: AccessFacts, delivery: MessageDelivery, request: NotificationDispatchRequest) {
-    const { assessmentResultId, marksRevision, reportCardResultId, studentId, anchorKey, status, incidentId, assessmentId, activityId, calendarEventId, campaignId, reminderKind, teacherId } = request.metadata
+    const { assessmentResultId, marksRevision, reportCardResultId, studentId, anchorKey, status, incidentId, assessmentId, calendarEventId, campaignId, reminderKind, teacherId } = request.metadata
     if (delivery.announcementId) {
       const scope = resourceAccessScope(delivery.schoolId, 'announcements', [{ target: await facts.communicationAudience(delivery.recipientKind!, delivery.recipientId!) }])
       if (delivery.sourceKey !== delivery.announcementId || !await this.access.repositories.announcements.forAccess(scope).findById(delivery.announcementId))
@@ -77,7 +76,7 @@ export class NotificationDeliveryAccessPolicy {
         requireSource(studentId, anchorKey, status)
         await this.assertStudentSource(facts, delivery, studentId!, 'attendance')
         const records = await facts.list('attendance', { studentId: studentId! })
-        const record = records.find(row => row.anchorKey === anchorKey && row.status === status)
+        const record = records.find(row => attendanceSheetMatchesSourceKey(row.sheetId, anchorKey!) && row.status === status)
         if (!record)
           return denied('Attendance was removed or corrected')
         await this.assertVisibleStudentRecord(facts, 'attendance', record.id, record.studentId)
@@ -99,16 +98,6 @@ export class NotificationDeliveryAccessPolicy {
           return denied('Homework reminder is no longer due')
         await this.assertStudentSource(facts, delivery, delivery.recipientId!, 'general')
         await this.assertVisibleStudentRecord(facts, 'assessments', assessment.id, delivery.recipientId!)
-        return
-      }
-      case 'activity.reminder': {
-        requireSource(activityId)
-        const activity = await facts.one('activities', activityId!)
-        if (activity.endDate < facts.now)
-          return denied('Activity has ended')
-        const students = await this.linkedRecipientStudents(facts, delivery)
-        if (!(await activityReminderStudentIds(facts, activity.id, students)).length)
-          return denied('Recipient is no longer enrolled or linked to an enrolled student')
         return
       }
       case 'calendar.event_reminder': {
@@ -146,14 +135,6 @@ export class NotificationDeliveryAccessPolicy {
       }
       default: return denied('Unknown notification source')
     }
-  }
-
-  private async linkedRecipientStudents(facts: AccessFacts, delivery: MessageDelivery): Promise<string[]> {
-    if (delivery.recipientKind === 'student')
-      return [delivery.recipientId!]
-    if (delivery.recipientKind === 'guardian')
-      return (await facts.list('guardianLinks', { guardianId: delivery.recipientId! })).map(link => link.studentId)
-    return []
   }
 
   private async assertStudentSource(facts: AccessFacts, delivery: MessageDelivery, studentId: string, kind: 'academic' | 'attendance' | 'general') {

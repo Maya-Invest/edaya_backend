@@ -26,7 +26,6 @@ export const reportCardResultBaseSchema = z.object({
   pendingAssessmentIds: z.array(z.string()).default([]),
   calculationStale: z.boolean().default(false),
   grading: calculatedGradeSchema.optional(),
-  aggregateLabel: z.string().optional(),
   gradingPolicyRevision: z.number().int().positive().optional(),
   gradeLevelId: z.string().trim().min(1),
   academicYearId: z.string().trim().min(1),
@@ -103,7 +102,6 @@ export class ReportCardResult {
   get revisedDraft() { return this.data.revisedDraft }
   get publicationHistory() { return this.data.publicationHistory }
   get grading() { return this.data.grading }
-  get aggregateLabel() { return this.data.aggregateLabel }
   get gradingPolicyRevision() { return this.data.gradingPolicyRevision }
   get id() { return this.data.id }
   get version() { return this.data.version }

@@ -6,6 +6,7 @@ export default antfu({
     '**/package/api-client/src/schema.d.ts',
     '**/tooling/integration-tests/src/generated/**',
     '**/tooling/seeding/src/generated/**',
+    'package/adaptor-docs/**/*.precompiled.js',
   ],
   rules: {
     'perfectionist/sort-imports': importOrder,
@@ -70,6 +71,31 @@ export default antfu({
         message: 'Import Permission from @edaya/core — it is defined there and only re-exported from authorization.',
       }],
     }],
+  },
+}, {
+  files: ['apps/api/**', 'package/adaptor-{cloudflare-email,docs,fcm,local-fs,notify,r2,sms,whatsapp}/**'],
+  rules: {
+    'unicorn/filename-case': ['error', { case: 'kebabCase', ignore: ['README.md'] }],
+  },
+}, {
+  files: ['apps/api/**/*.ts'],
+  rules: {
+    'no-restricted-imports': ['error', {
+      paths: [{
+        name: '@edaya/authorization',
+        importNames: ['Permission'],
+        message: 'Import Permission from @edaya/core — it is defined there and only re-exported from authorization.',
+      }],
+    }],
+    'no-console': ['error', { allow: ['error'] }],
+    'antfu/no-top-level-await': 'off',
+    'node/prefer-global/process': 'off',
+    'node/no-process-env': 'error',
+  },
+}, {
+  files: ['package/adaptor-{cloudflare-email,docs,fcm,notify,sms,whatsapp}/**'],
+  rules: {
+    'perfectionist/sort-exports': 'off',
   },
 }, {
   files: ['tooling/repo/**', 'tooling/integration-tests/smoke/**'],

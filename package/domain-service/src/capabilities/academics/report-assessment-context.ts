@@ -34,7 +34,7 @@ export async function loadReportAssessmentContext(
   const sessions = new Map((await loadInBatches(sessionIds, batch => repositories.lessonSessions.findByIds(batch))).map(row => [row.id, row]))
   const savedMarks = await loadInBatches(candidates.map(row => row.id), ids => repositories.assessmentResults.list({ studentId, assessmentId: { $in: ids } }))
   const markedIds = new Set(savedMarks.map(row => row.assessmentId))
-  const contributingIds = new Set(savedMarks.filter(row => row.designation !== 'absent' && row.designation !== 'exempt' && (row.score !== undefined || row.mentionId !== undefined || row.data.originalEntry)).map(row => row.assessmentId))
+  const contributingIds = new Set(savedMarks.filter(row => row.designation !== 'absent' && row.designation !== 'exempt' && (row.score !== undefined || row.data.originalEntry)).map(row => row.assessmentId))
   const retainedOfferingIds = candidates.filter(row => contributingIds.has(row.id)).map(row => row.classSubjectId)
   const classSubjects = await loadInBatches([...new Set([...relevantParticipation.map(row => row.classSubjectId), ...retainedOfferingIds])], ids => repositories.classSubjects.findByIds(ids))
   const assessments: Assessment[] = []

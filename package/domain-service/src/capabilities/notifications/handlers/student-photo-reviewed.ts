@@ -1,6 +1,7 @@
 import type { Student, StudentPhotoSubmission } from '@edaya/core'
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import { MessageDeliveryRecipientKind } from '@edaya/core'
+import { repositoriesOf } from '../../shared/repositories'
 import { resolveGuardiansForStudents } from '../delivery/recipient-resolvers'
 import { enqueueTemplatedNotification } from '../templates/enqueue-templated-notification'
 import { formatPersonName } from '../templates/format-notification-variables'
@@ -9,18 +10,19 @@ export async function notifyStudentPhotoReviewed(
   base: BaseSchoolService,
   input: { submission: StudentPhotoSubmission, student: Student, approved: boolean },
 ): Promise<void> {
+  const repositories = repositoriesOf(base, ['guardianLinks', 'guardians'])
   const { submission, student, approved } = input
   const templateKey = approved ? 'student_photo.approved' : 'student_photo.rejected'
   const recipients = approved
     ? await resolveGuardiansForStudents(
-        base.repositories,
+        repositories,
         student.schoolId,
         [student.id],
         () => true,
         guardian => guardian.hasAccess,
       )
     : await resolveGuardiansForStudents(
-        base.repositories,
+        repositories,
         student.schoolId,
         [student.id],
         link => link.guardianId === submission.submitterGuardianId,

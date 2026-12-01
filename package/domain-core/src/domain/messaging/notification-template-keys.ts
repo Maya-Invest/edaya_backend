@@ -1,29 +1,13 @@
-export const EVENT_NOTIFICATION_TEMPLATE_KEYS = [
-  'announcement.published',
-  'report_card.published',
-  'attendance.recorded',
-  'assessment.result_recorded',
-  'incident.recorded',
-  'assessment.due_soon',
-  'activity.reminder',
-  'calendar.event_reminder',
-  'student_photo.approved',
-  'student_photo.rejected',
-  'family_feedback.opened',
-  'family_feedback.reminder',
-  'family_feedback.published',
-  'family_feedback.purge_reminder',
-] as const
+import type { NotificationTemplateKey } from '@edaya/notification-templates'
 
-export const ACCOUNT_INVITATION_TEMPLATE_KEY = 'account_invitation' as const
-
-export const NOTIFICATION_TEMPLATE_KEYS = [
-  ...EVENT_NOTIFICATION_TEMPLATE_KEYS,
+/** Keys are owned by the platform template catalog; core keeps only the storage field mappings below. */
+export {
   ACCOUNT_INVITATION_TEMPLATE_KEY,
-] as const
-
-export type EventNotificationTemplateKey = typeof EVENT_NOTIFICATION_TEMPLATE_KEYS[number]
-export type NotificationTemplateKey = typeof NOTIFICATION_TEMPLATE_KEYS[number]
+  EVENT_NOTIFICATION_TEMPLATE_KEYS,
+  type EventNotificationTemplateKey,
+  NOTIFICATION_TEMPLATE_KEYS,
+  type NotificationTemplateKey,
+} from '@edaya/notification-templates'
 
 export const NOTIFICATION_TEMPLATE_FIELDS = {
   'announcement.published': 'announcementPublished',
@@ -32,7 +16,6 @@ export const NOTIFICATION_TEMPLATE_FIELDS = {
   'assessment.result_recorded': 'assessmentResultRecorded',
   'incident.recorded': 'incidentRecorded',
   'assessment.due_soon': 'assessmentDueSoon',
-  'activity.reminder': 'activityReminder',
   'calendar.event_reminder': 'calendarEventReminder',
   'student_photo.approved': 'studentPhotoApproved',
   'student_photo.rejected': 'studentPhotoRejected',
@@ -52,7 +35,6 @@ export const NOTIFICATION_TEMPLATE_SQL_COLUMNS = {
   'assessment.result_recorded': 'assessment_result_recorded',
   'incident.recorded': 'incident_recorded',
   'assessment.due_soon': 'assessment_due_soon',
-  'activity.reminder': 'activity_reminder',
   'calendar.event_reminder': 'calendar_event_reminder',
   'student_photo.approved': 'student_photo_approved',
   'student_photo.rejected': 'student_photo_rejected',

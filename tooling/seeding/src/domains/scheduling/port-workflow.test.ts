@@ -35,8 +35,8 @@ describe('scheduling seed port workflow', () => {
 
     await seedDevScheduling(port, demoCiDataset)
 
-    expect(slots).toHaveLength(6)
-    expect(schedules).toHaveLength(6)
+    expect(slots).toHaveLength(5)
+    expect(schedules).toHaveLength(5)
     expect(materializedScheduleIds).toHaveLength(slots.length)
     expect(staffAssignments).toHaveLength(0)
     expect(progress).toHaveLength(

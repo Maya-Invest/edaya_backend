@@ -12,16 +12,15 @@ src/
     runtime/              # Entity/command catalogs, core-entity-map re-exports
     entities/
       managed-entity-service.ts
-      config/             # Per-entity *Config factories
+      config/index.ts     # Registry barrel: re-exports every capability's entity configs
       entity-config/      # Tenant, auth, and config DSL
-    workflows/            # Multi-entity service workflows
     commands/             # School command handlers (catalog dispatch)
-    queries/              # Read models (e.g. school overview)
     account-linking/      # Link platform subjects to actors
     school-service.ts     # Per-school facade
     school-application.ts # Multi-school application shell
     base-school-service.ts
-  capabilities/           # notifications, invitations, files, documents, onboarding, cron, timetable
+  capabilities/           # One folder per business area: <area>-workflow.ts, queries/, entity-configs/, helpers
+    shared/               # BaseServiceWorkflow, repositoriesOf, school-bound repositories, bounded reads, cursors
   ports/                  # SchoolRepositories + cron platform ports
   adapters/               # Inline cron dispatcher (in-process)
 ```
@@ -32,13 +31,26 @@ src/
 |------|----------|
 | New entity or command catalog entry | `services/runtime/` |
 | Managed-entity CRUD orchestration | `services/entities/managed-entity-service.ts` |
-| Entity tenant and business validation config | `services/entities/config/<context>/` |
-| Multi-step business process | `services/workflows/<context>.ts` |
+| Multi-step business process | `capabilities/<context>/<context>-workflow.ts`, reading only the repositories its scope declares in `services/runtime/workflow-repository-catalog.ts` |
+| Capability read model | `capabilities/<context>/queries/` |
+| Entity tenant and business validation config | `capabilities/<context>/entity-configs/` (the config linter keeps `services/entities/config/` to its `index.ts`) |
 | Command handler wired to catalog | `services/commands/school-command-handlers.ts` |
-| Aggregated read/query surface | `services/queries/` |
 | Actor ↔ subject linking | `services/account-linking/` |
 
-Workflows extend `BaseServiceWorkflow` and receive a `BaseSchoolService` for repositories, authorization, and gateways.
+Each capability folder also holds:
+
+- `access.ts`, its only importer of `@edaya/authorization` (the boundary check rejects direct imports elsewhere in `capabilities/`), so a policy change touches one file per area;
+- `command-schemas.ts`, the plain-zod input schemas for its commands. The API wraps each with `.openapi('Name')` and adds nothing else; schemas that build on a named OpenAPI component stay in `apps/api/src/lib/school-api/schemas/commands.ts` so the document keeps its `$ref`s. New command inputs go in `command-schemas.ts` or, when the use case parses them, next to the entity in `@edaya/core`.
+
+Workflows receive a `BaseSchoolService` for authorization, entities and gateways, and pick their repositories with `pickWorkflowRepositories(<scope>, base.repositories)`; the boundary check rejects `this.base.repositories` inside `capabilities/`.
+
+Standalone capability functions declare what they read in one of three ways:
+
+- `repositoriesOf(base, ['students', 'guardians'])` when they receive the base service or a handler context. It returns the same bundle at runtime; only the type narrows.
+- `accessRepositoriesOf(base, [...extras])` when they build their own `AccessPolicies`, which reads every authorization repository.
+- A `Pick<SchoolRepositories, …>` parameter (or a named alias such as `SubjectParticipationRepositories`) when a caller hands repositories in.
+
+`tests/services/capability-repository-dependencies.test.ts` uses the type checker to fail on any read from the full bundle in `capabilities/` (except `imports/`). It allows only the engine seams: entity-config factories naming their own repository, the notification trigger and handler registries, and `prepareBatch`. Workflows that need the creation helpers extend `capabilities/shared/base-service-workflow.ts`. The boundary check also rejects new `services/workflows` or `services/queries` modules.
 
 ## Teacher correction lifecycle
 

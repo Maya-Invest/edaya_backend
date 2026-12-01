@@ -1,11 +1,39 @@
-import { ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createStaffActorMetadata, createSystemActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { AcademicPeriod, AcademicPeriodType, AcademicYear, ClassGroup, ClassSubject, EnrollmentEndReason, FAMILY_FEEDBACK_FAILURES, FAMILY_FEEDBACK_QUESTION_VERSION, FAMILY_FEEDBACK_RETENTION_MS, FamilyFeedbackCampaign, FamilyFeedbackCampaignStatus, FamilyFeedbackSlotStatus, GradeLevel, Guardian, GuardianStudentLink, Permission, StaffMember, StaffPermissionAssignment, Student, StudentClassEnrollment, Subject, Teacher, TeacherAssignment, TeacherAssignmentKind, withShortName } from '@edaya/core'
+import {
+  AuthorizationError,
+  createGuardianActorMetadata,
+  createSystemActorMetadata,
+  createTeacherActorMetadata,
+} from '@edaya/authorization'
+import {
+  AcademicPeriod,
+  AcademicPeriodType,
+  AcademicYear,
+  ClassGroup,
+  ClassSubject,
+  createDefaultFamilyFeedbackTemplate,
+  EnrollmentEndReason,
+  FAMILY_FEEDBACK_FAILURES,
+  FAMILY_FEEDBACK_PURGE_WARN_MS,
+  FAMILY_FEEDBACK_RETENTION_MS,
+  FamilyFeedbackCampaignStatus,
+  GradeLevel,
+  Guardian,
+  GuardianStudentLink,
+  Student,
+  StudentClassEnrollment,
+  StudentSubjectEnrollment,
+  Subject,
+  Teacher,
+  TeacherAssignment,
+  TeacherAssignmentKind,
+  withShortName,
+} from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
-import { runCronJobs } from '../../../src/capabilities/scheduling-jobs/cron-job-runner'
 import { createCurriculumTestApp as createTestApp } from '../../support/create-test-app'
 
 const SCHOOL = 'school'
-const ANSWERS = {
+const DEFAULT_ANSWERS = {
   communication: 5 as const,
   clarity: 4 as const,
   support: 3 as const,
@@ -22,7 +50,10 @@ function guardianActor(guardianId: string, subjectId: string) {
   })
 }
 
-async function seedAssignment(repositories: Awaited<ReturnType<typeof createTestApp>>['schoolRepositories'], studentCount = 1) {
+async function seedSchoolWithStudents(
+  repositories: Awaited<ReturnType<typeof createTestApp>>['schoolRepositories'],
+  studentCount = 2,
+) {
   await repositories.academicYears.save(new AcademicYear(withShortName({
     id: 'ay1',
     schoolId: SCHOOL,
@@ -44,7 +75,7 @@ async function seedAssignment(repositories: Awaited<ReturnType<typeof createTest
   await repositories.gradeLevels.save(new GradeLevel(withShortName({ id: 'grade1', schoolId: SCHOOL, name: 'CM1', shortName: 'CM1', order: 1 })))
   await repositories.classGroups.save(new ClassGroup(withShortName({ id: 'cg1', schoolId: SCHOOL, academicYearId: 'ay1', gradeLevelId: 'grade1', name: 'CM1 A' })))
   await repositories.subjects.save(new Subject(withShortName({ categoryId: 'test-category', gradeLevelId: 'grade1', academicYearId: 'ay1', id: 'math', schoolId: SCHOOL, name: 'Mathematics' })))
-  await repositories.classSubjects.save(new ClassSubject({ id: 'cs1', classGroupId: 'cg1', subjectId: 'math', coefficient: 1 }))
+  await repositories.classSubjects.save(new ClassSubject({ id: 'cs1', classGroupId: 'cg1', subjectId: 'math', coefficient: 1, isOffered: true }))
   await repositories.teachers.save(new Teacher({
     id: 'teacher1',
     schoolId: SCHOOL,
@@ -59,6 +90,8 @@ async function seedAssignment(repositories: Awaited<ReturnType<typeof createTest
     kind: TeacherAssignmentKind.Subject,
     classSubjectId: 'cs1',
   }))
+  await repositories.familyFeedbackTemplates.save(createDefaultFamilyFeedbackTemplate(SCHOOL, 'tpl-default'))
+
   for (let index = 1; index <= studentCount; index += 1) {
     const studentId = `stu${index}`
     const guardianId = `gua${index}`
@@ -75,6 +108,13 @@ async function seedAssignment(repositories: Awaited<ReturnType<typeof createTest
       academicYearId: 'ay1',
       enrollmentIndex: 1,
       enrolledAt: new Date('2025-09-01'),
+    }))
+    await repositories.subjectEnrollments.save(new StudentSubjectEnrollment({
+      id: `se${index}`,
+      studentClassEnrollmentId: `enr${index}`,
+      classSubjectId: 'cs1',
+      enrolledAt: new Date('2025-09-01'),
+      source: 'automatic',
     }))
     await repositories.guardians.save(new Guardian({
       id: guardianId,
@@ -94,577 +134,159 @@ async function seedAssignment(repositories: Awaited<ReturnType<typeof createTest
 }
 
 describe('FamilyFeedbackServiceWorkflow', () => {
-  test('opens a confidential campaign, consumes one slot, and publishes suppressed aggregates', async () => {
+  test('opens a campaign with comments disabled by default, rejects free-text comments, and enforces enrollment revocation', async () => {
     const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories, 2)
+    await seedSchoolWithStudents(fixture.schoolRepositories, 2)
     const staff = fixture.app.familyFeedbackWorkflow
+
     const created = await staff.createFamilyFeedbackCampaign({
       requestId: 'ff-create',
       id: 'camp1',
+      title: 'T2 Family Survey',
       academicYearId: 'ay1',
       academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
+      templateId: 'tpl-default',
+      classGroupIds: ['cg1'],
     })
     expect(created.status).toBe(FamilyFeedbackCampaignStatus.Draft)
-    expect(created.questionVersion).toBe(FAMILY_FEEDBACK_QUESTION_VERSION)
-
-    await expect(staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-overlap',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.LIFECYCLE_INVALID })
-
-    const preview = await staff.previewFamilyFeedbackAudience({
-      id: 'camp1',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-    })
-    expect(preview.eligibleCount).toBe(2)
-    expect(preview.blockers).toEqual([])
+    expect(created.allowComment).toBe(false)
 
     const opened = await staff.openFamilyFeedbackCampaign({ requestId: 'ff-open', id: 'camp1' })
     expect(opened.status).toBe(FamilyFeedbackCampaignStatus.Open)
-    expect(await fixture.schoolRepositories.familyFeedbackSlots.count({ campaignId: 'camp1' })).toBe(2)
+
+    const detail = await staff.getFamilyFeedbackCampaign({ id: 'camp1' })
+    const targetId = detail.targets[0]!.id
 
     const firstGuardian = fixture.forActor(guardianActor('gua1', 'gua-subject-1')).familyFeedbackWorkflow
-    const questionnaire = await firstGuardian.getGuardianFamilyFeedbackQuestionnaire({
+
+    // Rejects comment when template has allowComment = false
+    await expect(firstGuardian.submitFamilyFeedbackResponse({
+      requestId: 'ff-comment-rejected',
       campaignId: 'camp1',
+      targetId,
       studentId: 'stu1',
-      locale: 'fr',
-    })
-    expect(questionnaire.slotState).toBe('open')
-    expect(questionnaire.instrument?.items).toHaveLength(4)
-    expect(questionnaire.instrument?.intro).toContain('Marie Curie')
-    expect(questionnaire.context).toEqual({
-      studentName: 'Student1 Ada',
-      teacherName: 'Marie Curie',
-      subjectName: 'Mathematics',
-      className: 'CM1 A',
-      periodName: 'T2',
-    })
+      answers: DEFAULT_ANSWERS,
+      comment: 'Should fail because comments are off',
+    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.COMMENTS_DISABLED })
 
     const receipt = await firstGuardian.submitFamilyFeedbackResponse({
       requestId: 'ff-submit-1',
       campaignId: 'camp1',
+      targetId,
       studentId: 'stu1',
-      answers: ANSWERS,
-      comment: 'The messages are clear.',
+      answers: DEFAULT_ANSWERS,
     })
     expect(receipt).toMatchObject({
       campaignId: 'camp1',
-      slotId: 'ffs:camp1:stu1',
+      targetId,
       studentId: 'stu1',
       status: 'completed',
       alreadyCompleted: false,
     })
-    expect('answers' in receipt).toBe(false)
 
+    // Idempotent replay
     const replay = await firstGuardian.submitFamilyFeedbackResponse({
       requestId: 'ff-submit-1',
       campaignId: 'camp1',
+      targetId,
       studentId: 'stu1',
-      answers: ANSWERS,
-      comment: 'The messages are clear.',
+      answers: DEFAULT_ANSWERS,
     })
     expect(replay.alreadyCompleted).toBe(false)
 
-    await fixture.schoolRepositories.guardians.save(new Guardian({
-      id: 'gua1b',
-      schoolId: SCHOOL,
-      firstName: 'Other',
-      lastName: 'Ada',
-      subjectId: 'gua-subject-1b',
+    // Revoke stu2 enrollment -> guardian2 sees revoked slot and cannot submit
+    const enr2 = (await fixture.schoolRepositories.enrollments.findById('enr2'))!
+    await fixture.schoolRepositories.enrollments.save(enr2.close({
+      endedAt: new Date('2026-02-01'),
+      endReason: EnrollmentEndReason.Transferred,
+      closedBy: 'admin',
     }))
-    await fixture.schoolRepositories.guardianLinks.save(new GuardianStudentLink({
-      id: 'link1b',
-      schoolId: SCHOOL,
-      guardianId: 'gua1b',
-      studentId: 'stu1',
-      relationship: 'parent',
-    }))
-
-    const otherGuardian = fixture.forActor(guardianActor('gua1b', 'gua-subject-1b')).familyFeedbackWorkflow
-    const already = await otherGuardian.submitFamilyFeedbackResponse({
-      requestId: 'ff-submit-other',
+    const secondGuardian = fixture.forActor(guardianActor('gua2', 'gua-subject-2')).familyFeedbackWorkflow
+    const revokedView = await secondGuardian.getGuardianFamilyFeedbackQuestionnaire({
       campaignId: 'camp1',
-      studentId: 'stu1',
-      answers: ANSWERS,
-    })
-    expect(already.alreadyCompleted).toBe(true)
-    const otherView = await otherGuardian.getGuardianFamilyFeedbackQuestionnaire({
-      campaignId: 'camp1',
-      studentId: 'stu1',
+      targetId,
+      studentId: 'stu2',
       locale: 'en',
     })
-    expect(otherView.slotState).toBe('already_completed')
-    expect(otherView.instrument).toBeUndefined()
-    expect(otherView.receipt?.status).toBe('completed')
+    expect(revokedView.slotState).toBe('revoked')
+    expect(revokedView.questions).toBeUndefined()
+    await expect(secondGuardian.submitFamilyFeedbackResponse({
+      requestId: 'ff-submit-revoked',
+      campaignId: 'camp1',
+      targetId,
+      studentId: 'stu2',
+      answers: DEFAULT_ANSWERS,
+    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.ELIGIBILITY_DENIED })
 
+    // Close and publish
     await staff.closeFamilyFeedbackCampaign({ requestId: 'ff-close', id: 'camp1' })
-    const comments = await staff.listFamilyFeedbackComments({ id: 'camp1' })
-    expect(comments.comments).toEqual([{ id: expect.any(String), comment: 'The messages are clear.' }])
-    expect(comments.comments[0]?.id.startsWith('ffs:')).toBe(false)
+    const review = await staff.getFamilyFeedbackAggregateReview({ campaignId: 'camp1', targetId })
+    expect(review.targets[0]!.overallSuppressed).toBe(true)
+    expect(review.targets[0]!.completedSlotCount).toBe(1)
 
-    await staff.saveFamilyFeedbackThemeDraft({ requestId: 'ff-theme', id: 'camp1', themes: 'Families value timely messages.' })
-    const published = await staff.publishFamilyFeedbackCampaign({ requestId: 'ff-publish', id: 'camp1' })
-    expect(published.status).toBe(FamilyFeedbackCampaignStatus.Published)
-    const review = await staff.getFamilyFeedbackAggregateReview({ id: 'camp1' })
-    expect(review.overallSuppressed).toBe(true)
-    expect(review.completedSlotCount).toBe(1)
-    expect(review.questions.every(question => question.suppressed)).toBe(true)
-    expect(review.themes).toBe('Families value timely messages.')
-
-    const teacher = fixture.forActor(createTeacherActorMetadata({
+    await staff.publishFamilyFeedbackCampaign({ requestId: 'ff-publish', id: 'camp1' })
+    const teacherWorkflow = fixture.forActor(createTeacherActorMetadata({
       schoolId: SCHOOL,
       teacherId: 'teacher1',
       subjectId: 'teacher-subject',
-      requestId: 'teacher',
+      requestId: 't-read',
       authenticatedAt: new Date(),
     })).familyFeedbackWorkflow
-    const results = await teacher.listTeacherFamilyFeedbackResults()
-    expect(results).toHaveLength(1)
-    expect(results[0]?.campaignId).toBe('camp1')
-    expect(results[0]?.themes).toBe('Families value timely messages.')
-    await expect(teacher.listFamilyFeedbackComments({ id: 'camp1' })).rejects.toBeInstanceOf(AuthorizationError)
-  })
+    const result = await teacherWorkflow.getTeacherFamilyFeedbackResult({ targetId })
+    expect(result.overallSuppressed).toBe(true)
+    expect(result.questions[0]!.questionLabel).toBe('Communication avec la famille')
 
-  test('denies a conflicted moderator and requires a moderator before open', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    await fixture.schoolRepositories.staffMembers.save(new StaffMember({
-      id: 'conflicted',
+    // Other teacher cannot view this target result
+    const otherTeacher = fixture.forActor(createTeacherActorMetadata({
       schoolId: SCHOOL,
-      firstName: 'Marie',
-      lastName: 'Staff',
-      subjectId: 'teacher-subject',
-    }))
-    const staff = fixture.app.familyFeedbackWorkflow
-    const created = await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-no-mod',
-      id: 'camp-mod',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-    })
-    expect(created.moderatorStaffId).toBeUndefined()
-    await expect(staff.openFamilyFeedbackCampaign({ requestId: 'ff-open-denied', id: 'camp-mod' }))
-      .rejects
-      .toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.MODERATOR_REQUIRED })
-    await expect(staff.assignFamilyFeedbackModerator({
-      requestId: 'ff-conflict',
-      id: 'camp-mod',
-      moderatorStaffId: 'conflicted',
-    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.MODERATOR_CONFLICT })
-  })
-
-  test('cron opens a scheduled campaign and closes it after cutoff', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    const staff = fixture.app.familyFeedbackWorkflow
-    await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-sched-create',
-      id: 'camp-cron',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-      opensAt: new Date('2026-04-01T08:00:00Z'),
-      closesAt: new Date('2026-04-10T08:00:00Z'),
-    })
-    await staff.scheduleFamilyFeedbackCampaign({ requestId: 'ff-sched', id: 'camp-cron' })
-    const eligible = (at: string) => fixture.schoolRepositories.cronJobSchedules.listDueSchoolIds('advanceFamilyFeedbackCampaigns', new Date(at))
-    expect(await eligible('2026-04-01T07:59:59Z')).toEqual([])
-    expect(await eligible('2026-04-01T08:00:00Z')).toEqual([SCHOOL])
-    await runCronJobs(fixture.application, {
-      asOf: new Date('2026-04-01T09:00:00Z'),
-      jobKeys: ['advanceFamilyFeedbackCampaigns'],
-    })
-    expect((await fixture.schoolRepositories.familyFeedbackCampaigns.findById('camp-cron'))?.status)
-      .toBe(FamilyFeedbackCampaignStatus.Open)
-    expect(await eligible('2026-04-01T09:05:00Z')).toEqual([])
-    for (const at of ['2026-04-06T08:00:00Z', '2026-04-08T08:00:00Z']) {
-      expect(await eligible(at)).toEqual([SCHOOL])
-      await runCronJobs(fixture.application, { asOf: new Date(at), jobKeys: ['advanceFamilyFeedbackCampaigns'] })
-      expect(await eligible(at)).toEqual([])
-    }
-    expect(await eligible('2026-04-10T08:00:00Z')).toEqual([SCHOOL])
-    await runCronJobs(fixture.application, {
-      asOf: new Date('2026-04-10T08:00:00Z'),
-      jobKeys: ['advanceFamilyFeedbackCampaigns'],
-    })
-    expect((await fixture.schoolRepositories.familyFeedbackCampaigns.findById('camp-cron'))?.status)
-      .toBe(FamilyFeedbackCampaignStatus.Closed)
-  })
-
-  test('publishes per-question scores only when ten distinct guardian subjects scored them', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories, 10)
-    const staff = fixture.app.familyFeedbackWorkflow
-    await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-threshold-create',
-      id: 'camp-n',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-    })
-    await staff.openFamilyFeedbackCampaign({ requestId: 'ff-threshold-open', id: 'camp-n' })
-    for (let index = 1; index <= 10; index += 1) {
-      await fixture.forActor(guardianActor(`gua${index}`, `gua-subject-${index}`)).familyFeedbackWorkflow.submitFamilyFeedbackResponse({
-        requestId: `ff-threshold-submit-${index}`,
-        campaignId: 'camp-n',
-        studentId: `stu${index}`,
-        answers: {
-          communication: 5,
-          clarity: 'cannot_assess',
-          support: 4,
-          student_experience: 3,
-        },
-      })
-    }
-    await staff.closeFamilyFeedbackCampaign({ requestId: 'ff-threshold-close', id: 'camp-n' })
-    await staff.publishFamilyFeedbackCampaign({ requestId: 'ff-threshold-publish', id: 'camp-n' })
-    const review = await staff.getFamilyFeedbackAggregateReview({ id: 'camp-n' })
-    const question = (id: string) => review.questions.find(entry => entry.questionId === id)
-    expect(question('communication')?.suppressed).toBe(false)
-    expect(question('communication')?.nScored).toBe(10)
-    expect(question('clarity')?.suppressed).toBe(true)
-    expect(question('clarity')?.nScored).toBe(0)
-    expect(question('support')?.suppressed).toBe(false)
-    expect(review.overallSuppressed).toBe(true)
-  })
-
-  test('non-owner staff needs an explicit grant and cannot read comments unless designated', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    await fixture.schoolRepositories.staffMembers.save(new StaffMember({
-      id: 'reader',
-      schoolId: SCHOOL,
-      firstName: 'Pat',
-      lastName: 'Reader',
-      subjectId: 'reader-subject',
-    }))
-    const readerActor = createStaffActorMetadata({
-      schoolId: SCHOOL,
-      staffMemberId: 'reader',
-      subjectId: 'reader-subject',
-      requestId: 'reader',
+      teacherId: 'teacher-other',
+      subjectId: 'teacher-other-subject',
+      requestId: 't-other',
       authenticatedAt: new Date(),
-      assuranceLevel: ActorAssuranceLevel.Verified,
-    })
-    const reader = fixture.forActor(readerActor).familyFeedbackWorkflow
-    await expect(reader.createFamilyFeedbackCampaign({
-      requestId: 'ff-denied',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-    })).rejects.toBeInstanceOf(AuthorizationError)
-
-    await fixture.schoolRepositories.staffPermissionAssignments.save(new StaffPermissionAssignment({
-      id: 'grant-read',
-      schoolId: SCHOOL,
-      staffId: 'reader',
-      academicYearId: 'ay1',
-      permission: Permission.FAMILY_FEEDBACK_CAMPAIGN_READ,
-      scopes: [{ kind: 'school' }],
-    }))
-    const owner = fixture.app.familyFeedbackWorkflow
-    await owner.createFamilyFeedbackCampaign({
-      requestId: 'ff-grant-create',
-      id: 'camp-grant',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-    })
-    const query = { academicYearId: 'ay1' }
-    const [ownerRow] = await owner.getStaffFeedbackCampaigns(query)
-    const moderator = await fixture.schoolRepositories.staffMembers.findById('admin')
-    expect(ownerRow).toMatchObject({
-      id: 'camp-grant',
-      assignment: { teacherName: 'Marie Curie', subjectName: 'Mathematics', classGroupId: 'cg1' },
-      moderatorName: `${moderator!.firstName} ${moderator!.lastName}`,
-    })
-    expect(await owner.getStaffFeedbackCampaigns({ ...query, campaignId: 'absent' })).toEqual([])
-    expect(await owner.getStaffFeedbackCampaigns({ ...query, campaignId: 'camp-grant' })).toEqual([ownerRow!])
-    expect((await owner.getStaffFeedbackCampaigns({ academicYearId: 'another-year' }))[0]).toMatchObject({ id: 'camp-grant', assignment: undefined })
-    expect((await reader.getStaffFeedbackCampaigns(query))[0]).toMatchObject({
-      id: 'camp-grant',
-      assignment: undefined,
-      moderatorName: undefined,
-    })
-    const history = { ...query, lang: 'en' as const }
-    const restricted = fixture.forActor(readerActor)
-    expect(await restricted.getStaffFeedbackHistory({ ...history, q: 'Curie' })).toMatchObject({ items: [], total: 0 })
-    expect(await restricted.getStaffFeedbackHistoryExport({ ...history, q: 'ta1' })).toMatchObject({ items: [{ id: 'camp-grant', title: 'ta1' }] })
-    expect((await fixture.app.getStaffFeedbackHistory(history)).items[0]).toMatchObject({ id: 'camp-grant', title: 'Marie Curie · Mathematics · CM1 A' })
-    await fixture.schoolRepositories.staffPermissionAssignments.save(new StaffPermissionAssignment({
-      id: 'grant-staff',
-      schoolId: SCHOOL,
-      staffId: 'reader',
-      academicYearId: 'ay1',
-      permission: Permission.STAFF_READ,
-      scopes: [{ kind: 'school' }],
-    }))
-    expect((await reader.getStaffFeedbackCampaigns(query))[0]).toMatchObject({
-      assignment: { teacherName: 'Marie Curie', subjectName: undefined },
-      moderatorName: `${moderator!.firstName} ${moderator!.lastName}`,
-    })
-    const options = { ...query, picker: 'both' as const }
-    const manager = fixture.forActor(readerActor)
-    await expect(manager.getStaffFeedbackOptions(options)).rejects.toBeInstanceOf(AuthorizationError)
-    const choices = await fixture.app.getStaffFeedbackOptions(options)
-    expect(choices.assignments).toEqual([{ id: 'ta1', teacherName: 'Marie Curie', subjectName: 'Mathematics', classGroupId: 'cg1' }])
-    expect(choices.moderators).toContainEqual({ id: 'reader', name: 'Pat Reader' })
-    expect((await fixture.app.getStaffFeedbackOptions({ ...options, academicYearId: 'another-year' })).assignments).toEqual([])
-    expect((await fixture.app.getStaffFeedbackOptions({ ...options, picker: 'moderators', q: 'PAT READ' })).moderators).toEqual([{ id: 'reader', name: 'Pat Reader' }])
-    await fixture.schoolRepositories.staffPermissionAssignments.save(new StaffPermissionAssignment({
-      id: 'grant-manage',
-      schoolId: SCHOOL,
-      staffId: 'reader',
-      academicYearId: 'ay1',
-      permission: Permission.FAMILY_FEEDBACK_CAMPAIGN_MANAGE,
-      scopes: [{ kind: 'school' }],
-    }))
-    const partial = await manager.getStaffFeedbackOptions(options)
-    expect(partial.assignments).toEqual([{ id: 'ta1', teacherName: 'Marie Curie', subjectName: null, classGroupId: null }])
-    expect((await manager.getStaffFeedbackOptions({ ...options, picker: 'assignments', q: 'math' })).assignments).toEqual([])
-    expect((await manager.getStaffFeedbackOptions({ ...options, picker: 'assignments', q: 'Curie' })).assignments).toEqual(partial.assignments)
-    await fixture.schoolRepositories.staffPermissionAssignments.delete('grant-manage')
-    await expect(manager.getStaffFeedbackOptions(options)).rejects.toBeInstanceOf(AuthorizationError)
-    const teacher = (await fixture.schoolRepositories.teachers.findById('teacher1'))!
-    await fixture.schoolRepositories.teachers.save(new Teacher({ ...teacher.data, lastName: 'Renamed' }))
-    expect((await owner.getStaffFeedbackCampaigns(query))[0]).toMatchObject({ assignment: { teacherName: 'Marie Renamed' } })
-    const template = (await fixture.schoolRepositories.familyFeedbackCampaigns.findById('camp-grant'))!
-    for (let i = 0; i < 31; i++) {
-      await fixture.schoolRepositories.familyFeedbackCampaigns.save(new FamilyFeedbackCampaign({
-        ...template.data,
-        id: `history-${String(i).padStart(2, '0')}`,
-        themeDraft: 'detail only',
-      }))
-    }
-    const first = await restricted.getStaffFeedbackHistory(history)
-    expect(first.total).toBe(32)
-    expect(first.items).toHaveLength(30)
-    expect(first.items[0]!.title).toContain('Marie Renamed')
-    expect(first.items[0]).not.toHaveProperty('themeDraft')
-    const after = { ...history, cursor: first.nextCursor! }
-    const second = await restricted.getStaffFeedbackHistory(after)
-    expect(second.nextCursor).toBeNull()
-    expect(new Set([...first.items, ...second.items].map(row => row.id)).size).toBe(32)
-    expect((await restricted.getStaffFeedbackHistoryExport(history)).items).toEqual([...first.items, ...second.items])
-    await expect(restricted.getStaffFeedbackHistory({ ...after, q: 'different' })).rejects.toThrow('Invalid campaign history cursor')
-    await fixture.schoolRepositories.staffPermissionAssignments.delete('grant-staff')
-    await expect(restricted.getStaffFeedbackHistory(after)).rejects.toThrow('Invalid campaign history cursor')
-    expect((await restricted.getStaffFeedbackHistory({ ...history, q: 'Renamed' })).total).toBe(0)
-    const listed = await reader.listFamilyFeedbackCampaigns()
-    expect(listed.map(campaign => campaign.id)).toContain('camp-grant')
-    await expect(reader.listFamilyFeedbackComments({ id: 'camp-grant' })).rejects.toBeInstanceOf(AuthorizationError)
-    await fixture.schoolRepositories.staffPermissionAssignments.delete('grant-read')
-    await expect(restricted.getStaffFeedbackHistory(after)).rejects.toBeInstanceOf(AuthorizationError)
-    await expect(restricted.getStaffFeedbackHistoryExport(history)).rejects.toBeInstanceOf(AuthorizationError)
-    await expect(reader.getStaffFeedbackCampaigns(query)).rejects.toBeInstanceOf(AuthorizationError)
-  })
-
-  test('fixture-seed can create a draft campaign', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    const seeder = fixture.forActor(createSystemActorMetadata({
-      schoolId: SCHOOL,
-      requestId: 'fixture-seed',
-      systemId: 'fixture-seed',
-      reason: 'Install the selected local development dataset',
     })).familyFeedbackWorkflow
-    const created = await seeder.createFamilyFeedbackCampaign({
-      requestId: 'ff-seed',
-      id: 'camp-seed',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-    })
-    expect(created.status).toBe(FamilyFeedbackCampaignStatus.Draft)
-    expect((await seeder.listFamilyFeedbackCampaigns()).map(campaign => campaign.id)).toContain('camp-seed')
+    await expect(otherTeacher.getTeacherFamilyFeedbackResult({ targetId })).rejects.toBeInstanceOf(AuthorizationError)
   })
 
-  test('serializes submit against close and denies a withdrawn student', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
+  test('schedules, auto-opens, auto-closes, warns before retention purge, and archives cleanly', async () => {
+    const notifications = new RecordingNotificationGateway()
+    const fixture = await createTestApp(undefined, { notificationGateway: notifications })
+    await seedSchoolWithStudents(fixture.schoolRepositories, 1)
     const staff = fixture.app.familyFeedbackWorkflow
+    const opensAt = new Date('2026-02-01T08:00:00.000Z')
+    const closesAt = new Date('2026-02-10T18:00:00.000Z')
+
     await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-close-create',
-      id: 'camp-close',
+      requestId: 'sched-create',
+      id: 'camp-sched',
+      title: 'Scheduled Survey',
       academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
+      templateId: 'tpl-default',
+      classGroupIds: ['cg1'],
+      opensAt,
+      closesAt,
     })
-    await staff.openFamilyFeedbackCampaign({ requestId: 'ff-close-open', id: 'camp-close' })
-    await staff.closeFamilyFeedbackCampaign({ requestId: 'ff-close-now', id: 'camp-close' })
-    const guardian = fixture.forActor(guardianActor('gua1', 'gua-subject-1')).familyFeedbackWorkflow
-    await expect(guardian.submitFamilyFeedbackResponse({
-      requestId: 'ff-close-submit',
-      campaignId: 'camp-close',
-      studentId: 'stu1',
-      answers: ANSWERS,
-    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.CLOSED })
+    const scheduled = await staff.scheduleFamilyFeedbackCampaign({ requestId: 'sched-run', id: 'camp-sched' })
+    expect(scheduled.status).toBe(FamilyFeedbackCampaignStatus.Scheduled)
 
-    const withdrawn = await createTestApp()
-    await seedAssignment(withdrawn.schoolRepositories)
-    const withdrawnStaff = withdrawn.app.familyFeedbackWorkflow
-    await withdrawnStaff.createFamilyFeedbackCampaign({
-      requestId: 'ff-withdraw-create',
-      id: 'camp-withdraw',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-    })
-    await withdrawnStaff.openFamilyFeedbackCampaign({ requestId: 'ff-withdraw-open', id: 'camp-withdraw' })
-    const enrollment = await withdrawn.schoolRepositories.enrollments.findById('enr1')
-    await withdrawn.schoolRepositories.enrollments.save(enrollment!.close({
-      endedAt: new Date('2026-02-01'),
-      endReason: EnrollmentEndReason.Withdrawn,
-      closedBy: 'admin',
-    }))
-    const withdrawnGuardian = withdrawn.forActor(guardianActor('gua1', 'gua-subject-1')).familyFeedbackWorkflow
-    await expect(withdrawnGuardian.submitFamilyFeedbackResponse({
-      requestId: 'ff-withdraw-submit',
-      campaignId: 'camp-withdraw',
-      studentId: 'stu1',
-      answers: ANSWERS,
-    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.ELIGIBILITY_DENIED })
-  })
-
-  test('denies the evaluated teacher even with an owner staff profile', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    await fixture.schoolRepositories.teachers.save(new Teacher({
-      id: 'teacher1',
+    const systemWorkflow = fixture.forActor(createSystemActorMetadata({
+      systemId: 'advanceFamilyFeedbackCampaigns',
       schoolId: SCHOOL,
-      firstName: 'Marie',
-      lastName: 'Curie',
-      subjectId: 'admin-user',
-    }))
-    const staff = fixture.app.familyFeedbackWorkflow
-    await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-owner-create',
-      id: 'camp-owner',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-    })
-    await expect(staff.assignFamilyFeedbackModerator({
-      requestId: 'ff-owner-assign',
-      id: 'camp-owner',
-      moderatorStaffId: 'admin',
-    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.MODERATOR_CONFLICT })
-  })
+      requestId: 'cron-runner',
+      reason: 'Advance scheduled campaign',
+    })).familyFeedbackWorkflow
 
-  test('purges raw answers after retention while keeping slot completion and published aggregates', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    const staff = fixture.app.familyFeedbackWorkflow
-    await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-purge-create',
-      id: 'camp-purge',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-    })
-    await staff.openFamilyFeedbackCampaign({ requestId: 'ff-purge-open', id: 'camp-purge' })
-    await fixture.forActor(guardianActor('gua1', 'gua-subject-1')).familyFeedbackWorkflow.submitFamilyFeedbackResponse({
-      requestId: 'ff-purge-submit',
-      campaignId: 'camp-purge',
-      studentId: 'stu1',
-      answers: ANSWERS,
-      comment: 'Please keep this private.',
-    })
-    const closedAt = new Date('2026-04-01T08:00:00Z')
-    await staff.closeFamilyFeedbackCampaign({ requestId: 'ff-purge-close', id: 'camp-purge' }, closedAt)
-    await staff.saveFamilyFeedbackThemeDraft({ requestId: 'ff-purge-theme', id: 'camp-purge', themes: 'Families want clearer messages.' })
-    await staff.publishFamilyFeedbackCampaign({ requestId: 'ff-purge-publish', id: 'camp-purge' })
+    await systemWorkflow.advanceFamilyFeedbackCampaigns(opensAt)
+    expect((await staff.getFamilyFeedbackCampaign({ id: 'camp-sched' })).status).toBe(FamilyFeedbackCampaignStatus.Open)
 
-    const dueAt = (msAfterClosing: number) => fixture.schoolRepositories.cronJobSchedules.listDueSchoolIds('advanceFamilyFeedbackCampaigns', new Date(closedAt.getTime() + msAfterClosing))
-    const warningTime = FAMILY_FEEDBACK_RETENTION_MS - 24 * 60 * 60 * 1000
-    expect(await dueAt(0)).toEqual([])
-    expect(await dueAt(warningTime)).toEqual([SCHOOL])
-    await runCronJobs(fixture.application, {
-      asOf: new Date(closedAt.getTime() + warningTime),
-      jobKeys: ['advanceFamilyFeedbackCampaigns'],
-    })
-    expect((await fixture.schoolRepositories.familyFeedbackResponses.list({ campaignId: 'camp-purge' })).length).toBe(1)
-    expect(await dueAt(warningTime)).toEqual([])
-    expect(await dueAt(FAMILY_FEEDBACK_RETENTION_MS)).toEqual([SCHOOL])
+    await systemWorkflow.advanceFamilyFeedbackCampaigns(closesAt)
+    expect((await staff.getFamilyFeedbackCampaign({ id: 'camp-sched' })).status).toBe(FamilyFeedbackCampaignStatus.Closed)
 
-    await runCronJobs(fixture.application, {
-      asOf: new Date(closedAt.getTime() + FAMILY_FEEDBACK_RETENTION_MS),
-      jobKeys: ['advanceFamilyFeedbackCampaigns'],
-    })
-    expect((await fixture.schoolRepositories.familyFeedbackResponses.list({ campaignId: 'camp-purge' })).length).toBe(0)
-    const slot = await fixture.schoolRepositories.familyFeedbackSlots.findById('ffs:camp-purge:stu1')
-    expect(slot?.status).toBe(FamilyFeedbackSlotStatus.Completed)
-    expect(slot?.completingGuardianId).toBeUndefined()
-    await expect(staff.listFamilyFeedbackComments({ id: 'camp-purge' })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.PURGED })
-    const review = await staff.getFamilyFeedbackAggregateReview({ id: 'camp-purge' })
-    expect(review.themes).toBe('Families want clearer messages.')
-    const guardian = fixture.forActor(guardianActor('gua1', 'gua-subject-1')).familyFeedbackWorkflow
-    await expect(guardian.submitFamilyFeedbackResponse({
-      requestId: 'ff-purge-resubmit',
-      campaignId: 'camp-purge',
-      studentId: 'stu1',
-      answers: ANSWERS,
-    })).rejects.toMatchObject({ code: FAMILY_FEEDBACK_FAILURES.CLOSED })
-  })
+    const warnAt = new Date(closesAt.getTime() + FAMILY_FEEDBACK_RETENTION_MS - FAMILY_FEEDBACK_PURGE_WARN_MS + 1000)
+    await systemWorkflow.advanceFamilyFeedbackCampaigns(warnAt)
+    expect(notifications.enqueued.some(n => n.eventKey === 'family_feedback.purge_reminder')).toBe(true)
 
-  test('two guardians racing one slot leave a single completed receipt', async () => {
-    const fixture = await createTestApp()
-    await seedAssignment(fixture.schoolRepositories)
-    await fixture.schoolRepositories.guardians.save(new Guardian({
-      id: 'gua1b',
-      schoolId: SCHOOL,
-      firstName: 'Other',
-      lastName: 'Ada',
-      subjectId: 'gua-subject-1b',
-    }))
-    await fixture.schoolRepositories.guardianLinks.save(new GuardianStudentLink({
-      id: 'link1b',
-      schoolId: SCHOOL,
-      guardianId: 'gua1b',
-      studentId: 'stu1',
-      relationship: 'parent',
-    }))
-    const staff = fixture.app.familyFeedbackWorkflow
-    await staff.createFamilyFeedbackCampaign({
-      requestId: 'ff-race-create',
-      id: 'camp-race',
-      academicYearId: 'ay1',
-      academicPeriodId: 'per1',
-      teacherAssignmentId: 'ta1',
-      moderatorStaffId: 'admin',
-    })
-    await staff.openFamilyFeedbackCampaign({ requestId: 'ff-race-open', id: 'camp-race' })
-    const first = fixture.forActor(guardianActor('gua1', 'gua-subject-1')).familyFeedbackWorkflow
-    const second = fixture.forActor(guardianActor('gua1b', 'gua-subject-1b')).familyFeedbackWorkflow
-    const [one, two] = await Promise.all([
-      first.submitFamilyFeedbackResponse({
-        requestId: 'ff-race-a',
-        campaignId: 'camp-race',
-        studentId: 'stu1',
-        answers: ANSWERS,
-      }),
-      second.submitFamilyFeedbackResponse({
-        requestId: 'ff-race-b',
-        campaignId: 'camp-race',
-        studentId: 'stu1',
-        answers: ANSWERS,
-      }),
-    ])
-    expect([one.alreadyCompleted, two.alreadyCompleted].filter(Boolean)).toHaveLength(1)
-    expect(await fixture.schoolRepositories.familyFeedbackResponses.count({ campaignId: 'camp-race' })).toBe(1)
+    await staff.publishFamilyFeedbackCampaign({ requestId: 'sched-pub', id: 'camp-sched' })
+    const archived = await staff.archiveFamilyFeedbackCampaign({ requestId: 'sched-arch', id: 'camp-sched' })
+    expect(archived.status).toBe(FamilyFeedbackCampaignStatus.Archived)
   })
 })

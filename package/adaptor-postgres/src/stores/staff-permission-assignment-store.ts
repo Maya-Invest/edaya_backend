@@ -1,4 +1,4 @@
-import type { Permission } from '@edaya/authorization'
+import type { Permission } from '@edaya/core'
 import { StaffPermissionAssignment } from '@edaya/core'
 import * as schema from '../postgres-schema'
 import { asStoreDatabase, PostgresStore } from '../postgres-store'

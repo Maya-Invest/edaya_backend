@@ -1,7 +1,6 @@
 /* eslint-disable dot-notation -- TypeScript requires bracket access for command-owned payload index signatures. */
 import type { ClaimedDurableWork, DocumentIssuance } from '@edaya/core'
 import type { SchoolApplication } from '../../services/school-application'
-import { createSystemActorMetadata } from '@edaya/authorization'
 import {
   Attachment,
   AttachmentOwnerKind,
@@ -13,11 +12,13 @@ import {
   DocumentIssuanceStatus,
   resourceAccessScope,
 } from '@edaya/core'
-import { validateAttachmentSave } from '../../services/entities/config/school/attachment'
 import { hydrateReportRevision } from '../academics/report-comment-revisions'
 import { buildStorageKey } from '../files/build-storage-key'
+import { validateAttachmentSave } from '../files/entity-configs/attachment'
 import { REPORT_CARD_PUBLISHED_EVENT_KEY, runWorkflowNotifications } from '../notifications'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
+import { repositoriesOf } from '../shared/repositories'
+import { createSystemActorMetadata } from './access'
 import { assembleDocumentSource, assembleInputFromIssuance } from './assemble-document-source'
 import { documentArtifactFileName } from './document-projection'
 import { hydrateDocumentPayload } from './hydrate-document-payload'
@@ -64,11 +65,12 @@ async function markFailed(application: Pick<SchoolApplication, 'forActor'>, work
     requestId: work.id,
     reason: 'durable document render failure',
   })).baseService
+  const repositories = repositoriesOf(base, ['documentIssuances'])
   await base.atomicExecution.execute(async () => {
-    const issuance = await base.repositories.documentIssuances.findById(work.resourceId)
+    const issuance = await repositories.documentIssuances.findById(work.resourceId)
     if (!issuance || issuance.status === DocumentIssuanceStatus.Ready || issuance.status === DocumentIssuanceStatus.Preview)
       return
-    await base.repositories.documentIssuances.forSchool!(work.schoolId).save(issuance.copyWith({
+    await repositories.documentIssuances.forSchool!(work.schoolId).save(issuance.copyWith({
       status: DocumentIssuanceStatus.Failed,
       failureCode: code,
       updatedAt: new Date(),
@@ -83,8 +85,9 @@ async function bindArtifact(application: Pick<SchoolApplication, 'forActor'>, wo
     requestId: work.id,
     reason: 'durable document render bind',
   })).baseService
+  const repositories = repositoriesOf(base, ['assessmentResults', 'attachments', 'attendance', 'classGroups', 'documentIssuances', 'enrollments', 'guardians', 'incidents', 'payments', 'privateFiles', 'results', 'schools', 'staffMembers', 'studentDisciplinaryActions', 'studentYearAccounts', 'students', 'teacherCorrections', 'teachers'])
   await base.atomicExecution.execute(async () => {
-    const current = await base.repositories.documentIssuances.findById(issuance.id)
+    const current = await repositories.documentIssuances.findById(issuance.id)
     if (!current)
       throw new DurableWorkFailure(DOCUMENT_FAILURES.SOURCE_MISSING, true)
     if (current.status === DocumentIssuanceStatus.Ready || current.status === DocumentIssuanceStatus.Preview || current.status === DocumentIssuanceStatus.Voided || current.status === DocumentIssuanceStatus.Superseded)
@@ -92,15 +95,15 @@ async function bindArtifact(application: Pick<SchoolApplication, 'forActor'>, wo
     const assembled = await assembleDocumentSource(base, assembleInputFromIssuance(current))
     if (assembled.sourceVersion !== current.sourceVersion)
       throw new BusinessRuleViolationError(DOCUMENT_FAILURES.SOURCE_CHANGED, 'Document source changed before the artifact was bound')
-    await validateAttachmentSave(attachment, undefined, base.repositories)
+    await validateAttachmentSave(attachment, undefined, repositories)
     const scope = resourceAccessScope(work.schoolId, 'attachments', [{
       target: { kind: 'school' },
       attachmentOwners: [AttachmentOwnerKind.DocumentIssuance],
       attachmentPurposes: [DOCUMENT_ISSUANCE_PURPOSE],
       attachmentIds: [attachment.id],
     }])
-    await base.repositories.attachments.forAccess(scope).save(attachment)
-    await base.repositories.privateFiles.retain({
+    await repositories.attachments.forAccess(scope).save(attachment)
+    await repositories.privateFiles.retain({
       schoolId: work.schoolId,
       sourceType: DOCUMENT_ISSUANCE_CAPABILITY,
       sourceId: current.id,
@@ -108,7 +111,7 @@ async function bindArtifact(application: Pick<SchoolApplication, 'forActor'>, wo
       attachmentId: attachment.id,
       storageKey: attachment.storageKey,
     })
-    await base.repositories.documentIssuances.forSchool!(work.schoolId).save(current.copyWith({
+    await repositories.documentIssuances.forSchool!(work.schoolId).save(current.copyWith({
       status: preview ? DocumentIssuanceStatus.Preview : DocumentIssuanceStatus.Ready,
       artifactAttachmentId: attachment.id,
       artifactSha256: attachment.checksum,
@@ -117,16 +120,16 @@ async function bindArtifact(application: Pick<SchoolApplication, 'forActor'>, wo
       updatedAt: new Date(),
     }))
     if (!preview && (current.templateKey === 'report-card.v1' || current.templateKey === 'annual-report-card.v1')) {
-      const state = await base.repositories.teacherCorrections.state(work.schoolId, 'report_comments', current.sourceId)
+      const state = await repositories.teacherCorrections.state(work.schoolId, 'report_comments', current.sourceId)
       if (state?.payload['issuanceId'] === current.id && state.payload['snapshot']) {
-        await base.repositories.teacherCorrections.saveState({ ...state, payload: { ...state.payload, visibleSnapshot: state.payload['snapshot'], documentStatus: 'ready' } })
+        await repositories.teacherCorrections.saveState({ ...state, payload: { ...state.payload, visibleSnapshot: state.payload['snapshot'], documentStatus: 'ready' } })
         if (current.replacesIssuanceId) {
-          const prior = await base.repositories.documentIssuances.findById(current.replacesIssuanceId)
+          const prior = await repositories.documentIssuances.findById(current.replacesIssuanceId)
           if (prior)
-            await base.repositories.documentIssuances.save(prior.copyWith({ status: DocumentIssuanceStatus.Superseded, replacedByIssuanceId: current.id, updatedAt: new Date() }))
+            await repositories.documentIssuances.save(prior.copyWith({ status: DocumentIssuanceStatus.Superseded, replacedByIssuanceId: current.id, updatedAt: new Date() }))
         }
         const result = hydrateReportRevision(state.payload['snapshot'])
-        const student = await base.repositories.students.findById(result.studentId)
+        const student = await repositories.students.findById(result.studentId)
         if (student)
           await runWorkflowNotifications(base, REPORT_CARD_PUBLISHED_EVENT_KEY, { result, student, revisionId: current.id })
       }
@@ -143,7 +146,8 @@ async function runDocumentRender(application: Pick<SchoolApplication, 'forActor'
     requestId: work.id,
     reason: 'durable document render',
   })).baseService
-  const issuance = await base.repositories.documentIssuances.findById(work.resourceId)
+  const repositories = repositoriesOf(base, ['documentIssuances', 'privateFiles'])
+  const issuance = await repositories.documentIssuances.findById(work.resourceId)
   if (!issuance)
     throw new DurableWorkFailure(DOCUMENT_FAILURES.SOURCE_MISSING, true)
   if (issuance.status === DocumentIssuanceStatus.Ready || issuance.status === DocumentIssuanceStatus.Preview)
@@ -162,7 +166,7 @@ async function runDocumentRender(application: Pick<SchoolApplication, 'forActor'
     const current = await assembleDocumentSource(base, assembleInputFromIssuance(issuance))
     if (current.sourceVersion !== issuance.sourceVersion)
       throw new BusinessRuleViolationError(DOCUMENT_FAILURES.SOURCE_CHANGED, 'Document source changed while rendering')
-    await base.repositories.documentIssuances.forSchool!(work.schoolId).save(issuance.copyWith({
+    await repositories.documentIssuances.forSchool!(work.schoolId).save(issuance.copyWith({
       status: DocumentIssuanceStatus.Rendering,
       updatedAt: new Date(),
     }))
@@ -194,7 +198,7 @@ async function runDocumentRender(application: Pick<SchoolApplication, 'forActor'
   let put
   try {
     await base.atomicExecution.execute(async () => {
-      await base.repositories.privateFiles.reserve({
+      await repositories.privateFiles.reserve({
         schoolId: work.schoolId,
         storageKey,
         protectedUntil: new Date(Date.now() + 60 * 60 * 1000),

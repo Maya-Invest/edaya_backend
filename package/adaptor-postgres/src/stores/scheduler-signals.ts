@@ -1,7 +1,7 @@
 import type { MessageDeliveryStatus } from '@edaya/core'
 import type { CronJobKey, CronJobSchedule, SchoolSchedulingPort, SchoolSignal } from '@edaya/service'
 import type { SQL } from 'drizzle-orm'
-import { computeNextRunAt } from '@edaya/service'
+import { computeNextRunAt } from '@edaya/core'
 import { sql } from 'drizzle-orm'
 import { transactionContext } from '../lib/transaction'
 import { deliveryMismatches, schoolJobWindows } from './cron-due-schools'
@@ -64,25 +64,17 @@ export class SchoolSchedulerSignals implements SchoolSchedulingPort {
       FROM (${deliveryMismatches}) d WHERE school_id=${school} ORDER BY id LIMIT 500`)
   }
 
-  async readySources(at: Date) {
-    const now = at.toISOString()
-    return this.rows<{ kind: string, sourceId: string }>(sql`
-      SELECT 'outbox' AS kind,id AS "sourceId" FROM command_outbox
-      WHERE (status IN ('failed','pending') AND (next_attempt_at IS NULL OR next_attempt_at<=${now}))
-         OR (status='running' AND lease_expires_at<=${now})
-      UNION ALL SELECT 'notification',idempotency_key FROM notify.jobs
-      WHERE job_kind IN ('school','invitation') AND status IN ('pending','failed','sending')
-        AND (next_attempt_at IS NULL OR next_attempt_at<=${now}) AND (lease_expires_at IS NULL OR lease_expires_at<=${now})`)
-  }
-
   async source(signal: SchoolSignal) {
     const id = signal.sourceId
     if (signal.kind === 'notification') {
       return (
-        await this.rows<Source>(sql`SELECT 'notification.'||job_kind AS kind,status,attempts,
-        CASE WHEN failure_reason IN ('SMS_DELIVERY_UNCERTAIN','SMS_REJECTED','NOTIFY_VERSION_UNSUPPORTED','NOTIFY_ATTEMPTS_EXHAUSTED')
+        await this.rows<Source>(sql`SELECT 'notification.'||job_kind AS kind,
+        CASE WHEN delivery_events_due_at IS NOT NULL AND status NOT IN ('pending','failed','sending') THEN 'pending' ELSE status END AS status,attempts,
+        CASE WHEN failure_reason IN ('SMS_DELIVERY_UNCERTAIN','WHATSAPP_DELIVERY_UNCERTAIN','EMAIL_DELIVERY_UNCERTAIN','PUSH_DELIVERY_UNCERTAIN','DELIVERY_UNCERTAIN','SMS_REJECTED','NOTIFY_VERSION_UNSUPPORTED','NOTIFY_ATTEMPTS_EXHAUSTED')
           THEN failure_reason END AS "failureCode",
-        (extract(epoch FROM greatest(next_attempt_at,lease_expires_at,created_at))*1000)::float8 AS due
+        (extract(epoch FROM least(delivery_events_due_at,
+          CASE WHEN delivery_events_due_at IS NULL OR status IN ('pending','failed','sending')
+            THEN greatest(next_attempt_at,lease_expires_at,created_at) END))*1000)::float8 AS due
         FROM notify.jobs WHERE idempotency_key=${id} AND job_kind IN ('school','invitation')`)
       )[0]
     }

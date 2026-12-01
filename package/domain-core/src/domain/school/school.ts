@@ -24,7 +24,6 @@ const schoolSchemaBase = z.object({
   }, val => ({ message: `Invalid IANA time zone: ${val}` })),
   financeCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
   ownerSubjectId: z.string().trim().min(1, 'ownerSubjectId must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
-  consortiumId: z.string().trim().min(1, 'consortiumId must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   pendingOwnerStaffId: z.string().trim().min(1, 'pendingOwnerStaffId must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   country: z.string().trim().min(1, 'country must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   city: z.string().trim().min(1, 'city must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
@@ -100,7 +99,6 @@ export class School {
   get timeZone() { return this.data.timeZone }
   get financeCurrency() { return this.data.financeCurrency }
   get ownerSubjectId() { return this.data.ownerSubjectId }
-  get consortiumId() { return this.data.consortiumId }
   get pendingOwnerStaffId() { return this.data.pendingOwnerStaffId }
   get shortName() { return this.data.shortName ?? this.name }
   get country() { return this.data.country }

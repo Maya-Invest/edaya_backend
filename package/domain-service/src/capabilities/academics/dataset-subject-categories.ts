@@ -3,8 +3,11 @@ import type { CommandExecution } from '../../services/commands/command-execution
 import { AcademicDiscipline, BusinessRuleViolationError, SubjectCategoryEntity, withShortName } from '@edaya/core'
 
 /** A durable command receipt binds each technical dataset key to its server-assigned ID. */
+/** Dataset catalogs bind subject categories and academic disciplines inside a known school. */
+export type DatasetCatalogRepositories = Pick<SchoolRepositories, 'academicDisciplines' | 'schools' | 'subjectCategories'>
+
 export async function ensureDatasetCatalog(
-  repositories: SchoolRepositories,
+  repositories: DatasetCatalogRepositories,
   commands: CommandExecution,
   schoolId: string,
   kind: 'subjectCategories' | 'academicDisciplines',
@@ -45,11 +48,11 @@ export async function ensureDatasetCatalog(
   return result
 }
 
-export async function ensureDatasetSubjectCategories(repositories: SchoolRepositories, schoolId: string, categories: readonly { code: string, name: string, shortName?: string }[], commands: CommandExecution, datasetId = 'local-fixture'): Promise<Map<string, string>> {
+export async function ensureDatasetSubjectCategories(repositories: DatasetCatalogRepositories, schoolId: string, categories: readonly { code: string, name: string, shortName?: string }[], commands: CommandExecution, datasetId = 'local-fixture'): Promise<Map<string, string>> {
   return ensureDatasetCatalog(repositories, commands, schoolId, 'subjectCategories', categories, datasetId)
 }
 
-export async function requireSubjectCategory(repositories: SchoolRepositories, schoolId: string, categoryId: string): Promise<void> {
+export async function requireSubjectCategory(repositories: Pick<SchoolRepositories, 'subjectCategories'>, schoolId: string, categoryId: string): Promise<void> {
   const category = await repositories.subjectCategories.findById(categoryId)
   if (!category || category.schoolId !== schoolId)
     throw new BusinessRuleViolationError('SUBJECT_CATEGORY_NOT_FOUND', `Subject category ${categoryId} is not in this school`)

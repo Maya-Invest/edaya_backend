@@ -1,8 +1,8 @@
 import type { SchoolRepositories } from '../../ports/school-repositories'
 
 export const WORKFLOW_REPOSITORY_KEYS = {
-  setup: ['schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels'],
-  accessControl: ['staffMembers', 'guardians', 'students', 'guardianLinks', 'teachers', 'staffPermissionProfiles', 'staffPermissionProfileBindings', 'staffPermissionAssignments', 'staffPermissionScopeDefaults', 'staffManualPermissionAssignments', 'academicYears'],
+  setup: ['schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels', 'schoolNotificationTemplates', 'staffMembers', 'teachers'],
+  accessControl: ['staffMembers', 'guardians', 'students', 'guardianLinks', 'teachers', 'staffPermissionProfiles', 'staffPermissionProfileBindings', 'staffPermissionAssignments', 'staffPermissionScopeDefaults', 'staffManualPermissionAssignments', 'academicYears', 'classGroups', 'gradeLevels', 'subjects'],
   academics: [
     'subjects',
     'subjectMatters',
@@ -14,6 +14,9 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'classSubjectMatters',
     'classSubjects',
     'gradeLevels',
+    'teacherCorrections',
+    'incidents',
+    'studentDisciplinaryActions',
   ],
   assessments: [
     'gradeScales',
@@ -30,6 +33,7 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'subjectEnrollments',
     'gradeLevels',
     'attendance',
+    'attendanceSheets',
     'assessmentResults',
     'assessments',
     'classGroups',
@@ -39,6 +43,8 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'schools',
   ],
   student: [
+    'students',
+    'studentHealthProfiles',
     'enrollments',
     'subjectEnrollments',
     'guardianLinks',
@@ -47,6 +53,19 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'classGroups',
     'studentPhotoSubmissions',
     'attachments',
+    'classSubjects',
+    'subjects',
+    'businessPreferences',
+    'academicPeriods',
+    'academicYears',
+    'assessmentDependencies',
+    'assessmentResults',
+    'assessments',
+    'attendance',
+    'attendanceSheets',
+    'lessonSessions',
+    'results',
+    'schools',
   ],
   scheduling: [
     'assessments',
@@ -55,18 +74,16 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'schedules',
     'calendarEvents',
     'attendance',
-    'attendances',
+    'attendanceSheets',
     'lessonSessions',
     'students',
     'enrollments',
     'subjectEnrollments',
-    'activitySessions',
     'classGroups',
     'academicYears',
     'schools',
     'classSubjects',
     'subjects',
-    'activities',
   ],
   communications: [
     'announcementTargets',
@@ -126,6 +143,7 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'lessonSessions',
     'schedules',
     'attendance',
+    'attendanceSheets',
     'teachers',
     'teacherAssignments',
     'classSubjects',
@@ -133,8 +151,41 @@ export const WORKFLOW_REPOSITORY_KEYS = {
     'guardians',
     'guardianLinks',
   ],
+  workflowBase: ['students', 'academicPeriods', 'classGroups'],
+  gradingConfiguration: ['gradeLevels', 'academicYears', 'gradeScales'],
+  reportConfiguration: ['gradeLevels', 'academicYears', 'subjects', 'reportModules', 'subjectCategories', 'results'],
+  notificationTemplates: ['schoolNotificationTemplates', 'schools'],
+  teacherCorrections: ['assessments', 'attendance', 'attendanceSheets', 'classGroups', 'classSubjectMatters', 'classSubjectProgress', 'documentIssuances', 'gradeLevels', 'incidents', 'lessonSessions', 'marksCorrections', 'results', 'staffMembers', 'studentDisciplinaryActions', 'studentIncidentInvolvements', 'students', 'subjectMatters', 'teacherCorrections', 'teachers'],
+  attendance: ['attendance', 'attendanceSheets', 'lessonSessions', 'classGroups', 'students', 'enrollments', 'subjectEnrollments', 'teacherCorrections'],
+  businessPreferences: ['businessPreferences', 'teachers', 'guardians'],
+  conversations: ['conversations', 'staffMembers', 'schools', 'students', 'guardians', 'teachers'],
+  timetableGeneration: [
+    'academicYears',
+    'classGroups',
+    'gradeLevels',
+    'schools',
+    'classSubjects',
+    'subjects',
+    'teachers',
+    'teacherAssignments',
+    'teacherUnavailabilities',
+    'lessonSessions',
+    'calendarEvents',
+    'periodDefinitions',
+    'assessments',
+    // Regeneration protection: references that keep a generated session in place.
+    'attendance',
+    'classSubjectProgress',
+    'incidents',
+    'staffAssignments',
+    'resourceAssignments',
+    'teacherCorrections',
+  ],
   familyFeedback: [
+    'familyFeedbackTemplates',
     'familyFeedbackCampaigns',
+    'familyFeedbackCampaignClasses',
+    'familyFeedbackTargets',
     'familyFeedbackSlots',
     'familyFeedbackResponses',
     'familyFeedbackSnapshots',
@@ -195,5 +246,23 @@ export type BehaviorWorkflowRepositories = WorkflowRepositoryDeps<'behavior'>
 export type FinanceWorkflowRepositories = WorkflowRepositoryDeps<'finance'>
 
 export type DocumentsWorkflowRepositories = WorkflowRepositoryDeps<'documents'>
+
+export type WorkflowBaseRepositories = WorkflowRepositoryDeps<'workflowBase'>
+
+export type GradingConfigurationWorkflowRepositories = WorkflowRepositoryDeps<'gradingConfiguration'>
+
+export type ReportConfigurationWorkflowRepositories = WorkflowRepositoryDeps<'reportConfiguration'>
+
+export type NotificationTemplatesWorkflowRepositories = WorkflowRepositoryDeps<'notificationTemplates'>
+
+export type TeacherCorrectionsWorkflowRepositories = WorkflowRepositoryDeps<'teacherCorrections'>
+
+export type AttendanceWorkflowRepositories = WorkflowRepositoryDeps<'attendance'>
+
+export type BusinessPreferencesWorkflowRepositories = WorkflowRepositoryDeps<'businessPreferences'>
+
+export type ConversationsWorkflowRepositories = WorkflowRepositoryDeps<'conversations'>
+
+export type TimetableGenerationWorkflowRepositories = WorkflowRepositoryDeps<'timetableGeneration'>
 
 export type FamilyFeedbackWorkflowRepositories = WorkflowRepositoryDeps<'familyFeedback'>

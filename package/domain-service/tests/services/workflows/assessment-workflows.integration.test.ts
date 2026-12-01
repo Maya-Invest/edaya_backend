@@ -1,5 +1,6 @@
 import { AuthorizationError } from '@edaya/authorization'
-import { Assessment, AssessmentKind, BusinessRuleViolationError, DeadlineComplianceStatus, RecordingNotificationGateway, ReportCardAggregationSource, ReportCardResult, ReportCardResultStatus, School, withShortName } from '@edaya/core'
+import { Assessment, AssessmentKind, BusinessRuleViolationError, DeadlineComplianceStatus, ReportCardAggregationSource, ReportCardResult, ReportCardResultStatus, School, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import {
   describe,
   expect,

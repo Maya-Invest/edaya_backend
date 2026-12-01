@@ -3,9 +3,9 @@ import type { ServiceArgs } from '../service-args'
 import type { CoreEntityKey, CoreEntityMap } from './core-entity-map'
 import { withNotificationPostSaveHook } from '../../capabilities/notifications/notification-trigger-registry'
 import { NotificationTemplateService } from '../../capabilities/notifications/templates/notification-template-service'
-import { academicPeriodConfig, academicYearConfig, accountInvitationConfig, activityConfig, activityEnrollmentConfig, activitySessionConfig, announcementConfig, announcementTargetConfig, assessmentConfig, assessmentResultConfig, attachmentConfig, attendanceConfig, attendanceRecordConfig, calendarEventConfig, catalogServiceConfig, classActivityEnrollmentConfig, classGroupConfig, classSubjectConfig, classSubjectMatterConfig, classSubjectProgressConfig, disciplinaryActionConfig, documentIssuanceConfig, gradeLevelConfig, gradeScaleConfig, guardianConfig, guardianStudentLinkConfig, incidentConfig, lessonSessionConfig, messageDeliveryConfig, paymentConfig, periodDefinitionConfig, reportCardResultConfig, reportModuleConfig, resourceAssignmentConfig, resourceConfig, scheduleConfig, schoolConfig, schoolNotificationTemplatesConfig, staffAssignmentConfig, staffManualPermissionAssignmentConfig, staffMemberConfig, staffPermissionAssignmentConfig, staffPermissionProfileBindingConfig, staffPermissionProfileConfig, staffPermissionScopeDefaultsConfig, studentChargeConfig, studentClassEnrollmentConfig, studentConfig, studentDisciplinaryActionConfig, studentHealthProfileConfig, studentIncidentInvolvementConfig, studentNoteConfig, studentPhotoSubmissionConfig, studentServiceEnrollmentConfig, studentYearAccountConfig, subjectCategoryConfig, subjectConfig, subjectMatterConfig, teacherAssignmentConfig, teacherConfig, teacherUnavailabilityConfig } from '../entities/config'
-import { academicDisciplineConfig, placementStatusConfig, studentAcademicYearProfileConfig, teacherAcademicYearProfileConfig } from '../entities/config/school/intake-profiles'
-import { studentSubjectEnrollmentConfig } from '../entities/config/students/student-subject-enrollment'
+import { academicDisciplineConfig, placementStatusConfig, studentAcademicYearProfileConfig, teacherAcademicYearProfileConfig } from '../../capabilities/students/entity-configs/intake-profiles'
+import { studentSubjectEnrollmentConfig } from '../../capabilities/subject-enrollment/entity-configs/student-subject-enrollment'
+import { academicPeriodConfig, academicYearConfig, accountInvitationConfig, announcementConfig, announcementTargetConfig, assessmentConfig, assessmentResultConfig, attachmentConfig, attendanceRecordConfig, attendanceSheetConfig, calendarEventConfig, catalogServiceConfig, classGroupConfig, classSubjectConfig, classSubjectMatterConfig, classSubjectProgressConfig, disciplinaryActionConfig, documentIssuanceConfig, gradeLevelConfig, gradeScaleConfig, guardianConfig, guardianStudentLinkConfig, incidentConfig, lessonSessionConfig, messageDeliveryConfig, paymentConfig, periodDefinitionConfig, reportCardResultConfig, reportModuleConfig, resourceAssignmentConfig, resourceConfig, scheduleConfig, schoolConfig, schoolNotificationTemplatesConfig, staffAssignmentConfig, staffManualPermissionAssignmentConfig, staffMemberConfig, staffPermissionAssignmentConfig, staffPermissionProfileBindingConfig, staffPermissionProfileConfig, staffPermissionScopeDefaultsConfig, studentChargeConfig, studentClassEnrollmentConfig, studentConfig, studentDisciplinaryActionConfig, studentHealthProfileConfig, studentIncidentInvolvementConfig, studentNoteConfig, studentPhotoSubmissionConfig, studentServiceEnrollmentConfig, studentYearAccountConfig, subjectCategoryConfig, subjectConfig, subjectMatterConfig, teacherAssignmentConfig, teacherConfig, teacherUnavailabilityConfig } from '../entities/config'
 import { ManagedEntityService } from '../entities/managed-entity-service'
 import { CORE_ENTITY_KEYS } from './core-entity-map'
 import { withVisibleIdentification } from './visible-identification-guards'
@@ -50,8 +50,7 @@ export const CORE_ENTITY_CONFIG_FACTORIES: CoreEntityConfigFactoryMap = {
   payments: paymentConfig,
   schedules: scheduleConfig,
   lessonSessions: lessonSessionConfig,
-  activitySessions: activitySessionConfig,
-  attendances: attendanceConfig,
+  attendanceSheets: attendanceSheetConfig,
   calendarEvents: calendarEventConfig,
   attendance: attendanceRecordConfig,
   announcements: announcementConfig,
@@ -65,9 +64,6 @@ export const CORE_ENTITY_CONFIG_FACTORIES: CoreEntityConfigFactoryMap = {
   classSubjects: classSubjectConfig,
   classSubjectMatters: classSubjectMatterConfig,
   classSubjectProgress: classSubjectProgressConfig,
-  activities: activityConfig,
-  activityEnrollments: activityEnrollmentConfig,
-  classActivityEnrollments: classActivityEnrollmentConfig,
   assessments: assessmentConfig,
   assessmentResults: assessmentResultConfig,
   gradeScales: gradeScaleConfig,
@@ -113,7 +109,7 @@ function createManagedEntityService<Key extends CoreEntityKey>(
   const baseConfig = withVisibleIdentification(key, CORE_ENTITY_CONFIG_FACTORIES[key](input))
   if (['staffMembers', 'staffPermissionProfiles', 'staffPermissionAssignments', 'staffPermissionProfileBindings', 'staffManualPermissionAssignments', 'staffPermissionScopeDefaults'].includes(key))
     baseConfig.writeLockGroup = 'permission-state'
-  if (['students', 'teachers', 'guardians', 'guardianLinks', 'subjects', 'subjectMatters', 'academicDisciplines', 'placementStatuses', 'studentAcademicYearProfiles', 'teacherAcademicYearProfiles', 'gradeLevels', 'academicYears', 'assessments', 'assessmentResults', 'results', 'enrollments', 'subjectEnrollments', 'classSubjects', 'classGroups', 'academicPeriods', 'reportModules', 'lessonSessions', 'attendance', 'classSubjectProgress', 'incidents', 'resourceAssignments', 'staffAssignments', 'teacherAssignments', 'teacherUnavailabilities', 'activitySessions', 'calendarEvents', 'periodDefinitions'].includes(key))
+  if (['students', 'teachers', 'guardians', 'guardianLinks', 'subjects', 'subjectMatters', 'academicDisciplines', 'placementStatuses', 'studentAcademicYearProfiles', 'teacherAcademicYearProfiles', 'gradeLevels', 'academicYears', 'assessments', 'assessmentResults', 'results', 'enrollments', 'subjectEnrollments', 'classSubjects', 'classGroups', 'academicPeriods', 'reportModules', 'lessonSessions', 'attendance', 'attendanceSheets', 'classSubjectProgress', 'incidents', 'resourceAssignments', 'staffAssignments', 'teacherAssignments', 'teacherUnavailabilities', 'calendarEvents', 'periodDefinitions'].includes(key))
     baseConfig.writeLockGroup = 'academic-state'
   if (['catalogServices', 'studentServiceEnrollments', 'studentCharges', 'studentYearAccounts', 'payments'].includes(key))
     baseConfig.writeLockGroup = '0-finance-state'

@@ -8,6 +8,10 @@
       "types": "./src/index.ts",
       "import": "./src/index.ts"
     },
+    "./testing": {
+      "types": "./src/testing/index.ts",
+      "import": "./src/testing/index.ts"
+    },
     "./domain/*": {
       "types": "./src/domain/*",
       "import": "./src/domain/*"
@@ -27,7 +31,8 @@
   },
   "dependencies": {
     "cron-parser": "^5.6.1",
-    "zod": "^3.24.4"
+    "zod": "^3.24.4",
+    "@edaya/notification-templates": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "^1.3.14"

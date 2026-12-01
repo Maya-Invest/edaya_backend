@@ -1,6 +1,5 @@
 import type { Attachment, Student, StudentPhotoSubmission } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { denyResourceAccess, resolveAuditActorId } from '@edaya/authorization'
 import {
   AttachmentOwnerKind,
   AttachmentStatus,
@@ -12,6 +11,8 @@ import {
 } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { notifyStudentPhotoReviewed } from '../notifications/handlers/student-photo-reviewed'
+import { repositoriesOf } from '../shared/repositories'
+import { denyResourceAccess, resolveAuditActorId } from './access'
 import { requireCurrentGuardianStudentLink } from './profile-photo-access'
 import {
   releasePendingStudentPortrait,
@@ -32,7 +33,8 @@ async function requireReadyStudentPortrait(
   studentId: string,
   attachmentId: string,
 ): Promise<Attachment> {
-  const attachment = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(attachmentId)
+  const repositories = repositoriesOf(base, ['attachments'])
+  const attachment = await repositories.attachments.forSchool!(base.actor.schoolId).findById(attachmentId)
   if (!attachment
     || attachment.schoolId !== base.actor.schoolId
     || attachment.ownerKind !== AttachmentOwnerKind.Student
@@ -49,14 +51,16 @@ async function requireReadyStudentPortrait(
 }
 
 async function loadSubmission(base: BaseSchoolService, submissionId: string): Promise<StudentPhotoSubmission> {
-  const submission = await base.repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).findById(submissionId)
+  const repositories = repositoriesOf(base, ['studentPhotoSubmissions'])
+  const submission = await repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).findById(submissionId)
   if (!submission)
     fail('STUDENT_PHOTO_RESULT_UNAVAILABLE', 'The photo submission is no longer available')
   return submission
 }
 
 async function pendingForStudent(base: BaseSchoolService, studentId: string): Promise<StudentPhotoSubmission | undefined> {
-  const [pending] = await base.repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).list({
+  const repositories = repositoriesOf(base, ['studentPhotoSubmissions'])
+  const [pending] = await repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).list({
     studentId,
     status: StudentPhotoSubmissionStatus.Pending,
     $limit: 1,
@@ -78,6 +82,7 @@ export interface SubmitStudentPhotoInput {
 }
 
 export async function submitStudentPhoto(base: BaseSchoolService, input: SubmitStudentPhotoInput): Promise<StudentPhotoSubmission> {
+  const repositories = repositoriesOf(base, ['attachments'])
   if (base.actor.kind !== 'guardian')
     denyResourceAccess()
   const guardianId = base.actor.guardianId
@@ -104,7 +109,7 @@ export async function submitStudentPhoto(base: BaseSchoolService, input: SubmitS
           updatedAt: new Date(),
         })
         await base.entities.studentPhotoSubmissions.save(superseded)
-        const previous = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(superseded.attachmentId)
+        const previous = await repositories.attachments.forSchool!(base.actor.schoolId).findById(superseded.attachmentId)
         await releasePendingStudentPortrait(
           base,
           superseded.schoolId,
@@ -147,10 +152,11 @@ export async function withdrawStudentPhotoSubmission(
   base: BaseSchoolService,
   input: WithdrawStudentPhotoSubmissionInput,
 ): Promise<StudentPhotoSubmission> {
+  const repositories = repositoriesOf(base, ['attachments', 'studentPhotoSubmissions'])
   if (base.actor.kind !== 'guardian')
     denyResourceAccess()
   const guardianId = base.actor.guardianId
-  const existing = await base.repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).findById(input.submissionId)
+  const existing = await repositories.studentPhotoSubmissions.forSchool!(base.actor.schoolId).findById(input.submissionId)
   if (!existing || existing.submitterGuardianId !== guardianId)
     denyResourceAccess()
   return base.commandExecution.execute({
@@ -172,7 +178,7 @@ export async function withdrawStudentPhotoSubmission(
         updatedAt: new Date(),
       })
       await base.entities.studentPhotoSubmissions.save(withdrawn)
-      const attachment = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(withdrawn.attachmentId)
+      const attachment = await repositories.attachments.forSchool!(base.actor.schoolId).findById(withdrawn.attachmentId)
       await releasePendingStudentPortrait(
         base,
         withdrawn.schoolId,
@@ -202,6 +208,7 @@ export interface ReviewStudentPhotoInput {
 }
 
 export async function reviewStudentPhoto(base: BaseSchoolService, input: ReviewStudentPhotoInput): Promise<StudentPhotoSubmission> {
+  const repositories = repositoriesOf(base, ['attachments'])
   const existing = await base.entities.studentPhotoSubmissions.findById(input.submissionId)
   if (!existing)
     denyResourceAccess()
@@ -249,7 +256,7 @@ export async function reviewStudentPhoto(base: BaseSchoolService, input: ReviewS
           updatedAt: now,
         })
         await base.entities.studentPhotoSubmissions.save(rejected)
-        const attachment = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(rejected.attachmentId)
+        const attachment = await repositories.attachments.forSchool!(base.actor.schoolId).findById(rejected.attachmentId)
         await releasePendingStudentPortrait(
           base,
           rejected.schoolId,
@@ -261,7 +268,7 @@ export async function reviewStudentPhoto(base: BaseSchoolService, input: ReviewS
       }
       const attachment = await requireReadyStudentPortrait(base, student.id, submission.attachmentId)
       const previous = student.photoAttachmentId
-        ? await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(student.photoAttachmentId)
+        ? await repositories.attachments.forSchool!(base.actor.schoolId).findById(student.photoAttachmentId)
         : undefined
       const approved = submission.copyWith({
         status: StudentPhotoSubmissionStatus.Approved,
@@ -295,6 +302,7 @@ export interface PublishStudentPhotoInput {
 }
 
 export async function publishStudentPhoto(base: BaseSchoolService, input: PublishStudentPhotoInput): Promise<Student> {
+  const repositories = repositoriesOf(base, ['attachments'])
   return base.commandExecution.execute({
     scope: await schoolCommandScope(base.actor, 'publishStudentPhoto', input.requestId),
     input: { requestId: input.requestId, studentId: input.studentId, attachmentId: input.attachmentId },
@@ -321,7 +329,7 @@ export async function publishStudentPhoto(base: BaseSchoolService, input: Publis
           updatedAt: new Date(),
         })
         await base.entities.studentPhotoSubmissions.save(superseded)
-        const previous = await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(superseded.attachmentId)
+        const previous = await repositories.attachments.forSchool!(base.actor.schoolId).findById(superseded.attachmentId)
         await releasePendingStudentPortrait(
           base,
           superseded.schoolId,
@@ -332,7 +340,7 @@ export async function publishStudentPhoto(base: BaseSchoolService, input: Publis
         )
       }
       const previous = student.photoAttachmentId
-        ? await base.repositories.attachments.forSchool!(base.actor.schoolId).findById(student.photoAttachmentId)
+        ? await repositories.attachments.forSchool!(base.actor.schoolId).findById(student.photoAttachmentId)
         : undefined
       const published = publishedStudent(student, attachment)
       await base.entities.students.save(published)

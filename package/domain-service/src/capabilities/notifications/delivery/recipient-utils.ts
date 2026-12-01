@@ -3,7 +3,7 @@ import type { SchoolRepositories } from '../../../ports/school-repositories'
 import { MessageDeliveryRecipientKind } from '@edaya/core'
 
 export async function resolveRecipientSubjectId(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardians' | 'staffMembers' | 'students' | 'teachers'>,
   recipient: Pick<NotificationRecipient, 'kind' | 'id'>,
 ): Promise<string | undefined> {
   switch (recipient.kind) {

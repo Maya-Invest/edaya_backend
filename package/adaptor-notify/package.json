@@ -20,7 +20,9 @@
   "dependencies": {
     "@edaya/core": "workspace:*",
     "drizzle-orm": "^0.39.0",
-    "@edaya/adaptor-sms": "workspace:*"
+    "@edaya/adaptor-sms": "workspace:*",
+    "@edaya/adaptor-cloudflare-email": "workspace:*",
+    "@edaya/adaptor-fcm": "workspace:*"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.4.6",

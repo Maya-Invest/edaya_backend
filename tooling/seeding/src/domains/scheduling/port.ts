@@ -15,7 +15,6 @@ export interface ScheduleSeedRecord {
   classGroupId: string
   scheduleKind?: ScheduleKind
   classSubjectId?: string
-  activityId?: string
   title: string
   isRecurring: boolean
   dayOfWeek: DayOfWeek

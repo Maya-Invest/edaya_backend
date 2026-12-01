@@ -3,7 +3,7 @@ import type { CoreHttpRequestOptions } from '../../../transport/http/core-entity
 import type { AttachmentsSeedPort } from '../port'
 import { AttachmentStatus } from '@edaya/core'
 import { withSeedPortError } from '../../../support/seed-port-error'
-import { postCoreCommand, postEntityList } from '../../../transport/http/core-entity'
+import { postCoreCommand, postEntityFindOne, postEntityList } from '../../../transport/http/core-entity'
 
 export interface CreateHttpAttachmentsSeedPortOptions {
   client: HttpSeedClient
@@ -35,7 +35,15 @@ export function createHttpAttachmentsSeedPort(
   }
 
   return {
-    saveAttachment: record => withSeedPortError('attachments.saveAttachment', async () => {
+    saveAttachment: input => withSeedPortError('attachments.saveAttachment', async () => {
+      // Submitted attendance records get server ids; attach to the record found by lesson sheet and pupil.
+      let record = input
+      if (input.attendanceMark) {
+        const mark = await postEntityFindOne(requestOptions, 'attendance', { sheetId: `lesson:${input.attendanceMark.lessonSessionId}`, studentId: input.attendanceMark.studentId }) as { id?: string } | undefined
+        if (!mark?.id)
+          throw new Error(`Attendance mark for attachment ${input.id} was not seeded`)
+        record = { ...input, ownerId: mark.id }
+      }
       const existing = await postEntityList(requestOptions, 'attachments', { id: record.id, $limit: 1 }) as { id: string, schoolId: string, ownerId: string, ownerKind: string, status: string }[]
       if (existing[0]?.status === AttachmentStatus.Ready && existing[0].schoolId === record.schoolId
         && existing[0].ownerId === record.ownerId && existing[0].ownerKind === record.ownerKind) {

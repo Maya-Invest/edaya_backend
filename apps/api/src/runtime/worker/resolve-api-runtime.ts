@@ -1,53 +1,54 @@
 /// <reference types="@cloudflare/workers-types" />
-import type { Context } from "hono";
-import { publishSchoolChanges } from "@/cron/scheduler/runtime";
-import { buildWorkerApiRuntime } from "@/runtime/worker/build-runtime";
-import { drainRequestNotifications } from "@/runtime/shared/drain-request-notifications";
-import type { AppBindings } from "@/http/bindings";
-import type { ApiRuntime } from "@/runtime/types";
+import type { Context } from 'hono'
+import type { AppBindings } from '@/http/bindings'
+import type { ApiRuntime } from '@/runtime/types'
+import { publishSchoolChanges } from '@/cron/scheduler/runtime'
+import { drainRequestNotifications, requestQueuedSchoolWork } from '@/runtime/shared/request-school-work'
+import { buildWorkerApiRuntime } from '@/runtime/worker/build-runtime'
 
 export async function resolveApiRuntime(c: Context<AppBindings>): Promise<ApiRuntime> {
-  const existing = c.var.apiRuntime;
+  const existing = c.var.apiRuntime
   if (existing) {
-    return existing;
+    return existing
   }
 
-  const runtime = await buildWorkerApiRuntime(c.env);
-  c.set("apiRuntime", runtime);
-  return runtime;
+  const runtime = await buildWorkerApiRuntime(c.env)
+  c.set('apiRuntime', runtime)
+  return runtime
 }
 
 export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<void> {
-  if (c.env.RUNTIME !== "worker") {
-    return;
+  if (c.env.RUNTIME !== 'worker') {
+    return
   }
 
-  const runtime = c.var.apiRuntime;
+  const runtime = c.var.apiRuntime
   if (!runtime) {
-    return;
+    return
   }
 
-  c.set("apiRuntime", undefined);
+  c.set('apiRuntime', undefined)
 
   const finish = async () => {
     try {
-      if (["GET", "HEAD", "OPTIONS"].includes(c.req.method))
-        return;
-      if (c.env.SCHEDULER_MODE !== "active")
-        await drainRequestNotifications(runtime, c);
-      if (c.env.SCHEDULER_MODE && c.env.SCHEDULER_MODE !== "legacy")
-        await publishSchoolChanges(runtime);
+      if (!requestQueuedSchoolWork(c))
+        return
+      if (c.env.SCHEDULER_MODE === 'active')
+        await publishSchoolChanges(runtime)
+      else
+        await drainRequestNotifications(runtime, c)
     }
     finally {
-      await runtime.close();
+      await runtime.close()
     }
-  };
-
-  const waitUntil = c.executionCtx?.waitUntil?.bind(c.executionCtx);
-  if (waitUntil) {
-    waitUntil(finish());
-    return;
   }
 
-  await finish();
+  const completion = finish()
+  try {
+    c.executionCtx.waitUntil(completion)
+  }
+  catch {
+    // Hono throws on executionCtx when a fetch has no Worker execution context.
+    await completion
+  }
 }

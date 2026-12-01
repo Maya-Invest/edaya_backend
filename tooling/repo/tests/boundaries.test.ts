@@ -34,7 +34,7 @@ describe('findBoundaryViolations', () => {
     }
     writeSource(root, path, 'function run(base: DocumentAssemblyContext<\'payments\'>) { return base.repositories.payments }')
     expect(findBoundaryViolations(IMPORT_BOUNDARY_CHECKS, root)).toEqual([])
-    writeSource(root, 'package/domain-service/src/services/workflows/finance.ts', 'this.baseService.repositories.payments.list()')
+    writeSource(root, 'package/domain-service/src/capabilities/finance/finance-workflow.ts', 'this.baseService.repositories.payments.list()')
     expect(findBoundaryViolations(IMPORT_BOUNDARY_CHECKS, root).length).toBeGreaterThan(0)
   })
 

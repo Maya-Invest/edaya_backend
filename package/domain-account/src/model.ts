@@ -21,6 +21,7 @@ export interface RecipientCooldown {
   nextResendAt: number
 }
 export interface Identifier {
+  messagingPrimary?: boolean
   id: string
   kind: IdentifierKind
   value: string
@@ -29,7 +30,7 @@ export interface Identifier {
 }
 export interface Account {
   id: string
-  status: 'active' | 'disabled'
+  status: 'active' | 'disabled' | 'pending_invitation'
   name: string
   securityVersion: number
   identifiers: Identifier[]
@@ -67,7 +68,6 @@ export interface RegistrationOffer {
   eligible: boolean
 }
 export interface AuthChallenge {
-  invitationHash?: string
   registration?: { digest: string, expiresAt: number, evidence: PrimaryEvidence, consumed: boolean }
   terms?: AcceptedTerms
   id: string

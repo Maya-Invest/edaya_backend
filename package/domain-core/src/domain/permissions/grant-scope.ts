@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { corePermissionDefinition } from './permission-catalog'
 
 const identifier = z.string().trim().min(1)
-export const grantGrainSchema = z.enum(['grade_level', 'subject', 'class_group', 'activity', 'student'])
+export const grantGrainSchema = z.enum(['grade_level', 'subject', 'class_group', 'student'])
 
 /** A missing subject selects all subjects within the explicitly named class/grade. */
 export const userScopeSelectionSchema = z.discriminatedUnion('kind', [
@@ -11,7 +11,6 @@ export const userScopeSelectionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('grade_level'), gradeLevelId: identifier }).strict(),
   z.object({ kind: z.literal('subject'), gradeLevelId: identifier, subjectId: identifier.optional(), classGroupId: identifier.optional() }).strict(),
   z.object({ kind: z.literal('class_group'), classGroupId: identifier }).strict(),
-  z.object({ kind: z.literal('activity'), activityId: identifier.optional(), classGroupId: identifier.optional() }).strict(),
   z.object({ kind: z.literal('student'), studentId: identifier }).strict(),
 ])
 
@@ -26,8 +25,6 @@ export const grantScopesSchema = z.array(grantScopeSchema).min(1).superRefine((s
   const keys = scopes.map(scope => JSON.stringify(scope))
   if (new Set(keys).size !== keys.length)
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Grant scopes must be unique' })
-  if (scopes.some(scope => scope.kind === 'activity' && !scope.activityId && !scope.classGroupId))
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Activity scope requires an activity or class; use an explicit all scope for every activity' })
 })
 
 /** Scope validation and resolution share the same exhaustive core catalog. */
@@ -63,8 +60,6 @@ export function grantScopeContains(granted: GrantScope, requested: GrantScope): 
     case 'grade_level': return requested.kind === 'grade_level' && granted.gradeLevelId === requested.gradeLevelId
     case 'subject': return requested.kind === 'subject' && granted.gradeLevelId === requested.gradeLevelId
       && (granted.subjectId === undefined || granted.subjectId === requested.subjectId)
-      && (granted.classGroupId === undefined || granted.classGroupId === requested.classGroupId)
-    case 'activity': return requested.kind === 'activity' && (granted.activityId === undefined || granted.activityId === requested.activityId)
       && (granted.classGroupId === undefined || granted.classGroupId === requested.classGroupId)
     case 'student': return requested.kind === 'student' && granted.studentId === requested.studentId
   }

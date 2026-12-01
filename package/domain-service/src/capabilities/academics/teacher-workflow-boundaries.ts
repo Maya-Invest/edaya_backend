@@ -1,10 +1,10 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { CoreEntityKey, CoreEntityMap } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import { BusinessRuleViolationError } from '@edaya/core'
 
 /** Shared by single, batch and delete paths. Named commands own lifecycle transitions. */
-export async function assertTeacherWorkflowWrite(actor: SchoolScopedActorMetadata, resource: CoreEntityKey, value: unknown, existing: unknown, repositories: SchoolRepositories) {
+export async function assertTeacherWorkflowWrite(actor: SchoolScopedActorMetadata, resource: CoreEntityKey, value: unknown, existing: unknown, repositories: Pick<SchoolRepositories, 'teacherCorrections' | 'studentDisciplinaryActions' | 'incidents'>) {
   if (resource === 'lessonSessions' && existing && value && 'sessionNote' in (value as object)
     && (value as CoreEntityMap['lessonSessions']).sessionNote !== (existing as CoreEntityMap['lessonSessions']).sessionNote) {
     throw new BusinessRuleViolationError('LOGBOOK_COMMAND_REQUIRED', 'Update the app and use the logbook editor to change lesson notes')
@@ -43,7 +43,7 @@ export async function assertTeacherWorkflowWrite(actor: SchoolScopedActorMetadat
 }
 
 /** Reading does not take over an incident. A formal staff decision does. */
-export async function recordTeacherWorkflowDecision(actor: SchoolScopedActorMetadata, resource: CoreEntityKey, value: unknown, previous: unknown, repositories: SchoolRepositories) {
+export async function recordTeacherWorkflowDecision(actor: SchoolScopedActorMetadata, resource: CoreEntityKey, value: unknown, previous: unknown, repositories: Pick<SchoolRepositories, 'teacherCorrections'>) {
   if (actor.kind !== 'staff')
     return
   const incident = resource === 'incidents' ? value as CoreEntityMap['incidents'] : undefined

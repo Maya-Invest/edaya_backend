@@ -18,8 +18,8 @@ function older(after?: HistoryBoundary) {
 
 const ordering = sql`sort_key collate "C" desc, id collate "C" desc`
 
-const attendanceAnchors = studentAttendanceHistoryRow.omit({ label: true, time: true })
-  .extend({ anchor: studentAttendanceHistoryRow.shape.id })
+const attendanceRows = studentAttendanceHistoryRow.omit({ label: true, time: true })
+  .extend({ lessonSessionId: studentAttendanceHistoryRow.shape.id.nullable() })
   .array()
 
 export class PostgresStudentHistory implements StudentHistoryPort {
@@ -43,37 +43,26 @@ export class PostgresStudentHistory implements StudentHistoryPort {
   async shortAttendanceHistory(studentId: string, scopes: AttendanceHistoryScopes) {
     const db = (transactionContext.getStore() as Executor | undefined) ?? this.db
     const { rows } = await db.execute(sql`
-      select id, to_char(date,'YYYY-MM-DD') as date, status,
-        case when attendance_id is not null then 'daily' when lesson_session_id is not null then 'lesson'
-          when activity_session_id is not null then 'activity' else 'assessment' end as "eventKind",
-        coalesce(attendance_id,lesson_session_id,activity_session_id,assessment_id) as anchor
-      from ${s.attendanceRecords}
-      where student_id = ${studentId} and ${compileResourceAccess(s.attendanceRecords, scopes.attendance)}
-      order by id collate "C" desc`)
-    const records = attendanceAnchors.parse(rows)
-    const events = new Map<string, { label: string, date: string | null, time: string | null }>()
-    const sources = [
-      ['daily', s.attendances, scopes.attendances, s.attendances.displayLabel],
-      ['lesson', s.lessonSessions, scopes.lessonSessions, s.lessonSessions.displayLabel],
-      ['activity', s.activitySessions, scopes.activitySessions, s.activitySessions.displayLabel],
-      ['assessment', s.assessments, scopes.assessments, s.assessments.title],
-    ] as const
-    for (const [kind, table, scope, label] of sources) {
-      const ids = [...new Set(records.filter(row => row.eventKind === kind).map(row => row.anchor))]
-      if (!ids.length || !scope)
-        continue
+      select ${s.attendanceRecords.id} as id, to_char(sh.date,'YYYY-MM-DD') as date, ${s.attendanceRecords.status} as status, sh.kind as "eventKind", sh.lesson_session_id as "lessonSessionId"
+      from ${s.attendanceRecords} join ${s.attendanceSheets} sh on sh.id = ${s.attendanceRecords.sheetId}
+      where ${s.attendanceRecords.studentId} = ${studentId} and ${compileResourceAccess(s.attendanceRecords, scopes.attendance)}
+      order by ${s.attendanceRecords.id} collate "C" desc`)
+    const records = attendanceRows.parse(rows)
+    const lessons = new Map<string, { label: string, date: string | null, time: string | null }>()
+    const lessonIds = [...new Set(records.flatMap(row => row.lessonSessionId ? [row.lessonSessionId] : []))]
+    if (lessonIds.length && scopes.lessonSessions) {
       const batch = await db.execute(sql`
-        select ${table.id} as id, ${label} as label, to_char(${table.startsAt},'YYYY-MM-DD') as date,
-          to_char(${table.startsAt},'HH24:MI') as time from ${table}
-        where ${inArray(table.id, ids)} and ${compileResourceAccess(table, scope)}`)
+        select ${s.lessonSessions.id} as id, ${s.lessonSessions.displayLabel} as label, to_char(${s.lessonSessions.startsAt},'YYYY-MM-DD') as date,
+          to_char(${s.lessonSessions.startsAt},'HH24:MI') as time from ${s.lessonSessions}
+        where ${inArray(s.lessonSessions.id, lessonIds)} and ${compileResourceAccess(s.lessonSessions, scopes.lessonSessions)}`)
       for (const { id, label, date, time } of batch.rows)
-        events.set(`${kind}:${id}`, { label: String(label), date: date == null ? null : String(date), time: time == null ? null : String(time) })
+        lessons.set(String(id), { label: String(label), date: date == null ? null : String(date), time: time == null ? null : String(time) })
     }
     const totals = { present: 0, absent: 0, late: 0 }
-    const items = records.map(({ anchor, ...row }) => {
+    const items = records.map(({ lessonSessionId, ...row }) => {
       totals[row.status]++
-      const event = events.get(`${row.eventKind}:${anchor}`)
-      return { ...row, date: event?.date ?? row.date, time: event?.time ?? null, label: event?.label ?? null }
+      const lesson = lessonSessionId ? lessons.get(lessonSessionId) : undefined
+      return { ...row, date: lesson?.date ?? row.date, time: lesson?.time ?? null, label: lesson?.label ?? null }
     })
     // Stable sort retains the database's bytewise descending ID order at equal display times.
     items.sort((a, b) => (b.date + (b.time ?? '')).localeCompare(a.date + (a.time ?? '')))
@@ -83,24 +72,17 @@ export class PostgresStudentHistory implements StudentHistoryPort {
   async attendancePage(input: StudentAttendanceHistoryInput, scopes: AttendanceHistoryScopes, after?: HistoryBoundary) {
     const db = (transactionContext.getStore() as Executor | undefined) ?? this.db
     const limit = input.limit ?? 30
+    const lessons = visible(s.lessonSessions, scopes.lessonSessions)
     const { rows } = await db.execute(sql`
       with records as (
-        select id, date, status, attendance_id, lesson_session_id, activity_session_id, assessment_id
-        from ${s.attendanceRecords}
-        where student_id = ${input.studentId} and ${compileResourceAccess(s.attendanceRecords, scopes.attendance)}
+        select ${s.attendanceRecords.id} as id, ${s.attendanceRecords.status} as status, sh.kind, sh.date, sh.lesson_session_id
+        from ${s.attendanceRecords} join ${s.attendanceSheets} sh on sh.id = ${s.attendanceRecords.sheetId}
+        where ${s.attendanceRecords.studentId} = ${input.studentId} and ${compileResourceAccess(s.attendanceRecords, scopes.attendance)}
       ), events as (
-        select r.id, r.date as record_date, r.status,
-          case when r.attendance_id is not null then 'daily' when r.lesson_session_id is not null then 'lesson'
-            when r.activity_session_id is not null then 'activity' else 'assessment' end as "eventKind",
-          coalesce(d.starts_at, l.starts_at, a.starts_at, e.starts_at) as starts_at,
-          coalesce(d.display_label, l.display_label, a.display_label, e.title) as label
-        from records r
-        left join ${visible(s.attendances, scopes.attendances)} d on d.id = r.attendance_id
-        left join ${visible(s.lessonSessions, scopes.lessonSessions)} l on l.id = r.lesson_session_id
-        left join ${visible(s.activitySessions, scopes.activitySessions)} a on a.id = r.activity_session_id
-        left join ${visible(s.assessments, scopes.assessments)} e on e.id = r.assessment_id
+        select r.id, r.status, r.kind as "eventKind", r.date as sheet_date, l.starts_at, l.display_label as label
+        from records r left join ${lessons} l on l.id = r.lesson_session_id
       ), dated as (
-        select id, status, "eventKind", label, to_char(coalesce(starts_at, record_date), 'YYYY-MM-DD') as date,
+        select id, status, "eventKind", label, to_char(coalesce(starts_at, sheet_date), 'YYYY-MM-DD') as date,
           to_char(starts_at, 'HH24:MI') as time from events
       ), ordered as (
         select *, date || coalesce(time, '') as sort_key from dated

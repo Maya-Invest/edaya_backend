@@ -1,8 +1,6 @@
 export { seedMinimalSchool } from './bootstrap/seed-minimal-school'
 export { createInProcessAccessSeedPort } from './domains/access/adapters/in-process'
 export type { AccessSeedPort } from './domains/access/port'
-export { createInProcessActivitiesSeedPort } from './domains/activities/adapters/in-process'
-export type { ActivitiesSeedPort } from './domains/activities/port'
 export { createInProcessAssessmentsSeedPort } from './domains/assessments/adapters/in-process'
 export type { AssessmentsSeedPort } from './domains/assessments/port'
 export { createInProcessAttachmentsSeedPort } from './domains/attachments/adapters/in-process'

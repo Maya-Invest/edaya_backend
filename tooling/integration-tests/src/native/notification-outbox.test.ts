@@ -1,5 +1,5 @@
 import type { PostgresTransactionalDb } from '@edaya/adaptor-postgres'
-import { createNotifyInvitationDeliveryPort, createNotifyNotificationGateway, createNotifyRuntimeFromDrizzle, drainPendingSchoolNotifications } from '@edaya/adaptor-notify'
+import { createNotifyInvitationDeliveryPort, createNotifyNotificationGateway, createNotifyRuntimeFromDrizzle, drainPendingSchoolNotifications, recordSchoolPhoneReceipt } from '@edaya/adaptor-notify'
 import { PostgresAtomicExecution, runMigrations, transactionContext } from '@edaya/adaptor-postgres'
 import { createSystemActorMetadata } from '@edaya/authorization'
 import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, MessageDeliveryRecipientKind, noOpFileStorage, noOpNotificationGateway, School, StaffMember, withShortName } from '@edaya/core'
@@ -116,6 +116,14 @@ test('invitation intent rolls back with business state and dispatches only after
       sends++
       return { providerMessageId: 'native-invitation' }
     } }
+    item.openInvitationToken = () => 'native-invitation-token-1234567890'
+    item.webappOrigin = 'https://app.edayaplus.com'
+    item.adapters = { businessPhone: {}, invitationPhone: {}, invitationEmail: { async sendInvitationEmail(message) {
+      expect(message.invitationToken).toBe('native-invitation-token-1234567890')
+      expect(message.inviteUrl).toBe('https://app.edayaplus.com/invite/staff/native-invitation-token-1234567890')
+      const result = await item.email.send({ from: item.from, to: message.destination, subject: message.subject, html: message.body, idempotencyKey: message.attemptId })
+      return { status: 'accepted', providerMessageId: result.providerMessageId }
+    } } }
   }
   const repo = repositories[0]!
   await repo.schools.save(new School(withShortName({ id: 'invitation-school', name: 'Invitations', timeZone: 'UTC' })))
@@ -125,7 +133,7 @@ test('invitation intent rolls back with business state and dispatches only after
     await repo.staffMembers.save(new StaffMember({ id, schoolId: 'invitation-school', firstName: 'Fixture', lastName: id, email: 'synthetic@example.test' }))
     const invitation = new AccountInvitation({ id, schoolId: 'invitation-school', kind: AccountInvitationKind.Staff, targetId: id, createdByStaffId: 'invitation-creator', contactChannel: AccountInvitationContactChannel.Email, contactValue: 'synthetic@example.test', tokenHash: `hash-${id}`, expiresAt: new Date(Date.now() + 60000) })
     await repo.accountInvitations.save(invitation)
-    await port.deliver({ invitationId: id, schoolId: invitation.schoolId, contactChannel: invitation.contactChannel, contactValue: invitation.contactValue, displayName: 'Synthetic', actorKind: invitation.kind, inviteUrl: 'https://example.test/synthetic-only', expiresAt: invitation.expiresAt, emailSubject: 'Fixture', emailBody: 'Synthetic' })
+    await port.deliver({ invitationId: id, schoolId: invitation.schoolId, contactChannel: invitation.contactChannel, contactValue: invitation.contactValue, displayName: 'Synthetic', actorKind: AccountInvitationKind.Staff, encryptedToken: 'fixture-envelope', expiresAt: invitation.expiresAt, emailSubject: 'Fixture', emailBody: 'Synthetic' })
     expect(sends).toBe(0)
     return invitation
   }
@@ -145,3 +153,138 @@ test('invitation intent rolls back with business state and dispatches only after
     { delivery_id: 'invitation-expired', status: 'cancelled' },
   ])
 }, 10000)
+
+test('business delivery pins one method and one attempt per installation and replays no submissions', async () => {
+  const profile = { kind: MessageDeliveryRecipientKind.Guardian, id: 'typed-profile', subjectId: 'typed-account' }
+  const called: string[] = []
+  let active = true
+  const typed = createNotifyRuntimeFromDrizzle({
+    db: handles[0]!.db,
+    env: {},
+    email: runtime.email,
+    sms: runtime.sms,
+    fcm: runtime.fcm,
+    adapters: {
+      invitationPhone: {},
+      businessEmail: { async sendBusinessEmail(input) {
+        called.push(input.destination)
+        return { status: 'accepted' }
+      } },
+      businessPush: { async sendBusinessPush(input) {
+        called.push(input.destination)
+        return { status: 'accepted' }
+      } },
+      businessPhone: { whatsapp: { supports: () => true, async sendBusinessPhone(input) {
+        expect(input.variables).toEqual({ studentName: 'Fixture' })
+        called.push(input.destination)
+        const receipt = { attemptId: input.attemptId, messageId: 'wa-business', destination: input.destination, timestamp: Date.now() }
+        for (const status of ['read', 'delivered', 'read'] as const)
+          await recordSchoolPhoneReceipt(runtime.sql, { ...receipt, id: `receipt-${status}`, status })
+        return { status: 'accepted', providerMessageId: receipt.messageId }
+      } } },
+    },
+    resolveSchoolRecipient: async () => active
+      ? { schoolId: 'typed-school', recipient: profile, email: 'school@example.test', phone: '+2250700000002', phoneMethod: 'whatsapp', locale: 'en', preferences: { channels: { email: true, sms: true, push: true } } }
+      : undefined,
+  })
+  const port = createNotifyNotificationGateway({ runtime: typed })
+  const event = { ...intent('typed-attempts'), schoolId: 'typed-school', eventKey: 'attendance.recorded', variables: { studentName: 'Fixture' }, recipients: [profile], enableSms: true }
+  for (const installationId of ['device-a', 'device-b'])
+    await port.registerPushDevice!({ schoolId: event.schoolId, subjectId: profile.subjectId, appId: 'guardian', installationId, profileKind: 'guardian', profileId: profile.id, provider: 'fcm', token: installationId })
+  await port.enqueue(event)
+  await Promise.all([drainPendingSchoolNotifications(typed), drainPendingSchoolNotifications(typed)])
+  await port.enqueue(event)
+  await drainPendingSchoolNotifications(typed)
+  expect(called.sort()).toEqual(['+2250700000002', 'device-a', 'device-b', 'school@example.test'])
+  expect(await runtime.sql.query('SELECT method,status,transport_status FROM notify.delivery_attempts WHERE subject_id=\'typed-account\' ORDER BY method')).toEqual([
+    { method: 'email', status: 'sent', transport_status: null },
+    { method: 'push', status: 'sent', transport_status: null },
+    { method: 'push', status: 'sent', transport_status: null },
+    { method: 'whatsapp', status: 'sent', transport_status: 'read' },
+  ])
+  active = false
+  await port.enqueue({ ...event, idempotencyKey: 'typed-revoked' })
+  await drainPendingSchoolNotifications(typed)
+  expect(called).toHaveLength(4)
+  expect(await runtime.sql.query('SELECT DISTINCT failure_reason FROM notify.job_recipients WHERE subject_id=\'typed-account\' AND status=\'cancelled\'')).toEqual([{ failure_reason: 'access_revoked' }])
+})
+
+test('invitation receipts preserve submission status and a disabled method stays skipped after re-enable', async () => {
+  const destination = '+2250700000042'
+  const schoolId = 'receipt-school'
+  const submissions: string[] = []
+  const adapter: import('@edaya/core').InvitationPhonePort = {
+    supports: phone => phone === destination,
+    async sendInvitationPhone(message) {
+      submissions.push(message.attemptId)
+      const receipt = { attemptId: message.attemptId, messageId: 'wa-invitation', destination, timestamp: Date.now() }
+      for (const status of ['delivered', 'read', 'sent', 'read'] as const)
+        await recordSchoolPhoneReceipt(runtime.sql, { ...receipt, id: `invitation-receipt-${status}`, status })
+      return { status: 'accepted', providerMessageId: receipt.messageId }
+    },
+  }
+  const adapters: import('@edaya/core').SchoolDeliveryAdapters = { invitationPhone: { whatsapp: adapter }, businessPhone: {} }
+  const typed = createNotifyRuntimeFromDrizzle({
+    db: handles[0]!.db,
+    env: {},
+    email: runtime.email,
+    sms: runtime.sms,
+    fcm: runtime.fcm,
+    adapters,
+    openInvitationToken: () => 'wa-invitation-token-1234567890',
+    webappOrigin: 'https://app.edayaplus.com',
+    resolveInvitationRecipient: async ({ invitationId }) => ({ schoolId, invitationId, contactChannel: 'phone', contactValue: destination }),
+  })
+  const port = createNotifyInvitationDeliveryPort(typed)
+  const send = (invitationId: string) => port.deliver({ invitationId, schoolId, contactChannel: 'phone', contactValue: destination, phoneMethod: 'whatsapp', schoolName: 'Fixture', displayName: 'Recipient', actorKind: AccountInvitationKind.Guardian, encryptedToken: 'fixture-envelope', expiresAt: new Date(Date.now() + 60000) })
+  await send('invitation-receipts')
+  await drainPendingSchoolNotifications(typed)
+  expect(await runtime.sql.query('SELECT purpose, method, status, transport_status FROM notify.delivery_attempts WHERE attempt_id=$1', [submissions[0]])).toEqual([
+    { purpose: 'invitation', method: 'whatsapp', status: 'sent', transport_status: 'read' },
+  ])
+  await send('invitation-disabled')
+  delete adapters.invitationPhone.whatsapp
+  await drainPendingSchoolNotifications(typed)
+  adapters.invitationPhone.whatsapp = adapter
+  await drainPendingSchoolNotifications(typed)
+  expect(submissions).toHaveLength(1)
+  expect(await runtime.sql.query(`SELECT r.status,r.failure_reason FROM notify.jobs j JOIN notify.job_recipients r USING (idempotency_key)
+    WHERE j.tenant=$1 AND j.delivery_id='invitation-disabled' AND r.channel='sms'`, [schoolId])).toEqual([{ status: 'cancelled', failure_reason: 'method_unavailable' }])
+})
+
+test('a temporary push rejection retries only the affected installation', async () => {
+  const schoolId = 'retry-school'
+  const profile = { ...recipient, id: 'retry-profile', subjectId: 'retry-account' }
+  const calls: string[] = []
+  let reject = true
+  const typed = createNotifyRuntimeFromDrizzle({
+    db: handles[0]!.db,
+    env: {},
+    email: runtime.email,
+    sms: runtime.sms,
+    fcm: runtime.fcm,
+    resolveSchoolRecipient: async () => ({ schoolId, recipient: profile, preferences: { channels: { push: true } } }),
+    adapters: { businessPhone: {}, invitationPhone: {}, businessPush: {
+      async sendBusinessPush({ destination }) {
+        calls.push(destination)
+        return reject && destination === 'device-b' ? { status: 'rejected', retryable: true, reason: 'busy' } : { status: 'accepted' }
+      },
+    } },
+  })
+  const port = createNotifyNotificationGateway({ runtime: typed })
+  for (const installationId of ['device-a', 'device-b'])
+    await port.registerPushDevice!({ schoolId, subjectId: profile.subjectId, profileId: profile.id, profileKind: 'guardian', appId: 'guardian', installationId, token: installationId, provider: 'fcm' })
+  await port.enqueue({ ...intent('push-retry'), schoolId, recipients: [profile], enablePush: true, enableEmail: false })
+  await drainPendingSchoolNotifications(typed)
+  expect([...calls].sort()).toEqual(['device-a', 'device-b'])
+  reject = false
+  await runtime.sql.execute('UPDATE notify.jobs SET next_attempt_at=NULL WHERE delivery_id=$1 AND tenant=$2', ['push-retry', schoolId])
+  await drainPendingSchoolNotifications(typed)
+  await drainPendingSchoolNotifications(typed)
+  expect(calls.sort()).toEqual(['device-a', 'device-b', 'device-b'])
+  expect(await runtime.sql.query('SELECT destination,status FROM notify.delivery_attempts WHERE subject_id=$1 ORDER BY destination,status', [profile.subjectId])).toEqual([
+    { destination: 'device-a', status: 'sent' },
+    { destination: 'device-b', status: 'failed' },
+    { destination: 'device-b', status: 'sent' },
+  ])
+})

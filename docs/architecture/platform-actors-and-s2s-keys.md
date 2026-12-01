@@ -85,3 +85,7 @@ Tenant checks use `actor.schoolId` from the key row. Platform-wide keys (one key
 | GET/POST | `/core/s2s-clients` |
 | POST | `/core/s2s-clients/{id}/revoke` |
 | POST | `/core/s2s-clients/{id}/rotate-key` |
+| POST | `/core/platform/notification-deliveries/list` |
+| POST | `/core/platform/notification-deliveries/inspect` |
+
+The two `notification-deliveries` routes need the platform action `notification_log.read` (`PLATFORM_NOTIFICATION_LOG_READ`). They read across schools, always mask contacts, and write one `notification_inspection_read_audit` row per read.

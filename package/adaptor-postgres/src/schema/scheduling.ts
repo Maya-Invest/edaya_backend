@@ -1,4 +1,4 @@
-import { boolean, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { definePerformanceIndexes } from '../postgres-indexes'
 
 export const schedules = pgTable('schedules', {
@@ -7,7 +7,6 @@ export const schedules = pgTable('schedules', {
   classGroupId: text('class_group_id').notNull(),
   scheduleKind: text('schedule_kind').notNull(),
   classSubjectId: text('class_subject_id'),
-  activityId: text('activity_id'),
   title: text('title').notNull(),
   isRecurring: boolean('is_recurring').notNull(),
   dayOfWeek: text('day_of_week'),
@@ -35,31 +34,24 @@ export const lessonSessions = pgTable('lesson_sessions', {
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
 }, table => definePerformanceIndexes('lesson_sessions', table))
 
-export const activitySessions = pgTable('activity_sessions', {
+/** One attendance call: attached to a lesson session, or the class daily attendance entry for a day. */
+export const attendanceSheets = pgTable('attendance_sheets', {
   id: text('id').primaryKey(),
   schoolId: text('school_id').notNull(),
   classGroupId: text('class_group_id').notNull(),
-  scheduleId: text('schedule_id').notNull(),
-  activityId: text('activity_id').notNull(),
+  kind: text('kind').notNull(),
+  lessonSessionId: text('lesson_session_id'),
+  date: timestamp('date', { mode: 'date' }).notNull(),
   status: text('status').notNull(),
-  isException: boolean('is_exception').notNull(),
-  startsAt: timestamp('starts_at', { mode: 'date' }).notNull(),
-  endsAt: timestamp('ends_at', { mode: 'date' }).notNull(),
-  calendarDate: timestamp('calendar_date', { mode: 'date' }).notNull(),
-  displayLabel: text('display_label').notNull(),
-  notes: text('notes'),
+  version: integer('version').notNull(),
+  draftEntries: jsonb('draft_entries').notNull(),
+  rosterStudentIds: jsonb('roster_student_ids').notNull(),
+  submittedAt: timestamp('submitted_at', { mode: 'date' }),
+  submittedBy: text('submitted_by'),
+  history: jsonb('history').notNull(),
   createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('activity_sessions', table))
-
-export const attendances = pgTable('attendances', {
-  id: text('id').primaryKey(),
-  schoolId: text('school_id').notNull(),
-  classGroupId: text('class_group_id').notNull(),
-  startsAt: timestamp('starts_at', { mode: 'date' }).notNull(),
-  endsAt: timestamp('ends_at', { mode: 'date' }).notNull(),
-  displayLabel: text('display_label').notNull(),
-  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('attendances', table))
+  updatedAt: timestamp('updated_at', { mode: 'date' }).notNull(),
+}, table => definePerformanceIndexes('attendance_sheets', table))
 
 // 16. Calendar Event Table
 
@@ -82,12 +74,9 @@ export const calendarEvents = pgTable('calendar_events', {
 
 export const attendanceRecords = pgTable('attendance_records', {
   id: text('id').primaryKey(),
+  schoolId: text('school_id').notNull(),
+  sheetId: text('sheet_id').notNull(),
   studentId: text('student_id').notNull(),
-  attendanceId: text('attendance_id'),
-  lessonSessionId: text('lesson_session_id'),
-  activitySessionId: text('activity_session_id'),
-  assessmentId: text('assessment_id'),
-  date: timestamp('date', { mode: 'date' }).notNull(),
   status: text('status').notNull(),
   justificationStatus: text('justification_status').notNull(),
   reason: text('reason'),

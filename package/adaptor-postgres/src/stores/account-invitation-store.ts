@@ -35,6 +35,7 @@ function toInsertRow(
     kind: entity.kind,
     targetId: entity.targetId,
     contactChannel: entity.contactChannel,
+    phoneMethod: entity.phoneMethod ?? null,
     contactValue: entity.contactValue,
     tokenHash: resolveTokenHash(entity, explicitTokenHash),
     status: entity.status,
@@ -53,6 +54,7 @@ function toMutableUpdateSet(entity: AccountInvitation): Omit<AccountInvitationIn
     kind: entity.kind,
     targetId: entity.targetId,
     contactChannel: entity.contactChannel,
+    phoneMethod: entity.phoneMethod ?? null,
     contactValue: entity.contactValue,
     status: entity.status,
     expiresAt: entity.expiresAt,
@@ -76,10 +78,12 @@ export class PostgresAccountInvitationStore extends PostgresStore<AccountInvitat
       return new AccountInvitation({
         id: row.id,
         schoolId: row.schoolId,
-        kind: row.kind as AccountInvitationKind,
+        kind: row.kind as AccountInvitation['kind'],
         targetId: row.targetId,
         contactChannel: row.contactChannel as AccountInvitation['contactChannel'],
+        phoneMethod: row.phoneMethod ?? undefined,
         contactValue: row.contactValue,
+        deliveryStatus: row.deliveryStatus as AccountInvitation['data']['deliveryStatus'],
         tokenHash: row.tokenHash,
         status: row.status as AccountInvitationStatus,
         expiresAt: row.expiresAt,
@@ -94,7 +98,7 @@ export class PostgresAccountInvitationStore extends PostgresStore<AccountInvitat
     super(
       asStoreDatabase(db),
       schema.accountInvitations,
-      entity => ({ ...toInsertRow(entity), acceptedAt: entity.acceptedAt ?? null, acceptedSubjectId: entity.acceptedSubjectId ?? null, lastSentAt: entity.lastSentAt ?? null }),
+      entity => ({ ...toInsertRow(entity), deliveryStatus: entity.data.deliveryStatus, phoneMethod: entity.phoneMethod ?? null, acceptedAt: entity.acceptedAt ?? null, acceptedSubjectId: entity.acceptedSubjectId ?? null, lastSentAt: entity.lastSentAt ?? null }),
       mapRow,
     )
 

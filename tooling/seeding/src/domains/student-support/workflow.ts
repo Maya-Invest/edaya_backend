@@ -20,11 +20,8 @@ export async function seedDevStudentSupport(
       id: profile.id,
       studentId: profile.studentId,
       bloodType: profile.bloodType ?? undefined,
-      allergies: profile.allergies ?? 'Aucune',
-      medicalConditions: profile.medicalConditions ?? 'Aucune',
-      medications: profile.medications ?? undefined,
-      clinicalNotes: profile.clinicalNotes ?? undefined,
-      lastVisit: profile.lastVisit ? seedDateTime(String(profile.lastVisit).slice(0, 10)) : undefined,
+      allergies: profile.allergies ?? undefined,
+      emergencyProtocols: profile.emergencyProtocols ?? undefined,
     })
   }
 

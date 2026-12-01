@@ -1,4 +1,5 @@
-import { MessageDeliveryRecipientKind, noOpNotificationGateway, RecordingNotificationGateway } from '@edaya/core'
+import { MessageDeliveryRecipientKind, noOpNotificationGateway } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { describe, expect, test } from 'bun:test'
 
 describe('notification gateway adapters', () => {

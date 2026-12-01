@@ -113,7 +113,6 @@ const failureResources = {
   messageDeliveryRepository: 'messageDeliveries',
   reportCardResultRepository: 'results',
   lessonSessionRepository: 'lessonSessions',
-  activitySessionRepository: 'activitySessions',
   studentClassEnrollmentRepository: 'enrollments',
   studentFeeRepository: 'studentCharges',
 } as const
@@ -208,7 +207,7 @@ export async function createTestApp(actor?: ActorMetadata, options: { owner?: bo
     classSubjectMatterRepository: schoolRepositories.classSubjectMatters,
     classSubjectProgressRepository: schoolRepositories.classSubjectProgress,
     lessonSessionRepository: schoolRepositories.lessonSessions,
-    attendanceOccurrenceRepository: schoolRepositories.attendances,
+    attendanceSheetRepository: schoolRepositories.attendanceSheets,
     assessmentRepository: schoolRepositories.assessments,
     attendanceRepository: schoolRepositories.attendance,
     assessmentResultRepository: schoolRepositories.assessmentResults,

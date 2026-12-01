@@ -74,7 +74,6 @@ export interface DashboardAreaHealthFinance {
 export interface DashboardAreaHealthSchoolLife {
   openIncidentCount: number
   highSeverityIncidentCount: number
-  activeActivityCount: number
   unresolvedDisciplineCount: number
 }
 
@@ -427,7 +426,6 @@ export async function buildSchoolOverview(
     classGroups,
     payments,
     studentDisciplinaryActions,
-    activities,
     academicPeriod,
   ] = await Promise.all([
     repositories.students.list({ schoolId: input.schoolId }),
@@ -446,7 +444,6 @@ export async function buildSchoolOverview(
     repositories.classGroups.list({ academicYearId: input.academicYearId }),
     repositories.payments.list(),
     repositories.studentDisciplinaryActions.list({ schoolId: input.schoolId }),
-    repositories.activities.list({ schoolId: input.schoolId }),
     repositories.academicPeriods.findById(input.academicPeriodId),
   ])
 
@@ -489,8 +486,14 @@ export async function buildSchoolOverview(
   )
   const unpublishedReportCardCount = Math.max(0, studentCount - studentsWithPublished.size)
 
+  const sheetDates = new Map(((await (repositories as Partial<SchoolRepositories>).attendanceSheets?.list?.({})) ?? []).map(sheet => [sheet.id, sheet.date]))
   const schoolAttendance = attendanceRecords.filter(record => studentIds.has(record.studentId))
-  const todayAttendance = schoolAttendance.filter(record => isSameDay(record.date, referenceDate))
+  // A mark's day is its sheet's day; daily sheet ids carry it as daily:<class>:<yyyy-mm-dd>.
+  const markDay = (sheetId: string) => sheetDates.get(sheetId) ?? (/:(\d{4}-\d{2}-\d{2})$/.exec(sheetId)?.[1] ? new Date(`${/:(\d{4}-\d{2}-\d{2})$/.exec(sheetId)![1]}T00:00:00.000Z`) : undefined)
+  const todayAttendance = schoolAttendance.filter((record) => {
+    const day = markDay(record.sheetId)
+    return day !== undefined && isSameDay(day, referenceDate)
+  })
   const absencesToday = todayAttendance.filter(record => record.status === AttendanceStatus.Absent).length
   const attendanceRateToday = todayAttendance.length > 0
     ? roundRate(
@@ -585,10 +588,6 @@ export async function buildSchoolOverview(
     action => action.status === StudentDisciplinaryActionStatus.Active,
   ).length
 
-  const activeActivityCount = activities.filter(
-    activity => activity.endDate >= referenceDate && activity.startDate <= weekEnd,
-  ).length
-
   const staffById = new Map(
     staffMembers.map(staff => [staff.id, { firstName: staff.firstName, lastName: staff.lastName }]),
   )
@@ -629,7 +628,6 @@ export async function buildSchoolOverview(
     schoolLife: {
       openIncidentCount: openIncidents.length,
       highSeverityIncidentCount,
-      activeActivityCount,
       unresolvedDisciplineCount,
     },
   }

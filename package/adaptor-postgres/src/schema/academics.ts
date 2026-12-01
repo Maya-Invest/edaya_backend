@@ -70,7 +70,6 @@ export const subjectCategories = pgTable('subject_categories', {
 }, table => definePerformanceIndexes('subject_categories', table))
 
 export const subjects = pgTable('subjects', {
-  legacyCode: text('legacy_code'),
   disciplineId: text('discipline_id'),
   id: text('id').primaryKey(),
   schoolId: text('school_id').notNull(),
@@ -138,7 +137,7 @@ export const classSubjects = pgTable('class_subjects', {
   completedPercentage: integer('completed_percentage').notNull().default(0),
 }, table => [...definePerformanceIndexes('class_subjects', table), uniqueIndex('class_subjects_class_subject_uidx').on(table.classGroupId, table.subjectId)])
 
-// 28. Activity Table (school program / club)
+// 25. Class Subject Matter Table
 
 export const classSubjectMatters = pgTable('class_subject_matters', {
   id: text('id').primaryKey(),
@@ -169,45 +168,6 @@ export const classSubjectProgress = pgTable('class_subject_progress', {
   index('logbook_chapter_idx').on(table.classSubjectMatterId),
   check('logbook_counted_or_legacy_zero', sql`${table.completed} IS NOT NULL OR ${table.legacyPercentage} IS NOT DISTINCT FROM 0`),
 ])
-
-// 27. Assessment Table
-
-export const activities = pgTable('activities', {
-  shortName: text('short_name').notNull(),
-  id: text('id').primaryKey(),
-  schoolId: text('school_id').notNull(),
-  name: text('name').notNull(),
-  category: text('category').notNull(),
-  coach: text('coach').notNull(),
-  schedule: text('schedule').notNull(),
-  participants: integer('participants').notNull(),
-  capacity: integer('capacity').notNull(),
-  description: text('description').notNull(),
-  startDate: timestamp('start_date', { mode: 'date' }).notNull(),
-  endDate: timestamp('end_date', { mode: 'date' }).notNull(),
-  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('activities', table))
-
-// 29. Activity Enrollment Table
-
-export const activityEnrollments = pgTable('activity_enrollments', {
-  id: text('id').primaryKey(),
-  activityId: text('activity_id').notNull(),
-  studentId: text('student_id').notNull(),
-  status: text('status').notNull(),
-  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('activity_enrollments', table))
-
-// 29b. Class Activity Enrollment Table
-
-export const classActivityEnrollments = pgTable('class_activity_enrollments', {
-  id: text('id').primaryKey(),
-  activityId: text('activity_id').notNull(),
-  classGroupId: text('class_group_id').notNull(),
-  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
-}, table => definePerformanceIndexes('class_activity_enrollments', table))
-
-// 30. Class Subject Matter Table
 
 export const studentSubjectEnrollments = pgTable('student_subject_enrollments', {
   id: text('id').primaryKey(),

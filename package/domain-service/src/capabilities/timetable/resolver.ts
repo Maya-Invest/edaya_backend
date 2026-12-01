@@ -495,7 +495,7 @@ export function weekKeysInRange(startDate: Date, endDate: Date): string[] {
 }
 
 export async function collectNonSchoolDates(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'calendarEvents'>,
   classGroup: ClassGroup,
   academicYearId: string,
   _startDate: Date,
@@ -523,7 +523,7 @@ function formatTimetableWorkloadViolation(first: UnmetTimetableWorkload): string
 }
 
 export async function resolveWeeklyTemplateSpace(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'periodDefinitions'>,
   academicYearId: string,
   options: { excludeBreakSlots?: boolean } = {},
 ): Promise<ResolvedTimetableCell[]> {
