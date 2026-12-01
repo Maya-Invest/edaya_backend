@@ -249,6 +249,8 @@ Then `bun run verify` before opening a PR. Webapp tests run from **edaya_fronten
 
 ## Testing
 
+The [draft backend testing specification](./docs/proposals/backend-testing.md) sets a time budget for integration (about 5 minutes in CI today, target 2), how coverage is shown to be preserved, the proposed adaptor contracts and environment checks, and how existing suites will move.
+
 Tests are split by layer. **`bun run test`** runs Turbo unit tests only. **`bun run test:integration`** runs package SQL/composition tests plus service, HTTP, seed and native PostgreSQL slices (see [test-pyramid-plan.md](./docs/sprints/test-pyramid-plan.md)).
 
 | Layer | Package / path | What to test here |

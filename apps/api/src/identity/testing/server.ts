@@ -2,6 +2,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { serve } from '@hono/node-server'
 import api from '@/app'
 import { runCronHeartbeatWithRuntime } from '@/cron/run-scheduled-cron'
+import { publishSchoolChanges, tickScheduler } from '@/cron/scheduler/runtime'
 import { getApiRuntime, resetApiRuntimesForTests } from '@/runtime/local/registry'
 import { parseRuntimeEnv } from '@/runtime/shared/env'
 import { loadLocalProcessEnv } from '@/runtime/shared/env/local-loader'
@@ -63,9 +64,28 @@ export async function startTestingServer(source: Record<string, string | undefin
       : undefined,
   })
   attachIdentityRuntime(apiEnv, test.runtime)
+  const fixtureToken = source.EDAYA_FIXTURE_READY_TOKEN
+  // The owned fixture settles queued background work (notifications, outbox, scheduled jobs) once
+  // seeding ends, so tests never start while a backlog is processed in one long blocking turn.
+  const settle = async () => {
+    const runtime = await getApiRuntime(apiEnv)
+    const deadline = Date.now() + 10 * 60_000
+    let dispatched = 0
+    while (Date.now() < deadline) {
+      await publishSchoolChanges(runtime)
+      const count = await tickScheduler(runtime, Date.now())
+      dispatched += count
+      if (count === 0)
+        return Response.json({ dispatched })
+    }
+    return Response.json({ dispatched, settled: false }, { status: 504 })
+  }
   const server = serve({ hostname: '127.0.0.1', port, fetch: (request) => {
+    const path = new URL(request.url).pathname
+    if (fixtureToken && path === '/auth/edaya/testing/settle' && request.method === 'POST')
+      return request.headers.get('x-edaya-fixture-token') === fixtureToken ? settle() : new Response(null, { status: 403 })
     // Private testing routes exist only in this explicitly isolated entry.
-    if (new URL(request.url).pathname.startsWith('/auth/edaya/testing/'))
+    if (path.startsWith('/auth/edaya/testing/'))
       return test.app.fetch(request, env)
     return api.fetch(request, apiEnv)
   } })

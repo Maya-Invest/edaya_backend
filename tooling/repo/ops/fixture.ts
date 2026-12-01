@@ -34,8 +34,13 @@ export async function fixture(command: string[], cwd: string): Promise<void> {
   try {
     await start('apps/api/src/identity/entries/testing.ts', 'api', `${api}/reference`)
     await start('tooling/repo/dev/local-files.ts', 'files', `${env.LOCAL_FILES_URL}/health`)
-    if (process.env.EDAYA_FIXTURE_SEED === 'true')
+    if (process.env.EDAYA_FIXTURE_SEED === 'true') {
       await services.run(['bun', '--no-env-file', 'tooling/repo/ops/main.ts', 'ops', 'seed'], { env })
+      // Seeding queues notifications and jobs; process them before any test runs.
+      const settled = await fetch(`${api}/auth/edaya/testing/settle`, { method: 'POST', headers: { 'x-edaya-fixture-token': token } })
+      if (!settled.ok)
+        throw new Error(`Fixture background work did not settle: HTTP ${settled.status}`)
+    }
     await services.run(command, { cwd, env, timeout: 150 * 60000 })
   }
   finally {
