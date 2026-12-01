@@ -109,6 +109,12 @@ export async function startTestingServer(source: Record<string, string | undefin
     // subsequent heartbeats to finish grading, billing, imports and documents.
     stopBackground = startFixtureBackgroundTasks(async () => {
       const runtime = await getApiRuntime(apiEnv)
+      // As the local server does in active mode: publish and dispatch what requests queued,
+      // including invitations, which are written outside the school transaction.
+      if (apiEnv.SCHEDULER_MODE === 'active') {
+        await publishSchoolChanges(runtime)
+        await tickScheduler(runtime, Date.now())
+      }
       const asOf = new Date()
       await runCronHeartbeatWithRuntime(runtime, { asOf, requestIdPrefix: `fixture:${asOf.toISOString()}` })
     }, () => {

@@ -8,6 +8,20 @@ export function trackRequestSchoolWork(handler: MiddlewareHandler<AppBindings>):
   return (c, next) => observeSchoolWork(() => c.set('schoolWorkCommitted', true), () => handler(c, next))
 }
 
+const READ_ROUTE = /\/core\/(?:queries\/|entities\/[^/]+\/(?:list|one|count)$)/
+
+/**
+ * Whether the request may have queued background work. A school transaction flags scheduler work it
+ * commits, but notification jobs (identity invitations included) are written through the notification
+ * store's own connection and never flag the request, so every mutating request counts. Reads, including
+ * the POST query and entity list/one/count routes, do not.
+ */
+export function requestQueuedSchoolWork(c: Context<AppBindings>): boolean {
+  if (c.var.schoolWorkCommitted)
+    return true
+  return !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method) && !READ_ROUTE.test(c.req.path)
+}
+
 /** Send queued school notifications and invitations after the request has committed. */
 export async function drainRequestNotifications(
   runtime: ApiRuntime | undefined,
