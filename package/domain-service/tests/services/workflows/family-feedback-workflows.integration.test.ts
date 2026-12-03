@@ -284,6 +284,10 @@ describe('FamilyFeedbackServiceWorkflow', () => {
     const warnAt = new Date(closesAt.getTime() + FAMILY_FEEDBACK_RETENTION_MS - FAMILY_FEEDBACK_PURGE_WARN_MS + 1000)
     await systemWorkflow.advanceFamilyFeedbackCampaigns(warnAt)
     expect(notifications.enqueued.some(n => n.eventKey === 'family_feedback.purge_reminder')).toBe(true)
+    // Campaign dates are written in the recipient's language, never as raw ISO dates.
+    expect(notifications.enqueued.find(n => n.eventKey === 'family_feedback.purge_reminder')?.variables).toMatchObject({
+      purgeAtLabel: expect.stringMatching(/^(?!\d{4}-\d{2}-\d{2}$).*2026/),
+    })
 
     await staff.publishFamilyFeedbackCampaign({ requestId: 'sched-pub', id: 'camp-sched' })
     const archived = await staff.archiveFamilyFeedbackCampaign({ requestId: 'sched-arch', id: 'camp-sched' })

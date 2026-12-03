@@ -16,6 +16,8 @@ export type NotificationPreviewEvent = EventNotificationTemplateKey | 'account_i
 
 /** Fixed sample time used by every preview, so previews are stable. */
 const SAMPLE_AT = new Date('2026-11-05T08:30:00Z')
+const SAMPLE_CLOSES_AT = new Date('2026-11-20T12:00:00Z')
+const SAMPLE_PURGE_AT = new Date('2026-12-01T12:00:00Z')
 const SAMPLE_END = new Date('2026-11-05T09:30:00Z')
 export const SAMPLE_INVITE_URL = 'https://app.edaya.example/invite/guardian/sample'
 
@@ -36,10 +38,10 @@ export function sampleVariables(key: NotificationPreviewEvent, locale: Notificat
     case 'calendar.event_reminder': return { ...common, eventTitle: fr ? 'Sortie au musée' : 'Museum trip', startDate: formatNotificationDate(SAMPLE_AT, timeZone, locale), endDate: formatNotificationDate(SAMPLE_AT, timeZone, locale), dateRange: formatNotificationDateRange(SAMPLE_AT, SAMPLE_AT, timeZone, locale), scopeLabel: labelWholeSchool(locale) }
     case 'student_photo.approved': return common
     case 'student_photo.rejected': return { ...common, rejectionReason: fr ? 'Le visage n’est pas visible.' : 'The face is not visible.' }
-    case 'family_feedback.opened': return { ...common, closesAtLabel: '2026-11-20', targetCount: '8' }
-    case 'family_feedback.reminder': return { ...common, closesAtLabel: '2026-11-20', pendingCount: '3' }
+    case 'family_feedback.opened': return { ...common, closesAtLabel: formatNotificationDate(SAMPLE_CLOSES_AT, timeZone, locale), targetCount: '8' }
+    case 'family_feedback.reminder': return { ...common, closesAtLabel: formatNotificationDate(SAMPLE_CLOSES_AT, timeZone, locale), pendingCount: '3' }
     case 'family_feedback.published': return { ...common, targetCount: '8' }
-    case 'family_feedback.purge_reminder': return { ...common, purgeAtLabel: '2026-12-01' }
+    case 'family_feedback.purge_reminder': return { ...common, purgeAtLabel: formatNotificationDate(SAMPLE_PURGE_AT, timeZone, locale) }
     case 'account_invitation': return { schoolName, inviteeName: 'Moussa Diallo', inviteUrl: '{{inviteUrl}}', expiresAt: formatNotificationDate(SAMPLE_END, timeZone, locale), actorKind: AccountInvitationKind.Guardian }
   }
 }

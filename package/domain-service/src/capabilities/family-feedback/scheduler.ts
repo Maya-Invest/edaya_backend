@@ -63,7 +63,7 @@ export async function advanceFamilyFeedbackCampaigns(ctx: FamilyFeedbackContext,
           await notifyFamilyFeedbackPurgeWarning(
             ctx.baseService,
             campaign,
-            cutoff.toISOString().slice(0, 10),
+            cutoff,
             await staffIdsWithCampaignManage(ctx.baseService, campaign.academicYearId),
           )
           processed += 1

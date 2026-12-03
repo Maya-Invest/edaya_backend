@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { NotificationTriggerRegistration } from '../notification-trigger-registry'
 import { CALENDAR_EVENT_REMINDER_EVENT_KEY, CALENDAR_EVENT_REMINDER_LEAD_HOURS, CalendarEventKind } from '@edaya/core'
 import { repositoriesOf } from '../../shared/repositories'
@@ -21,6 +22,23 @@ export function calendarEventReminderDeliverAfter(startDate: Date): Date {
   const deliverAfter = new Date(startDate)
   deliverAfter.setUTCHours(deliverAfter.getUTCHours() - CALENDAR_EVENT_REMINDER_LEAD_HOURS)
   return deliverAfter
+}
+
+/** Reminder values in each recipient language; shared by the trigger and the scheduled scan. */
+export async function calendarEventReminderVariables(
+  repositories: Parameters<typeof resolveCalendarEventScopeLabel>[0] & Parameters<typeof resolveSchoolContext>[0],
+  entity: CalendarEvent,
+): Promise<(locale: NotificationLocale) => Record<string, string>> {
+  const { schoolName, timeZone } = await resolveSchoolContext(repositories, entity.schoolId)
+  const scopeLabels = { fr: await resolveCalendarEventScopeLabel(repositories, entity, 'fr'), en: await resolveCalendarEventScopeLabel(repositories, entity, 'en') }
+  return locale => ({
+    schoolName,
+    eventTitle: entity.title,
+    startDate: formatNotificationDate(entity.startDate, timeZone, locale),
+    endDate: formatNotificationDate(entity.endDate, timeZone, locale),
+    dateRange: formatNotificationDateRange(entity.startDate, entity.endDate, timeZone, locale),
+    scopeLabel: scopeLabels[locale],
+  })
 }
 
 export function calendarEventReminderPredicate(
@@ -77,19 +95,10 @@ export const calendarEventReminderTrigger: NotificationTriggerRegistration<Calen
       return null
     }
 
-    const { schoolName, timeZone } = await resolveSchoolContext(repositories, entity.schoolId)
-    const scopeLabels = { fr: await resolveCalendarEventScopeLabel(repositories, entity, 'fr'), en: await resolveCalendarEventScopeLabel(repositories, entity, 'en') }
     const content = await renderNotificationEnqueueContent(context.templateService, {
       schoolId: entity.schoolId,
       templateKey: CALENDAR_EVENT_REMINDER_EVENT_KEY,
-      variables: locale => ({
-        schoolName,
-        eventTitle: entity.title,
-        startDate: formatNotificationDate(entity.startDate, timeZone, locale),
-        endDate: formatNotificationDate(entity.endDate, timeZone, locale),
-        dateRange: formatNotificationDateRange(entity.startDate, entity.endDate, timeZone, locale),
-        scopeLabel: scopeLabels[locale],
-      }),
+      variables: await calendarEventReminderVariables(repositories, entity),
     })
 
     return {

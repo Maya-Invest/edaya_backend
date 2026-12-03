@@ -22,8 +22,17 @@ function byAudience(templates: InvitationTemplates): InvitationTemplatesByAudien
     : { family: templates as Record<DeliveryLocale, SchoolTemplate>, staff: templates as Record<DeliveryLocale, SchoolTemplate> }
 }
 
-/** Values an invitation template body may use, in this order. */
-const INVITATION_PARAMETERS = ['inviteeName', 'schoolName', 'expiresAt'] as const
+/** `workspaceLabel` fills the approved copy "your EDaya {{3}} account" / "votre espace {{3}} EDaya". */
+export const INVITATION_WORKSPACE_LABELS: Record<InvitationAudience, Record<DeliveryLocale, string>> = {
+  family: { fr: 'Famille', en: 'Family' },
+  staff: { fr: 'de travail', en: 'work space' },
+}
+
+/** Invitation bodies start with inviteeName, schoolName; an optional third value is the expiry date or the workspace label. */
+function validInvitationParameters(parameters: readonly string[]): boolean {
+  return parameters.length > 0 && parameters.length <= 3 && parameters.every((parameter, index) =>
+    index < 2 ? parameter === ['inviteeName', 'schoolName'][index] : parameter === 'expiresAt' || parameter === 'workspaceLabel')
+}
 export interface WhatsAppConnection { token: string, phoneId: string, version: string }
 interface Component { type: 'body' | 'button', sub_type?: 'url', index?: '0', parameters: { type: 'text', text: string }[] }
 
@@ -32,12 +41,12 @@ export function validateSchoolTemplates(catalog: Record<string, Record<DeliveryL
     for (const locale of ['fr', 'en'] as const) {
       const template = catalog[key]?.[locale]
       const allowed: readonly string[] = NOTIFICATION_TEMPLATE_VARIABLES[key]
-      if (!template || !/^[a-z0-9_]+$/.test(template.name) || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(template.language) || !Array.isArray(template.parameters) || !template.parameters.every(parameter => allowed.includes(parameter)))
+      if (!template || !/^[a-z0-9_]+$/.test(template.name) || !/^[a-z]{2}(?:_[A-Z]{2})?$/.test(template.language) || !Array.isArray(template.parameters) || (purpose === 'business' && !template.parameters.every(parameter => allowed.includes(parameter))))
         throw new Error(`Invalid WhatsApp template ${key}/${locale}`)
       if (purpose === 'business' && template.buttonBaseUrl !== undefined)
         throw new Error(`Invalid WhatsApp business parameters for ${key}/${locale}`)
-      // Invitation bodies use a leading run of inviteeName, schoolName, expiresAt; the URL button carries "{role}/{token}".
-      if (purpose === 'invitation' && (template.parameters.length === 0 || template.parameters.some((parameter, index) => parameter !== INVITATION_PARAMETERS[index]) || typeof template.buttonBaseUrl !== 'string' || !/^https:\/\/[^/]+\/(?:invite|account_linking)\/$/.test(template.buttonBaseUrl)))
+      // The invitation URL button carries "{role}/{token}".
+      if (purpose === 'invitation' && (!validInvitationParameters(template.parameters) || typeof template.buttonBaseUrl !== 'string' || !/^https:\/\/[^/]+\/(?:invite|account_linking)\/$/.test(template.buttonBaseUrl)))
         throw new Error(`Invalid WhatsApp invitation parameters for ${key}/${locale}`)
     }
   }
@@ -151,10 +160,12 @@ export class WhatsAppInvitationPhone extends WhatsAppPhone implements Invitation
   }
 
   private format(message: InvitationMessage): { template: SchoolTemplate, components: Component[] | undefined, parameters: string[], buttonUrl: string } {
-    const template = this.templates[invitationAudience(message.actorKind)][message.locale]
-    const components = body(template.parameters, { ...message })
+    const audience = invitationAudience(message.actorKind)
+    const template = this.templates[audience][message.locale]
+    const values: Record<string, unknown> = { ...message, workspaceLabel: INVITATION_WORKSPACE_LABELS[audience][message.locale] }
+    const components = body(template.parameters, values as Record<string, string>)
     const buttonPath = `${message.actorKind}/${encodeURIComponent(message.invitationToken)}`
-    return { template, components: components && message.invitationToken.trim() ? [...components, button(buttonPath)] : undefined, parameters: template.parameters.map(key => String((message as unknown as Record<string, unknown>)[key] ?? '')), buttonUrl: `${template.buttonBaseUrl ?? ''}${buttonPath}` }
+    return { template, components: components && message.invitationToken.trim() ? [...components, button(buttonPath)] : undefined, parameters: template.parameters.map(key => String(values[key] ?? '')), buttonUrl: `${template.buttonBaseUrl ?? ''}${buttonPath}` }
   }
 
   async sendInvitationPhone(message: InvitationMessage): Promise<SubmissionResult> {

@@ -27,7 +27,7 @@
   "WHATSAPP_BUSINESS_ACCOUNT_ID": "1418705638002811",
   "WHATSAPP_API_VERSION": "v26.0",
   "WHATSAPP_AUTH_TEMPLATES": "{\"fr\":{\"name\":\"authentification_edaya\",\"language\":\"fr\"},\"en\":{\"name\":\"authentification_edaya_en\",\"language\":\"en\"}}",
-  "WHATSAPP_INVITATION_TEMPLATES": "{\"family\":{\"fr\":{\"name\":\"account_staging_family_invitation\",\"language\":\"fr\",\"parameters\":[\"inviteeName\",\"schoolName\"],\"buttonBaseUrl\":\"https://staging.app.edayaplus.com/account_linking/\"},\"en\":{\"name\":\"account_staging_family_invitation\",\"language\":\"en\",\"parameters\":[\"inviteeName\",\"schoolName\"],\"buttonBaseUrl\":\"https://staging.app.edayaplus.com/account_linking/\"}},\"staff\":{\"fr\":{\"name\":\"account_staging_staff_invitation\",\"language\":\"fr\",\"parameters\":[\"inviteeName\",\"schoolName\"],\"buttonBaseUrl\":\"https://staging.app.edayaplus.com/account_linking/\"},\"en\":{\"name\":\"account_staging_staff_invitation\",\"language\":\"en\",\"parameters\":[\"inviteeName\",\"schoolName\"],\"buttonBaseUrl\":\"https://staging.app.edayaplus.com/account_linking/\"}}}",
+  "WHATSAPP_INVITATION_TEMPLATES": "{\"fr\":{\"name\":\"account_staging_invitation\",\"language\":\"fr\",\"parameters\":[\"inviteeName\",\"schoolName\",\"workspaceLabel\"],\"buttonBaseUrl\":\"https://staging.app.edayaplus.com/account_linking/\"},\"en\":{\"name\":\"account_staging_invitation\",\"language\":\"en\",\"parameters\":[\"inviteeName\",\"schoolName\",\"workspaceLabel\"],\"buttonBaseUrl\":\"https://staging.app.edayaplus.com/account_linking/\"}}",
   "sms_routes": [{ "prefix": "+225", "provider": "africas_talking" }],
   "AFRICAS_TALKING_USERNAME": "atoumbre",
   "AFRICAS_TALKING_SANDBOX": "false",

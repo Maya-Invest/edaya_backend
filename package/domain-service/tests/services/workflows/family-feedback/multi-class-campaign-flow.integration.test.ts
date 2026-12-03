@@ -190,6 +190,10 @@ describe('multi-class family feedback campaign workflow', () => {
     const gua1Opened = openedNotifications.find(n => n.recipients[0]?.id === 'gua-1')
     // gua-1 has 3 slots across 2 children (stu-a-1 Math, stu-a-1 French, stu-b-1 Math)
     expect(gua1Opened?.variables).toMatchObject({ targetCount: '3' })
+    // The closing date is written in the recipient's language, never as a raw ISO date.
+    expect(gua1Opened?.variables).toMatchObject({
+      closesAtLabel: expect.stringMatching(new RegExp(`^(?!\\d{4}-\\d{2}-\\d{2}$).*${closesAt.getUTCFullYear()}`)),
+    })
     expect(gua1Opened?.metadata).toMatchObject({ route: '/inbox/avis' })
 
     const detail = await staff.getFamilyFeedbackCampaign({ id: 'camp-multi' })

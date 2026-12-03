@@ -50,6 +50,12 @@ describe('scanCalendarEventReminders', () => {
       },
     })
     expect(gateway.enqueued[0]?.title).toContain('Science fair')
+    // Dates are written in each recipient language, like the event-triggered reminder, never as raw ISO dates.
+    expect(gateway.enqueued[0]?.variables).toMatchObject({
+      startDate: expect.stringMatching(/(?:Jun|juin).*2026/),
+      dateRange: expect.stringContaining('–'),
+      scopeLabel: expect.stringMatching(/\S/),
+    })
   })
 
   test('skips holidays, expired events, other schools, and events without recipients', async () => {

@@ -125,11 +125,47 @@ test('guardians get the family template and staff and teachers the staff templat
   })
 })
 
+/** Mirrors the approved single Meta template: name, school and workspace label, and an /account_linking/{{1}} button. */
+const singleTemplates = {
+  fr: { name: 'account_prod_invitation', language: 'fr', parameters: ['inviteeName', 'schoolName', 'workspaceLabel'], buttonBaseUrl: 'https://app.edayaplus.com/account_linking/' },
+  en: { name: 'account_prod_invitation', language: 'en', parameters: ['inviteeName', 'schoolName', 'workspaceLabel'], buttonBaseUrl: 'https://app.edayaplus.com/account_linking/' },
+}
+
+test('one template per language fills the workspace label from the invitee role', async () => {
+  const sent: string[] = []
+  const invitation = new WhatsAppInvitationPhone(client(sent as unknown[]), singleTemplates)
+  const base = { ...message, invitationId: 'i', schoolName: 'Lycée', inviteeName: 'Awa', invitationToken: 'tok', inviteUrl: '', expiresAt: '12 déc.' }
+  const cases = [
+    [AccountInvitationKind.Guardian, 'fr', 'Famille'],
+    [AccountInvitationKind.Guardian, 'en', 'Family'],
+    [AccountInvitationKind.Teacher, 'fr', 'de travail'],
+    [AccountInvitationKind.Staff, 'en', 'work space'],
+  ] as const
+  for (const [actorKind, locale, label] of cases) {
+    expect((await invitation.sendInvitationPhone({ ...base, actorKind, locale })).status).toBe('accepted')
+    const { template } = JSON.parse(sent.at(-1)!)
+    expect(template.name).toBe('account_prod_invitation')
+    expect(template.language.code).toBe(locale)
+    expect(template.components).toEqual([
+      { type: 'body', parameters: ['Awa', 'Lycée', label].map(text => ({ type: 'text', text })) },
+      { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: `${actorKind}/tok` }] },
+    ])
+  }
+  expect(await invitation.previewInvitationPhone({ ...base, actorKind: AccountInvitationKind.Guardian, locale: 'fr' })).toMatchObject({
+    available: true,
+    content: { buttons: [{ url: 'https://app.edayaplus.com/account_linking/guardian/tok' }], whatsapp: { templateName: 'account_prod_invitation', language: 'fr', parameters: ['Awa', 'Lycée', 'Famille'] } },
+  })
+})
+
 test('invitation templates must use the approved value order and an invite or account_linking button', () => {
   const bad = (change: Record<string, unknown>) => () => new WhatsAppInvitationPhone(client([]), { ...audienceTemplates, staff: { ...audienceTemplates.staff, fr: { ...audienceTemplates.staff.fr, ...change } } })
   expect(bad({ parameters: ['schoolName', 'inviteeName'] })).toThrow()
   expect(bad({ parameters: [] })).toThrow()
   expect(bad({ buttonBaseUrl: 'https://app.edayaplus.com/other/' })).toThrow()
   expect(bad({ buttonBaseUrl: 'http://app.edayaplus.com/account_linking/' })).toThrow()
+  expect(bad({ parameters: ['inviteeName', 'workspaceLabel'] })).toThrow()
+  expect(bad({ parameters: ['inviteeName', 'schoolName', 'workspaceLabel', 'expiresAt'] })).toThrow()
+  expect(bad({ parameters: ['inviteeName', 'schoolName', 'inviteUrl'] })).toThrow()
   expect(bad({ parameters: ['inviteeName', 'schoolName', 'expiresAt'] })).not.toThrow()
+  expect(bad({ parameters: ['inviteeName', 'schoolName', 'workspaceLabel'] })).not.toThrow()
 })

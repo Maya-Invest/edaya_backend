@@ -3,11 +3,11 @@ import type { CronJobResult, SchoolCronJobContext } from '../cron-job-context'
 import { CalendarEventKind } from '@edaya/core'
 import { resolveCalendarEventRecipients } from '../../notifications/delivery/recipient-resolvers'
 import { enqueueTemplatedNotification } from '../../notifications/templates/enqueue-templated-notification'
-import { resolveSchoolName } from '../../notifications/templates/resolve-school-name'
 import {
   CALENDAR_EVENT_REMINDER_EVENT_KEY,
   calendarEventReminderDeliverAfter,
   calendarEventReminderIdempotencyKey,
+  calendarEventReminderVariables,
 } from '../../notifications/triggers/calendar-event-reminder'
 import { repositoriesOf } from '../../shared/repositories'
 import { isInJobNotificationWindow } from '../due-window'
@@ -15,7 +15,7 @@ import { isInJobNotificationWindow } from '../due-window'
 export async function scanCalendarEventReminders(
   context: SchoolCronJobContext,
 ): Promise<CronJobResult> {
-  const repositories = repositoriesOf(context.service.baseService, ['classGroups', 'enrollments', 'guardianLinks', 'guardians', 'schools', 'students'])
+  const repositories = repositoriesOf(context.service.baseService, ['classGroups', 'enrollments', 'gradeLevels', 'guardianLinks', 'guardians', 'schools', 'students'])
   const events = await context.service.baseService.entities.calendarEvents.list({})
   let processed = 0
   let skipped = 0
@@ -40,21 +40,13 @@ export async function scanCalendarEventReminders(
       continue
     }
 
-    const schoolName = await resolveSchoolName(
-      repositories,
-      event.schoolId,
-    )
     await enqueueTemplatedNotification(context.service.baseService, {
       idempotencyKey: calendarEventReminderIdempotencyKey(event.id),
       schoolId: event.schoolId,
       kind: 'job',
       eventKey: CALENDAR_EVENT_REMINDER_EVENT_KEY,
       templateKey: CALENDAR_EVENT_REMINDER_EVENT_KEY,
-      variables: {
-        schoolName,
-        eventTitle: event.title,
-        startDate: event.startDate.toISOString().slice(0, 10),
-      },
+      variables: await calendarEventReminderVariables(repositories, event),
       recipients,
       deliverAfter: calendarEventReminderDeliverAfter(event.startDate),
       metadata: {

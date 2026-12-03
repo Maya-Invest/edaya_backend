@@ -1,4 +1,5 @@
 import type { FamilyFeedbackCampaign, FamilyFeedbackSlot, FamilyFeedbackTarget, NotificationRecipient } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { DeliverNotificationDeps } from '../notifications/delivery/deliver-notification'
 import {
@@ -7,7 +8,7 @@ import {
 } from '@edaya/core'
 import { cancelNotificationDeliveries } from '../notifications/delivery/deliver-notification'
 import { enqueueTemplatedNotification } from '../notifications/templates/enqueue-templated-notification'
-import { labelSchoolFallback } from '../notifications/templates/format-notification-variables'
+import { formatNotificationDate, labelSchoolFallback } from '../notifications/templates/format-notification-variables'
 import { loadInBatches } from '../shared/bounded-reads'
 import { accessRepositoriesOf, repositoriesOf } from '../shared/repositories'
 
@@ -40,9 +41,18 @@ export async function cancelFamilyFeedbackCampaignNotifications(
 }
 
 async function resolveSchoolName(base: BaseSchoolService, schoolId: string): Promise<string> {
+  return (await resolveSchool(base, schoolId)).schoolName
+}
+
+async function resolveSchool(base: BaseSchoolService, schoolId: string): Promise<{ schoolName: string, timeZone: string }> {
   const repositories = repositoriesOf(base, ['schools'])
   const school = await repositories.schools.findById(schoolId)
-  return school?.name ?? labelSchoolFallback()
+  return { schoolName: school?.name ?? labelSchoolFallback(), timeZone: school?.timeZone ?? 'UTC' }
+}
+
+/** A campaign date in the recipient's language, in the school's time zone; empty when the campaign has none. */
+function campaignDateLabel(date: Date | undefined, timeZone: string, locale: NotificationLocale): string {
+  return date ? formatNotificationDate(date, timeZone, locale) : ''
 }
 
 /**
@@ -126,8 +136,7 @@ export async function notifyFamilyFeedbackOpened(
   const entries = await resolveGuardianSlotCounts(base, campaign.schoolId, slots)
   if (!entries.length)
     return
-  const schoolName = await resolveSchoolName(base, campaign.schoolId)
-  const closesAtLabel = campaign.closesAt ? campaign.closesAt.toISOString().slice(0, 10) : ''
+  const { schoolName, timeZone } = await resolveSchool(base, campaign.schoolId)
   const idempotencyKey = familyFeedbackOpenedSourceKey(campaign.id)
   for (const { recipient, slotCount } of entries) {
     await enqueueTemplatedNotification(base, {
@@ -137,12 +146,12 @@ export async function notifyFamilyFeedbackOpened(
       eventKey: 'family_feedback.opened',
       templateKey: 'family_feedback.opened',
       recipients: [recipient],
-      variables: {
+      variables: locale => ({
         schoolName,
         campaignTitle: campaign.title,
-        closesAtLabel,
+        closesAtLabel: campaignDateLabel(campaign.closesAt, timeZone, locale),
         targetCount: String(slotCount),
-      },
+      }),
       metadata: {
         route: '/inbox/avis',
         campaignId: campaign.id,
@@ -160,8 +169,7 @@ export async function notifyFamilyFeedbackReminder(
   const entries = await resolveGuardianSlotCounts(base, campaign.schoolId, openSlots)
   if (!entries.length)
     return
-  const schoolName = await resolveSchoolName(base, campaign.schoolId)
-  const closesAtLabel = campaign.closesAt ? campaign.closesAt.toISOString().slice(0, 10) : ''
+  const { schoolName, timeZone } = await resolveSchool(base, campaign.schoolId)
   const idempotencyKey = familyFeedbackReminderSourceKey(campaign.id, kind)
   for (const { recipient, slotCount } of entries) {
     await enqueueTemplatedNotification(base, {
@@ -171,12 +179,12 @@ export async function notifyFamilyFeedbackReminder(
       eventKey: 'family_feedback.reminder',
       templateKey: 'family_feedback.reminder',
       recipients: [recipient],
-      variables: {
+      variables: locale => ({
         schoolName,
         campaignTitle: campaign.title,
-        closesAtLabel,
+        closesAtLabel: campaignDateLabel(campaign.closesAt, timeZone, locale),
         pendingCount: String(slotCount),
-      },
+      }),
       metadata: {
         route: '/inbox/avis',
         campaignId: campaign.id,
@@ -234,7 +242,7 @@ export async function notifyFamilyFeedbackPublished(
 export async function notifyFamilyFeedbackPurgeWarning(
   base: BaseSchoolService,
   campaign: FamilyFeedbackCampaign,
-  purgeAtLabel: string,
+  purgeAt: Date,
   staffIds: readonly string[],
 ): Promise<void> {
   const repositories = repositoriesOf(base, ['staffMembers'])
@@ -250,7 +258,7 @@ export async function notifyFamilyFeedbackPurgeWarning(
   }
   if (!recipients.length)
     return
-  const schoolName = await resolveSchoolName(base, campaign.schoolId)
+  const { schoolName, timeZone } = await resolveSchool(base, campaign.schoolId)
   await enqueueTemplatedNotification(base, {
     idempotencyKey: familyFeedbackPurgeSourceKey(campaign.id),
     schoolId: campaign.schoolId,
@@ -258,11 +266,11 @@ export async function notifyFamilyFeedbackPurgeWarning(
     eventKey: 'family_feedback.purge_reminder',
     templateKey: 'family_feedback.purge_reminder',
     recipients,
-    variables: {
+    variables: locale => ({
       schoolName,
       campaignTitle: campaign.title,
-      purgeAtLabel,
-    },
+      purgeAtLabel: campaignDateLabel(purgeAt, timeZone, locale),
+    }),
     metadata: {
       campaignId: campaign.id,
     },
