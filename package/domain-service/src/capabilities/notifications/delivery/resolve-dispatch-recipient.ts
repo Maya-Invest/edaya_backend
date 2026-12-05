@@ -12,7 +12,7 @@ import { enrichRecipientProfile } from './resolve-notification-contact'
 
 /** Re-evaluate on every channel attempt; revoked access cancels, infrastructure failures retry. */
 export async function resolveNotificationDispatchRecipient(base: BaseSchoolService, request: NotificationDispatchRequest): Promise<NotificationRecipientProfile | undefined> {
-  const baseRepositories = accessRepositoriesOf(base, ['businessPreferences', 'conversations'])
+  const baseRepositories = accessRepositoriesOf(base, ['administration', 'businessPreferences', 'conversations'])
   let profile: NotificationRecipientProfile | undefined
   try {
     profile = await base.atomicExecution.execute(async () => {
@@ -72,7 +72,7 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
     enriched.locale = renderedLocale
   const catalog = await base.templateService.resolveTemplateDocument(request.schoolId)
   const policy = catalog.phonePolicy?.business
-  const store = base.repositories.administration
+  const store = baseRepositories.administration
   const effective = store && await new AdministrationPolicy(store).school(request.schoolId)
   const { notificationRoute: route } = request.metadata
   const preferred = effective?.notifications?.preferred

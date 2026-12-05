@@ -18,7 +18,7 @@ describe('onboarding invite-staff-members route', () => {
     })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const registerResponse = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const registerResponse = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -50,7 +50,7 @@ describe('onboarding invite-staff-members route', () => {
     }))
     expect(yearResponse.status).toBe(200)
 
-    const invite = () => requestReviewedOnboarding(app, createAppRequest('/core/onboarding/invite-staff-members', {
+    const invite = () => app.request(createAppRequest('/core/onboarding/invite-staff-members', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -90,12 +90,12 @@ describe('onboarding invite-staff-members route', () => {
   })
 
   it('rejects inviting the school owner email', async () => {
-    const { app, runtime } = await createCoreRouteTestApp()
+    const { app, runtime, application } = await createCoreRouteTestApp()
     const email = 'owner-invite@school.edu'
     await signUpAuthUser(runtime, { email, name: 'Owner Invite' })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const registerResponse = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const registerResponse = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -109,7 +109,7 @@ describe('onboarding invite-staff-members route', () => {
     }))
     expect(registerResponse.status).toBe(200)
 
-    const response = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/invite-staff-members', {
+    const response = await app.request(createAppRequest('/core/onboarding/invite-staff-members', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

@@ -125,7 +125,9 @@ test('288 empty-day ticks only call the two maintenance handlers once, including
     const queue: SchedulerMessage[] = []
     let school = 0
     let identity = 0
+    let mailDrains = 0
     const runtime = {
+      drainAdministration: async () => { mailDrains++ },
       scheduler: store,
       sendSchedulerMessage: async (m: SchedulerMessage) => {
         queue.push(m)
@@ -171,7 +173,7 @@ test('288 empty-day ticks only call the two maintenance handlers once, including
         await consumeScheduler(runtime, message, () => at)
       }
     }
-    expect({ school, identity }).toEqual({ school: 1, identity: 1 })
+    expect({ school, identity, mailDrains }).toEqual({ school: 1, identity: 1, mailDrains: 1 })
     await verifyFencing(store)
   }
   finally {

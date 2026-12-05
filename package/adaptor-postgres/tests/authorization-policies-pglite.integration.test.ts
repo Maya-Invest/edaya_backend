@@ -479,6 +479,8 @@ describe('authorization policies against native repository scopes', () => {
     expect(await repositories.assessmentResults.forAccess(await access.grades.readScope()).count()).toBe(3)
     await expect(access.grades.assertInput({ assessmentId: 'assessment-math', studentId: 'student-a' })).rejects.toThrow()
     await repositories.s2sClients.save(new S2sClient({ ...client.data, accessClass: 'write' }))
+    await expect(access.grades.assertInput({ assessmentId: 'assessment-math', studentId: 'student-a' })).rejects.toThrow()
+    await repositories.s2sClients.save(new S2sClient({ ...client.data, accessClass: 'write', actionScopes: [Permission.GRADE_READ, Permission.GRADE_MANAGE] }))
     await access.grades.assertInput({ assessmentId: 'assessment-math', studentId: 'student-a' })
     await expect(access.grades.assertInput({ assessmentId: 'assessment-b', studentId: 'student-b' })).rejects.toThrow()
     for (const action of [Permission.ACCESS_CONTROL_MANAGE, Permission.SERVICE_ACCOUNT_MANAGE, Permission.PLATFORM_USER_MANAGE, Permission.S2S_CLIENT_MANAGE]) {

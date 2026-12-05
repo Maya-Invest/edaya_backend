@@ -43,7 +43,6 @@ export default {
       try {
         const asOf = new Date(controller.scheduledTime)
         const claimed = await tickScheduler(runtime, Math.max(Date.now(), asOf.getTime()))
-        await runtime.drainAdministration?.()
         logger.info({ event: 'scheduler.tick', claimed, ...runtime.schedulerUsage?.(), scheduledAt: asOf.toISOString() }, 'D1 heartbeat completed')
       }
       catch (error) {

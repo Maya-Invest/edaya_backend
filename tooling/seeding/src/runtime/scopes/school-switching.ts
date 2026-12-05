@@ -2,6 +2,7 @@ import type { HttpSeedRuntimeContext } from '../types'
 import { AcademicYear } from '@edaya/core'
 import { SEED_SCHOOL_PROFILES } from '@edaya/fixtures/meta/school-profiles'
 import { signInSeedAccount } from '../../bootstrap/auth/http-provisioner'
+import { seedCreationInvitation } from '../../bootstrap/session/creation-invitation'
 import { postCoreCommand, postEntityFindById } from '../../transport/http/core-entity'
 
 /** A second, intentionally small campus for the same owner. Never adopt an existing school. */
@@ -29,6 +30,7 @@ export async function seedSchoolSwitching({ client, seedContext }: Pick<HttpSeed
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-school-id': seedContext.schoolId, 'x-actor-kind': 'staff', 'x-actor-id': owner.staffId },
         body: JSON.stringify({
+          creationInvitationId: await seedCreationInvitation(client, owner.email, 'SEED_SECOND_CREATION_INVITATION_ID'),
           ownerIdentifier: member.identifier,
           id: school.id,
           name: school.name,

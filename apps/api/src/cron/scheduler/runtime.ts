@@ -311,6 +311,7 @@ export async function consumeScheduler(runtime: ApiRuntime, message: SchedulerMe
       }
       else {
         const school = await signals(runtime)
+        await runtime.drainAdministration?.()
         await school.rebuild()
         await reconcileExhaustedImports(await runtime.getSchoolApplication())
         await definitions(store, school)

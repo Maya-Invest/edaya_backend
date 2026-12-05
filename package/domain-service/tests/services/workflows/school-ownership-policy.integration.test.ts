@@ -1,5 +1,6 @@
 import { ActorAssuranceLevel, AuthorizationError, createStaffActorMetadata, createSystemActorMetadata } from '@edaya/authorization'
 import { BusinessRuleViolationError, noOpNotificationGateway, School, withShortName } from '@edaya/core'
+import { initializePlatformSettings, legacyPlatformSettings, SchoolApplication } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
 import { usePooledDatabases } from '../../../../adaptor-postgres/tests/support/pooled-database'
@@ -13,6 +14,7 @@ describe('school ownership policies and invariants', () => {
   let service: SchoolService
   beforeEach(async () => {
     fixture = await createAuthorizationDatabase()
+    await initializePlatformSettings(fixture.repositories.administration, fixture.atomic, legacyPlatformSettings({}))
     await fixture.db.exec('UPDATE schools SET owner_subject_id = CASE id WHEN \'school-a\' THEN \'person-a\' ELSE \'person-b\' END')
     service = new SchoolService({ commandJournal: new PostgresCommandJournal(), actor: createStaffActorMetadata({ staffMemberId: 'staff-a', subjectId: 'person-a', schoolId: 'school-a', requestId: 'ownership', authenticatedAt: new Date(), assuranceLevel: ActorAssuranceLevel.Strong }), repositories: fixture.repositories, atomicExecution: fixture.atomic, notificationGateway: noOpNotificationGateway, fileStorage: testFileStorage })
   })
@@ -26,19 +28,21 @@ describe('school ownership policies and invariants', () => {
     expect((await fixture.repositories.schools.findById(before.id))?.data).toEqual(before.data)
   })
 
-  test.each(['command', 'save'])('current owner may transfer to an account owning another school through %s', async (operation) => {
+  test.each(['command', 'save'])('direct %s cannot bypass an accepted ownership transfer', async (operation) => {
     const before = (await fixture.repositories.schools.findById('school-a'))!
-    if (operation === 'command')
-      await service.setupWorkflow.updateSchoolConfiguration({ schoolId: before.id, ownerSubjectId: 'person-b' })
-    else
-      await service.baseService.entities.schools.save(new School(withShortName({ ...before.data, ownerSubjectId: 'person-b' })))
-    expect((await fixture.repositories.schools.findById('school-a'))?.ownerSubjectId).toBe('person-b')
+    const change = operation === 'command'
+      ? service.setupWorkflow.updateSchoolConfiguration({ schoolId: before.id, ownerSubjectId: 'person-b' })
+      : service.baseService.entities.schools.save(new School(withShortName({ ...before.data, ownerSubjectId: 'person-b' })))
+    await expect(change).rejects.toMatchObject({ code: 'SCHOOL_OWNER_COMMAND_REQUIRED' })
+    expect((await fixture.repositories.schools.findById('school-a'))?.ownerSubjectId).toBe('person-a')
     expect((await fixture.repositories.schools.findById('school-b'))?.ownerSubjectId).toBe('person-b')
   })
 
   test('current owner may transfer, and loses owner authority immediately', async () => {
     const before = (await fixture.repositories.schools.findById('school-a'))!
-    await service.baseService.entities.schools.save(new School(withShortName({ ...before.data, ownerSubjectId: 'new-owner' })))
+    const app = new SchoolApplication({ commandJournal: new PostgresCommandJournal(), repositories: fixture.repositories, atomicExecution: fixture.atomic, notificationGateway: noOpNotificationGateway, fileStorage: testFileStorage })
+    const transfer = await app.administration(service.baseService.actor).invitations.transfer(before.id, { requestId: 'transfer', email: 'recipient@example.test', locale: 'en' })
+    await app.redeemInvitationClaim(transfer.id, 'accept', async () => 'new-owner')
     expect((await fixture.repositories.schools.findById(before.id))?.ownerSubjectId).toBe('new-owner')
     await expect(service.setupWorkflow.updateSchoolConfiguration({ schoolId: before.id, ownerSubjectId: 'person-a' })).rejects.toBeInstanceOf(AuthorizationError)
   })

@@ -262,6 +262,8 @@ bun repo ops seed --scope doctor                                                
 
 Use `bun run repo dev` for captured local email/WhatsApp/SMS verification. Password and Telegram endpoints are absent. `bun repo ops seed` exercises local OTP; remote staging fixtures use an explicitly generated `SEED_AUTH_SESSIONS_FILE`, never the development OTP endpoint.
 
+Disposable integration fixtures issue and accept an invitation for each campus before pausing background delivery. For a fresh school outside those fixtures, accept a creation invitation as the seed owner and set `SEED_CREATION_INVITATION_ID`. For the second campus set `SEED_SECOND_CREATION_INVITATION_ID` to a separate accepted invitation. Existing memberships are reused. Set `SEED_PLATFORM_EMAIL` when a separate platform operator verifies the managed Spark client. Remote operator sessions must be included in the private session file. The seeder checks the active, read-only client created by onboarding and leaves its key unchanged.
+
 See [Account architecture and cutover](../proposals/three-repo-account-auth-architecture.md) for encryption keys, optional TOTP, provider replacement, and launch gates. Identity migrations: `AUTH_DATABASE_URL=... bun repo ops db migrate identity local`. Keep the identity database separate from the school database.
 
 ## Test-only OTP access

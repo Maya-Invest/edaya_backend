@@ -1,7 +1,7 @@
 import type { SchoolRepositories } from '../../ports/school-repositories'
 
 export const WORKFLOW_REPOSITORY_KEYS = {
-  setup: ['schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels', 'schoolNotificationTemplates', 'staffMembers', 'teachers'],
+  setup: ['administration', 'schools', 'academicYears', 'staffPermissionProfiles', 'gradeLevels', 'schoolNotificationTemplates', 'staffMembers', 'teachers'],
   accessControl: ['staffMembers', 'guardians', 'students', 'guardianLinks', 'teachers', 'staffPermissionProfiles', 'staffPermissionProfileBindings', 'staffPermissionAssignments', 'staffPermissionScopeDefaults', 'staffManualPermissionAssignments', 'academicYears', 'classGroups', 'gradeLevels', 'subjects'],
   academics: [
     'subjects',

@@ -2,6 +2,7 @@ import type { HttpSeedClient } from '../../transport/http/client'
 import { resolveDevSeedContext } from '@edaya/fixtures/meta/resolve-dev-seed-context'
 import { splitDisplayName } from '@edaya/fixtures/shared/people'
 import { HttpAuthProvisioner, signInSeedAccount } from '../auth/http-provisioner'
+import { seedCreationInvitation } from './creation-invitation'
 
 async function probeCoreAccess(client: HttpSeedClient): Promise<'authorized' | 'unauthorized'> {
   const { response } = await client.jsonRequest('/core/entities/schools/list', {
@@ -92,7 +93,7 @@ async function signInForOnboarding(client: HttpSeedClient): Promise<void> {
 }
 
 /** Establish a linked staff actor for session-backed /core/* seeding via onboarding. */
-export async function bootstrapHttpCoreSession(client: HttpSeedClient): Promise<void> {
+export async function bootstrapHttpCoreSession(client: HttpSeedClient, admittedInvitationId?: string): Promise<void> {
   const context = resolveDevSeedContext()
 
   await signInForOnboarding(client)
@@ -120,6 +121,7 @@ export async function bootstrapHttpCoreSession(client: HttpSeedClient): Promise<
       'x-request-id': 'http-seed-bootstrap',
     },
     body: JSON.stringify({
+      creationInvitationId: admittedInvitationId ?? await seedCreationInvitation(client, ownerAccount.email),
       ownerIdentifier: ownerMember.identifier,
       id: context.schoolId,
       name: school?.name,
@@ -142,7 +144,7 @@ export async function bootstrapHttpCoreSession(client: HttpSeedClient): Promise<
     // School may already exist from a partial prior seed — wait for actor resolution.
     const alreadyLinked = message.includes('SUBJECT_ALREADY_LINKED')
       || message.includes('already linked')
-      || response.status === 409
+
     if (!alreadyLinked) {
       throw new Error(`Failed to bootstrap HTTP core session via onboarding: ${message}`)
     }

@@ -72,7 +72,7 @@ describe('onboarding apply-structure-template route', () => {
     })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const registerResponse = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const registerResponse = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -184,7 +184,7 @@ describe('onboarding apply-structure-template route', () => {
     })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const registerResponse = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const registerResponse = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

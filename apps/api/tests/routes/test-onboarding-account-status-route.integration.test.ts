@@ -9,7 +9,7 @@ import { requestReviewedOnboarding } from '../support/reviewed-onboarding-reques
 
 describe('onboarding account status route', () => {
   it('marks wizard complete and returns account status', async () => {
-    const { app, runtime } = await createCoreRouteTestApp()
+    const { app, runtime, application } = await createCoreRouteTestApp()
     const email = 'onboarding-status@school.edu'
     await signUpAuthUser(runtime, {
       email,
@@ -17,7 +17,7 @@ describe('onboarding account status route', () => {
     })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const registerResponse = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const registerResponse = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

@@ -75,6 +75,15 @@ export async function dispatchSeedCommand(args: readonly string[]): Promise<numb
         throw error
       }
     }
+    // Creation mail is delivered by the background runner. Admit the private
+    // fixture owner before pausing jobs for the bulk import.
+    if (target === 'local' && process.env.EDAYA_FIXTURE_SETTLE_TOKEN && parsed.kind === 'seed' && !parsed.clean && ['all', 'school-switching'].includes(parsed.scope)) {
+      const { HttpSeedClient, runHttpDevSeeds } = await import('@edaya/seeding/http')
+      const { bootstrapHttpCoreSession } = await import('@edaya/seeding/bootstrap')
+      const client = new HttpSeedClient({ baseUrl: process.env.SEED_API_URL!, appOrigin: process.env.SEED_APP_ORIGIN })
+      await bootstrapHttpCoreSession(client)
+      await runHttpDevSeeds({ client, scope: 'school-switching' })
+    }
     const code = await withSeedPause(begin, async () => {
       if (interrupted)
         return 130

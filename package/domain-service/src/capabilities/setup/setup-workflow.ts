@@ -150,7 +150,7 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
     return this.baseService.atomicExecution.execute(async () => {
       await this.baseService.access.school.assertRegister()
       const school = new SchoolEntity(withShortName(input))
-      const store = this.baseService.repositories.administration
+      const store = this.repositories.administration
       if (store && !await this.repositories.schools.findById(school.id) && !await store.get('school', school.id)) {
         await this.baseService.entities.schools.save(school)
         await store.put('school', school.id, { ...initialSchoolPolicy, notifications: { enabled: [...externalChannels], preferred: 'email' } }, 0, school.id)

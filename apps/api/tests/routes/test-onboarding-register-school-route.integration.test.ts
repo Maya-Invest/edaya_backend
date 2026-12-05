@@ -22,7 +22,7 @@ describe('onboarding register-school route', () => {
     })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const response = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const response = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -86,7 +86,7 @@ describe('onboarding register-school route', () => {
       }),
     ])
 
-    const secondRegister = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const secondRegister = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -112,13 +112,13 @@ describe('onboarding register-school route', () => {
 
   it('lets the platform bootstrap owner register the first school', async () => {
     const email = 'owner@school.edu'
-    const { app, runtime } = await createCoreRouteTestApp({
+    const { app, runtime, application } = await createCoreRouteTestApp({
       env: { PLATFORM_BOOTSTRAP_EMAILS: email },
     })
     await signUpAuthUser(runtime, { email, name: 'Ada Owner' })
     const accessToken = await signInWithBearerThroughApp(app, { email })
 
-    const response = await requestReviewedOnboarding(app, createAppRequest('/core/onboarding/register-school', {
+    const response = await requestReviewedOnboarding(app, application, createAppRequest('/core/onboarding/register-school', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -133,7 +133,7 @@ describe('onboarding register-school route', () => {
     expect(response.status).toBe(200)
   })
 
-  it('returns 503 when public school registration is disabled', async () => {
+  it('requires an invitation when public school registration is disabled', async () => {
     const { runtime, env } = await createCoreRouteTestApp()
     const email = 'blocked@school.edu'
     await signUpAuthUser(runtime, { email, name: 'Blocked Owner' })
@@ -164,7 +164,8 @@ describe('onboarding register-school route', () => {
       }),
     }))
 
-    expect(response.status).toBe(503)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'CREATION_INVITATION_REQUIRED' })
   })
 
   it('returns 401 without a session', async () => {
