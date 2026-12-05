@@ -5,6 +5,7 @@ import { pickWorkflowRepositories } from '../../src/services/runtime/workflow-re
 describe('workflow repository catalog', () => {
   test('pickWorkflowRepositories returns only the declared keys', () => {
     const repositories = {
+      administration: { id: 'administration-repo' },
       staffMembers: { id: 'staff-repo' },
       staffManualPermissionAssignments: { id: 'manual-repo' },
       staffPermissionScopeDefaults: { id: 'default-repo' },
@@ -41,7 +42,8 @@ describe('workflow repository catalog', () => {
     expect(accessControl.staffMembers).toBe(repositories.staffMembers)
 
     const setup = pickWorkflowRepositories('setup', repositories)
-    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'gradeLevels', 'schoolNotificationTemplates', 'schools', 'staffMembers', 'staffPermissionProfiles', 'teachers'])
+    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'administration', 'gradeLevels', 'schoolNotificationTemplates', 'schools', 'staffMembers', 'staffPermissionProfiles', 'teachers'])
+    expect(setup.administration).toBe(repositories.administration)
 
     expect(setup.gradeLevels).toBe(repositories.gradeLevels)
 
