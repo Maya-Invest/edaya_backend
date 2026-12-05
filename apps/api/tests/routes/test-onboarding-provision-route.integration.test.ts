@@ -41,7 +41,7 @@ describe('onboarding provision route', () => {
       body: JSON.stringify({ schoolId, requestId: crypto.randomUUID(), ...typicalProvisionBody }),
     }))
     expect(provision.status).toBe(503)
-    expect(await provision.json()).toMatchObject({ code: 'PUBLIC_SCHOOL_REGISTRATION_DISABLED' })
+    expect(await provision.json() as { message: string }).toEqual({ message: 'Public school registration is disabled' })
   })
 
   it('returns 422 for an empty body before authentication', async () => {
