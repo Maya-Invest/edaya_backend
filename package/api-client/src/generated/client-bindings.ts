@@ -2580,6 +2580,361 @@ export const clientBindings = {
         "basePath": "root"
       }
     },
+    "platformUsers": {
+      "updateOperator": {
+        "method": "POST",
+        "path": "platform/operators/update",
+        "requestSchemaName": "UpdateOperatorRequest",
+        "responseSchemaName": "UpdateOperatorResponse"
+      },
+      "getSettings": {
+        "method": "POST",
+        "path": "platform/settings/get",
+        "requestSchemaName": "GetSettingsRequest",
+        "responseSchemaName": "GetSettingsResponse"
+      },
+      "updateSettings": {
+        "method": "POST",
+        "path": "platform/settings/update",
+        "requestSchemaName": "UpdateSettingsRequest",
+        "responseSchemaName": "UpdateSettingsResponse"
+      },
+      "listSchools": {
+        "method": "POST",
+        "path": "platform/schools/list",
+        "requestSchemaName": "ListSchoolsRequest",
+        "responseSchemaName": "ListSchoolsResponse"
+      },
+      "updateSchool": {
+        "method": "POST",
+        "path": "platform/schools/update",
+        "requestSchemaName": "UpdateSchoolRequest",
+        "responseSchemaName": "UpdateSchoolResponse"
+      },
+      "listOrganizations": {
+        "method": "POST",
+        "path": "platform/organizations/list",
+        "requestSchemaName": "ListOrganizationsRequest",
+        "responseSchemaName": "ListOrganizationsResponse"
+      },
+      "saveOrganization": {
+        "method": "POST",
+        "path": "platform/organizations/save",
+        "requestSchemaName": "SaveOrganizationRequest",
+        "responseSchemaName": "SaveOrganizationResponse"
+      },
+      "listCreationInvitations": {
+        "method": "POST",
+        "path": "platform/creation-invitations/list",
+        "requestSchemaName": "ListCreationInvitationsRequest",
+        "responseSchemaName": "ListCreationInvitationsResponse"
+      },
+      "issueCreationInvitation": {
+        "method": "POST",
+        "path": "platform/creation-invitations/issue",
+        "requestSchemaName": "IssueCreationInvitationRequest",
+        "responseSchemaName": "IssueCreationInvitationResponse"
+      },
+      "actCreationInvitation": {
+        "method": "POST",
+        "path": "platform/creation-invitations/act",
+        "requestSchemaName": "ActCreationInvitationRequest",
+        "responseSchemaName": "ActCreationInvitationResponse"
+      },
+      "listSupportCases": {
+        "method": "POST",
+        "path": "platform/support/list",
+        "requestSchemaName": "ListSupportCasesRequest",
+        "responseSchemaName": "ListSupportCasesResponse"
+      },
+      "createSupportCase": {
+        "method": "POST",
+        "path": "platform/support/create",
+        "requestSchemaName": "CreateSupportCaseRequest",
+        "responseSchemaName": "CreateSupportCaseResponse"
+      },
+      "updateSupportCase": {
+        "method": "POST",
+        "path": "platform/support/update",
+        "requestSchemaName": "UpdateSupportCaseRequest",
+        "responseSchemaName": "UpdateSupportCaseResponse"
+      },
+      "replySupportCase": {
+        "method": "POST",
+        "path": "platform/support/reply",
+        "requestSchemaName": "ReplySupportCaseRequest",
+        "responseSchemaName": "ReplySupportCaseResponse"
+      },
+      "listSupportGrants": {
+        "method": "POST",
+        "path": "platform/support/grants",
+        "requestSchemaName": "ListSupportGrantsRequest",
+        "responseSchemaName": "ListSupportGrantsResponse"
+      },
+      "requestSupportGrant": {
+        "method": "POST",
+        "path": "platform/support/request-access",
+        "requestSchemaName": "RequestSupportGrantRequest",
+        "responseSchemaName": "RequestSupportGrantResponse"
+      },
+      "decideSupportGrant": {
+        "method": "POST",
+        "path": "platform/support/decide-access",
+        "requestSchemaName": "DecideSupportGrantRequest",
+        "responseSchemaName": "DecideSupportGrantResponse"
+      },
+      "readSupport": {
+        "method": "POST",
+        "path": "platform/support/read",
+        "requestSchemaName": "ReadSupportRequest",
+        "responseSchemaName": "ReadSupportResponse"
+      },
+      "listActivity": {
+        "method": "POST",
+        "path": "platform/activity/list",
+        "requestSchemaName": "ListActivityRequest",
+        "responseSchemaName": "ListActivityResponse"
+      },
+      "getMetrics": {
+        "method": "POST",
+        "path": "platform/metrics/get",
+        "requestSchemaName": "GetMetricsRequest",
+        "responseSchemaName": "GetMetricsResponse"
+      },
+      "listOperations": {
+        "method": "POST",
+        "path": "platform/operations/list",
+        "requestSchemaName": "ListOperationsRequest",
+        "responseSchemaName": "ListOperationsResponse"
+      },
+      "retryOperation": {
+        "method": "POST",
+        "path": "platform/operations/retry",
+        "requestSchemaName": "RetryOperationRequest",
+        "responseSchemaName": "RetryOperationResponse"
+      },
+      "inspectAccount": {
+        "method": "POST",
+        "path": "platform/accounts/inspect",
+        "requestSchemaName": "InspectAccountRequest",
+        "responseSchemaName": "InspectAccountResponse"
+      },
+      "revokeAccountSessions": {
+        "method": "POST",
+        "path": "platform/accounts/revoke-sessions",
+        "requestSchemaName": "RevokeAccountSessionsRequest",
+        "responseSchemaName": "RevokeAccountSessionsResponse"
+      },
+      "listIntegrations": {
+        "method": "POST",
+        "path": "platform/integrations/list",
+        "requestSchemaName": "ListIntegrationsRequest",
+        "responseSchemaName": "ListIntegrationsResponse"
+      },
+      "createIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/create",
+        "requestSchemaName": "CreateIntegrationRequest",
+        "responseSchemaName": "CreateIntegrationResponse"
+      },
+      "updateIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/update",
+        "requestSchemaName": "UpdateIntegrationRequest",
+        "responseSchemaName": "UpdateIntegrationResponse"
+      },
+      "rotateIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/rotate",
+        "requestSchemaName": "RotateIntegrationRequest",
+        "responseSchemaName": "RotateIntegrationResponse"
+      },
+      "revokeIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/revoke",
+        "requestSchemaName": "RevokeIntegrationRequest",
+        "responseSchemaName": "RevokeIntegrationResponse"
+      },
+      "me": {
+        "method": "GET",
+        "path": "platform/me",
+        "responseSchemaName": "PlatformMeResponse"
+      },
+      "list": {
+        "method": "GET",
+        "path": "platform-users",
+        "responseSchemaName": "PlatformUserResponse",
+        "responseIsArray": true
+      },
+      "create": {
+        "method": "POST",
+        "path": "platform-users",
+        "requestSchemaName": "CreatePlatformUserRequest",
+        "responseSchemaName": "PlatformUserResponse"
+      },
+      "deactivate": {
+        "method": "POST",
+        "path": "platform-users/{id}/deactivate",
+        "pathParams": [
+          "id"
+        ],
+        "requestSchemaName": "DeactivatePlatformUserRequest",
+        "responseSchemaName": "PlatformUserResponse"
+      },
+      "listNotificationDeliveries": {
+        "method": "POST",
+        "path": "platform/notification-deliveries/list",
+        "requestSchemaName": "ListPlatformNotificationDeliveriesQuery",
+        "responseSchemaName": "NotificationDeliveryListResponse"
+      },
+      "inspectNotificationDelivery": {
+        "method": "POST",
+        "path": "platform/notification-deliveries/inspect",
+        "requestSchemaName": "GetPlatformNotificationDeliveryInspectionQuery",
+        "responseSchemaName": "NotificationDeliveryInspectionResponse"
+      }
+    },
+    "authorization": {
+      "schoolCapabilities": {
+        "method": "POST",
+        "path": "school-administration/capabilities",
+        "requestSchemaName": "SchoolCapabilitiesRequest",
+        "responseSchemaName": "SchoolCapabilitiesResponse"
+      },
+      "schoolPreferences": {
+        "method": "POST",
+        "path": "school-administration/preferences/get",
+        "requestSchemaName": "SchoolPreferencesRequest",
+        "responseSchemaName": "SchoolPreferencesResponse"
+      },
+      "updateSchoolPreferences": {
+        "method": "POST",
+        "path": "school-administration/preferences/update",
+        "requestSchemaName": "UpdateSchoolPreferencesRequest",
+        "responseSchemaName": "UpdateSchoolPreferencesResponse"
+      },
+      "listOwnershipTransfers": {
+        "method": "POST",
+        "path": "school-administration/ownership/list",
+        "requestSchemaName": "ListOwnershipTransfersRequest",
+        "responseSchemaName": "ListOwnershipTransfersResponse"
+      },
+      "startOwnershipTransfer": {
+        "method": "POST",
+        "path": "school-administration/ownership/start",
+        "requestSchemaName": "StartOwnershipTransferRequest",
+        "responseSchemaName": "StartOwnershipTransferResponse"
+      },
+      "actOwnershipTransfer": {
+        "method": "POST",
+        "path": "school-administration/ownership/act",
+        "requestSchemaName": "ActOwnershipTransferRequest",
+        "responseSchemaName": "ActOwnershipTransferResponse"
+      },
+      "schoolSupportContext": {
+        "method": "POST",
+        "path": "school-administration/support/context",
+        "requestSchemaName": "SchoolSupportContextRequest",
+        "responseSchemaName": "SchoolSupportContextResponse"
+      },
+      "schoolSupportCases": {
+        "method": "POST",
+        "path": "school-administration/support/list",
+        "requestSchemaName": "SchoolSupportCasesRequest",
+        "responseSchemaName": "SchoolSupportCasesResponse"
+      },
+      "createSchoolSupportCase": {
+        "method": "POST",
+        "path": "school-administration/support/create",
+        "requestSchemaName": "CreateSchoolSupportCaseRequest",
+        "responseSchemaName": "CreateSchoolSupportCaseResponse"
+      },
+      "replySchoolSupportCase": {
+        "method": "POST",
+        "path": "school-administration/support/reply",
+        "requestSchemaName": "ReplySchoolSupportCaseRequest",
+        "responseSchemaName": "ReplySchoolSupportCaseResponse"
+      },
+      "schoolSupportGrants": {
+        "method": "POST",
+        "path": "school-administration/support/grants",
+        "requestSchemaName": "SchoolSupportGrantsRequest",
+        "responseSchemaName": "SchoolSupportGrantsResponse"
+      },
+      "decideSchoolSupportGrant": {
+        "method": "POST",
+        "path": "school-administration/support/decide-access",
+        "requestSchemaName": "DecideSchoolSupportGrantRequest",
+        "responseSchemaName": "DecideSchoolSupportGrantResponse"
+      },
+      "teacherQuickCodeOptions": {
+        "method": "GET",
+        "path": "teachers/{teacherId}/quick-login-code",
+        "pathParams": [
+          "teacherId"
+        ],
+        "responseSchemaName": "TeacherQuickCodeOptions"
+      },
+      "issueTeacherQuickCode": {
+        "method": "POST",
+        "path": "teachers/{teacherId}/quick-login-code",
+        "pathParams": [
+          "teacherId"
+        ],
+        "requestSchemaName": "TeacherQuickCodeIssue",
+        "responseSchemaName": "TeacherQuickCodeDelivery"
+      },
+      "effectiveGrants": {
+        "method": "GET",
+        "path": "authorization/effective-grants",
+        "responseSchemaName": "EffectiveGrantsResponse"
+      },
+      "profiles": {
+        "method": "GET",
+        "path": "authorization/profiles",
+        "responseSchemaName": "AuthorizationProfilesResponse"
+      },
+      "permissionCatalog": {
+        "method": "GET",
+        "path": "authorization/permission-catalog",
+        "responseSchemaName": "PermissionCatalogResponse"
+      },
+      "scopeRender": {
+        "method": "POST",
+        "path": "authorization/scope/render",
+        "requestSchemaName": "ScopeRenderRequest",
+        "responseSchemaName": "ScopeRenderResponse"
+      },
+      "scopeSelectionsRender": {
+        "method": "POST",
+        "path": "authorization/scope-selections/render",
+        "requestSchemaName": "ScopeSelectionsRenderRequest",
+        "responseSchemaName": "ScopeSelectionsRenderResponse"
+      },
+      "getBusinessPreferences": {
+        "method": "GET",
+        "path": "me/messaging",
+        "responseSchemaName": "BusinessPreferences"
+      },
+      "updateBusinessPreferences": {
+        "method": "POST",
+        "path": "me/messaging/preferences",
+        "requestSchemaName": "UpdateBusinessPreferences",
+        "responseSchemaName": "BusinessPreferences"
+      },
+      "startBusinessContact": {
+        "method": "POST",
+        "path": "me/messaging/verify",
+        "requestSchemaName": "StartBusinessContact",
+        "responseSchemaName": "BusinessContactChallenge"
+      },
+      "confirmBusinessContact": {
+        "method": "POST",
+        "path": "me/messaging/confirm",
+        "requestSchemaName": "ConfirmBusinessContact",
+        "responseSchemaName": "BusinessPreferences"
+      }
+    },
     "imports": {
       "candidates": {
         "method": "POST",
@@ -2670,75 +3025,6 @@ export const clientBindings = {
         "path": "imports/template",
         "requestSchemaName": "SchoolImportTemplateRequest",
         "responseSchemaName": "SchoolImportDownload"
-      }
-    },
-    "authorization": {
-      "teacherQuickCodeOptions": {
-        "method": "GET",
-        "path": "teachers/{teacherId}/quick-login-code",
-        "pathParams": [
-          "teacherId"
-        ],
-        "responseSchemaName": "TeacherQuickCodeOptions"
-      },
-      "issueTeacherQuickCode": {
-        "method": "POST",
-        "path": "teachers/{teacherId}/quick-login-code",
-        "pathParams": [
-          "teacherId"
-        ],
-        "requestSchemaName": "TeacherQuickCodeIssue",
-        "responseSchemaName": "TeacherQuickCodeDelivery"
-      },
-      "effectiveGrants": {
-        "method": "GET",
-        "path": "authorization/effective-grants",
-        "responseSchemaName": "EffectiveGrantsResponse"
-      },
-      "profiles": {
-        "method": "GET",
-        "path": "authorization/profiles",
-        "responseSchemaName": "AuthorizationProfilesResponse"
-      },
-      "permissionCatalog": {
-        "method": "GET",
-        "path": "authorization/permission-catalog",
-        "responseSchemaName": "PermissionCatalogResponse"
-      },
-      "scopeRender": {
-        "method": "POST",
-        "path": "authorization/scope/render",
-        "requestSchemaName": "ScopeRenderRequest",
-        "responseSchemaName": "ScopeRenderResponse"
-      },
-      "scopeSelectionsRender": {
-        "method": "POST",
-        "path": "authorization/scope-selections/render",
-        "requestSchemaName": "ScopeSelectionsRenderRequest",
-        "responseSchemaName": "ScopeSelectionsRenderResponse"
-      },
-      "getBusinessPreferences": {
-        "method": "GET",
-        "path": "me/messaging",
-        "responseSchemaName": "BusinessPreferences"
-      },
-      "updateBusinessPreferences": {
-        "method": "POST",
-        "path": "me/messaging/preferences",
-        "requestSchemaName": "UpdateBusinessPreferences",
-        "responseSchemaName": "BusinessPreferences"
-      },
-      "startBusinessContact": {
-        "method": "POST",
-        "path": "me/messaging/verify",
-        "requestSchemaName": "StartBusinessContact",
-        "responseSchemaName": "BusinessContactChallenge"
-      },
-      "confirmBusinessContact": {
-        "method": "POST",
-        "path": "me/messaging/confirm",
-        "requestSchemaName": "ConfirmBusinessContact",
-        "responseSchemaName": "BusinessPreferences"
       }
     },
     "onboarding": {
@@ -2836,45 +3122,6 @@ export const clientBindings = {
         "responseSchemaName": "RotateServiceAccountKeyResponse"
       }
     },
-    "platformUsers": {
-      "me": {
-        "method": "GET",
-        "path": "platform/me",
-        "responseSchemaName": "PlatformMeResponse"
-      },
-      "list": {
-        "method": "GET",
-        "path": "platform-users",
-        "responseSchemaName": "PlatformUserResponse",
-        "responseIsArray": true
-      },
-      "create": {
-        "method": "POST",
-        "path": "platform-users",
-        "requestSchemaName": "CreatePlatformUserRequest",
-        "responseSchemaName": "PlatformUserResponse"
-      },
-      "deactivate": {
-        "method": "POST",
-        "path": "platform-users/{id}/deactivate",
-        "pathParams": [
-          "id"
-        ],
-        "responseSchemaName": "PlatformUserResponse"
-      },
-      "listNotificationDeliveries": {
-        "method": "POST",
-        "path": "platform/notification-deliveries/list",
-        "requestSchemaName": "ListPlatformNotificationDeliveriesQuery",
-        "responseSchemaName": "NotificationDeliveryListResponse"
-      },
-      "inspectNotificationDelivery": {
-        "method": "POST",
-        "path": "platform/notification-deliveries/inspect",
-        "requestSchemaName": "GetPlatformNotificationDeliveryInspectionQuery",
-        "responseSchemaName": "NotificationDeliveryInspectionResponse"
-      }
-    },
     "s2sClients": {
       "list": {
         "method": "GET",
@@ -2894,6 +3141,7 @@ export const clientBindings = {
         "pathParams": [
           "id"
         ],
+        "requestSchemaName": "RotateS2sClientKeyRequest",
         "responseSchemaName": "S2sClientResponse"
       },
       "rotateKey": {

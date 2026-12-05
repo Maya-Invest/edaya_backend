@@ -5,6 +5,7 @@ import { X_EDAYA_QUERY_KEY, X_EDAYA_QUERY_PUBLIC_NAME, X_EDAYA_REQUEST_SCHEMA, X
 import { permitsPublicSave } from '@/lib/school-api/public-operations'
 import { coreCommands, coreEntities, coreQueries } from '@/lib/school-api/registry'
 import { getOpenApiSchemaName } from '@/lib/school-api/schemas/schema-name'
+import { administrationClientBindings } from '@/routes/administration.routes'
 import { classReportRosterRoute } from '@/routes/class-report-roster.routes'
 import { conversationCountRoute } from '@/routes/conversation-count.routes'
 import { deliveryRoute, unreadRoute } from '@/routes/delivery-inbox.routes'
@@ -32,6 +33,7 @@ const manualClientRoutes: Pick<
 > = {
   imports: importClientBindings,
   authorization: {
+    ...administrationClientBindings.authorization,
     getBusinessPreferences: { method: 'GET', path: 'me/messaging', responseSchemaName: 'BusinessPreferences' },
     updateBusinessPreferences: { method: 'POST', path: 'me/messaging/preferences', requestSchemaName: 'UpdateBusinessPreferences', responseSchemaName: 'BusinessPreferences' },
     startBusinessContact: { method: 'POST', path: 'me/messaging/verify', requestSchemaName: 'StartBusinessContact', responseSchemaName: 'BusinessContactChallenge' },
@@ -174,6 +176,7 @@ const manualClientRoutes: Pick<
     },
   },
   platformUsers: {
+    ...administrationClientBindings.platformUsers,
     me: {
       method: 'GET',
       path: 'platform/me',
@@ -194,6 +197,7 @@ const manualClientRoutes: Pick<
     deactivate: {
       method: 'POST',
       path: 'platform-users/{id}/deactivate',
+      requestSchemaName: 'DeactivatePlatformUserRequest',
       pathParams: ['id'],
       responseSchemaName: 'PlatformUserResponse',
     },
@@ -226,6 +230,7 @@ const manualClientRoutes: Pick<
     revoke: {
       method: 'POST',
       path: 's2s-clients/{id}/revoke',
+      requestSchemaName: 'RotateS2sClientKeyRequest',
       pathParams: ['id'],
       responseSchemaName: 'S2sClientResponse',
     },

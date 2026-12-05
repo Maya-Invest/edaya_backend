@@ -1,5 +1,5 @@
 import type { AppRouteHandler } from '@/http/types'
-import { createS2sClient, listS2sClients, revokeS2sClient, rotateS2sClientKey } from '@edaya/authorization'
+import { listS2sClients } from '@edaya/authorization'
 import { createRoute, z } from '@hono/zod-openapi'
 import * as HttpStatusCodes from 'stoker/http-status-codes'
 import { jsonContent } from 'stoker/openapi/helpers'
@@ -68,12 +68,14 @@ export const revokeS2sClientRoute = createRoute({
   ...clientRouteOperation({
     namespace: 's2sClients',
     clientKey: 'revoke',
+    requestSchemaName: 'RotateS2sClientKeyRequest',
     path: 's2s-clients/{id}/revoke',
     pathParams: ['id'],
     responseSchemaName: 'S2sClientResponse',
   }),
   request: {
     params: z.object({ id: z.string().trim().min(1) }),
+    body: jsonContent(rotateS2sClientKeyRequestSchema, 'Revision and reason'),
   },
   responses: {
     [HttpStatusCodes.OK]: jsonContent(s2sClientResponseSchema, 'Revoked S2S client'),
@@ -125,6 +127,7 @@ export const listS2sClientsHandler: AppRouteHandler<typeof listS2sClientsRoute> 
 }
 
 export const createS2sClientHandler: AppRouteHandler<typeof createS2sClientRoute> = async (c) => {
+  c.header('Cache-Control', 'no-store')
   const actor = c.get('actor')
   if (!actor || actor.kind !== 'platform') {
     return unauthorizedResponse(c)
@@ -132,16 +135,8 @@ export const createS2sClientHandler: AppRouteHandler<typeof createS2sClientRoute
 
   try {
     const body = c.req.valid('json')
-    const result = await createS2sClient(c.get('schoolApp').repositories, actor, {
-      schoolId: body.schoolId,
-      clientId: body.clientId,
-      accessClass: body.accessClass,
-      ...(body.apiKey ? { apiKey: body.apiKey } : {}),
-    }, c.var.schoolApp.atomicExecution)
-    return c.json({
-      ...serializeS2sClient(result.client),
-      apiKey: result.apiKey,
-    }, HttpStatusCodes.OK)
+    const result = await c.var.schoolApp.administration(actor).integrations.create(body)
+    return c.json(result, HttpStatusCodes.OK)
   }
   catch (err) {
     return routeErrorResponse(c, err)
@@ -156,8 +151,8 @@ export const revokeS2sClientHandler: AppRouteHandler<typeof revokeS2sClientRoute
 
   try {
     const { id } = c.req.valid('param')
-    const client = await revokeS2sClient(c.get('schoolApp').repositories, actor, id, c.var.schoolApp.atomicExecution)
-    return c.json(serializeS2sClient(client), HttpStatusCodes.OK)
+    const client = await c.var.schoolApp.administration(actor).integrations.revoke({ ...c.req.valid('json'), id })
+    return c.json(client, HttpStatusCodes.OK)
   }
   catch (err) {
     return routeErrorResponse(c, err)
@@ -165,6 +160,7 @@ export const revokeS2sClientHandler: AppRouteHandler<typeof revokeS2sClientRoute
 }
 
 export const rotateS2sClientKeyHandler: AppRouteHandler<typeof rotateS2sClientKeyRoute> = async (c) => {
+  c.header('Cache-Control', 'no-store')
   const actor = c.get('actor')
   if (!actor || actor.kind !== 'platform') {
     return unauthorizedResponse(c)
@@ -173,13 +169,7 @@ export const rotateS2sClientKeyHandler: AppRouteHandler<typeof rotateS2sClientKe
   try {
     const { id } = c.req.valid('param')
     const body = c.req.valid('json')
-    const result = await rotateS2sClientKey(
-      c.get('schoolApp').repositories,
-      actor,
-      id,
-      body.apiKey,
-      c.var.schoolApp.atomicExecution,
-    )
+    const result = await c.var.schoolApp.administration(actor).integrations.rotate({ ...body, id })
     return c.json({ apiKey: result.apiKey }, HttpStatusCodes.OK)
   }
   catch (err) {

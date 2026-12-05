@@ -24,6 +24,8 @@ export interface ApiRuntime {
   schedulerSignals?: () => Promise<import('@edaya/service').SchoolSchedulingPort>
   schoolOpened?: () => boolean
   sendNotificationJob?: (id: string) => Promise<void>
+  /** Platform mail and Account audit projection, independent of the school scheduler. */
+  drainAdministration?: () => Promise<void>
   drainNotifications?: () => Promise<void>
   /** Hourly: copies Meta's WhatsApp template statuses and approved text into School's store. */
   refreshWhatsAppTemplates?: () => Promise<void>

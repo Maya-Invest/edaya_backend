@@ -5,6 +5,7 @@ import type { CoreEntityServices } from './runtime/core-entity-catalog'
 import type { ServiceArgs } from './service-args'
 import { createAccessPolicies } from '@edaya/authorization'
 import { DEFAULT_PROFILE_PHOTO_MAX_BYTES, noOpInvitationDeliveryPort } from '@edaya/core'
+import { AdministrationPolicy } from '../capabilities/administration/policy'
 import { transientInvitationSecurity } from '../capabilities/invitations/invitation-code'
 import { NotificationTemplateService } from '../capabilities/notifications/templates/notification-template-service'
 import { CommandExecution } from './commands/command-execution'
@@ -34,6 +35,14 @@ export class BaseSchoolService {
     if (!this.journal)
       throw new Error('Reliable commands require a transactional command journal')
     return new CommandExecution(this.atomicExecution, this.journal)
+  }
+
+  /** Service instances are request/job scoped; persistent policy failures are never hidden. */
+  async operationalPolicy() {
+    if (this.repositories.administration)
+      return new AdministrationPolicy(this.repositories.administration).assertActive(this.actor.schoolId)
+    // Standalone domain fixtures have no persistent administration composition.
+    return { active: true, profilePhotoMaxBytes: this.profilePhotoMaxBytes, accountInvitationsEnabled: this.accountInvitationsEnabled, automaticInvitations: this.accountInvitationsEnabled, accountInvitationTtlDays: 7, teacherCodes: true }
   }
 
   constructor(args: ServiceArgs) {

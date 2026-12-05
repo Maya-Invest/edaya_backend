@@ -2,6 +2,7 @@ import type { AccountInvitationRepository, Allocation, AssessmentDependenciesPor
 import type { CronJobSchedulePort } from './platform/cron-job-schedule'
 
 export interface SchoolRepositories extends CoreEntityRepositories {
+  readonly administration?: import('../capabilities/administration/ports').AdministrationStore
   readonly businessPreferences?: import('@edaya/core').BusinessPreferencesRepository
   readonly accountNotificationLocales?: import('@edaya/core').AccountNotificationLocaleRepository
   advanceOnboardingProgress: (schoolId: string, staffId: string, step?: number, completedAt?: Date) => Promise<boolean>

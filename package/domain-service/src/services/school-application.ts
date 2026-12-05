@@ -1,9 +1,12 @@
 import type { ActorMetadata } from '@edaya/authorization'
 import type { AccountInvitation, AtomicExecutionPort, DurableWorkPort, FileStoragePort } from '@edaya/core'
+import type { AccountAdministrationPort, AdministrationActor, AdministrationMailPort } from '../capabilities/administration'
 import type { SchoolRepositories } from '../ports/school-repositories'
 import type { ServiceArgs } from './service-args'
 import { AuthorizationError, AuthorizationErrorCode, createSystemActorMetadata, isSchoolScopedActor } from '@edaya/authorization'
 import { AccountInvitationKind, AccountInvitationStatus, maskInvitationContact } from '@edaya/core'
+import { AdministrationPolicy, drainAdministrationMail, IntegrationAdministration, InvitationAdministration, OperationsAdministration, OperatorAdministration, redeemAdministrativeClaim, reviewAdministrativeClaim, SchoolAdministration, SettingsAdministration, SupportAdministration } from '../capabilities/administration'
+import { transientInvitationSecurity } from '../capabilities/invitations/invitation-code'
 import { staffInvitationRequiresTotp } from '../capabilities/invitations/staff-invitation-requires-totp'
 import { getPlatformNotificationDeliveryInspection, listPlatformNotificationDeliveries } from '../capabilities/notifications/inspection/platform-inspection'
 import { CommandExecution } from './commands/command-execution'
@@ -16,6 +19,28 @@ export class SchoolApplication {
 
   constructor(args: SchoolApplicationArgs) {
     this.args = args
+  }
+
+  get administrationPolicy() {
+    if (!this.repositories.administration)
+      throw new Error('Administration store unavailable')
+    return new AdministrationPolicy(this.repositories.administration)
+  }
+
+  private administrationDependencies(accounts?: AccountAdministrationPort, mail?: AdministrationMailPort) {
+    const store = this.repositories.administration
+    if (!store)
+      throw new Error('Administration store unavailable')
+    return { store, repositories: this.repositories, atomic: this.atomicExecution, commands: this.commandExecution, security: this.args.invitationSecurity ?? transientInvitationSecurity, authorizeSchoolManager: (actor: import('@edaya/authorization').SchoolScopedActorMetadata) => this.forActor(actor).baseService.access.staffPermissions.assertConfigure(), accounts, mail }
+  }
+
+  administration(actor: AdministrationActor, accounts?: AccountAdministrationPort, mail?: AdministrationMailPort) {
+    const deps = this.administrationDependencies(accounts, mail)
+    return { operators: new OperatorAdministration(deps, actor), settings: new SettingsAdministration(deps, actor), schools: new SchoolAdministration(deps, actor), invitations: new InvitationAdministration(deps, actor), support: new SupportAdministration(deps, actor), operations: new OperationsAdministration(deps, actor), integrations: new IntegrationAdministration(deps, actor) }
+  }
+
+  drainAdministrationMail(mail: AdministrationMailPort) {
+    return drainAdministrationMail(this.administrationDependencies(undefined, mail))
   }
 
   get importPersistence(): import('@edaya/core').ImportPersistencePort {
@@ -81,6 +106,8 @@ export class SchoolApplication {
 
   async reviewInvitationClaim(digest: string) {
     const invitation = await this.repositories.accountInvitations.findByTokenHash(digest)
+    if (!invitation && this.repositories.administration)
+      return reviewAdministrativeClaim(this.administrationDependencies(), digest)
     if (!invitation || invitation.kind === 'student' || invitation.expiresAt.getTime() <= Date.now()
       || (!invitation.isPending() && (invitation.status !== AccountInvitationStatus.Accepted || !invitation.acceptedSubjectId))) {
       return undefined
@@ -102,6 +129,8 @@ export class SchoolApplication {
 
   async redeemInvitationClaim(id: string, requestId: string, prepare: (contact: Pick<AccountInvitation, 'contactChannel' | 'contactValue' | 'acceptedSubjectId'>, privileged: boolean) => Promise<string | undefined>) {
     const invitation = await this.repositories.accountInvitations.findById(id)
+    if (!invitation && this.repositories.administration)
+      return redeemAdministrativeClaim(this.administrationDependencies(), id, requestId, prepare)
     if (!invitation || invitation.kind === 'student')
       return undefined
     const actor = createSystemActorMetadata({ schoolId: invitation.schoolId, requestId, systemId: 'account-invitation-public', reason: 'public-invitation-accept' })
@@ -109,7 +138,7 @@ export class SchoolApplication {
       const privileged = current.kind === AccountInvitationKind.Staff && await staffInvitationRequiresTotp(this.repositories, current.schoolId, current.targetId)
       return prepare({ contactChannel: current.contactChannel, contactValue: current.contactValue, acceptedSubjectId: current.acceptedSubjectId }, privileged)
     })
-    return { subjectId, kind: invitation.kind, schoolId: invitation.schoolId }
+    return { subjectId, kind: invitation.kind, schoolId: invitation.schoolId, creationInvitationId: undefined }
   }
 
   async hasAuthAccountForEmail(email: string): Promise<boolean> {

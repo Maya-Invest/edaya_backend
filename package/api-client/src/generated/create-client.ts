@@ -62,6 +62,18 @@ type AuthClients<TSchemas extends Record<string, unknown>> = {
 }
 
 type AuthorizationClients<TSchemas extends Record<string, unknown>> = {
+  schoolCapabilities: (payload: SchemaName<TSchemas, 'SchoolCapabilitiesRequest'>) => Promise<SchemaName<TSchemas, 'SchoolCapabilitiesResponse'>>
+  schoolPreferences: (payload: SchemaName<TSchemas, 'SchoolPreferencesRequest'>) => Promise<SchemaName<TSchemas, 'SchoolPreferencesResponse'>>
+  updateSchoolPreferences: (payload: SchemaName<TSchemas, 'UpdateSchoolPreferencesRequest'>) => Promise<SchemaName<TSchemas, 'UpdateSchoolPreferencesResponse'>>
+  listOwnershipTransfers: (payload: SchemaName<TSchemas, 'ListOwnershipTransfersRequest'>) => Promise<SchemaName<TSchemas, 'ListOwnershipTransfersResponse'>>
+  startOwnershipTransfer: (payload: SchemaName<TSchemas, 'StartOwnershipTransferRequest'>) => Promise<SchemaName<TSchemas, 'StartOwnershipTransferResponse'>>
+  actOwnershipTransfer: (payload: SchemaName<TSchemas, 'ActOwnershipTransferRequest'>) => Promise<SchemaName<TSchemas, 'ActOwnershipTransferResponse'>>
+  schoolSupportContext: (payload: SchemaName<TSchemas, 'SchoolSupportContextRequest'>) => Promise<SchemaName<TSchemas, 'SchoolSupportContextResponse'>>
+  schoolSupportCases: (payload: SchemaName<TSchemas, 'SchoolSupportCasesRequest'>) => Promise<SchemaName<TSchemas, 'SchoolSupportCasesResponse'>>
+  createSchoolSupportCase: (payload: SchemaName<TSchemas, 'CreateSchoolSupportCaseRequest'>) => Promise<SchemaName<TSchemas, 'CreateSchoolSupportCaseResponse'>>
+  replySchoolSupportCase: (payload: SchemaName<TSchemas, 'ReplySchoolSupportCaseRequest'>) => Promise<SchemaName<TSchemas, 'ReplySchoolSupportCaseResponse'>>
+  schoolSupportGrants: (payload: SchemaName<TSchemas, 'SchoolSupportGrantsRequest'>) => Promise<SchemaName<TSchemas, 'SchoolSupportGrantsResponse'>>
+  decideSchoolSupportGrant: (payload: SchemaName<TSchemas, 'DecideSchoolSupportGrantRequest'>) => Promise<SchemaName<TSchemas, 'DecideSchoolSupportGrantResponse'>>
   teacherQuickCodeOptions: (params: { teacherId: string }) => Promise<SchemaName<TSchemas, 'TeacherQuickCodeOptions'>>
   issueTeacherQuickCode: (params: { teacherId: string }, payload: SchemaName<TSchemas, 'TeacherQuickCodeIssue'>) => Promise<SchemaName<TSchemas, 'TeacherQuickCodeDelivery'>>
   effectiveGrants: () => Promise<SchemaName<TSchemas, 'EffectiveGrantsResponse'>>
@@ -112,10 +124,39 @@ type OnboardingClients<TSchemas extends Record<string, unknown>> = {
 }
 
 type PlatformUsersClients<TSchemas extends Record<string, unknown>> = {
+  updateOperator: (payload: SchemaName<TSchemas, 'UpdateOperatorRequest'>) => Promise<SchemaName<TSchemas, 'UpdateOperatorResponse'>>
+  getSettings: (payload: SchemaName<TSchemas, 'GetSettingsRequest'>) => Promise<SchemaName<TSchemas, 'GetSettingsResponse'>>
+  updateSettings: (payload: SchemaName<TSchemas, 'UpdateSettingsRequest'>) => Promise<SchemaName<TSchemas, 'UpdateSettingsResponse'>>
+  listSchools: (payload: SchemaName<TSchemas, 'ListSchoolsRequest'>) => Promise<SchemaName<TSchemas, 'ListSchoolsResponse'>>
+  updateSchool: (payload: SchemaName<TSchemas, 'UpdateSchoolRequest'>) => Promise<SchemaName<TSchemas, 'UpdateSchoolResponse'>>
+  listOrganizations: (payload: SchemaName<TSchemas, 'ListOrganizationsRequest'>) => Promise<SchemaName<TSchemas, 'ListOrganizationsResponse'>>
+  saveOrganization: (payload: SchemaName<TSchemas, 'SaveOrganizationRequest'>) => Promise<SchemaName<TSchemas, 'SaveOrganizationResponse'>>
+  listCreationInvitations: (payload: SchemaName<TSchemas, 'ListCreationInvitationsRequest'>) => Promise<SchemaName<TSchemas, 'ListCreationInvitationsResponse'>>
+  issueCreationInvitation: (payload: SchemaName<TSchemas, 'IssueCreationInvitationRequest'>) => Promise<SchemaName<TSchemas, 'IssueCreationInvitationResponse'>>
+  actCreationInvitation: (payload: SchemaName<TSchemas, 'ActCreationInvitationRequest'>) => Promise<SchemaName<TSchemas, 'ActCreationInvitationResponse'>>
+  listSupportCases: (payload: SchemaName<TSchemas, 'ListSupportCasesRequest'>) => Promise<SchemaName<TSchemas, 'ListSupportCasesResponse'>>
+  createSupportCase: (payload: SchemaName<TSchemas, 'CreateSupportCaseRequest'>) => Promise<SchemaName<TSchemas, 'CreateSupportCaseResponse'>>
+  updateSupportCase: (payload: SchemaName<TSchemas, 'UpdateSupportCaseRequest'>) => Promise<SchemaName<TSchemas, 'UpdateSupportCaseResponse'>>
+  replySupportCase: (payload: SchemaName<TSchemas, 'ReplySupportCaseRequest'>) => Promise<SchemaName<TSchemas, 'ReplySupportCaseResponse'>>
+  listSupportGrants: (payload: SchemaName<TSchemas, 'ListSupportGrantsRequest'>) => Promise<SchemaName<TSchemas, 'ListSupportGrantsResponse'>>
+  requestSupportGrant: (payload: SchemaName<TSchemas, 'RequestSupportGrantRequest'>) => Promise<SchemaName<TSchemas, 'RequestSupportGrantResponse'>>
+  decideSupportGrant: (payload: SchemaName<TSchemas, 'DecideSupportGrantRequest'>) => Promise<SchemaName<TSchemas, 'DecideSupportGrantResponse'>>
+  readSupport: (payload: SchemaName<TSchemas, 'ReadSupportRequest'>) => Promise<SchemaName<TSchemas, 'ReadSupportResponse'>>
+  listActivity: (payload: SchemaName<TSchemas, 'ListActivityRequest'>) => Promise<SchemaName<TSchemas, 'ListActivityResponse'>>
+  getMetrics: (payload: SchemaName<TSchemas, 'GetMetricsRequest'>) => Promise<SchemaName<TSchemas, 'GetMetricsResponse'>>
+  listOperations: (payload: SchemaName<TSchemas, 'ListOperationsRequest'>) => Promise<SchemaName<TSchemas, 'ListOperationsResponse'>>
+  retryOperation: (payload: SchemaName<TSchemas, 'RetryOperationRequest'>) => Promise<SchemaName<TSchemas, 'RetryOperationResponse'>>
+  inspectAccount: (payload: SchemaName<TSchemas, 'InspectAccountRequest'>) => Promise<SchemaName<TSchemas, 'InspectAccountResponse'>>
+  revokeAccountSessions: (payload: SchemaName<TSchemas, 'RevokeAccountSessionsRequest'>) => Promise<SchemaName<TSchemas, 'RevokeAccountSessionsResponse'>>
+  listIntegrations: (payload: SchemaName<TSchemas, 'ListIntegrationsRequest'>) => Promise<SchemaName<TSchemas, 'ListIntegrationsResponse'>>
+  createIntegration: (payload: SchemaName<TSchemas, 'CreateIntegrationRequest'>) => Promise<SchemaName<TSchemas, 'CreateIntegrationResponse'>>
+  updateIntegration: (payload: SchemaName<TSchemas, 'UpdateIntegrationRequest'>) => Promise<SchemaName<TSchemas, 'UpdateIntegrationResponse'>>
+  rotateIntegration: (payload: SchemaName<TSchemas, 'RotateIntegrationRequest'>) => Promise<SchemaName<TSchemas, 'RotateIntegrationResponse'>>
+  revokeIntegration: (payload: SchemaName<TSchemas, 'RevokeIntegrationRequest'>) => Promise<SchemaName<TSchemas, 'RevokeIntegrationResponse'>>
   me: () => Promise<SchemaName<TSchemas, 'PlatformMeResponse'>>
   list: () => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>[]>
   create: (payload: SchemaName<TSchemas, 'CreatePlatformUserRequest'>) => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>>
-  deactivate: (params: { id: string }) => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>>
+  deactivate: (params: { id: string }, payload: SchemaName<TSchemas, 'DeactivatePlatformUserRequest'>) => Promise<SchemaName<TSchemas, 'PlatformUserResponse'>>
   listNotificationDeliveries: (payload: SchemaName<TSchemas, 'ListPlatformNotificationDeliveriesQuery'>) => Promise<SchemaName<TSchemas, 'NotificationDeliveryListResponse'>>
   inspectNotificationDelivery: (payload: SchemaName<TSchemas, 'GetPlatformNotificationDeliveryInspectionQuery'>) => Promise<SchemaName<TSchemas, 'NotificationDeliveryInspectionResponse'>>
 }
@@ -130,7 +171,7 @@ type PublicClients<TSchemas extends Record<string, unknown>> = {
 type S2sClientsClients<TSchemas extends Record<string, unknown>> = {
   list: () => Promise<SchemaName<TSchemas, 'S2sClientResponse'>[]>
   create: (payload: SchemaName<TSchemas, 'CreateS2sClientRequest'>) => Promise<SchemaName<TSchemas, 'CreateS2sClientResponse'>>
-  revoke: (params: { id: string }) => Promise<SchemaName<TSchemas, 'S2sClientResponse'>>
+  revoke: (params: { id: string }, payload: SchemaName<TSchemas, 'RotateS2sClientKeyRequest'>) => Promise<SchemaName<TSchemas, 'S2sClientResponse'>>
   rotateKey: (params: { id: string }, payload: SchemaName<TSchemas, 'RotateS2sClientKeyRequest'>) => Promise<SchemaName<TSchemas, 'RotateS2sClientKeyResponse'>>
 }
 
@@ -225,6 +266,18 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     signOutAll: (payload: SchemaName<TSchemas, 'AuthEmptyInput'>) => transport.request('POST', resolveClientRoutePath('/auth/edaya/sign-out-all', {}, 'root'), { body: payload }),
   } as AuthClients<TSchemas>,
     authorization: {
+    schoolCapabilities: (payload: SchemaName<TSchemas, 'SchoolCapabilitiesRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/capabilities'), { body: payload }),
+    schoolPreferences: (payload: SchemaName<TSchemas, 'SchoolPreferencesRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/preferences/get'), { body: payload }),
+    updateSchoolPreferences: (payload: SchemaName<TSchemas, 'UpdateSchoolPreferencesRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/preferences/update'), { body: payload }),
+    listOwnershipTransfers: (payload: SchemaName<TSchemas, 'ListOwnershipTransfersRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/ownership/list'), { body: payload }),
+    startOwnershipTransfer: (payload: SchemaName<TSchemas, 'StartOwnershipTransferRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/ownership/start'), { body: payload }),
+    actOwnershipTransfer: (payload: SchemaName<TSchemas, 'ActOwnershipTransferRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/ownership/act'), { body: payload }),
+    schoolSupportContext: (payload: SchemaName<TSchemas, 'SchoolSupportContextRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/support/context'), { body: payload }),
+    schoolSupportCases: (payload: SchemaName<TSchemas, 'SchoolSupportCasesRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/support/list'), { body: payload }),
+    createSchoolSupportCase: (payload: SchemaName<TSchemas, 'CreateSchoolSupportCaseRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/support/create'), { body: payload }),
+    replySchoolSupportCase: (payload: SchemaName<TSchemas, 'ReplySchoolSupportCaseRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/support/reply'), { body: payload }),
+    schoolSupportGrants: (payload: SchemaName<TSchemas, 'SchoolSupportGrantsRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/support/grants'), { body: payload }),
+    decideSchoolSupportGrant: (payload: SchemaName<TSchemas, 'DecideSchoolSupportGrantRequest'>) => transport.request('POST', resolveClientRoutePath('school-administration/support/decide-access'), { body: payload }),
     teacherQuickCodeOptions: (params: { teacherId: string }) => transport.request('GET', resolveClientRoutePath('teachers/{teacherId}/quick-login-code', params)),
     issueTeacherQuickCode: (params: { teacherId: string }, payload: SchemaName<TSchemas, 'TeacherQuickCodeIssue'>) => transport.request('POST', resolveClientRoutePath('teachers/{teacherId}/quick-login-code', params), { body: payload }),
     effectiveGrants: () => transport.request('GET', resolveClientRoutePath('authorization/effective-grants')),
@@ -271,10 +324,39 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     provision: (payload: SchemaName<TSchemas, 'OnboardingProvisionRequest'>) => transport.request('POST', resolveClientRoutePath('onboarding/provision'), { body: payload }),
   } as OnboardingClients<TSchemas>,
     platformUsers: {
+    updateOperator: (payload: SchemaName<TSchemas, 'UpdateOperatorRequest'>) => transport.request('POST', resolveClientRoutePath('platform/operators/update'), { body: payload }),
+    getSettings: (payload: SchemaName<TSchemas, 'GetSettingsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/settings/get'), { body: payload }),
+    updateSettings: (payload: SchemaName<TSchemas, 'UpdateSettingsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/settings/update'), { body: payload }),
+    listSchools: (payload: SchemaName<TSchemas, 'ListSchoolsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/schools/list'), { body: payload }),
+    updateSchool: (payload: SchemaName<TSchemas, 'UpdateSchoolRequest'>) => transport.request('POST', resolveClientRoutePath('platform/schools/update'), { body: payload }),
+    listOrganizations: (payload: SchemaName<TSchemas, 'ListOrganizationsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/organizations/list'), { body: payload }),
+    saveOrganization: (payload: SchemaName<TSchemas, 'SaveOrganizationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/organizations/save'), { body: payload }),
+    listCreationInvitations: (payload: SchemaName<TSchemas, 'ListCreationInvitationsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/creation-invitations/list'), { body: payload }),
+    issueCreationInvitation: (payload: SchemaName<TSchemas, 'IssueCreationInvitationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/creation-invitations/issue'), { body: payload }),
+    actCreationInvitation: (payload: SchemaName<TSchemas, 'ActCreationInvitationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/creation-invitations/act'), { body: payload }),
+    listSupportCases: (payload: SchemaName<TSchemas, 'ListSupportCasesRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/list'), { body: payload }),
+    createSupportCase: (payload: SchemaName<TSchemas, 'CreateSupportCaseRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/create'), { body: payload }),
+    updateSupportCase: (payload: SchemaName<TSchemas, 'UpdateSupportCaseRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/update'), { body: payload }),
+    replySupportCase: (payload: SchemaName<TSchemas, 'ReplySupportCaseRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/reply'), { body: payload }),
+    listSupportGrants: (payload: SchemaName<TSchemas, 'ListSupportGrantsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/grants'), { body: payload }),
+    requestSupportGrant: (payload: SchemaName<TSchemas, 'RequestSupportGrantRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/request-access'), { body: payload }),
+    decideSupportGrant: (payload: SchemaName<TSchemas, 'DecideSupportGrantRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/decide-access'), { body: payload }),
+    readSupport: (payload: SchemaName<TSchemas, 'ReadSupportRequest'>) => transport.request('POST', resolveClientRoutePath('platform/support/read'), { body: payload }),
+    listActivity: (payload: SchemaName<TSchemas, 'ListActivityRequest'>) => transport.request('POST', resolveClientRoutePath('platform/activity/list'), { body: payload }),
+    getMetrics: (payload: SchemaName<TSchemas, 'GetMetricsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/metrics/get'), { body: payload }),
+    listOperations: (payload: SchemaName<TSchemas, 'ListOperationsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/operations/list'), { body: payload }),
+    retryOperation: (payload: SchemaName<TSchemas, 'RetryOperationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/operations/retry'), { body: payload }),
+    inspectAccount: (payload: SchemaName<TSchemas, 'InspectAccountRequest'>) => transport.request('POST', resolveClientRoutePath('platform/accounts/inspect'), { body: payload }),
+    revokeAccountSessions: (payload: SchemaName<TSchemas, 'RevokeAccountSessionsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/accounts/revoke-sessions'), { body: payload }),
+    listIntegrations: (payload: SchemaName<TSchemas, 'ListIntegrationsRequest'>) => transport.request('POST', resolveClientRoutePath('platform/integrations/list'), { body: payload }),
+    createIntegration: (payload: SchemaName<TSchemas, 'CreateIntegrationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/integrations/create'), { body: payload }),
+    updateIntegration: (payload: SchemaName<TSchemas, 'UpdateIntegrationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/integrations/update'), { body: payload }),
+    rotateIntegration: (payload: SchemaName<TSchemas, 'RotateIntegrationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/integrations/rotate'), { body: payload }),
+    revokeIntegration: (payload: SchemaName<TSchemas, 'RevokeIntegrationRequest'>) => transport.request('POST', resolveClientRoutePath('platform/integrations/revoke'), { body: payload }),
     me: () => transport.request('GET', resolveClientRoutePath('platform/me')),
     list: () => transport.request('GET', resolveClientRoutePath('platform-users')),
     create: (payload: SchemaName<TSchemas, 'CreatePlatformUserRequest'>) => transport.request('POST', resolveClientRoutePath('platform-users'), { body: payload }),
-    deactivate: (params: { id: string }) => transport.request('POST', resolveClientRoutePath('platform-users/{id}/deactivate', params)),
+    deactivate: (params: { id: string }, payload: SchemaName<TSchemas, 'DeactivatePlatformUserRequest'>) => transport.request('POST', resolveClientRoutePath('platform-users/{id}/deactivate', params), { body: payload }),
     listNotificationDeliveries: (payload: SchemaName<TSchemas, 'ListPlatformNotificationDeliveriesQuery'>) => transport.request('POST', resolveClientRoutePath('platform/notification-deliveries/list'), { body: payload }),
     inspectNotificationDelivery: (payload: SchemaName<TSchemas, 'GetPlatformNotificationDeliveryInspectionQuery'>) => transport.request('POST', resolveClientRoutePath('platform/notification-deliveries/inspect'), { body: payload }),
   } as PlatformUsersClients<TSchemas>,
@@ -287,7 +369,7 @@ export function createSchoolClient<TSchemas extends Record<string, unknown>>(
     s2sClients: {
     list: () => transport.request('GET', resolveClientRoutePath('s2s-clients')),
     create: (payload: SchemaName<TSchemas, 'CreateS2sClientRequest'>) => transport.request('POST', resolveClientRoutePath('s2s-clients'), { body: payload }),
-    revoke: (params: { id: string }) => transport.request('POST', resolveClientRoutePath('s2s-clients/{id}/revoke', params)),
+    revoke: (params: { id: string }, payload: SchemaName<TSchemas, 'RotateS2sClientKeyRequest'>) => transport.request('POST', resolveClientRoutePath('s2s-clients/{id}/revoke', params), { body: payload }),
     rotateKey: (params: { id: string }, payload: SchemaName<TSchemas, 'RotateS2sClientKeyRequest'>) => transport.request('POST', resolveClientRoutePath('s2s-clients/{id}/rotate-key', params), { body: payload }),
   } as S2sClientsClients<TSchemas>,
     serviceAccounts: {

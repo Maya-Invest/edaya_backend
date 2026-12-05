@@ -17,7 +17,7 @@ export async function loadPublishedStudentPortrait(base: BaseSchoolService, stud
     attachmentId: attachment.id,
     ownerKind: AttachmentOwnerKind.Student,
     ownerId: student.id,
-    maxBytes: base.profilePhotoMaxBytes,
+    maxBytes: attachment.sizeBytes ?? 8_388_608,
     allowedMimeTypes: [PROFILE_PHOTO_JPEG_MIME],
     access: profilePhotoReadPolicy(base, attachment),
   })

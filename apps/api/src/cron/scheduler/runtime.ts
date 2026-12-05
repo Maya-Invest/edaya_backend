@@ -212,6 +212,10 @@ async function executeSchool(runtime: ApiRuntime, store: SchedulerPort, work: Sc
     if (work.replayRequested && signal.revision === work.revision)
       await school.replayDead(signal)
     const source = await school.source(signal)
+    if (source?.schoolId && source.kind !== 'private-file.cleanup' && !source.housekeeping && !(await application.administrationPolicy.school(source.schoolId)).active) {
+      await store.finish(work, Date.now() + 60000)
+      return
+    }
     if (source && ['pending', 'failed', 'running', 'sending'].includes(source.status) && source.due <= Date.now()) {
       if (signal.kind === 'notification') {
         if (!runtime.sendNotificationJob)
@@ -224,6 +228,11 @@ async function executeSchool(runtime: ApiRuntime, store: SchedulerPort, work: Sc
     }
   }
   else {
+    if (!['expireAccountInvitations', 'preparePrivateFileCleanup', 'reconcilePendingDeliveries'].includes(signal.kind) && !(await application.administrationPolicy.school(signal.sourceId)).active) {
+      await school.advance(signal, Date.now())
+      await store.finish(work, Date.now() + 60000)
+      return
+    }
     const schedules = await store.schedules()
     await application.atomicExecution.execute(async () => {
       const current = await school.read(work.ref, true)

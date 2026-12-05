@@ -1,3 +1,4 @@
+import type { AtomicExecutionPort } from '@edaya/core'
 import type { SchoolRepositories } from '@edaya/service'
 import type { Context } from 'hono'
 import type { IdentityClaims, IdentityClient } from '../../identity/server/index'
@@ -6,7 +7,7 @@ import type { DependencyModule } from '@/http/dependency-injection'
 import type { AppBindings } from '@/http/types'
 
 import { randomUUID } from 'node:crypto'
-import { ActorAssuranceLevel, bootstrapPlatformUserIfAbsent, createGuardianActorMetadata, createPlatformActorMetadata, createS2sActorMetadata, createServiceStaffActorMetadata, createStaffActorMetadata, createStudentActorMetadata, createTeacherActorMetadata, hashApiKey, parseBearerApiKey, parseBearerS2sKey, parseInteractiveActorKind, resolveInteractiveActorIdentity, subjectHasSchoolInteractiveIdentity } from '@edaya/authorization'
+import { ActorAssuranceLevel, createGuardianActorMetadata, createPlatformActorMetadata, createS2sActorMetadata, createServiceStaffActorMetadata, createStaffActorMetadata, createStudentActorMetadata, createTeacherActorMetadata, hashApiKey, parseBearerApiKey, parseBearerS2sKey, parseInteractiveActorKind, reconcileBootstrapPlatformUser, resolveInteractiveActorIdentity, subjectHasSchoolInteractiveIdentity } from '@edaya/authorization'
 import { HTTPException } from 'hono/http-exception'
 import { platformBootstrapEmails } from '@/runtime/shared/env/derived'
 
@@ -249,39 +250,24 @@ async function resolvePlatformActorMetadata(
   user: AuthenticatedSession['user'],
   context: ActorIdentityContext,
   bootstrapEmails: readonly string[],
+  atomic: AtomicExecutionPort,
 ) {
-  const existing = await repos.platformUsers.findBySubjectId(user.id)
-  if (existing) {
-    if (!existing.isActive) {
-      return null
-    }
-    return createPlatformActorMetadata({
-      ...context,
-      actorId: existing.id,
-
-      email: existing.email,
-    })
-  }
-
   const email = user.email?.trim().toLowerCase()
-  if (!user.emailVerified || !email || !bootstrapEmails.includes(email)) {
-    return null
-  }
-
-  const bootstrapped = await bootstrapPlatformUserIfAbsent(repos.platformUsers, {
-    subjectId: user.id,
-    email,
-    emailVerified: user.emailVerified,
-  })
-  if (!bootstrapped) {
+  const operator = user.emailVerified && email && bootstrapEmails.includes(email)
+    ? await reconcileBootstrapPlatformUser(repos.platformUsers, {
+        subjectId: user.id,
+        email,
+        emailVerified: user.emailVerified,
+      }, atomic)
+    : await repos.platformUsers.findBySubjectId(user.id)
+  if (!operator?.isActive) {
     return null
   }
 
   return createPlatformActorMetadata({
     ...context,
-    actorId: bootstrapped.id,
-
-    email: bootstrapped.email,
+    actorId: operator.id,
+    email: operator.email,
   })
 }
 
@@ -360,6 +346,9 @@ export function createSessionActorDependency(
 
         if (session.teacherScope) {
           const { schoolId, teacherId } = session.teacherScope
+          const policy = repos.administration ? await c.var.schoolApp.administrationPolicy.school(schoolId) : undefined
+          if (policy && (!policy.active || !policy.teacherCodes))
+            throw new HTTPException(403, { message: 'Teacher code access is unavailable' })
           const teacher = await repos.teachers.findById(teacherId)
           if (!teacher?.isActive || teacher.schoolId !== schoolId || teacher.subjectId !== user.id
             || (actorKind && actorKind !== 'teacher') || (c.req.header('x-school-id') && c.req.header('x-school-id') !== schoolId)
@@ -371,7 +360,7 @@ export function createSessionActorDependency(
           return
         }
         if (actorKind === 'platform') {
-          c.set('actor', await resolvePlatformActorMetadata(repos, user, interactiveContext, bootstrapEmails))
+          c.set('actor', await resolvePlatformActorMetadata(repos, user, interactiveContext, bootstrapEmails, c.var.schoolApp.atomicExecution))
           return
         }
 
@@ -394,7 +383,7 @@ export function createSessionActorDependency(
         }
 
         if (!actorKind && !(await subjectHasSchoolInteractiveIdentity(repos, user.id))) {
-          c.set('actor', await resolvePlatformActorMetadata(repos, user, interactiveContext, bootstrapEmails))
+          c.set('actor', await resolvePlatformActorMetadata(repos, user, interactiveContext, bootstrapEmails, c.var.schoolApp.atomicExecution))
           return
         }
 

@@ -10,7 +10,6 @@ import { renderInvitationContent } from '../notifications/templates/render-enque
 import { resolveSchoolName } from '../notifications/templates/resolve-school-name'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { denyResourceAccess } from './access'
-import { ACCOUNT_INVITATION_TTL_MS } from './constants'
 
 import { invitationLifecycleLockKey } from './invitation-lifecycle'
 import { normalizeInvitationEmail, normalizeInvitationPhone, resolveInviteeDisplayName } from './resolve-invitation-contact'
@@ -193,7 +192,8 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
   private async createAndDeliverInvitation(
     input: SendAccountInvitationInput,
   ): Promise<SendAccountInvitationResult> {
-    if (!this.baseService.accountInvitationsEnabled)
+    const policy = await this.baseService.operationalPolicy()
+    if (!policy.accountInvitationsEnabled)
       throw new BusinessRuleViolationError('method_unavailable', 'Invitations are disabled')
     const channel = input.contactChannel ?? AccountInvitationContactChannel.Email
     const target = await this.requireUnlinkedTarget(input.kind, input.targetId)
@@ -245,7 +245,7 @@ export class AccountInvitationServiceWorkflow extends BaseServiceWorkflow {
       contactValue,
       tokenHash,
       status: AccountInvitationStatus.Pending,
-      expiresAt: new Date(now.getTime() + ACCOUNT_INVITATION_TTL_MS),
+      expiresAt: new Date(now.getTime() + policy.accountInvitationTtlDays * 86400000),
       createdByStaffId: this.requireStaffActorId(),
       createdAt: now,
       lastSentAt: now,

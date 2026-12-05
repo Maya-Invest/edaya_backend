@@ -1,6 +1,7 @@
 import { S2S_API_KEY_PREFIX } from '@edaya/authorization'
+import { ALL_PLATFORM_PERMISSIONS, Permission, PlatformUser } from '@edaya/core'
 import { SEED_SCHOOL_ID } from '@edaya/fixtures/shared/ids'
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
 import {
   createAppRequest,
   createCoreRouteTestApp,
@@ -48,7 +49,17 @@ describe('platform actor and s2s client routes', () => {
     expect(me.status).toBe(200)
     const meBody = await me.json() as { kind: string, permissions: string[] }
     expect(meBody.kind).toBe('platform')
-    expect(meBody.permissions.length).toBeGreaterThan(0)
+    expect(meBody.permissions).toEqual([...ALL_PLATFORM_PERMISSIONS])
+
+    // An operator created before new admin actions existed must receive those actions too.
+    const existing = (await application.repositories.platformUsers.findByEmail(PLATFORM_OPERATOR_EMAIL))!
+    await application.repositories.platformUsers.save(new PlatformUser({ ...existing.data, permissions: [Permission.PLATFORM_USER_READ], revision: 2 }))
+    const upgraded = await app.request(createAppRequest('/core/platform/me', { headers: platformHeaders(token) }))
+    expect(upgraded.status).toBe(200)
+    expect((await upgraded.json() as { permissions: string[] }).permissions).toEqual([...ALL_PLATFORM_PERMISSIONS])
+    const saved = (await application.repositories.platformUsers.findById(existing.id))!
+    expect(saved.revision).toBe(3)
+    expect(saved.createdBySubjectId).toBe(existing.createdBySubjectId)
 
     const listed = await app.request(createAppRequest('/core/platform-users', {
       headers: platformHeaders(token),
@@ -56,17 +67,23 @@ describe('platform actor and s2s client routes', () => {
     expect(listed.status).toBe(200)
     expect(((await listed.json()) as unknown[]).length).toBeGreaterThanOrEqual(1)
 
-    await testIdentityProvisioner.ensureUser({
+    const second = await testIdentityProvisioner.ensureUser({
       email: SECOND_OPERATOR_EMAIL,
       password: 'test-password',
       name: 'Second Operator',
     })
-    const createdOperator = await app.request(createAppRequest('/core/platform-users', {
-      method: 'POST',
-      headers: platformHeaders(token, { 'content-type': 'application/json' }),
-      body: JSON.stringify({ email: SECOND_OPERATOR_EMAIL }),
-    }))
-    expect(createdOperator.status).toBe(200)
+    // This suite uses fixture JWT identities; provide their matching Account directory port.
+    const identity = await runtime.getIdentityRuntime!()
+    const lookup = spyOn(identity.administration, 'find').mockResolvedValue({ subjectId: second.subjectId, email: SECOND_OPERATOR_EMAIL, status: 'active', identifiers: [{ kind: 'email', value: SECOND_OPERATOR_EMAIL }], totpEnabled: false, activeSessions: 0 })
+    try {
+      const createdOperator = await app.request(createAppRequest('/core/platform-users', {
+        method: 'POST',
+        headers: platformHeaders(token, { 'content-type': 'application/json' }),
+        body: JSON.stringify({ requestId: 'create-second-operator', email: SECOND_OPERATOR_EMAIL, permissions: [Permission.PLATFORM_USER_READ] }),
+      }))
+      expect(createdOperator.status).toBe(200)
+    }
+    finally { lookup.mockRestore() }
 
     const createdRead = await app.request(createAppRequest('/core/s2s-clients', {
       method: 'POST',
@@ -74,7 +91,10 @@ describe('platform actor and s2s client routes', () => {
       body: JSON.stringify({
         schoolId: SEED_SCHOOL_ID,
         clientId: 'edaya-spark-read',
+        requestId: 'create-read-key',
         accessClass: 'read',
+        actionScopes: [Permission.STUDENT_READ],
+        expiresAt: null,
       }),
     }))
     expect(createdRead.status).toBe(200)
@@ -87,7 +107,10 @@ describe('platform actor and s2s client routes', () => {
       body: JSON.stringify({
         schoolId: SEED_SCHOOL_ID,
         clientId: 'edaya-spark-write',
+        requestId: 'create-write-key',
         accessClass: 'write',
+        actionScopes: [Permission.SCHOOL_CONFIGURE],
+        expiresAt: null,
       }),
     }))
     expect(createdWrite.status).toBe(200)
@@ -145,7 +168,10 @@ describe('platform actor and s2s client routes', () => {
       body: JSON.stringify({
         schoolId: SEED_SCHOOL_ID,
         clientId: 'should-fail',
+        requestId: 'denied-key',
         accessClass: 'read',
+        actionScopes: [Permission.STUDENT_READ],
+        expiresAt: null,
       }),
     }))
     expect(writeCannotMint.status).toBe(401)
@@ -156,7 +182,7 @@ describe('platform actor and s2s client routes', () => {
         'content-type': 'application/json',
         'authorization': `Bearer ${writeBody.apiKey}`,
       },
-      body: JSON.stringify({ email: 'intruder@edaya.test' }),
+      body: JSON.stringify({ requestId: 'denied-operator', email: 'intruder@edaya.test', permissions: [Permission.PLATFORM_USER_READ] }),
     }))
     expect(writeCannotCreateOperator.status).toBe(401)
 

@@ -86,6 +86,12 @@ export const commands: Command = group('Backend repository commands. Use <comman
     commands: leaf('generate commands', 'Regenerate the full command reference and saved help.'),
   }),
   ops: group('Manage data, configuration and operational state.', {
+    'grant-operator-permissions': leaf('ops grant-operator-permissions', 'Grant explicitly reviewed permissions to existing active operator IDs.', {
+      arguments: [target],
+      options: { '--request-id': { value: 'id', description: 'Stable idempotency identifier.' }, '--operator-ids': { value: 'ids', description: 'Comma-separated reviewed operator IDs.' }, '--permissions': { value: 'permissions', description: 'Comma-separated platform permissions.' }, '--reason': { value: 'reason', description: 'Reason recorded in the platform audit.' } },
+      run: async invocation => (await import('../db/school/grant-operator-permissions')).runReviewedGrant(invocation),
+      examples: ['bun repo ops grant-operator-permissions local --request-id rollout-2026-12 --operator-ids operator-id --permissions PLATFORM_SETTINGS_READ --reason "Reviewed admin rollout"'],
+    }),
     'scheduler': group('Configure schedules and manage scheduler handoffs.', {
       schedules: leaf('ops scheduler schedules', 'List the School recovery and Identity cleanup schedules.', { arguments: [target] }),
       configure: leaf('ops scheduler configure', 'Set the UTC cron expression for a maintenance job.', { arguments: [target, { name: 'job', choices: maintenanceJobKeys }, { name: 'schedule' }], examples: ['bun repo ops scheduler configure local school-recovery \'0 */6 * * *\''] }),

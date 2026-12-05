@@ -51,7 +51,7 @@ export function accountUser(account: Account) {
 function sessionDto(session: AuthSession) {
   return { id: session.id, userId: session.accountId, accountId: session.accountId, createdAt: new Date(session.primaryAt).toISOString(), expiresAt: new Date(session.expiresAt).toISOString(), secondFactorAt: session.secondAt ? new Date(session.secondAt).toISOString() : null }
 }
-export function createAccountAuthHandler(service: AccountService, env: Environment, keys: IdentitySigningKeys, schoolReceipt?: Parameters<typeof createWhatsAppWebhook>[2], notificationLanguage?: NotificationLanguageService, templateStatus?: Parameters<typeof createWhatsAppWebhook>[3]) {
+export function createAccountAuthHandler(service: AccountService, env: Environment, keys: IdentitySigningKeys, schoolReceipt?: Parameters<typeof createWhatsAppWebhook>[2], notificationLanguage?: NotificationLanguageService, templateStatus?: Parameters<typeof createWhatsAppWebhook>[3], teacherCodesAvailable: () => Promise<boolean> = async () => false) {
   const secure = new URL(env.BETTER_AUTH_URL).protocol === 'https:'
   const cookieName = authCookieName(env)
   const webhook = createWhatsAppWebhook(service, env, schoolReceipt, templateStatus)
@@ -84,7 +84,7 @@ export function createAccountAuthHandler(service: AccountService, env: Environme
         return json(await service.getTerms(locale))
       }
       if (request.method === 'GET' && path === '/auth/edaya/methods') {
-        return json({ publicAccountRegistration: env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true, methods: [
+        return json({ teacherCodesAvailable: await teacherCodesAvailable(), publicAccountRegistration: env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true, methods: [
           { key: 'email_otp', kind: 'email', available: methodEnabled(env, 'otp', 'email'), channels: methodEnabled(env, 'otp', 'email') ? ['email'] : [] },
           phoneMethods(env),
         ] })

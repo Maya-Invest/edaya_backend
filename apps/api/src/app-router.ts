@@ -115,10 +115,12 @@ import { dailyAttendanceStatusHandler, dailyAttendanceStatusQuery, dailyAttendan
 import { teacherIncidentDetailHandler, teacherIncidentDetailQuery, teacherIncidentDetailRoute, teacherIncidentsHandler, teacherIncidentsQuery, teacherIncidentsRoute } from '@/routes/teacher-incidents.routes'
 import { logbookQuery, teacherLogbookHandler, teacherLogbookRoute } from '@/routes/teacher-logbook.routes'
 import quickCodes from '@/routes/teacher-quick-code.routes'
+import administrationRouter from './routes/administration.routes'
 import businessPreferencesRouter from './routes/business-preferences.routes'
 
 // Index route
 const router = createRouter()
+  .route('/', administrationRouter)
   .route('/', importsRouter)
   .route('/', quickCodes)
   .openapi(

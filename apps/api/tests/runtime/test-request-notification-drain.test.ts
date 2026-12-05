@@ -61,6 +61,19 @@ function createContext(options: {
 }
 
 describe('closeRequestApiRuntime notification drain', () => {
+  test.each(['local', 'worker'] as const)('active %s delivers platform work without a school signal or inline business dispatch', async (host) => {
+    const drain = mock(async () => undefined)
+    const administration = mock(async () => undefined)
+    const runtime = createRuntime({ drain })
+    runtime.drainAdministration = administration
+    runtime.env.SCHEDULER_MODE = 'active'
+    runtime.schoolOpened = () => false
+    const { context } = createContext({ runtime: host, mode: 'active', apiRuntime: runtime })
+    await (host === 'worker' ? closeWorkerRequestApiRuntime : closeLocalRequestApiRuntime)(context)
+    expect(administration).toHaveBeenCalledTimes(1)
+    expect(drain).not.toHaveBeenCalled()
+  })
+
   test('active Worker reads finish without opening School or draining notifications', async () => {
     const drain = mock(async () => undefined)
     const close = mock(async () => undefined)

@@ -64,7 +64,7 @@ export interface SchoolSchedulingPort {
   advance: (signal: SchoolSignal, at: number, ifUnchanged?: boolean) => Promise<void>
   source: (
     signal: SchoolSignal,
-  ) => Promise<{ kind: string, status: string, attempts: number, failureCode: string | null, due: number } | undefined>
+  ) => Promise<{ schoolId?: string, housekeeping?: boolean, kind: string, status: string, attempts: number, failureCode: string | null, due: number } | undefined>
   replayDead: (signal: SchoolSignal) => Promise<void>
   eligible: (signal: SchoolSignal, at: number) => Promise<boolean>
   deadline: (

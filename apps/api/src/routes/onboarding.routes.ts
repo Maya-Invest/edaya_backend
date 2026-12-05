@@ -10,13 +10,12 @@ import * as HttpStatusCodes from 'stoker/http-status-codes'
 import { jsonContent } from 'stoker/openapi/helpers'
 import { createMessageObjectSchema } from 'stoker/openapi/schemas'
 import { resolveAuthenticatedSession } from '@/http/dependencies/session-actor'
-import { conflictResponse, routeErrorResponse, unauthorizedResponse } from '@/http/responses'
+import { routeErrorResponse, unauthorizedResponse } from '@/http/responses'
 import { serializeCommandResult } from '@/lib/school-api/dispatch/commands'
 import { clientRouteOperation } from '@/lib/school-api/openapi/client-extensions'
 import { schoolApiPath } from '@/lib/school-api/routes/paths'
 import { coreRouteErrorResponses } from '@/lib/school-api/routes/shared'
 import { schoolResponseSchema } from '@/lib/school-api/schemas/entities'
-import { shouldAllowPublicSchoolRegistration } from '@/runtime/shared/env/derived'
 
 const commandMessageSchema = createMessageObjectSchema()
 
@@ -28,6 +27,7 @@ const onboardingRegisterSchoolRequestSchema = z.object({
   country: z.string().trim().min(1).nullable().optional(),
   city: z.string().trim().min(1).nullable().optional(),
   id: z.string().trim().min(1).optional(),
+  creationInvitationId: z.string().min(1).max(200).optional(),
   ownerIdentifier: z.string().nullish(),
   ownerStaffId: z.string().trim().min(1).optional(),
   ownerFirstName: z.string().trim().min(1).optional(),
@@ -167,6 +167,7 @@ const onboardingCompleteWizardRequestSchema = z.object({
 }).openapi('OnboardingCompleteWizardRequest')
 
 const onboardingProvisionRequestSchema = z.object({
+  creationInvitationId: z.string().min(1).max(200).optional(),
   ownerIdentifier: z.string().nullish(),
   schoolId: z.string().uuid(),
   requestId: z.string().uuid(),
@@ -217,7 +218,7 @@ export const onboardingRegisterSchoolRoute = createRoute({
   method: 'post',
   path: schoolApiPath('onboarding', 'register-school'),
   tags: ['Core Onboarding'],
-  summary: 'Register a school and make the current user its owner (dev bootstrap)',
+  summary: 'Redeem an admitted creation invitation and make the recipient the school owner',
   ...clientRouteOperation({
     namespace: 'onboarding',
     clientKey: 'registerSchool',
@@ -236,13 +237,6 @@ export const onboardingRegisterSchoolRoute = createRoute({
 })
 
 export const onboardingRegisterSchoolHandler: AppRouteHandler<typeof onboardingRegisterSchoolRoute> = async (c) => {
-  if (!shouldAllowPublicSchoolRegistration(c.env)) {
-    return c.json(
-      { message: 'Public school registration is disabled' },
-      HttpStatusCodes.SERVICE_UNAVAILABLE,
-    )
-  }
-
   const session = await resolveAuthenticatedSession(
     c.req.raw.headers,
     c.var.identityClient,
@@ -253,14 +247,6 @@ export const onboardingRegisterSchoolHandler: AppRouteHandler<typeof onboardingR
 
   const body = c.req.valid('json')
   const actor = c.get('actor')
-  // Linked staff must own their selected school; the service checks this inside registration.
-  if (actor && actor.kind !== 'platform' && actor.kind !== 'staff') {
-    return conflictResponse(c, new BusinessRuleViolationError(
-      'SUBJECT_ALREADY_LINKED',
-      'This account is already linked to a school actor',
-    ))
-  }
-
   if (c.env.REQUIRE_PRIVILEGED_TOTP === true && session.session.assuranceLevel !== ActorAssuranceLevel.Strong) {
     return c.json({ message: 'Authenticator enrollment required before creating a school' }, 403)
   }
@@ -269,6 +255,7 @@ export const onboardingRegisterSchoolHandler: AppRouteHandler<typeof onboardingR
 
   try {
     const result = await registerSchoolWithOwner(c.get('schoolApp'), toOwnerSession(session), {
+      creationInvitationId: body.creationInvitationId,
       ownerIdentifier: body.ownerIdentifier,
       name: body.name,
       shortName: body.shortName,
@@ -508,13 +495,17 @@ export const onboardingProvisionHandler: AppRouteHandler<typeof onboardingProvis
   }
 
   const body = c.req.valid('json')
-  const allowPublicSchoolRegistration = shouldAllowPublicSchoolRegistration(c.env)
+  if (c.env.REQUIRE_PRIVILEGED_TOTP === true && session.session.assuranceLevel !== ActorAssuranceLevel.Strong) {
+    return c.json({ message: 'Authenticator enrollment required before creating a school' }, 403)
+  }
+  const allowPublicSchoolRegistration = false
 
   try {
     const result = await provisionOnboarding(
       c.get('schoolApp'),
       session,
       {
+        creationInvitationId: body.creationInvitationId,
         ownerIdentifier: body.ownerIdentifier,
         schoolId: body.schoolId,
         requestId: body.requestId,

@@ -290,6 +290,7 @@ export const teacherUnavailabilities = pgTable('teacher_unavailabilities', {
 }, table => definePerformanceIndexes('teacher_unavailabilities', table))
 
 export const platformUsers = pgTable('platform_users', {
+  revision: integer('revision').notNull().default(1),
   id: text('id').primaryKey(),
   subjectId: text('subject_id').notNull(),
   email: text('email').notNull(),
@@ -305,6 +306,11 @@ export const s2sClients = pgTable('s2s_clients', {
   schoolId: text('school_id').notNull(),
   clientId: text('client_id').notNull(),
   accessClass: text('access_class').notNull(),
+  revision: integer('revision').notNull().default(1),
+  actionScopes: jsonb('action_scopes').$type<import('@edaya/core').Permission[]>().notNull(),
+  requestCount: integer('request_count').notNull().default(0),
+  failureCount: integer('failure_count').notNull().default(0),
+  lastFailureAt: timestamp('last_failure_at', { mode: 'date' }),
   keyPrefix: text('key_prefix').notNull(),
   keyHash: text('key_hash').notNull(),
   createdBySubjectId: text('created_by_subject_id').notNull(),

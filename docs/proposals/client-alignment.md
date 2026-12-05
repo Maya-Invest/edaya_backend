@@ -1,5 +1,20 @@
 # Client alignment (web and mobile)
 
+## Platform admin entry point
+
+The operational admin implementation uses Account OTP/MFA and platform admission independently of school profiles. The backend and both generated clients must ship as the same candidate.
+
+- [x] Webadmin: operator permissions/lifecycle, settings, schools and organizations, email creation invitations, integration credentials, cases/consented support, account diagnostics, operations, audit and usage metrics.
+- [x] School web app: creation invitation hash links and admission-bound onboarding (including already-linked operators), ownership transfer, school preferences, owner support and consent. `/support` boots Account-only and remains available to the current owner during suspension.
+- [x] Web portraits: read the effective cap when opening the crop workflow and again before uploading; no active environment fallback.
+- [x] Mobile: regenerate `schoolCapabilities`, refresh the effective portrait cap before cropping/upload, and expose teacher-code login only when Account discovery advertises it. Backend policy also rechecks continuing teacher-code sessions.
+- [x] Verified allowlisted bootstrap emails receive all current platform permissions, including existing active operators; inactive operators remain blocked. The explicit reviewed-grant CLI remains available for ordinary operators.
+- [ ] **Blocked — Spark repository absent:** consume authenticated `/core/school-administration/capabilities`, deny suspended/disabled access on every request and job including cached data, preserve the credential-vault handoff, and qualify suspension/reactivation. Spark policy edits and managed `edaya-spark` credential creation/edit/rotation/revocation remain rejected by the API and unavailable in the admin UI until the vault handoff and enforcement are qualified. Existing onboarding provisioning retains its established handoff. The backend guardian resolver excludes suspended or Spark-disabled schools and fails closed on unavailable policy; this does not qualify Spark cached data, sessions or jobs.
+
+School migration `0079_platform_administration.sql` adds platform-scoped journals/settings/usage, `0080_s2s_action_scopes.sql` freezes legacy integration scopes, and Account migration `0008_platform_administration.sql` adds durable session-revocation receipts and audit projection. Initialize settings from the deployed legacy values once; persisted settings then govern runtime reads. Existing active bootstrap administrators reconcile their permissions on the next platform request; review explicit CLI grants for other existing operators. Account transactions and their public-history projection remain separate; no distributed transaction is assumed. Previously issued storage URLs keep their existing validity (at most fifteen minutes).
+
+The cross-repository fixture `tooling/integration-tests/src/browser/admin-fixture.integration.test.ts` is invoked by frontend `test:integration:webadmin`. It uses disposable databases and captured email/OTP only. Qualification evidence and remaining limits are maintained in the workspace plan `bin/admin-implementation-2026-12-02/verification.md`.
+
 What `edaya_frontend` and `edaya_mobile` must change to match the reworked backend, and what the backend removes once they have. This is a living checklist: add to it whenever a backend change needs client work, and tick items off in the client PRs.
 
 Status: the backend changes below are in place (2026-11-29). Web (Phase 1) is done on `edaya_frontend` branch `feat/backend-client-alignment` (2026-11-30, uncommitted); mobile has not started. The phased plan is in [client-alignment-plan.md](./client-alignment-plan.md).

@@ -27,6 +27,7 @@ import { sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import indexRouter from '@/app-router'
 import { createDependenciesInjection } from '@/http/dependencies'
+import { schoolPolicyDependency } from '@/http/dependencies/school-policy'
 import { createSessionActorDependency } from '@/http/dependencies/session-actor'
 import { pinoLogger } from '@/http/middleware/logger'
 import { buildInMemoryApiRuntime } from '@/runtime/in-memory/build-runtime'
@@ -179,6 +180,7 @@ export function createCoreRouteTestDependencies(
     createTestSchoolAppDependency(runtime),
     identity === 'live' ? createLiveIdentityDependency(runtime) : createTestIdentityDependency(),
     sessionActor,
+    schoolPolicyDependency,
   ])
 }
 
@@ -232,7 +234,15 @@ export async function createCoreRouteTestApp(
   }
 
   const authEnv = parseIdentityEnv({ ...env, RUNTIME: 'test', BETTER_AUTH_URL: env.API_ORIGIN, FIRST_PARTY_API_ORIGINS: env.API_ORIGIN, BETTER_AUTH_SECRET: 'disposable-seed-fixture-secret-32-characters', AUTH_DATABASE_URL: 'pglite:memory' }, 'test')
-  const accountFixture = identity === 'live' ? await createTestingIdentity(authEnv) : undefined
+  let identitySchool: ApiSchoolApplication | undefined
+  const accountFixture = identity === 'live'
+    ? await createTestingIdentity(authEnv, {
+        privilegedPolicy: { async requiresTotp(accountId) {
+          return env.REQUIRE_PRIVILEGED_TOTP === true && !!await identitySchool?.accountRequiresPrivilegedTotp(accountId)
+        } },
+        teacherCodesAvailable: async () => (await identitySchool!.administrationPolicy.settings()).teacherCodesEnabled,
+      })
+    : undefined
   if (accountFixture)
     attachIdentityRuntime(env, accountFixture.runtime)
   const identityClientExtras = identity === 'live' ? {} : { identityClient: testIdentityClient }
@@ -286,6 +296,7 @@ export async function createCoreRouteTestApp(
     registerTestRuntimeCleanup(runtime)
   }
   const application = await runtime.getSchoolApplication()
+  identitySchool = application
   const app = new Hono<AppBindings>()
   app.use(async (c, next) => {
     c.env = env

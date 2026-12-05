@@ -3,7 +3,7 @@ import type { AppBindings } from '@/http/bindings'
 import type { ApiRuntime } from '@/runtime/types'
 import { publishSchoolChanges } from '@/cron/scheduler/runtime'
 import { getApiRuntime } from '@/runtime/local/registry'
-import { drainRequestNotifications, requestQueuedSchoolWork } from '@/runtime/shared/request-school-work'
+import { drainRequestAdministration, drainRequestNotifications, requestQueuedSchoolWork } from '@/runtime/shared/request-school-work'
 
 export async function resolveApiRuntime(c: Context<AppBindings>): Promise<ApiRuntime> {
   const existing = c.var.apiRuntime
@@ -24,6 +24,7 @@ export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<v
     await drainRequestNotifications(runtime, c)
     return
   }
+  await drainRequestAdministration(runtime, c)
   try {
     await publishSchoolChanges(runtime)
   }

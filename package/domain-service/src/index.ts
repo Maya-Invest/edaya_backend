@@ -1,5 +1,6 @@
 export * from './adapters'
 export { dispatchGradingRecalculation } from './capabilities/academics/durable-grading'
+export * from './capabilities/administration'
 export * from './capabilities/documents'
 export * from './capabilities/edaya-spark'
 export * from './capabilities/files'
@@ -13,4 +14,5 @@ export * from './capabilities/notifications/delivery/business-preferences'
 export * from './capabilities/onboarding'
 export * from './capabilities/scheduling-jobs'
 export * from './ports'
+
 export * from './services'

@@ -6,6 +6,7 @@ import type { DirectoryClient } from '../../identity/server/index'
 import type { Environment } from '@/runtime/shared/env/schema'
 import { ImportFormatAdapter } from '@edaya/adaptor-import-format'
 import { PostgresAtomicExecution, PostgresCommandJournal, PostgresDurableWork, PostgresImportStore, PostgresSchoolRepositories, resolveMigrationDriver } from '@edaya/adaptor-postgres'
+import { initializePlatformSettings, legacyPlatformSettings } from '@edaya/service'
 import { ApiSchoolApplication } from '@/lib/school-api/application'
 import { createAuthContactResolver } from '@/runtime/shared/adapters/auth-contact-resolver'
 import { resolveDocumentRenderer } from '@/runtime/shared/adapters/document-renderer'
@@ -43,6 +44,7 @@ export async function buildSchoolApplication(
   }
 
   const atomicExecution = new PostgresAtomicExecution(db)
+  await initializePlatformSettings(repos.administration, atomicExecution, () => legacyPlatformSettings({ profilePhotoMaxBytes: options.env?.PROFILE_PHOTO_MAX_BYTES, accountInvitationsEnabled: options.env?.ACCOUNT_INVITATIONS_ENABLED, teacherCodesEnabled: options.env?.TEACHER_QUICK_LOGIN_ENABLED }))
   const logger = options.env && options.env.LOG_LEVEL !== 'silent'
     ? createAppLogger(options.env)
     : undefined

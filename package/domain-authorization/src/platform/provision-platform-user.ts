@@ -90,34 +90,48 @@ async function performDeactivatePlatformUser(
   return updated
 }
 
-/** Insert the first operator when env allowlists the JWT email and no row exists. */
-export async function bootstrapPlatformUserIfAbsent(
+/** Caller must allowlist the verified JWT email before reconciling full platform access. */
+export async function reconcileBootstrapPlatformUser(
   repository: PlatformUserRepository,
   input: BootstrapPlatformUserInput,
+  atomic: AtomicExecutionPort,
 ): Promise<PlatformUser | undefined> {
   if (input.emailVerified !== true)
     return undefined
-  const existing = await repository.findBySubjectId(input.subjectId)
-  if (existing) {
-    return existing.isActive ? existing : undefined
-  }
+  return atomic.execute(async () => {
+    const existing = await repository.findBySubjectId(input.subjectId)
+    if (existing) {
+      if (!existing.isActive)
+        return undefined
+      if (ALL_PLATFORM_PERMISSIONS.every(permission => existing.permissions.includes(permission)))
+        return existing
+      const updated = new PlatformUser({
+        ...existing.data,
+        permissions: [...ALL_PLATFORM_PERMISSIONS],
+        revision: existing.revision + 1,
+        updatedAt: new Date(),
+      })
+      await repository.save(updated)
+      return updated
+    }
 
-  const email = input.email.trim().toLowerCase()
-  const existingEmail = await repository.findByEmail(email)
-  if (existingEmail) {
-    return undefined
-  }
+    const email = input.email.trim().toLowerCase()
+    const existingEmail = await repository.findByEmail(email)
+    if (existingEmail) {
+      return undefined
+    }
 
-  const user = new PlatformUser({
-    id: randomUUID(),
-    subjectId: input.subjectId,
-    email,
-    permissions: [...ALL_PLATFORM_PERMISSIONS],
-    isActive: true,
-    createdBySubjectId: PLATFORM_BOOTSTRAP_SUBJECT_ID,
-  })
-  await repository.save(user)
-  return user
+    const user = new PlatformUser({
+      id: randomUUID(),
+      subjectId: input.subjectId,
+      email,
+      permissions: [...ALL_PLATFORM_PERMISSIONS],
+      isActive: true,
+      createdBySubjectId: PLATFORM_BOOTSTRAP_SUBJECT_ID,
+    })
+    await repository.save(user)
+    return user
+  }, { lockKeys: ['platform-users'] })
 }
 
 export async function createPlatformUser(repository: PlatformUserRepository, actor: PlatformActorMetadata, input: CreatePlatformUserInput, atomic: AtomicExecutionPort): Promise<PlatformUser> {

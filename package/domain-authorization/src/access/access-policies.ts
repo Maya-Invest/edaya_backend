@@ -105,7 +105,7 @@ export class AccessPolicies {
     }
     if (actor.kind === 's2s') {
       const client = await this.repositories.s2sClients.findById(actor.actorId)
-      return client?.isActive(facts.now) && client.schoolId === actor.schoolId && s2sMayExercise(client.accessClass, action)
+      return client?.isActive(facts.now) && client.schoolId === actor.schoolId && client.actionScopes.includes(action) && s2sMayExercise(client.accessClass, action)
         ? [{ target: { kind: 'school' } }]
         : []
     }

@@ -28,6 +28,7 @@ export interface NotifyRuntime extends NotifyWriter {
   from: { email: string, name?: string }
   log: (message: string, extra?: Record<string, unknown>) => void
   onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>
+  maySendSchool?: (schoolId: string, kind: string) => Promise<boolean>
   resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
   resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
 }
@@ -43,6 +44,7 @@ export interface CreateNotifyRuntimeOptions {
   sms: SmsTransportPort
   log?: (message: string, extra?: Record<string, unknown>) => void
   onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>
+  maySendSchool?: (schoolId: string, kind: string) => Promise<boolean>
   resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
   resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
   fcm?: FcmTransport
@@ -69,6 +71,7 @@ export function createNotifyRuntime(options: CreateNotifyRuntimeOptions): Notify
     from: resolveEmailFrom(options.env),
     log,
     onDeliveryEvent: options.onDeliveryEvent,
+    maySendSchool: options.maySendSchool,
     resolveSchoolRecipient: options.resolveSchoolRecipient,
     resolveInvitationRecipient: options.resolveInvitationRecipient,
   }
@@ -85,6 +88,7 @@ export function createNotifyRuntimeFromDrizzle(options: {
   sms: SmsTransportPort
   log?: CreateNotifyRuntimeOptions['log']
   onDeliveryEvent?: CreateNotifyRuntimeOptions['onDeliveryEvent']
+  maySendSchool?: (schoolId: string, kind: string) => Promise<boolean>
   resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
   resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
   fcm?: FcmTransport
@@ -100,6 +104,7 @@ export function createNotifyRuntimeFromDrizzle(options: {
     sms: options.sms,
     log: options.log,
     onDeliveryEvent: options.onDeliveryEvent,
+    maySendSchool: options.maySendSchool,
     resolveSchoolRecipient: options.resolveSchoolRecipient,
     resolveInvitationRecipient: options.resolveInvitationRecipient,
     fcm: options.fcm,

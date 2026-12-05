@@ -17,8 +17,8 @@ import { completeInvitation, reviewInvitation } from './invitation-claims'
 const router = createRouter()
 const verify = z.object({ token: z.string().trim().min(16).max(256) }).strict().openapi('VerifyInvitationClaim')
 const complete = z.object({ claim: z.string().max(2048), requestId: z.string().uuid(), termsAcceptance: AuthTermsAcceptance.optional(), authenticatorCode: z.string().regex(/^\d{6}$/).optional() }).strict().openapi('CompleteInvitationClaim')
-const review = z.object({ claim: z.string(), expiresAt: z.number(), schoolName: z.string(), kind: z.nativeEnum(AccountInvitationKind), maskedContact: z.string(), action: z.enum(['register', 'sign_in', 'switch_account', 'accept']), currentAccountMaskedContact: z.string().optional() }).openapi('InvitationClaimReview')
-const result = z.object({ state: z.enum(['accepted', 'enrollment_required']), secret: z.string().optional(), token: z.string().optional(), recoveryCodes: z.array(z.string()).optional(), kind: z.nativeEnum(AccountInvitationKind), schoolId: z.string() }).openapi('InvitationClaimResult')
+const review = z.object({ claim: z.string(), expiresAt: z.number(), schoolName: z.string(), kind: z.union([z.nativeEnum(AccountInvitationKind), z.enum(['school-creation', 'school-ownership'])]), maskedContact: z.string(), action: z.enum(['register', 'sign_in', 'switch_account', 'accept']), currentAccountMaskedContact: z.string().optional() }).openapi('InvitationClaimReview')
+const result = z.object({ state: z.enum(['accepted', 'enrollment_required']), secret: z.string().optional(), token: z.string().optional(), recoveryCodes: z.array(z.string()).optional(), kind: z.union([z.nativeEnum(AccountInvitationKind), z.enum(['school-creation', 'school-ownership'])]), schoolId: z.string().optional(), creationInvitationId: z.string().optional() }).openapi('InvitationClaimResult')
 
 function operation(action: string, clientKey: string, requestSchemaName: string, responseSchemaName: string) {
   const path = `public/invitation-claims/${action}`
@@ -27,8 +27,6 @@ function operation(action: string, clientKey: string, requestSchemaName: string,
 
 async function context(c: Context<AppBindings>) {
   c.header('Cache-Control', 'no-store')
-  if (c.env.ACCOUNT_INVITATIONS_ENABLED === false)
-    throw new AuthError('invitation_unavailable', 404)
   const identity = await c.var.apiRuntime!.getIdentityRuntime!()
   assertAuthRequest(c.req.raw, identity.env)
   const credential = authCredential(c.req.raw, identity.env)

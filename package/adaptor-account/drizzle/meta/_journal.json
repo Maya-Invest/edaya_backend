@@ -57,6 +57,13 @@
       "when": 1794096000003,
       "tag": "0007_notification_language",
       "breakpoints": false
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794096000004,
+      "tag": "0008_platform_administration",
+      "breakpoints": true
     }
   ]
 }

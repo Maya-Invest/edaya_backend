@@ -12,6 +12,11 @@ export class ApiSchoolApplication {
     this.application = new CoreSchoolApplication(args)
   }
 
+  drainAdministrationMail(mail: import('@edaya/service').AdministrationMailPort) { return this.application.drainAdministrationMail(mail) }
+
+  get administrationPolicy() { return this.application.administrationPolicy }
+  administration(...args: Parameters<CoreSchoolApplication['administration']>) { return this.application.administration(...args) }
+
   accountRequiresPrivilegedTotp(accountId: string) {
     return this.application.accountRequiresPrivilegedTotp(accountId)
   }

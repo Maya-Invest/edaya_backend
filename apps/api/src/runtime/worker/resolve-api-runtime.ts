@@ -3,7 +3,7 @@ import type { Context } from 'hono'
 import type { AppBindings } from '@/http/bindings'
 import type { ApiRuntime } from '@/runtime/types'
 import { publishSchoolChanges } from '@/cron/scheduler/runtime'
-import { drainRequestNotifications, requestQueuedSchoolWork } from '@/runtime/shared/request-school-work'
+import { drainRequestAdministration, drainRequestNotifications, requestQueuedSchoolWork } from '@/runtime/shared/request-school-work'
 import { buildWorkerApiRuntime } from '@/runtime/worker/build-runtime'
 
 export async function resolveApiRuntime(c: Context<AppBindings>): Promise<ApiRuntime> {
@@ -33,10 +33,13 @@ export async function closeRequestApiRuntime(c: Context<AppBindings>): Promise<v
     try {
       if (!requestQueuedSchoolWork(c))
         return
-      if (c.env.SCHEDULER_MODE === 'active')
+      if (c.env.SCHEDULER_MODE === 'active') {
+        await drainRequestAdministration(runtime, c)
         await publishSchoolChanges(runtime)
-      else
+      }
+      else {
         await drainRequestNotifications(runtime, c)
+      }
     }
     finally {
       await runtime.close()

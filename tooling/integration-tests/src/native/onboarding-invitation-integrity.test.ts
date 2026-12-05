@@ -4,7 +4,7 @@ import { createStaffActorMetadata, createSystemActorMetadata } from '@edaya/auth
 import { AcademicYear, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, noOpFileStorage, noOpNotificationGateway, Permission, School, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
 import { RecordingInvitationDeliveryPort } from '@edaya/core/testing'
 import { resolveOnboardingDataset } from '@edaya/fixtures/onboarding'
-import { provisionOnboarding, SchoolApplication } from '@edaya/service'
+import { initializePlatformSettings, legacyPlatformSettings, provisionOnboarding, SchoolApplication } from '@edaya/service'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { createPostgresSchoolDatabase } from '@/runtime/shared/school-database'
 import { createFixtureRepositories } from '../utils/fixture-repositories'
@@ -58,6 +58,7 @@ function typicalProvisionInput(schoolId: string, requestId: string) {
 
 beforeAll(async () => {
   await repositories[0]!.init({ driver: 'node-postgres' })
+  await initializePlatformSettings(repositories[0]!.administration, applications[0]!.atomicExecution, legacyPlatformSettings({}))
   await repositories[0]!.schools.save(new School(withShortName({ id: inviteSchoolId, name: 'Invite School', timeZone: 'UTC', ownerSubjectId: adminSubject })))
   await repositories[0]!.academicYears.save(new AcademicYear(withShortName({
     id: 'invite-year',
@@ -129,16 +130,16 @@ test('repeated provisioning with the same request replays; a changed payload con
     },
   }
   const input = typicalProvisionInput(schoolId, requestId)
-  const first = await provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: true })
+  const first = await provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const })
   expect(first.replayed).toBeFalsy()
-  const replay = await provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: true })
+  const replay = await provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const })
   expect(replay.schoolId).toBe(schoolId)
   expect(replay.replayed).toBe(true)
   await expect(provisionOnboarding(
     applications[0]!,
     session,
     { ...input, school: { ...input.school, name: 'Changed' } },
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toMatchObject({ code: 'COMMAND_REPLAY_CONFLICT' })
 }, 30_000)
 
@@ -155,8 +156,8 @@ test('concurrent identical provision requests commit one school', async () => {
   }
   const input = typicalProvisionInput(schoolId, requestId)
   const results = await Promise.all([
-    provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: true }),
-    provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: true }),
+    provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const }),
+    provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const }),
   ])
   expect(new Set(results.map(result => result.schoolId)).size).toBe(1)
   expect(results.some(result => result.replayed === true)).toBe(true)
@@ -279,7 +280,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
     applications[0]!,
     session,
     academicFail,
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toMatchObject({ code: 'INVALID_ACADEMIC_DATE' })
   expect(await repositories[0]!.schools.findById(schoolId)).toBeUndefined()
 
@@ -292,7 +293,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
     applications[0]!,
     session,
     structureFail,
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toBeTruthy()
   expect(await repositories[0]!.schools.findById(schoolId)).toBeUndefined()
 
@@ -304,7 +305,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
       ...inviteFail,
       invites: [{ email: 'colleague@school.edu', role: 'not-a-role' }],
     },
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toMatchObject({ code: 'STAFF_INVITE_INVALID_ROLE' })
   expect(await repositories[0]!.schools.findById(schoolId)).toBeUndefined()
 
@@ -312,7 +313,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
     applications[0]!,
     session,
     typicalProvisionInput(schoolId, crypto.randomUUID()),
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )
   expect(retry.schoolId).toBe(schoolId)
   expect(retry.replayed).toBeFalsy()

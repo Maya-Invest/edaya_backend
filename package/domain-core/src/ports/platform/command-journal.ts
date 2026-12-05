@@ -1,14 +1,13 @@
 export type CommandJson = null | boolean | number | string | CommandJson[] | { [key: string]: CommandJson }
 
 /** Supplied by trusted admission, never copied from client-selected authority. */
-export interface CommandReceiptScope {
-  schoolId: string
+export type CommandReceiptScope = {
   command: string
   callerId: string
   requestId: string
-}
+} & ({ scope?: 'school', schoolId: string } | { scope: 'platform', schoolId?: never })
 
-export interface CommandReceipt extends CommandReceiptScope {
+export type CommandReceipt = CommandReceiptScope & {
   id: string
   requestDigest: string
   resultMode: 'ordinary' | 'secret-display'
@@ -21,6 +20,8 @@ export interface CommandAuditFact {
   event: string
   resourceType: string
   resourceId: string
+  schoolId?: string
+  reason?: string
 }
 
 /** Durable references only. Handlers load and authorize authoritative domain state. */

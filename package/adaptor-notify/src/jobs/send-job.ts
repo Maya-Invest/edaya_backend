@@ -26,6 +26,7 @@ export interface SendJobDependencies {
   sms: SmsTransportPort
   fcm: FcmTransport
   from: { email: string, name?: string }
+  maySendSchool?: (schoolId: string, kind: string) => Promise<boolean>
   resolveSchoolRecipient?: ResolveNotificationDispatchRecipient
   resolveInvitationRecipient?: ResolveInvitationDispatchRecipient
   onDeliveryEvent?: (event: NormalizedDeliveryEvent) => Promise<void>
@@ -86,6 +87,13 @@ async function bounded<T>(request: Promise<T>): Promise<T> {
 }
 
 export async function sendJob(idempotencyKey: string, deps: SendJobDependencies): Promise<void> {
+  if (deps.maySendSchool) {
+    const [candidate] = await deps.sql.query<{ school_id: string | null, kind: string }>('SELECT tenant AS school_id,job_kind AS kind FROM notify.jobs WHERE idempotency_key=$1', [idempotencyKey])
+    if (candidate?.school_id && !await deps.maySendSchool(candidate.school_id, candidate.kind)) {
+      await deps.sql.execute('UPDATE notify.jobs SET next_attempt_at=clock_timestamp()+interval \'1 minute\' WHERE idempotency_key=$1 AND status IN (\'pending\',\'failed\')', [idempotencyKey])
+      return
+    }
+  }
   await recoverInterruptedSubmissions(deps.sql, idempotencyKey)
   await deps.sql.execute(`UPDATE notify.jobs SET status = 'dead', lease_id = NULL, lease_expires_at = NULL,
     failure_reason = CASE WHEN payload_version <> 1 THEN 'NOTIFY_VERSION_UNSUPPORTED' ELSE 'NOTIFY_ATTEMPTS_EXHAUSTED' END,

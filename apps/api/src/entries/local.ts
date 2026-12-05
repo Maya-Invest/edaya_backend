@@ -41,9 +41,12 @@ async function main(): Promise<void> {
         teacherReveal,
         operationsScope: operations.scope,
         operationsRootId: operations.rootId,
+        teacherCodesAvailable: async () => (await (await (await getApiRuntime(env)).getSchoolApplication()).administrationPolicy.settings()).teacherCodesEnabled,
         teacherEligible: async (scope, id) => {
-          const teacher = await (await (await getApiRuntime(env)).getSchoolApplication()).repositories.teachers.findById(scope.teacherId)
-          return !!teacher?.isActive && teacher.schoolId === scope.schoolId && teacher.subjectId === id
+          const application = await (await getApiRuntime(env)).getSchoolApplication()
+          const policy = await application.administrationPolicy.school(scope.schoolId)
+          const teacher = await application.repositories.teachers.findById(scope.teacherId)
+          return policy.active && policy.teacherCodes && !!teacher?.isActive && teacher.schoolId === scope.schoolId && teacher.subjectId === id
         },
         privilegedPolicy: { async requiresTotp(accountId) {
           return env.REQUIRE_PRIVILEGED_TOTP === true && (await (await getApiRuntime(env)).getSchoolApplication()).accountRequiresPrivilegedTotp(accountId)
@@ -69,6 +72,7 @@ async function main(): Promise<void> {
   const stopImportRecovery = startImportRecovery(
     () => operations.background(['PAUSE_SCHEDULER', 'PAUSE_JOBS'], async () => {
       const runtime = await getApiRuntime(env)
+      await runtime.drainAdministration?.()
       if (env.SCHEDULER_MODE === 'active')
         return tickScheduler(runtime, Date.now())
       await dispatchSchoolImports(await runtime.getSchoolApplication(), { maxPages: 1000, maxDurationMs: 20000 })

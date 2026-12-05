@@ -13,6 +13,7 @@ import { attachIdentityRuntime } from '../runtime'
 import { startFixtureBackgroundTasks } from './background'
 import { createTestingIdentity } from './composition'
 import { parseTestingEnv } from './env'
+import { capturedInvitationEmail } from './invitation-email'
 
 /** Disposable identity configuration; only email settings come from local .env. */
 export async function startTestingServer(source: Record<string, string | undefined>) {
@@ -35,9 +36,9 @@ export async function startTestingServer(source: Record<string, string | undefin
   if (mailbox) {
     apiEnv.EMAIL = { async send(message) {
       // Isolated recipient mailbox. No HTTP capture endpoint or application log.
-      const match = message.text?.match(/(https?:\/\/[^\s"'<>]+\/invite\/(staff|teacher|guardian)\/([\w-]+))/)
-      if (match)
-        appendFileSync(mailbox, `${JSON.stringify({ destination: message.to, channel: 'invitation_email', inviteUrl: match[1], role: match[2], token: match[3], deliveredAt: Date.now() })}\n`, { mode: 0o600 })
+      const invitation = capturedInvitationEmail(message.text)
+      if (invitation)
+        appendFileSync(mailbox, `${JSON.stringify({ destination: message.to, channel: 'invitation_email', ...invitation, deliveredAt: Date.now() })}\n`, { mode: 0o600 })
     } }
   }
   const test = await createTestingIdentity(env, {
@@ -109,6 +110,7 @@ export async function startTestingServer(source: Record<string, string | undefin
     // subsequent heartbeats to finish grading, billing, imports and documents.
     stopBackground = startFixtureBackgroundTasks(async () => {
       const runtime = await getApiRuntime(apiEnv)
+      await runtime.drainAdministration?.()
       // As the local server does in active mode: publish and dispatch what requests queued,
       // including invitations, which are written outside the school transaction.
       if (apiEnv.SCHEDULER_MODE === 'active') {

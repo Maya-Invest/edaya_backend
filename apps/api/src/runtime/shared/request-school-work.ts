@@ -38,3 +38,13 @@ export async function drainRequestNotifications(
     c.var.logger?.error?.({ err: error }, 'notification drain failed')
   }
 }
+
+/** Platform work has no school scheduling signal and must also drain in active scheduler mode. */
+export async function drainRequestAdministration(runtime: ApiRuntime, c: Context<AppBindings>): Promise<void> {
+  try {
+    await runtime.drainAdministration?.()
+  }
+  catch {
+    c.var.logger?.error?.({ event: 'administration.drain.failed' }, 'Administration work remains pending')
+  }
+}

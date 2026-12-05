@@ -53,7 +53,7 @@ JWT plus any API-key prefix is unauthenticated. `parseBearerApiKey` does not acc
 
 Rows live in `platform_users` (no `schoolId`). `X-Actor-Kind: platform` is required when the same identity `sub` is also staff, guardian, student, or teacher.
 
-Bootstrap the first operators with `PLATFORM_BOOTSTRAP_EMAILS` (comma-separated, case-insensitive). On platform resolve, if no row exists for `sub` and the JWT email is listed, the API inserts an active user with every platform action (`createdBySubjectId = bootstrap`). Inactive rows are not resurrected. An empty env does not mean first-login-wins.
+Configure system administrators with `PLATFORM_BOOTSTRAP_EMAILS` (comma-separated, case-insensitive). On platform resolution, a verified JWT email in this allowlist receives every current platform permission: the API creates an absent operator (`createdBySubjectId = bootstrap`) or adds missing permissions to an existing active operator. Reconciliation shares the operator-administration transaction lock, increments the revision only when permissions change, and preserves identity and creation metadata. Inactive operators remain blocked. Unverified or non-allowlisted identities receive no bootstrap grants; app-granted operators retain their assigned permissions. Removing an email from the allowlist stops automatic reconciliation but does not revoke persisted grants; use operator administration for revocation. An empty allowlist does not mean first-login-wins.
 
 Further operators: `POST /core/platform-users` `{ email, permissions? }` looks up the identity directory by email. The identity user must already exist. Default permissions are a subset of the caller’s.
 
@@ -72,7 +72,7 @@ Tenant checks use `actor.schoolId` from the key row. Platform-wide keys (one key
 ## Local bootstrap
 
 1. Create the operator in identity (`ensureUser` / sign-up). Subject ids change if identity is wiped.
-2. Set `PLATFORM_BOOTSTRAP_EMAILS` in `apps/api/.env` (and wrangler vars in staging/prod).
+2. Set `PLATFORM_BOOTSTRAP_EMAILS` in `apps/api/config.local.jsonc` (and the corresponding environment configuration for staging/production).
 3. Call school API with the operator JWT and `X-Actor-Kind: platform`.
 
 ## HTTP

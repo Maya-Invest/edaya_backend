@@ -1,11 +1,14 @@
 import type { IdentityClient } from '../../src/identity/server/index'
 import type { AppBindings } from '@/http/types'
+import { ALL_PLATFORM_PERMISSIONS, Permission, PlatformUser } from '@edaya/core'
 import { describe, expect, it, mock } from 'bun:test'
 import { Hono } from 'hono'
 import { createDependenciesInjection } from '@/http/dependencies'
 import { createSessionActorDependency, resolveAuthenticatedSession } from '@/http/dependencies/session-actor'
 import { verifyIdentityToken } from '../../src/identity/server/index'
 import { createTestIdentityKeys, signTestIdentityToken } from '../../src/identity/server/testing'
+
+const atomic = { execute: async <T>(operation: () => Promise<T>) => operation() }
 
 const issuer = 'http://localhost:9999'
 const audience = 'http://localhost:9999'
@@ -20,6 +23,38 @@ const identityClient: IdentityClient = {
 }
 
 describe('identity JWT session actor', () => {
+  it.each([
+    { name: 'verified allowlisted operator', verified: true, allowlist: ' Other@edaya.test, OP@EDaya.test ', active: true, upgrades: true },
+    { name: 'unverified allowlisted operator', verified: false, allowlist: 'op@edaya.test', active: true, upgrades: false },
+    { name: 'ordinary app-granted operator', verified: true, allowlist: 'other@edaya.test', active: true, upgrades: false },
+    { name: 'empty bootstrap configuration', verified: true, allowlist: '', active: true, upgrades: false },
+    { name: 'inactive allowlisted operator', verified: true, allowlist: 'op@edaya.test', active: false, upgrades: false },
+  ])('resolves $name without confusing bootstrap and ordinary grants', async ({ verified, allowlist, active, upgrades }) => {
+    const token = await signTestIdentityToken(keys, { sub: 'existing-op', email: 'op@edaya.test', email_verified: verified, iss: issuer, aud: audience })
+    let operator = new PlatformUser({ id: 'legacy-op', subjectId: 'existing-op', email: 'op@edaya.test', permissions: [Permission.PLATFORM_USER_READ], isActive: active, createdBySubjectId: 'fixture' })
+    const save = mock(async (value: PlatformUser) => {
+      operator = value
+    })
+    const app = new Hono<AppBindings>()
+    app.use(async (c, next) => {
+      c.env = { PLATFORM_BOOTSTRAP_EMAILS: allowlist } as AppBindings['Bindings']
+      c.set('identityClient', identityClient)
+      c.set('schoolApp', { repositories: { platformUsers: { findBySubjectId: async () => operator, save } }, atomicExecution: atomic } as never)
+      await next()
+    })
+    app.use(createDependenciesInjection([createSessionActorDependency()]))
+    app.get('/', c => c.json({ actor: c.get('actor') }))
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await app.request('/', { headers: { 'authorization': `Bearer ${token}`, 'x-actor-kind': 'platform' } })
+      expect(response.status).toBe(200)
+      const { actor } = await response.json() as { actor: { kind: string } | null }
+      expect(actor?.kind ?? null).toBe(active ? 'platform' : null)
+      expect(operator.permissions).toEqual(upgrades ? [...ALL_PLATFORM_PERMISSIONS] : [Permission.PLATFORM_USER_READ])
+      expect(operator.revision).toBe(upgrades ? 2 : 1)
+    }
+    expect(save).toHaveBeenCalledTimes(upgrades ? 1 : 0)
+  })
+
   it('does not authenticate cookies on school routes', async () => {
     const headers = new Headers({ cookie: 'better-auth.session_token=legacy' })
     expect(await resolveAuthenticatedSession(headers, identityClient)).toBeNull()
@@ -63,7 +98,7 @@ describe('identity JWT session actor', () => {
     const app = new Hono<AppBindings>()
     app.use(async (c, next) => {
       c.set('identityClient', identityClient)
-      c.set('schoolApp', { repositories: repos } as never)
+      c.set('schoolApp', { repositories: repos, atomicExecution: atomic } as never)
       await next()
     })
     app.use(createDependenciesInjection([createSessionActorDependency()]))
@@ -135,7 +170,7 @@ describe('identity JWT session actor', () => {
     app.use(async (c, next) => {
       c.env = { PLATFORM_BOOTSTRAP_EMAILS: 'op@edaya.test' } as AppBindings['Bindings']
       c.set('identityClient', identityClient)
-      c.set('schoolApp', { repositories: repos } as never)
+      c.set('schoolApp', { repositories: repos, atomicExecution: atomic } as never)
       await next()
     })
     app.use(createDependenciesInjection([createSessionActorDependency()]))

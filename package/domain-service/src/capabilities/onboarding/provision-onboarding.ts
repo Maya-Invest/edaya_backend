@@ -9,6 +9,7 @@ import type { RegisterSchoolOwnerSession } from './register-school-with-owner'
 import type { OnboardingStaffInviteRoleKey } from './staff-invite-roles'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
+import { AdministrationPolicy } from '../administration/policy'
 import { repositoriesOf } from '../shared/repositories'
 import { ActorAssuranceLevel, createSchoolBootstrapActor, createStaffActorMetadata } from './access'
 import { applyStructureTemplate, resolveDatasetStructure } from './apply-structure-template'
@@ -63,6 +64,7 @@ export interface ProvisionOnboardingInviteInput {
 }
 
 export interface ProvisionOnboardingInput {
+  creationInvitationId?: string
   ownerIdentifier?: string | null
   schoolId: string
   requestId: string
@@ -273,6 +275,7 @@ async function executeProvision(
   options: {
     existingActor?: ActorMetadata
 
+    trustedAdmission?: true
     edayaSparkS2sKeyMode?: EdayaSparkS2sKeyMode
   },
   schoolId: string,
@@ -301,6 +304,8 @@ async function executeProvision(
     await track('registerSchool', async () => {
       return registerSchoolWithOwner(application, toOwnerSession(session), {
         id: schoolId,
+        creationInvitationId: input.creationInvitationId,
+        trustedAdmission: options.trustedAdmission,
         name: input.school.name,
         shortName: input.school.shortName,
         ownerIdentifier: input.ownerIdentifier,
@@ -388,11 +393,12 @@ export async function provisionOnboarding(
     existingActor?: ActorMetadata
 
     allowPublicSchoolRegistration: boolean
+    trustedAdmission?: true
     edayaSparkS2sKeyMode?: EdayaSparkS2sKeyMode
   },
 ): Promise<ProvisionOnboardingResult> {
-  const repositories = repositoriesOf(application, ['schools'])
-  if (!options.allowPublicSchoolRegistration && options.existingActor?.kind !== 'staff') {
+  const repositories = repositoriesOf(application, ['schools', 'administration'])
+  if (!input.creationInvitationId && !options.trustedAdmission && options.existingActor?.kind !== 'staff') {
     throw new BusinessRuleViolationError(
       'PUBLIC_SCHOOL_REGISTRATION_DISABLED',
       'Public school registration is disabled',
@@ -423,6 +429,7 @@ export async function provisionOnboarding(
       schoolId,
       requestId,
       school: input.school,
+      creationInvitationId: input.creationInvitationId,
       ownerIdentifier: input.ownerIdentifier,
       structure: {
         templates: input.structure.templates,
@@ -434,7 +441,12 @@ export async function provisionOnboarding(
     resultMode: 'ordinary',
     lockKeys: [`school-owner:${subjectId}`, `onboarding-provision:${schoolId}`],
     authorize: async () => {
-      await assertProvisionCallerAvailable(application, subjectId, schoolId)
+      // The target can differ from the currently selected school or platform actor.
+      // Recheck on receipt replay as well as before new provisioning work.
+      if (repositories.administration)
+        await new AdministrationPolicy(repositories.administration).assertActive(schoolId)
+      if (!input.creationInvitationId)
+        await assertProvisionCallerAvailable(application, subjectId, schoolId)
     },
     replay: async (stored: StoredProvisionResult) => {
       const school = await repositories.schools.findById(stored.schoolId)

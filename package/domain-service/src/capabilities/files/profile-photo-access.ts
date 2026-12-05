@@ -112,7 +112,7 @@ export async function profilePhotoUploadPolicy(
   return {
     purpose,
     allowedMimeTypes: [PROFILE_PHOTO_JPEG_MIME],
-    maxBytes: base.profilePhotoMaxBytes,
+    maxBytes: (await base.operationalPolicy()).profilePhotoMaxBytes,
     assertSave: async (attachment) => {
       if (attachment.ownerKind !== ownerKind || attachment.ownerId !== ownerId || attachment.purpose !== purpose)
         denyResourceAccess()
@@ -242,8 +242,7 @@ export async function assertImmediatePortraitPhotoUrl(
     || attachment.purpose !== purpose
     || attachment.status !== AttachmentStatus.Ready
     || attachment.mimeType !== PROFILE_PHOTO_JPEG_MIME
-    || !attachment.sizeBytes
-    || attachment.sizeBytes > base.profilePhotoMaxBytes) {
+    || !attachment.sizeBytes) {
     throw new BusinessRuleViolationError('PROFILE_PHOTO_URL_INVALID', 'Portrait URL must reference this owner’s completed portrait')
   }
 }

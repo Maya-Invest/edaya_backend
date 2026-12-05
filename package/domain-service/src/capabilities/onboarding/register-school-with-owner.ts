@@ -4,6 +4,7 @@ import type { EdayaSparkS2sKeyMode } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import { randomUUID } from 'node:crypto'
 import { BusinessRuleViolationError } from '@edaya/core'
+import { AdministrationPolicy } from '../administration/policy'
 import { repositoriesOf } from '../shared/repositories'
 import { createSchoolBootstrapActor, provisionEdayaSparkReadS2sClient } from './access'
 
@@ -17,6 +18,9 @@ export interface RegisterSchoolOwnerSession {
 }
 
 export interface RegisterSchoolWithOwnerInput {
+  creationInvitationId?: string
+  /** Test/fixture composition only; never accepted from HTTP. */
+  trustedAdmission?: true
   shortName?: string
   name: string
   timeZone: string
@@ -111,7 +115,24 @@ export async function registerSchoolWithOwner(
   const service = application.forActor(actor)
 
   return service.baseService.atomicExecution.execute(async () => {
-    await assertMayRegisterSchool(repositories, subjectId, source)
+    const store = application.repositories.administration
+    const invitation = input.creationInvitationId && store ? await store.get('creation-invitation', input.creationInvitationId) : undefined
+    if (!input.trustedAdmission) {
+      if (!invitation || invitation.data.status === 'revoked' || invitation.data.admittedSubjectId !== subjectId || !session.user.emailVerified || invitation.data.email !== session.user.email?.trim().toLowerCase())
+        throw new BusinessRuleViolationError('CREATION_INVITATION_REQUIRED', 'Accept a school creation invitation before onboarding')
+      if (invitation.data.status === 'consumed') {
+        const existing = invitation.data.schoolId ? await repositories.schools.findById(invitation.data.schoolId) : undefined
+        if (!existing || existing.ownerSubjectId !== subjectId)
+          throw new BusinessRuleViolationError('CREATION_INVITATION_CONSUMED', 'Invitation already used')
+        await new AdministrationPolicy(store!).assertActive(existing.id)
+        return { school: existing }
+      }
+      if (Date.parse(invitation.data.expiresAt) <= Date.now())
+        throw new BusinessRuleViolationError('CREATION_INVITATION_EXPIRED', 'Invitation expired')
+    }
+    else {
+      await assertMayRegisterSchool(repositories, subjectId, source)
+    }
     if (await repositories.schools.findById(schoolId) || await repositories.staffMembers.findById(callerStaffId))
       throw new BusinessRuleViolationError('ONBOARDING_ID_ALREADY_USED', 'School registration requires a new school and staff profile')
     const school = await service.setupWorkflow.registerSchool({
@@ -151,8 +172,10 @@ export async function registerSchoolWithOwner(
       keyMode: input.edayaSparkS2sKeyMode ?? 'deterministic',
     })
 
+    if (invitation && store)
+      await store.put('creation-invitation', invitation.id, { ...invitation.data, status: 'consumed', consumedBy: subjectId, schoolId, encryptedToken: null }, invitation.revision)
     return { school: persistedSchool ?? school }
-  }, { lockKeys: [`school-owner:${subjectId}`, `register-school:${schoolId}`, `register-staff:${callerStaffId}`] })
+  }, { lockKeys: [...(input.creationInvitationId ? [`administration:creation-invitation:${input.creationInvitationId}`] : []), `school-owner:${subjectId}`, `register-school:${schoolId}`, `register-staff:${callerStaffId}`] })
 }
 
 function parseDisplayName(name: string | undefined): { firstName?: string, lastName?: string } {

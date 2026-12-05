@@ -21,7 +21,8 @@ export async function scheduleAccountInvitationIfEligible(
   if (input.sendAccountInvitation === false) {
     return
   }
-  if (baseService.accountInvitationsEnabled === false) {
+  const policy = await baseService.operationalPolicy()
+  if (!policy.accountInvitationsEnabled || (input.sendAccountInvitation !== true && !policy.automaticInvitations)) {
     return
   }
   if (entity.subjectId) {

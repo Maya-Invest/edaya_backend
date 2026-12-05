@@ -9,6 +9,7 @@ import { PostgresAtomicExecution, transactionContext } from './lib/transaction'
 import { asStoreDatabase } from './postgres-store'
 import { PostgresAccountInvitationStore } from './stores/account-invitation-store'
 import { PostgresAccountNotificationLocales } from './stores/account-notification-locales'
+import { PostgresAdministrationStore } from './stores/administration-store'
 import { PostgresAssessmentDependencies } from './stores/assessment-dependencies-store'
 import { PostgresAttachmentUploadStore } from './stores/attachment-upload-store'
 import { PostgresAutoBilling } from './stores/auto-billing-store'
@@ -43,6 +44,7 @@ import { PostgresTeacherIncidents } from './stores/teacher-incidents'
 import { PostgresTeacherLogbook } from './stores/teacher-logbook'
 
 export class PostgresSchoolRepositories implements SchoolRepositories {
+  public readonly administration: PostgresAdministrationStore
   public readonly autoBilling: PostgresAutoBilling
   public readonly academicDisciplines: PostgresStore<AcademicDiscipline>
   public readonly placementStatuses: PostgresStore<PlacementStatus>
@@ -165,6 +167,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     this.autoBilling = new PostgresAutoBilling(db)
     this.financeProjections = new PostgresFinanceProjections(db)
     this.studentHistory = new PostgresStudentHistory(db)
+    this.administration = new PostgresAdministrationStore(db)
     this.businessPreferences = new PostgresBusinessPreferences(db)
     this.accountNotificationLocales = new PostgresAccountNotificationLocales(db)
     this.deliveryInbox = new PostgresDeliveryInbox(db)

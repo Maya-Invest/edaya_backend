@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 
 describe('canonical permission scope catalog', () => {
   test('every current permission has an explicit policy and assignment eligibility', () => {
-    expect(Object.keys(PERMISSION_CATALOG)).toHaveLength(88)
+    expect(Object.keys(PERMISSION_CATALOG)).toHaveLength(105)
     expect(Object.values(PERMISSION_CATALOG).filter(entry => entry.staffAssignable)).toHaveLength(79)
     expect(Object.keys(PERMISSION_CATALOG).sort()).toEqual(Object.values(Permission).sort())
     for (const permission of Object.values(Permission)) {

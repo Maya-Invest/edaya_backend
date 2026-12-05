@@ -18,6 +18,8 @@ export function validateSchoolOwnership(
       'Issuance assets must be changed through named upload or clear commands',
     )
   }
+  if (existing && (existing.ownerSubjectId !== school.ownerSubjectId || existing.pendingOwnerStaffId !== school.pendingOwnerStaffId))
+    throw new BusinessRuleViolationError('SCHOOL_OWNER_COMMAND_REQUIRED', 'Use the accepted ownership transfer workflow to change the owner')
   if (existing?.ownerSubjectId && !school.ownerSubjectId)
     throw new BusinessRuleViolationError('SCHOOL_OWNER_REQUIRED', 'Transfer school ownership instead of removing the owner')
 }

@@ -4,7 +4,7 @@ import type { Environment } from './env'
 import type { IdentitySigningKeys } from './jwt-keys'
 import { createHash } from 'node:crypto'
 import { AccountService, NotificationLanguageService } from '@edaya/account'
-import { createAccountRepository, createAccountSecurity, notificationLanguages, teacherQuickCodes } from '@edaya/adaptor-account'
+import { accountAdministration, createAccountRepository, createAccountSecurity, notificationLanguages, teacherQuickCodes } from '@edaya/adaptor-account'
 import { createBetterAuthAdapter } from '@edaya/adaptor-auth-better-auth'
 import { sql } from 'drizzle-orm'
 import { methodEnabled } from '@/lib/sms-config'
@@ -26,6 +26,7 @@ export interface IdentityRuntime {
   quickCodeDelivery: ReturnType<typeof quickCodeDelivery>
   quickCodes: ReturnType<typeof teacherQuickCodes>
   notificationLanguage: NotificationLanguageService
+  administration: ReturnType<typeof accountAdministration>
   accountById: ReturnType<typeof createAccountRepository>['repository']['get']
   auth: {
     handler: (request: Request) => Promise<Response>
@@ -40,6 +41,7 @@ export interface CreateIdentityRuntimeOptions {
   /** Copies account notification language changes to School. */
   notificationLanguageSync?: import('@edaya/account').NotificationLanguageSyncPort
   keys?: IdentitySigningKeys
+  teacherCodesAvailable?: () => Promise<boolean>
   teacherEligible?: (scope: { teacherId: string, schoolId: string }, accountId: string) => Promise<boolean>
   /** Explicit local capture composition only; never inferred for Workers. */
   localFixtures?: boolean
@@ -91,7 +93,7 @@ export async function createIdentityRuntime(env: Environment, options: CreateIde
     } }, options.now ?? Date.now, env.RUNTIME !== 'worker' && env.NODE_ENV !== 'production' && (env.NODE_ENV === 'test' || options.localFixtures === true), { mode: env.PHONE_AUTH_MODE, supports: phone => /^\+225(?:01|05|07)\d{8}$/.test(phone) && (env.PHONE_AUTH_MODE === 'whatsapp_first' || smsRouter.supports(phone)), methods: phone => phoneMethods(env).channels.filter(method => method !== 'sms' || smsRouter.supports(phone)), delivery }, createTermsPolicy(env), async () => ({ eligible: env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION === true }), { lookup: quickCodes.lookup, eligible: options.teacherEligible ?? (async () => false) }, methodEnabled(env, 'otp', 'email'))
     const notificationLanguage = new NotificationLanguageService(accounts, notificationLanguages(db), options.notificationLanguageSync, options.now ?? Date.now)
     const auth = {
-      handler: createAccountAuthHandler(accounts, env, keys, options.schoolReceipt, notificationLanguage, options.whatsappTemplateStatus),
+      handler: createAccountAuthHandler(accounts, env, keys, options.schoolReceipt, notificationLanguage, options.whatsappTemplateStatus, options.teacherCodesAvailable),
       async purgeExpiredCredentials() {
         const now = (options.now ?? Date.now)()
         for (const table of ['session', 'pending', 'invitation_redemption', 'quota', 'otp_cooldown', 'otp_request', 'otp_receipt'])
@@ -118,6 +120,7 @@ export async function createIdentityRuntime(env: Environment, options: CreateIde
           throw new Error('Contact verification unavailable')
       },
       quickCodeDelivery: quickCodeDelivery(env, smsRouter),
+      administration: accountAdministration(db),
       accountById: repository.get,
       close: () => handle.dispose(),
     }

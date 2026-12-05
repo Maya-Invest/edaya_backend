@@ -2,7 +2,6 @@ import type { ResourceAccessScope } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { BusinessRuleViolationError, School, withShortName } from '@edaya/core'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
-import { validateSchoolOwnership } from '../setup/entity-configs/validate-school-ownership'
 import { repositoriesOf } from '../shared/repositories'
 import { denyResourceAccess } from './access'
 
@@ -28,7 +27,6 @@ export async function initializeFixtureSchoolOwner(base: BaseSchoolService, inpu
         denyResourceAccess()
       proposed = new School(withShortName({ ...existing.data, ownerSubjectId: input.subjectId }))
       scope = await base.access.identities.assertInitializeFixtureOwner(input.staffId, existing, proposed)
-      validateSchoolOwnership(proposed, existing)
     },
     execute: async () => {
       await repositories.schools.forAccess(scope).save(proposed)

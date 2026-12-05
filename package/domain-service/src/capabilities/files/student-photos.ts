@@ -43,7 +43,7 @@ async function requireReadyStudentPortrait(
     || attachment.status !== AttachmentStatus.Ready
     || attachment.mimeType !== PROFILE_PHOTO_JPEG_MIME
     || !attachment.sizeBytes
-    || attachment.sizeBytes > base.profilePhotoMaxBytes
+    || attachment.sizeBytes > (await base.operationalPolicy()).profilePhotoMaxBytes
     || !attachment.storageKey) {
     fail('STUDENT_PHOTO_ATTACHMENT_INVALID', 'A completed student portrait upload is required')
   }

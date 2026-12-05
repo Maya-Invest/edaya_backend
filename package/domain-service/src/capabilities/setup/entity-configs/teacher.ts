@@ -2,7 +2,7 @@ import type { Teacher } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../../services/entities/entity-config'
 
-import { AttachmentOwnerKind, AttachmentStatus, BusinessRuleViolationError, DEFAULT_PROFILE_PHOTO_MAX_BYTES, parseAttachmentIdFromContentUrl, PROFILE_PHOTO_JPEG_MIME, TEACHER_PORTRAIT_PURPOSE } from '@edaya/core'
+import { AttachmentOwnerKind, AttachmentStatus, BusinessRuleViolationError, parseAttachmentIdFromContentUrl, PROFILE_PHOTO_JPEG_MIME, TEACHER_PORTRAIT_PURPOSE } from '@edaya/core'
 import { config } from '../../../services/entities/entity-config'
 import { directSchoolTenant } from '../../../services/entities/entity-config/tenant'
 import { assertUniqueHumanIdentifier } from '../../shared/human-identifier-uniqueness'
@@ -60,8 +60,7 @@ async function validateTeacherPortrait(
     || attachment.purpose !== TEACHER_PORTRAIT_PURPOSE
     || attachment.status !== AttachmentStatus.Ready
     || attachment.mimeType !== PROFILE_PHOTO_JPEG_MIME
-    || !attachment.sizeBytes
-    || attachment.sizeBytes > DEFAULT_PROFILE_PHOTO_MAX_BYTES) {
+    || !attachment.sizeBytes) {
     throw new BusinessRuleViolationError('PROFILE_PHOTO_URL_INVALID', 'Portrait URL must reference this owner’s completed portrait')
   }
 }

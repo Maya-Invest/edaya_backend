@@ -6,6 +6,7 @@ import { createAccountDirectory } from './directory'
 import { parseEnv } from './env'
 import { attachedIdentityRuntime, createIdentityRuntime } from './runtime'
 import { verifyIdentityToken } from './server'
+import { IdentityTokenError } from './server/claims'
 
 /** One lazy Account connection owned by the enclosing API runtime. */
 export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSchoolApplication>, options: Pick<CreateIdentityRuntimeOptions, 'delivery' | 'smsRouter' | 'schoolReceipt' | 'whatsappTemplateStatus'> = {}) {
@@ -18,9 +19,12 @@ export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSc
     BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? (env.NODE_ENV === 'production' ? undefined : 'local-account-secret-at-least-32-characters'),
   }, env.RUNTIME === 'worker' ? 'worker' : 'local'), {
     ...options,
+    teacherCodesAvailable: async () => (await (await school()).administrationPolicy.settings()).teacherCodesEnabled,
     teacherEligible: async (scope, id) => {
-      const teacher = await (await school()).repositories.teachers.findById(scope.teacherId)
-      return !!teacher?.isActive && teacher.schoolId === scope.schoolId && teacher.subjectId === id
+      const app = await school()
+      const policy = app.repositories.administration ? await app.administrationPolicy.school(scope.schoolId) : undefined
+      const teacher = await app.repositories.teachers.findById(scope.teacherId)
+      return (!policy || (policy.active && policy.teacherCodes)) && !!teacher?.isActive && teacher.schoolId === scope.schoolId && teacher.subjectId === id
     },
     privilegedPolicy: { async requiresTotp(accountId) {
       return env.REQUIRE_PRIVILEGED_TOTP === true && (await school()).accountRequiresPrivilegedTotp(accountId)
@@ -34,7 +38,17 @@ export function composeIdentity(env: ApiEnvironment, school: () => Promise<ApiSc
       canSignInWithContact: async (kind, value) => (await resolve()).accounts.canSignInWithContact(kind, value),
     },
     async verifyAccessToken(token) {
-      return verifyIdentityToken(token, { issuer: env.API_ORIGIN, audience: env.API_ORIGIN, jwks: (await resolve()).keys.jwks })
+      const identity = await resolve()
+      const claims = await verifyIdentityToken(token, { issuer: env.API_ORIGIN, audience: env.API_ORIGIN, jwks: identity.keys.jwks })
+      if (!claims.sid || !await identity.administration.sessionActive(claims.sub, claims.sid))
+        throw new IdentityTokenError('expired', 'Session is no longer active')
+      if (claims.teacherScope) {
+        const app = await school()
+        const policy = await app.administrationPolicy.school(claims.teacherScope.schoolId)
+        if (!policy.active || !policy.teacherCodes)
+          throw new IdentityTokenError('expired', 'Teacher code access is no longer available')
+      }
+      return claims
     },
   }
   return { resolve, client, async close() {

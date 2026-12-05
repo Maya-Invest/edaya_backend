@@ -63,14 +63,15 @@ export class CommandExecution {
   }
 
   async execute<Result, Stored extends CommandJson>(options: ExecuteCommandInput<Result, Stored>): Promise<Result> {
-    for (const value of [options.scope.schoolId, options.scope.command, options.scope.callerId, options.scope.requestId]) {
+    const tenant = options.scope.scope === 'platform' ? [] : [options.scope.schoolId]
+    for (const value of [...tenant, options.scope.command, options.scope.callerId, options.scope.requestId]) {
       if (typeof value !== 'string' || !value.trim() || value.length > 200)
         throw new BusinessRuleViolationError('COMMAND_SCOPE_INVALID', 'Command identity is required and bounded')
     }
     const requestDigest = await digestCommandRequest(options.input)
     // JSON tuple avoids ambiguous delimiter-based namespaces.
     const receiptLock = `command-receipt:${normalizeCommandRequest([
-      options.scope.schoolId,
+      options.scope.scope === 'platform' ? ['platform'] : ['school', options.scope.schoolId],
       options.scope.command,
       options.scope.callerId,
       options.scope.requestId,

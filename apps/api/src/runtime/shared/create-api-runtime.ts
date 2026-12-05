@@ -5,19 +5,12 @@ import type { IdentityClient } from '../../identity/server/index'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
 import type { Environment } from '@/runtime/shared/env/schema'
 import type { ApiRuntime, DatabaseHandle } from '@/runtime/types'
+import { CloudflareInvitationEmail } from '@edaya/adaptor-cloudflare-email'
 import { resolveFcmTransport } from '@edaya/adaptor-fcm'
-import {
-  createNotifyRuntime,
-  createNotifySqlFromDrizzle,
-  createWhatsAppTemplateStatusLookup,
-  drainPendingSchoolNotifications,
-  recordSchoolPhoneReceipt,
-  recordWhatsAppTemplateStatus,
-  replaceWhatsAppTemplateCatalog,
-  sendJob,
-} from '@edaya/adaptor-notify'
+import { createNotifyRuntime, createNotifySqlFromDrizzle, createWhatsAppTemplateStatusLookup, drainPendingSchoolNotifications, recordSchoolPhoneReceipt, recordWhatsAppTemplateStatus, replaceWhatsAppTemplateCatalog, resolveEmailFrom, sendJob } from '@edaya/adaptor-notify'
 import { SchoolSchedulerSignals, transactionContext } from '@edaya/adaptor-postgres'
 import { createSystemActorMetadata } from '@edaya/authorization'
+import { AccountInvitationKind } from '@edaya/core'
 import { resolveInvitationDispatchRecipient, resolveNotificationDispatchRecipient } from '@edaya/service'
 import { composeIdentity } from '@/identity/composition'
 import { methodEnabled } from '@/lib/sms-config'
@@ -73,6 +66,12 @@ export function createNotificationDispatcher(
     email,
     fcm,
     adapters: schoolDeliveryAdapters(env, phones, email, fcm),
+    maySendSchool: async (schoolId, kind) => {
+      if (!school.repositories.administration)
+        return true
+      const policy = await school.administrationPolicy.school(schoolId)
+      return policy.active && (kind !== 'invitation' || policy.accountInvitationsEnabled)
+    },
     resolveSchoolRecipient: (request) => {
       const actor = createSystemActorMetadata({ systemId: 'notify-adapter', schoolId: request.schoolId, requestId: `notify:${request.deliveryId}`, reason: 'Resolve current notification recipient' })
       return resolveNotificationDispatchRecipient(school.forActor(actor).baseService, request)
@@ -148,6 +147,25 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
     return options.initSchoolApplication(db as PostgresTransactionalDb, { identityClient, notifyWriter })
   }
 
+  async function processAdministration() {
+    const school = await getSchoolApplication()
+    const account = await identity.resolve()
+    if (school.repositories.administration) {
+      await account.administration.projectEvents(event => school.atomicExecution.execute(() => school.repositories.administration!.projectAccountEvent(event)))
+      if (methodEnabled(options.env, 'invitation', 'email')) {
+        const sender = new CloudflareInvitationEmail(resolveEmailTransport(options.env, log), resolveEmailFrom(options.env))
+        await school.drainAdministrationMail({ async send(input) {
+          const url = new URL(`/invite/${input.kind === 'creation-invitation' ? 'school-creation' : 'school-ownership'}/link`, resolveWebappOrigin(options.env))
+          url.hash = new URLSearchParams({ token: input.token }).toString()
+          const transfer = input.kind === 'ownership-transfer'
+          const subject = input.locale === 'fr' ? (transfer ? 'Accepter la propriété d’une école' : 'Créer votre école sur Edaya') : (transfer ? 'Accept school ownership' : 'Create your school on Edaya')
+          const result = await sender.sendInvitationEmail({ invitationId: input.idempotencyKey, inviteeName: '', actorKind: AccountInvitationKind.Staff, invitationToken: input.token, destination: input.email, subject, body: `<p>${subject}</p>`, schoolName: 'EDaya', inviteUrl: url.toString(), expiresAt: input.expiresAt, locale: input.locale, attemptId: input.idempotencyKey })
+          return result.status === 'accepted' ? 'sent' : result.status === 'rejected' ? 'failed' : 'uncertain'
+        } })
+      }
+    }
+  }
+
   return {
     env: options.env,
     schoolOpened: () => !!resolvedSchoolHandle,
@@ -167,10 +185,17 @@ export async function createApiRuntime(options: CreateApiRuntimeOptions): Promis
         return
       await replaceWhatsAppTemplateCatalog(await notifySql(), await client.listTemplates(options.env.WHATSAPP_BUSINESS_ACCOUNT_ID))
     },
+    async drainAdministration() {
+      if (options.runBackground)
+        await options.runBackground(processAdministration)
+      else if (!options.env.PAUSE_JOBS)
+        await processAdministration()
+    },
     async drainNotifications() {
       if (!options.runBackground && options.env.PAUSE_JOBS)
         return
       const drain = async () => {
+        await processAdministration()
         const runtime = await getDispatcher()
         if (runtime)
           await drainPendingSchoolNotifications(runtime)

@@ -1,5 +1,5 @@
 import type { AppRouteHandler } from '@/http/types'
-import { createPlatformUser, deactivatePlatformUser, listPlatformUsers, PlatformPolicies } from '@edaya/authorization'
+import { listPlatformUsers, PlatformPolicies } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { createRoute, z } from '@hono/zod-openapi'
 import * as HttpStatusCodes from 'stoker/http-status-codes'
@@ -79,12 +79,14 @@ export const deactivatePlatformUserRoute = createRoute({
   ...clientRouteOperation({
     namespace: 'platformUsers',
     clientKey: 'deactivate',
+    requestSchemaName: 'DeactivatePlatformUserRequest',
     path: 'platform-users/{id}/deactivate',
     pathParams: ['id'],
     responseSchemaName: 'PlatformUserResponse',
   }),
   request: {
     params: z.object({ id: z.string().trim().min(1) }),
+    body: jsonContent(z.object({ requestId: z.string().uuid(), revision: z.number().int().positive(), reason: z.string().trim().min(3).max(1000) }).strict().openapi('DeactivatePlatformUserRequest'), 'Revision and reason'),
   },
   responses: {
     [HttpStatusCodes.OK]: jsonContent(platformUserResponseSchema, 'Deactivated platform operator'),
@@ -128,21 +130,9 @@ export const createPlatformUserHandler: AppRouteHandler<typeof createPlatformUse
 
   try {
     const body = c.req.valid('json')
-    await new PlatformPolicies(actor, c.var.schoolApp.repositories.platformUsers).createUser(body.permissions)
-    const lookup = await c.var.identityClient.directory.lookupByContact('email', body.email)
-    if (!lookup?.exists || !lookup.id) {
-      throw new BusinessRuleViolationError(
-        'PLATFORM_USER_IDENTITY_NOT_FOUND',
-        'Identity user does not exist for this email',
-      )
-    }
-
-    const user = await createPlatformUser(c.get('schoolApp').repositories.platformUsers, actor, {
-      subjectId: lookup.id,
-      email: body.email,
-      ...(body.permissions ? { permissions: body.permissions } : {}),
-    }, c.var.schoolApp.atomicExecution)
-    return c.json(serializePlatformUser(user), HttpStatusCodes.OK)
+    const identity = await c.var.apiRuntime!.getIdentityRuntime!()
+    const user = await c.var.schoolApp.administration(actor, identity.administration).operators.create(body)
+    return c.json(user, HttpStatusCodes.OK)
   }
   catch (err) {
     return routeErrorResponse(c, err)
@@ -157,8 +147,11 @@ export const deactivatePlatformUserHandler: AppRouteHandler<typeof deactivatePla
 
   try {
     const { id } = c.req.valid('param')
-    const user = await deactivatePlatformUser(c.get('schoolApp').repositories.platformUsers, actor, id, c.var.schoolApp.atomicExecution)
-    return c.json(serializePlatformUser(user), HttpStatusCodes.OK)
+    const current = await c.var.schoolApp.repositories.platformUsers.findById(id)
+    if (!current)
+      throw new BusinessRuleViolationError('PLATFORM_USER_NOT_FOUND', 'Operator unavailable')
+    const user = await c.var.schoolApp.administration(actor).operators.update({ ...c.req.valid('json'), id, active: false, permissions: current.permissions })
+    return c.json(user, HttpStatusCodes.OK)
   }
   catch (err) {
     return routeErrorResponse(c, err)

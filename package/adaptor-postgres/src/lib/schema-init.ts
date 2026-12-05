@@ -3,6 +3,11 @@ import { sql } from 'drizzle-orm'
 
 /** Tables cleared in dependency-safe order (children before parents where practical). */
 export const CLEAR_TABLE_ORDER = [
+  'platform_usage_daily',
+  'administration_records',
+  'platform_command_outbox',
+  'platform_command_audit',
+  'platform_command_receipts',
   'auto_billing_runs',
   'student_academic_year_profiles',
   'teacher_academic_year_profiles',

@@ -24,7 +24,7 @@ export async function reviewInvitation({ identity, session, security, school }: 
   const invitation = digest && await school.reviewInvitationClaim(digest)
   if (!invitation)
     throw invalid()
-  if (invitation.acceptedSubjectId && !await identity.accounts.hasPreparedInvitationSubject(invitation.channel, invitation.value, invitation.acceptedSubjectId))
+  if (invitation.kind !== 'school-creation' && invitation.kind !== 'school-ownership' && invitation.acceptedSubjectId && !await identity.accounts.hasPreparedInvitationSubject(invitation.channel, invitation.value, invitation.acceptedSubjectId))
     throw invalid()
   const exists = await identity.accounts.invitationAccountExists(invitation.channel, invitation.value)
   const matches = session?.account.identifiers.some(i => i.kind === invitation.channel && i.value === invitation.value)
@@ -78,13 +78,13 @@ export async function completeInvitation({ identity, session, security, school }
   })
   if (!redemption)
     throw invalid()
-  const { subjectId, kind, schoolId } = redemption
+  const { subjectId, kind, schoolId, creationInvitationId } = redemption
   if (!subjectId)
-    return { body: { state: 'enrollment_required', kind, schoolId, secret } } as const
+    return { body: { state: 'enrollment_required', kind, schoolId, creationInvitationId, secret } } as const
   if (session) {
     const recoveryCodes = claim.register ? await identity.accounts.invitationRecoveryCodesForSession(claim.redemptionId, input.requestId, session.session) : undefined
-    return { body: { state: 'accepted', kind, schoolId, recoveryCodes } } as const
+    return { body: { state: 'accepted', kind, schoolId, creationInvitationId, recoveryCodes } } as const
   }
   const created = await identity.accounts.finishInvitation(evidence, subjectId)
-  return { body: { state: 'accepted', kind, schoolId, recoveryCodes: created.recoveryCodes }, created } as const
+  return { body: { state: 'accepted', kind, schoolId, creationInvitationId, recoveryCodes: created.recoveryCodes }, created } as const
 }

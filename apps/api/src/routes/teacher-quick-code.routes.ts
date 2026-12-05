@@ -19,13 +19,13 @@ type Capture = Map<string, { id: string, code: string }>
 const local = new WeakMap<object, Capture>()
 
 async function targetContext(c: Context<AppBindings>, teacherId: string) {
-  if (c.env.TEACHER_QUICK_LOGIN_ENABLED === false)
-    throw new HTTPException(404)
   const actor = c.var.actor
   if (!actor)
     throw new HTTPException(401)
   if (actor.kind !== 'staff' || actor.accountKind === 'service')
     throw new HTTPException(403)
+  if (!(await c.var.schoolApp.administrationPolicy.school(actor.schoolId)).teacherCodes)
+    throw new HTTPException(403, { message: 'Teacher codes are disabled' })
   const repos = c.var.schoolApp.repositories
   const teacher = await repos.teachers.findById(teacherId)
   if (!teacher || teacher.schoolId !== actor.schoolId)
