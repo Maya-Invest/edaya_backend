@@ -122,6 +122,34 @@ async function createWorkflowContext(
 
 describe('timetable generation workflow', () => {
   for (const generationMode of [TimetableGenerationMode.Weekly, TimetableGenerationMode.Free]) {
+    test(`${generationMode} rejects an empty teaching grid even when partial generation is allowed`, async () => {
+      const { service, repositories } = await createWorkflowContext()
+      const workflow = service.timetableGenerationWorkflow
+      const input = { academicYearId: 'year-1', startDate: weekStart, endDate: weekEnd, options: { generationMode, enforceWorkloadFulfillment: false } }
+      const periods = await repositories.periodDefinitions.list()
+      await repositories.periodDefinitions.batchDelete(periods.map(row => row.id))
+      await expect(workflow.generateSchoolTimetable(input)).rejects.toMatchObject({ code: 'TIMETABLE_NO_TEACHING_SLOTS' })
+      await repositories.periodDefinitions.batchSave([period(DayOfWeek.Monday, '-disabled'), period(DayOfWeek.Tuesday, '-break')])
+      await expect(workflow.generateClassGroupTimetable({ ...input, classGroupId: 'class-1' })).rejects.toMatchObject({ code: 'TIMETABLE_NO_TEACHING_SLOTS' })
+      await repositories.periodDefinitions.batchSave(weekdays.map(day => period(day)))
+      const result = await workflow.generateSchoolTimetable(input)
+      expect(result.classGroups.map(group => group.sessions.length)).toEqual([2, 2])
+      await repositories.calendarEvents.save(new CalendarEvent({
+        id: 'closed-week',
+        schoolId: 'school-1',
+        academicYearId: 'year-1',
+        title: 'School holiday',
+        startDate: weekStart,
+        endDate: weekEnd,
+        kind: CalendarEventKind.Holiday,
+        isNonSchoolDay: true,
+        scopeKind: CalendarEventScopeKind.School,
+      }))
+      await expect(workflow.generateSchoolTimetable(input)).rejects.toMatchObject({ code: 'TIMETABLE_NO_TEACHING_SLOTS' })
+      const previousIds = result.classGroups.flatMap(group => group.sessions.map(session => session.id))
+      expect(await repositories.lessonSessions.findByIds(previousIds)).toHaveLength(4)
+    })
+
     test(`${generationMode} generation reads shared class-request data once`, async () => {
       const { service } = await createWorkflowContext([])
       const base = service.timetableGenerationWorkflow.baseService

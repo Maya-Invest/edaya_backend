@@ -1,4 +1,4 @@
-import type { AcademicYear, Assessment, ClassGroup, ClassSubject, LessonSession as LessonSessionEntity, PeriodDefinition, School, Subject, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
+import type { AcademicYear, Assessment, CalendarEvent, ClassGroup, ClassSubject, LessonSession as LessonSessionEntity, PeriodDefinition, School, Subject, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import type { TimetableGenerationWorkflowRepositories } from '../../services/runtime/workflow-repository-catalog'
 import type { OccupiedInterval, ResolveTimetableSpaceInput, SolveTimetableInput, SolveTimetableResult, SpreadWeeklyTemplateInput, TimetableGenerationDefaults, TimetablePlacement, TimetableSubjectDemand } from './index'
@@ -10,7 +10,7 @@ import { academicStateLock } from '../academics/marks-state'
 import { expandTeacherUnavailability } from '../scheduling/teacher-unavailability'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { schoolBound } from '../shared/school-bound'
-import { buildTimetableSpace, buildWeeklyTemplateSpace, collectNonSchoolDates, countSessionPeriodSlots, endExclusive, occurrenceOverlaps, placementOccupiedIntervals, referenceDateForDayOfWeek, resolveWeeklyTemplateSpace, solveTimetable, spreadWeeklyTemplate, validateRange, weekKey } from './index'
+import { blockedTimetableDates, buildTimetableSpace, buildWeeklyTemplateSpace, countSessionPeriodSlots, endExclusive, occurrenceOverlaps, placementOccupiedIntervals, referenceDateForDayOfWeek, solveTimetable, spreadWeeklyTemplate, validateRange, weekKey } from './index'
 import { TimetableOccupancyIndex } from './occupancy-index'
 import { regeneratableSessionIds } from './regeneration-protection'
 
@@ -143,8 +143,12 @@ function assessmentIsTimed(assessment: Assessment): assessment is Assessment & {
   return assessment.kind !== AssessmentKind.Homework && Boolean(assessment.startsAt && assessment.endsAt)
 }
 
-interface GenerationReadData {
+interface GenerationGrid {
   periods: PeriodDefinition[]
+  events: CalendarEvent[]
+}
+
+interface GenerationReadData extends GenerationGrid {
   assignments: TeacherAssignment[]
   lessons: LessonSessionEntity[]
 }
@@ -301,7 +305,8 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
     return this.baseService.atomicExecution.execute(async () => {
       const context = await this.requireGenerationContext(input)
       await this.authorizeCreate(context.classGroup)
-      return this.baseService.atomicExecution.execute(() => this.generateClassGroupInternal(input, context, true))
+      const grid = await this.requireTeachingGrid(input, [context.classGroup], context.school)
+      return this.baseService.atomicExecution.execute(() => this.generateClassGroupInternal(input, context, true, grid))
     }, { lockKeys: [academicStateLock(this.baseService.actor.schoolId)] })
   }
 
@@ -328,10 +333,11 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
         await this.authorizeCreate(group)
       }
       return this.baseService.atomicExecution.execute(async () => {
-        const school = await this.repositories.schools.findById(academicYear.schoolId)
-        const generationMode = input.options?.generationMode ?? school?.timetableGenerationMode ?? TimetableGenerationMode.Weekly
+        const { school } = await this.requireGenerationContext({ ...input, classGroupId: groups[0]!.id })
+        const grid = await this.requireTeachingGrid(input, groups, school)
+        const generationMode = input.options?.generationMode ?? school.timetableGenerationMode
         if (generationMode === TimetableGenerationMode.Weekly) {
-          return this.generateSchoolWeeklyInternal(input, groups)
+          return this.generateSchoolWeeklyInternal(input, groups, grid)
         }
         for (const group of groups) {
           await this.discardRegeneratableSessionsInRange(group.id, input.startDate, input.endDate)
@@ -340,11 +346,25 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
         for (const group of groups) {
           const classInput = { ...input, classGroupId: group.id }
           const context = await this.requireGenerationContext(classInput)
-          results.push(await this.generateClassGroupInternal(classInput, context, false))
+          results.push(await this.generateClassGroupInternal(classInput, context, false, grid))
         }
         return { academicYearId: input.academicYearId, classGroups: results, skippedClassGroupIds: [] }
       })
     }, { lockKeys: [academicStateLock(this.baseService.actor.schoolId)] })
+  }
+
+  private async requireTeachingGrid(input: GenerateSchoolTimetableInput, groups: ClassGroup[], school: School): Promise<GenerationGrid> {
+    const [periods, events] = await Promise.all([
+      this.repositories.periodDefinitions.list({ academicYearId: input.academicYearId }),
+      this.repositories.calendarEvents.list({ academicYearId: input.academicYearId }),
+    ])
+    const excludeBreakSlots = input.options?.excludeBreakSlots ?? school.timetableExcludeBreakSlots
+    const hasTeachingSlots = groups.some(group =>
+      buildTimetableSpace(group, periods, events, { ...input, classGroupId: group.id }, { excludeBreakSlots }).length > 0)
+    if (!hasTeachingSlots) {
+      throw new BusinessRuleViolationError('TIMETABLE_NO_TEACHING_SLOTS', 'No teaching slots in the selected date range. Check the academic year’s period grid and school calendar.')
+    }
+    return { periods, events }
   }
 
   private resolveGenerationOptions(
@@ -440,6 +460,7 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
     input: GenerateClassGroupTimetableInput,
     context: { classGroup: ClassGroup, academicYear: AcademicYear, school: School },
     replaceEligibleSessions: boolean,
+    grid: GenerationGrid,
   ): Promise<GenerateClassGroupTimetableResult> {
     if (replaceEligibleSessions) {
       await this.discardRegeneratableSessionsInRange(input.classGroupId, input.startDate, input.endDate)
@@ -447,12 +468,11 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
     const options = this.resolveGenerationOptions(input, context.school)
     const rangeStart = normalizeDate(input.startDate)
     const rangeEnd = endExclusive(input.endDate)
-    const data = await this.loadGenerationData(input, rangeStart, rangeEnd)
+    const data = await this.loadGenerationData(grid, rangeStart, rangeEnd)
     if (options.generationMode === TimetableGenerationMode.Weekly) {
       return this.generateClassGroupWeeklyInternal(input, context, options, data)
     }
-    const events = await this.repositories.calendarEvents.list({ academicYearId: input.academicYearId })
-    const cells = buildTimetableSpace(context.classGroup, data.periods, events, input, { excludeBreakSlots: options.excludeBreakSlots })
+    const cells = buildTimetableSpace(context.classGroup, data.periods, data.events, input, { excludeBreakSlots: options.excludeBreakSlots })
     const demands = await this.buildClassDemands(input, context, options, rangeStart, rangeEnd, data.assignments)
     const occupiedIntervals = await buildOccupiedIntervals(this.repositories, input.classGroupId, rangeStart, rangeEnd, demands, 'spread', data)
     const existingWorkloadByClassSubjectAndWeek = await this.buildExistingWorkload(
@@ -507,13 +527,7 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
       // Fulfillment is assessed after spreading, including preserved lesson work.
       options: { ...options, enforceWorkloadFulfillment: false },
     })
-    const nonSchoolDates = await collectNonSchoolDates(
-      this.repositories,
-      context.classGroup,
-      input.academicYearId,
-      input.startDate,
-      input.endDate,
-    )
+    const nonSchoolDates = blockedTimetableDates(data.events, context.classGroup)
     const spreadOccupied = await buildOccupiedIntervals(
       this.repositories,
       input.classGroupId,
@@ -544,6 +558,7 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
   private async generateSchoolWeeklyInternal(
     input: GenerateSchoolTimetableInput,
     groups: ClassGroup[],
+    grid: GenerationGrid,
   ): Promise<GenerateSchoolTimetableResult> {
     for (const group of groups) {
       await this.discardRegeneratableSessionsInRange(group.id, input.startDate, input.endDate)
@@ -552,10 +567,8 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
     const rangeEnd = endExclusive(input.endDate)
     const firstContext = await this.requireGenerationContext({ ...input, classGroupId: groups[0]!.id })
     const sharedOptions = this.resolveGenerationOptions({ ...input, classGroupId: groups[0]!.id }, firstContext.school)
-    const [templateCells, periods] = await Promise.all([
-      resolveWeeklyTemplateSpace(this.repositories, input.academicYearId, { excludeBreakSlots: sharedOptions.excludeBreakSlots }),
-      this.repositories.periodDefinitions.list({ academicYearId: input.academicYearId }),
-    ])
+    const { periods } = grid
+    const templateCells = buildWeeklyTemplateSpace(periods, sharedOptions)
     const periodById = new Map(periods.map(period => [period.id, period]))
     const sharedTemplateOccupied: OccupiedInterval[] = []
     const prepared = []
@@ -590,15 +603,9 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
     const existingWorkload: Record<string, Record<string, number>> = {}
     const closuresByClass = new Map<string, ReadonlySet<string>>()
     for (const entry of prepared) {
-      const nonSchoolDates = await collectNonSchoolDates(
-        this.repositories,
-        entry.context.classGroup,
-        input.academicYearId,
-        input.startDate,
-        input.endDate,
-      )
+      const nonSchoolDates = blockedTimetableDates(grid.events, entry.context.classGroup)
       closuresByClass.set(entry.classInput.classGroupId, nonSchoolDates)
-      const data = await this.loadGenerationData(entry.classInput, rangeStart, rangeEnd)
+      const data = await this.loadGenerationData(grid, rangeStart, rangeEnd)
       const spreadOccupied = await buildOccupiedIntervals(
         this.repositories,
         entry.classInput.classGroupId,
@@ -769,13 +776,12 @@ export class TimetableGenerationServiceWorkflow extends BaseServiceWorkflow {
     return workload
   }
 
-  private async loadGenerationData(input: GenerateClassGroupTimetableInput, startsAt: Date, endsAt: Date): Promise<GenerationReadData> {
-    const [periods, assignments, lessons] = await Promise.all([
-      this.repositories.periodDefinitions.list({ academicYearId: input.academicYearId }),
+  private async loadGenerationData(grid: GenerationGrid, startsAt: Date, endsAt: Date): Promise<GenerationReadData> {
+    const [assignments, lessons] = await Promise.all([
       this.repositories.teacherAssignments.list({ kind: TeacherAssignmentKind.Subject, status: TeacherAssignmentStatus.Active }),
       this.repositories.lessonSessions.list({ startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } }),
     ])
-    return { periods, assignments, lessons }
+    return { ...grid, assignments, lessons }
   }
 
   protected solve(input: SolveTimetableInput): SolveTimetableResult {

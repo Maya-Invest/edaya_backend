@@ -48,8 +48,11 @@ describeIntegration('demo school timetable generation', () => {
     const result = await app.timetableGenerationWorkflow.generateSchoolTimetable(input)
     expect(result.classGroups).toHaveLength(5)
     expect(result.classGroups.flatMap(group => group.unmetWorkloads)).toEqual([])
+    const generatedCount = result.classGroups.reduce((total, group) => total + group.sessions.length, 0)
+    expect(generatedCount).toBeGreaterThan(0)
     expect(await repos.lessonSessions.findByIds(preserved.map(row => row.id))).toHaveLength(preserved.length)
     const firstCount = (await repos.lessonSessions.list()).length
+    expect(firstCount).toBe(preserved.length + generatedCount)
     const again = await app.timetableGenerationWorkflow.generateSchoolTimetable(input)
     expect(again.classGroups.flatMap(group => group.unmetWorkloads)).toEqual([])
     expect((await repos.lessonSessions.list()).length).toBe(firstCount)

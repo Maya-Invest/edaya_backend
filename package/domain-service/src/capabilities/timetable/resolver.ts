@@ -409,19 +409,7 @@ export function buildTimetableSpace(
   input: ResolveTimetableSpaceInput,
   options: { excludeBreakSlots?: boolean } = {},
 ): ResolvedTimetableCell[] {
-  const nonSchoolDates = new Set<string>()
-  for (const event of events) {
-    if (!calendarEventBlocksTimetable(event) || !calendarEventAppliesToClass(event, classGroup)) {
-      continue
-    }
-    let current = normalizeDate(event.startDate)
-    const last = normalizeDate(event.endDate)
-    while (current <= last) {
-      nonSchoolDates.add(dateKey(current))
-      current = nextDate(current)
-    }
-  }
-
+  const nonSchoolDates = blockedTimetableDates(events, classGroup)
   const cells: ResolvedTimetableCell[] = []
   let current = normalizeDate(input.startDate)
   const last = normalizeDate(input.endDate)
@@ -502,6 +490,10 @@ export async function collectNonSchoolDates(
   _endDate: Date,
 ): Promise<Set<string>> {
   const events = await repositories.calendarEvents.list({ academicYearId })
+  return blockedTimetableDates(events, classGroup)
+}
+
+export function blockedTimetableDates(events: readonly CalendarEvent[], classGroup: ClassGroup): Set<string> {
   const nonSchoolDates = new Set<string>()
   for (const event of events) {
     if (!calendarEventBlocksTimetable(event) || !calendarEventAppliesToClass(event, classGroup)) {
