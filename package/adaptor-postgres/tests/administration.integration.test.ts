@@ -58,13 +58,14 @@ test('creation email hides tokens, admits an already linked account and consumes
   const session = { user: { id: 'recipient', email: 'owner@example.test', emailVerified: true } }
   const input = { id: 'invited-school', name: 'Invited', shortName: 'INV', timeZone: 'UTC', requestId: 'register', creationInvitationId: invitation.id, edayaSparkS2sKeyMode: 'random' as const }
   const created = await registerSchoolWithOwner(app, session, input)
+  expect((await app.administrationPolicy.school(created.school.id)).notifications?.preferred).toBe('email')
   const resumed = await registerSchoolWithOwner(app, session, { ...input, id: 'another-school', requestId: 'resume' })
   expect(created.school.id).toBe('invited-school')
   expect(resumed.school.id).toBe(created.school.id)
   expect(await app.repositories.schools.findById('another-school')).toBeUndefined()
   await expect(registerSchoolWithOwner(app, { user: { ...session.user, id: 'other-account' } }, input)).rejects.toMatchObject({ code: 'CREATION_INVITATION_REQUIRED' })
   expect((await app.repositories.administration!.get('creation-invitation', invitation.id))?.data.status).toBe('consumed')
-  await admin.schools.update({ requestId: 'suspend-created', schoolId: created.school.id, revision: 0, active: false, organizationId: null, reason: 'Pause onboarding' })
+  await admin.schools.update({ requestId: 'suspend-created', schoolId: created.school.id, revision: 1, active: false, organizationId: null, reason: 'Pause onboarding' })
   await expect(registerSchoolWithOwner(app, session, input)).rejects.toMatchObject({ code: 'SCHOOL_SUSPENDED' })
 }), 30000)
 test('accepted ownership transfer removes outgoing staff; consented support cannot survive ownership or suspension changes', async () => fixture(async ({ app, admin }) => {
@@ -146,6 +147,8 @@ test('settings seed only once; organization archive rejects membership; search s
   const group = await admin.schools.saveOrganization({ requestId: 'group', id: 'group', revision: 0, organization })
   await app.repositories.schools.save(new School({ id: 'school', name: 'School', shortName: 'SCH', timeZone: 'UTC' }))
   await admin.schools.update({ requestId: 'join', schoolId: 'school', revision: 0, active: true, organizationId: group.id, reason: 'Assign organization' })
+  expect((await admin.schools.list({ organizationId: group.id })).items.map(s => s.id)).toEqual(['school'])
+  expect((await admin.schools.list({ organizationId: null })).total).toBe(0)
   await expect(admin.schools.saveOrganization({ requestId: 'archive', id: group.id, revision: group.revision, organization: { ...organization, archived: true } })).rejects.toMatchObject({ code: 'ORGANIZATION_NOT_EMPTY' })
   expect((await admin.schools.organizations({ search: 'Regional' })).items).toHaveLength(1)
   expect((await admin.schools.organizations({ search: 'unrelated' })).items).toHaveLength(0)
@@ -206,6 +209,12 @@ test('suspension leaves business work pending without attempts and permits secur
   expect((await db.query('SELECT attempts,status FROM command_outbox WHERE id=\'business\'')).rows).toEqual([{ attempts: 0, status: 'pending' }])
   await admin.schools.update({ requestId: 'resume-work', schoolId: 'paused', revision: 1, active: true, organizationId: null, reason: 'Resume queued work' })
   expect((await work.claim({ kinds: ['document.render'], limit: 10, leaseMs: 10000 })).map(row => row.id)).toEqual(['business'])
+  await db.query(`UPDATE command_outbox SET status='failed',failure_code='TRANSIENT',lease_id=NULL,lease_expires_at=NULL WHERE id='business'`)
+  const filter = { schoolId: 'paused', retryable: true, kind: 'document.render', failureCode: 'TRANSIENT', status: 'failed' }
+  expect(await admin.operations.diagnostics(filter)).toHaveLength(1)
+  expect((await admin.operations.attention()).jobs).toBe(1)
+  expect(await admin.operations.diagnostics({ ...filter, to: '2000-01-01T00:00:00Z' })).toHaveLength(0)
+  expect(await admin.operations.diagnostics({ ...filter, retryable: false })).toHaveLength(0)
 }), 30000)
 
 test('managed Spark credentials remain unchanged until the vault handoff can be qualified', async () => fixture(async ({ app, admin }) => {
@@ -237,4 +246,39 @@ test('the internal Spark lookup excludes suspended school data and fails closed 
   expect(await resolveGuardianForEdayaSpark(app.repositories, 'guardian-account')).toEqual({ schoolId: '', displayName: '', children: [], schools: [] })
   await db.query('DELETE FROM administration_records WHERE kind=\'settings\'')
   await expect(resolveGuardianForEdayaSpark(app.repositories, 'guardian-account')).rejects.toMatchObject({ code: 'ADMIN_SETTINGS_UNAVAILABLE' })
+}), 30000)
+
+test('school lookup is minimal, permission gated and stable across duplicate names', async () => fixture(async ({ app, admin }) => {
+  for (const id of ['a', 'b'])
+    await app.repositories.schools.save(new School({ id, name: 'Twin', shortName: 'XX', city: id, timeZone: 'UTC' }))
+  await admin.schools.update({ requestId: 'hold', schoolId: 'a', revision: 0, active: false, organizationId: null, reason: 'Review' })
+  expect((await admin.operations.attention()).schools).toBe((await admin.schools.list({ active: false })).total)
+  const caller = await app.repositories.platformUsers.findById('operator')
+  await app.repositories.platformUsers.save(new PlatformUser({ ...caller!.data, permissions: [Permission.S2S_CLIENT_READ] }))
+  const result = await admin.schools.lookup({ search: 'xx', limit: 1, offset: 1 })
+  expect(result.total).toBe(2)
+  expect(result.items).toEqual([{ id: 'b', name: 'Twin', shortName: 'XX', city: 'b', country: null }])
+  await expect(admin.schools.list({})).rejects.toThrow()
+  await expect(admin.operations.attention()).rejects.toThrow()
+  await app.repositories.platformUsers.save(new PlatformUser({ ...caller!.data, permissions: [Permission.PLATFORM_SETTINGS_READ] }))
+  await expect(admin.schools.lookup({})).rejects.toThrow()
+}), 30000)
+
+test('legacy writes preserve notification choices, including a locked preferred channel', async () => fixture(async ({ app, admin }) => {
+  await app.repositories.schools.save(new School({ id: 's', name: 'School', shortName: 'SCH', timeZone: 'UTC', ownerSubjectId: 'owner' }))
+  await app.repositories.staffMembers.save(new StaffMember({ id: 'o', schoolId: 's', subjectId: 'owner', firstName: 'A', lastName: 'B' }))
+  const owner = app.administration(createStaffActorMetadata({ staffMemberId: 'o', schoolId: 's', subjectId: 'owner', requestId: 'owner', authenticatedAt: new Date(), assuranceLevel: ActorAssuranceLevel.Strong }))
+  const preferences = { automaticInvitations: null, teacherCodes: null }
+  expect((await owner.settings.preferences('s')).effective.notifications).toBeNull()
+  const notifications = { enabled: ['email', 'push'] as ('email' | 'push')[], preferred: 'email' as const }
+  await owner.settings.updatePreferences('s', { requestId: 'choose', revision: 0, preferences: { ...preferences, notifications } })
+  const settings = legacyPlatformSettings({})
+  await admin.settings.update({ requestId: 'lock', revision: 1, reason: 'Provider outage', settings: { ...settings, notifyEmail: false } })
+  await admin.settings.update({ requestId: 'legacy', revision: 2, reason: 'Adjust limits', settings })
+  const result = await owner.settings.updatePreferences('s', { requestId: 'old-client', revision: 1, preferences })
+  expect(result.preferences.notifications).toEqual(notifications)
+  expect(result.effective.notifications).toEqual({ enabled: ['push'], preferred: null })
+  await expect(owner.settings.updatePreferences('s', { requestId: 'clear-locked', revision: 2, preferences: { ...preferences, notifications: { enabled: [], preferred: null } } })).rejects.toThrow()
+  await admin.settings.update({ requestId: 'restore', revision: 3, reason: 'Provider back', settings: { ...settings, notifyEmail: true } })
+  expect((await owner.settings.preferences('s')).effective.notifications).toEqual(notifications)
 }), 30000)

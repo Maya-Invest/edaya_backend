@@ -190,5 +190,14 @@ describe('notification delivery inspection', () => {
       { operation: 'list', school_id: 'school-b', delivery_id: null, actor_id: 'support', actor_kind: 'platform', result_count: 1 },
       { operation: 'detail', school_id: 'school-b', delivery_id: 'd-foreign', actor_id: 'support', actor_kind: 'platform', result_count: 1 },
     ])
+    await fixture.db.query('UPDATE message_deliveries SET created_at=now()-interval \'1 day\'')
+    await expect(application.deliveryTrend(platform('ops'), 7)).rejects.toBeInstanceOf(AuthorizationError)
+    const trend = await application.deliveryTrend(platform('support'), 7)
+    expect(trend.daily).toHaveLength(7)
+    for (const outcome of ['failed', 'uncertain'] as const) {
+      const matches = await application.listPlatformNotificationDeliveries(platform('support'), { outcome, from: new Date(trend.from), to: new Date(trend.to) })
+      expect(matches.items.length).toBeGreaterThan(0)
+      expect(trend.daily.reduce((sum, day) => sum + day[outcome], 0)).toBe(matches.items.length)
+    }
   })
 })

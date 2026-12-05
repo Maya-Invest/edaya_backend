@@ -29,10 +29,14 @@ export class AdministrationContext {
   }
 
   async authorize(permission: PlatformAction) {
+    return this.authorizeAny([permission])
+  }
+
+  async authorizeAny(permissions: PlatformAction[]) {
     if (this.actor.kind === 'account')
       administrationDenied()
     const user = await new PlatformPolicies(this.actor, this.deps.repositories.platformUsers).currentUser()
-    if (!user.permissions.includes(permission))
+    if (!permissions.some(p => user.permissions.includes(p)))
       administrationDenied()
     return user
   }

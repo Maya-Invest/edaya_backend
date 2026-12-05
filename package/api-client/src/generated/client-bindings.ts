@@ -2599,6 +2599,24 @@ export const clientBindings = {
         "requestSchemaName": "UpdateSettingsRequest",
         "responseSchemaName": "UpdateSettingsResponse"
       },
+      "lookupSchools": {
+        "method": "POST",
+        "path": "platform/schools/lookup",
+        "requestSchemaName": "LookupSchoolsRequest",
+        "responseSchemaName": "LookupSchoolsResponse"
+      },
+      "getAttention": {
+        "method": "POST",
+        "path": "platform/metrics/attention",
+        "requestSchemaName": "GetAttentionRequest",
+        "responseSchemaName": "GetAttentionResponse"
+      },
+      "getDeliveryTrend": {
+        "method": "POST",
+        "path": "platform/metrics/deliveries",
+        "requestSchemaName": "GetDeliveryTrendRequest",
+        "responseSchemaName": "GetDeliveryTrendResponse"
+      },
       "listSchools": {
         "method": "POST",
         "path": "platform/schools/list",

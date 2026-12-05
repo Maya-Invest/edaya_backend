@@ -6,6 +6,12 @@ export const revision = z.number().int().nonnegative()
 export const commandIdentity = z.object({ requestId: boundedId, revision })
 export const pageInput = z.object({ offset: z.number().int().min(0).default(0), limit: z.number().int().min(1).max(100).default(25), search: z.string().trim().max(200).optional() }).strict()
 export const reason = z.string().trim().min(3).max(1000)
+export const externalChannels = ['email', 'sms', 'whatsapp', 'push'] as const
+const channel = z.enum(externalChannels)
+export const notificationChoiceSchema = z.object({ enabled: z.array(channel).max(4), preferred: channel.nullable() }).strict()
+export const schoolDirectoryQuery = pageInput.extend({ organizationId: boundedId.nullable().optional(), active: z.boolean().optional() })
+export const lookupQuery = pageInput.extend({ id: boundedId.optional() })
+export const supportListQuery = pageInput.extend({ unresolved: z.boolean().optional() })
 const days = z.number().int().min(1).max(30)
 
 export const platformSettingsSchema = z.object({
@@ -20,17 +26,24 @@ export const platformSettingsSchema = z.object({
   ownershipTransferTtlDays: days,
   sparkEnabled: z.boolean(),
   sparkDefault: z.boolean(),
+  notifyEmail: z.boolean().optional(),
+  notifySms: z.boolean().optional(),
+  notifyWhatsapp: z.boolean().optional(),
+  notifyPush: z.boolean().optional(),
+
 }).strict()
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>
 export const settingsSnapshotSchema = platformSettingsSchema.extend({ revision, initializedAt: z.string().datetime() })
 export const updatePlatformSettingsSchema = commandIdentity.extend({ settings: platformSettingsSchema, reason }).strict()
-export const schoolPreferencesSchema = z.object({ automaticInvitations: z.boolean().nullable(), teacherCodes: z.boolean().nullable() }).strict()
+export const schoolPreferencesSchema = z.object({ notifications: notificationChoiceSchema.optional(), automaticInvitations: z.boolean().nullable(), teacherCodes: z.boolean().nullable() }).strict()
 export const schoolPolicySchema = schoolPreferencesSchema.extend({ active: z.boolean(), reason: z.string(), spark: z.boolean().nullable(), organizationId: boundedId.nullable() }).strict()
 export type SchoolPolicy = z.infer<typeof schoolPolicySchema>
 export const effectiveSchoolPolicySchema = z.object({
   schoolId: boundedId,
   revision,
   systemRevision: revision,
+  allowedChannels: z.array(channel),
+  notifications: notificationChoiceSchema.nullable(),
   active: z.boolean(),
   profilePhotoMaxBytes: z.number().int(),
   accountInvitationsEnabled: z.boolean(),
@@ -104,7 +117,7 @@ export const supportGrantProjectionSchema = supportGrantSchema.extend({ id: boun
 export const accountDiagnosticRequestSchema = z.object({ requestId: boundedId, email: z.string().email().max(254) }).strict()
 export const revokeAccountSessionsSchema = z.object({ requestId: boundedId, subjectId: boundedId, reason }).strict()
 export const auditQuerySchema = pageInput.extend({ schoolId: boundedId.optional(), actorId: boundedId.optional(), action: boundedId.optional(), outcome: z.enum(['succeeded', 'denied', 'failed']).optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() }).strict()
-export const diagnosticQuerySchema = pageInput.extend({ schoolId: boundedId.optional() }).strict()
+export const diagnosticQuerySchema = pageInput.extend({ schoolId: boundedId.optional(), kind: boundedId.optional(), status: boundedId.optional(), failureCode: boundedId.optional(), retryable: z.boolean().optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() }).strict()
 export const retryOperationSchema = z.object({ requestId: boundedId, id: boundedId, schoolId: boundedId, updatedAt: z.string().datetime(), reason }).strict()
 export const auditProjectionSchema = z.object({ id: boundedId, actorId: boundedId, schoolId: boundedId.nullable(), action: z.string(), resourceType: z.string(), resourceId: z.string(), reason: z.string().nullable(), outcome: z.string(), createdAt: z.string().datetime() })
 export const diagnosticProjectionSchema = z.object({ id: boundedId, schoolId: boundedId.nullable(), kind: z.string(), status: z.string(), attempts: z.number(), failureCode: z.string().nullable(), updatedAt: z.string().datetime(), retryable: z.boolean() })

@@ -5,13 +5,15 @@ export interface PlatformOutboxEntry { id: string, kind: string, version: number
 /** Reads are explicit; writes join the caller's AtomicExecution transaction. */
 export interface AdministrationStore {
   get: <K extends AdministrationKind>(kind: K, id: string) => Promise<AdministrationRecord<K> | undefined>
-  list: <K extends AdministrationKind>(kind: K, input?: { schoolId?: string, offset?: number, limit?: number, search?: string }) => Promise<AdministrationRecord<K>[]>
+  list: <K extends AdministrationKind>(kind: K, input?: { schoolId?: string, offset?: number, limit?: number, search?: string, unresolved?: boolean }) => Promise<AdministrationRecord<K>[]>
   put: <K extends AdministrationKind>(kind: K, id: string, data: AdministrationRecords[K], expectedRevision: number, schoolId?: string) => Promise<AdministrationRecord<K>>
   findInvitation: (hash: string) => Promise<AdministrationRecord<'creation-invitation' | 'ownership-transfer'> | undefined>
   recordFailure: (input: { actorId: string, action: string, outcome: 'denied' | 'failed' }) => Promise<void>
   audit: (input: { schoolId?: string, actorId?: string, action?: string, outcome?: string, from?: string, to?: string, offset: number, limit: number }) => Promise<PlatformAuditEntry[]>
   projectAccountEvent: (input: { id: string, actorId: string, action: string, resourceId: string, reason: string, createdAt: string }) => Promise<void>
-  diagnostics: (input: { offset: number, limit: number, schoolId?: string }) => Promise<{ id: string, schoolId: string | null, kind: string, status: string, attempts: number, failureCode: string | null, updatedAt: string, retryable: boolean }[]>
+  directory: (input: { offset: number, limit: number, search?: string, id?: string, organizationId?: string | null, active?: boolean }) => Promise<{ items: { id: string, name: string, shortName: string, city: string | null, country: string | null }[], total: number, offset: number }>
+  attention: (input: { jobs: boolean, support: boolean, schools: boolean }) => Promise<{ jobs: number | null, support: number | null, schools: number | null }>
+  diagnostics: (input: { offset: number, limit: number, schoolId?: string, kind?: string, status?: string, failureCode?: string, retryable?: boolean, from?: string, to?: string }) => Promise<{ id: string, schoolId: string | null, kind: string, status: string, attempts: number, failureCode: string | null, updatedAt: string, retryable: boolean }[]>
   retryJob: (id: string, updatedAt: string, schoolId: string) => Promise<void>
   pendingOutbox: (limit: number) => Promise<PlatformOutboxEntry[]>
   markOutbox: (id: string, result: 'completed' | 'uncertain' | 'retry', failureCode?: string) => Promise<void>

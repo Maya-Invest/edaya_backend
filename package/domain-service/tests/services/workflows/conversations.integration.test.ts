@@ -1,7 +1,7 @@
 import type { NotificationEnqueueInput } from '@edaya/core'
 import { ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createStaffActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
 import { Guardian, GuardianStudentLink, Permission, StaffMember, StaffPermissionAssignment, Teacher, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
-import { dispatchConversationNotifications, resolveNotificationDispatchRecipient } from '@edaya/service'
+import { dispatchConversationNotifications, initializePlatformSettings, legacyPlatformSettings, resolveNotificationDispatchRecipient } from '@edaya/service'
 import { describe, expect, test } from 'bun:test'
 import { createReportCardContext } from './report-card-workflow-context'
 
@@ -134,6 +134,7 @@ describe('guardian messaging through native SQL and workflow boundaries', () => 
     expect(conversationId).toBe(first.id)
     expect(recipientId).toBe('teacher1')
     const system = f.application.forActor({ kind: 'system', systemId: 'notify-adapter', schoolId: 'sch1', requestId: 'dispatch', reason: 'test' }).baseService
+    await initializePlatformSettings(system.repositories.administration!, system.atomicExecution, legacyPlatformSettings({}))
     const request = { schoolId: 'sch1', deliveryId: deliveryId!, eventKey: delivery.eventKey, subjectId: 'teacher-subject', metadata: delivery.metadata! }
     expect((await resolveNotificationDispatchRecipient(system, request))?.recipient.id).toBe('teacher1')
     await endTeaching(f)

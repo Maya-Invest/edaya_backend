@@ -59,6 +59,15 @@ export class OperationsAdministration extends AdministrationContext {
     return { ...result, auditProjectionPending: false }
   }
 
+  async attention() {
+    const { permissions } = await this.authorizeAny([Permission.PLATFORM_OPERATIONS_READ, Permission.PLATFORM_SUPPORT_READ, Permission.PLATFORM_SCHOOL_READ])
+    return this.deps.store.attention({
+      jobs: permissions.includes(Permission.PLATFORM_OPERATIONS_READ),
+      support: permissions.includes(Permission.PLATFORM_SUPPORT_READ),
+      schools: permissions.includes(Permission.PLATFORM_SCHOOL_READ),
+    })
+  }
+
   async metrics() {
     await this.authorize(Permission.PLATFORM_ANALYTICS_READ)
     const now = new Date()

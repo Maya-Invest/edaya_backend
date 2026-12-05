@@ -8,7 +8,7 @@ import { AccountInvitationKind, AccountInvitationStatus, maskInvitationContact }
 import { AdministrationPolicy, drainAdministrationMail, IntegrationAdministration, InvitationAdministration, OperationsAdministration, OperatorAdministration, redeemAdministrativeClaim, reviewAdministrativeClaim, SchoolAdministration, SettingsAdministration, SupportAdministration } from '../capabilities/administration'
 import { transientInvitationSecurity } from '../capabilities/invitations/invitation-code'
 import { staffInvitationRequiresTotp } from '../capabilities/invitations/staff-invitation-requires-totp'
-import { getPlatformNotificationDeliveryInspection, listPlatformNotificationDeliveries } from '../capabilities/notifications/inspection/platform-inspection'
+import { deliveryTrend, getPlatformNotificationDeliveryInspection, listPlatformNotificationDeliveries } from '../capabilities/notifications/inspection/platform-inspection'
 import { CommandExecution } from './commands/command-execution'
 import { SchoolService } from './school-service'
 
@@ -76,6 +76,10 @@ export class SchoolApplication {
   }
 
   /** Cross-school delivery inspection for platform operators; each read is audited. */
+  deliveryTrend(actor: ActorMetadata, days: 7 | 30) {
+    return deliveryTrend({ actor, repositories: this.repositories, notificationGateway: this.args.notificationGateway }, days)
+  }
+
   listPlatformNotificationDeliveries(actor: ActorMetadata, input: Parameters<typeof listPlatformNotificationDeliveries>[1]) {
     return listPlatformNotificationDeliveries({ actor, repositories: this.repositories, notificationGateway: this.args.notificationGateway }, input)
   }

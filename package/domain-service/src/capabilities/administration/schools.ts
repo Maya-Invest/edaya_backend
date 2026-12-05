@@ -1,7 +1,7 @@
 import type { School } from '@edaya/core'
 import { BusinessRuleViolationError, Permission } from '@edaya/core'
 import { AdministrationContext } from './context'
-import { pageInput, saveOrganizationSchema, updateSchoolPolicySchema } from './contracts'
+import { lookupQuery, pageInput, saveOrganizationSchema, schoolDirectoryQuery, updateSchoolPolicySchema } from './contracts'
 import { initialSchoolPolicy } from './policy'
 import { revokeSupportGrants } from './support'
 
@@ -17,10 +17,19 @@ export class SchoolAdministration extends AdministrationContext {
 
   async list(raw: unknown) {
     await this.authorize(Permission.PLATFORM_SCHOOL_READ)
-    const input = pageInput.parse(raw)
-    const filter = input.search ? { name: { $contains: input.search } } : {}
-    const [rows, total] = await Promise.all([this.deps.repositories.schools.list({ ...filter, $limit: input.limit, $offset: input.offset, $orderBy: [{ field: 'createdAt', direction: 'desc' }, { field: 'id', direction: 'asc' }] }), this.deps.repositories.schools.count(filter)])
-    return { items: await Promise.all(rows.map(row => this.describe(row))), total, offset: input.offset }
+    const result = await this.deps.store.directory(schoolDirectoryQuery.parse(raw))
+    const items = await Promise.all(result.items.map(async (identity) => {
+      const school = await this.deps.repositories.schools.findById(identity.id)
+      if (!school)
+        throw new BusinessRuleViolationError('SCHOOL_NOT_FOUND', 'School directory changed. Reload the list.')
+      return this.describe(school)
+    }))
+    return { ...result, items }
+  }
+
+  async lookup(raw: unknown) {
+    await this.authorizeAny([Permission.PLATFORM_SCHOOL_READ, Permission.PLATFORM_OPERATIONS_READ, Permission.PLATFORM_AUDIT_READ, Permission.PLATFORM_NOTIFICATION_LOG_READ, Permission.PLATFORM_SUPPORT_MANAGE, Permission.S2S_CLIENT_READ, Permission.S2S_CLIENT_MANAGE])
+    return this.deps.store.directory(lookupQuery.parse(raw))
   }
 
   async update(raw: unknown) {

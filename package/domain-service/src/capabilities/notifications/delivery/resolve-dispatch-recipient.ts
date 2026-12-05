@@ -2,6 +2,7 @@ import type { NotificationDispatchRequest, NotificationRecipientProfile } from '
 import type { BaseSchoolService } from '../../../services/base-school-service'
 import { isEventNotificationTemplateKey, readEventNotificationTemplate } from '@edaya/core'
 import { assessmentDate } from '../../academics/marks-state'
+import { AdministrationPolicy } from '../../administration/policy'
 import { accessRepositoriesOf } from '../../shared/repositories'
 import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 import { ActorAssuranceLevel, AuthorizationError, createAccessPolicies, createGuardianActorMetadata, createStaffActorMetadata, createTeacherActorMetadata, denyResourceAccess } from '../access'
@@ -71,6 +72,12 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
     enriched.locale = renderedLocale
   const catalog = await base.templateService.resolveTemplateDocument(request.schoolId)
   const policy = catalog.phonePolicy?.business
+  const store = base.repositories.administration
+  const effective = store && await new AdministrationPolicy(store).school(request.schoolId)
+  const { notificationRoute: route } = request.metadata
+  const preferred = effective?.notifications?.preferred
+  if (selection === 'school_default' && route !== 'explicit' && (preferred === 'sms' || preferred === 'whatsapp'))
+    selection = preferred
   const method = selection === 'school_default' ? policy?.default ?? (policy ? undefined : 'sms') : selection
   // Old jobs carry rendered SMS text only and retain their original method.
   const { templateVariables } = request.metadata
@@ -83,6 +90,16 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
     channels.email = channels.email && entry.enable_email
     channels.push = channels.push && entry.enable_push
     channels.sms = channels.sms && entry.enable_sms
+  }
+  if (effective) {
+    const eligible = (channel: 'email' | 'push' | 'sms' | 'whatsapp') =>
+      effective.active && effective.allowedChannels.includes(channel)
+      && (!effective.notifications || (effective.notifications.enabled.includes(channel)
+        && (route === 'explicit' || (preferred === channel && (!route || route === 'legacy' || route === channel)))))
+    channels.email = channels.email && eligible('email')
+    channels.push = channels.push && eligible('push')
+    channels.sms = channels.sms && !!enriched.phoneMethod && eligible(enriched.phoneMethod)
+      && (method !== 'whatsapp' || enriched.phoneMethod === 'whatsapp')
   }
   enriched.preferences.channels = channels
   return enriched

@@ -13,7 +13,7 @@ export function buildNotificationDeliveryId(schoolId: string, sourceKey: string,
 
 export interface DeliverNotificationDeps {
   notificationGateway: NotificationGatewayPort
-  repositories: AccessRepositories<'accountNotificationLocales'>
+  repositories: AccessRepositories<'accountNotificationLocales'> & Pick<SchoolRepositories, 'administration'>
 }
 
 export interface DeliverNotificationInput {
@@ -73,6 +73,10 @@ export async function deliverNotification(
     if (subjectId && (!recipient.subjectId || recipient.subjectId === subjectId))
       resolved.push({ recipient, subjectId })
   }
+  // Template flags constrain delivery. Purpose-specific channel requests (e.g. conversation push) are explicit.
+  const explicit = !input.localized && [input.enableEmail, input.enablePush, input.enableSms].some(v => v !== undefined)
+  const choice = explicit ? undefined : (await repositories.administration?.get('school', input.schoolId))?.data.notifications
+  const route = explicit ? 'explicit' : choice ? choice.preferred ?? 'in_app' : 'legacy'
   const localeOf = input.localized || input.localize
     ? await recipientLocales(repositories, input.schoolId, resolved.map(entry => entry.subjectId))
     : undefined
@@ -127,7 +131,7 @@ export async function deliverNotification(
       variables: copy.variables,
       enableEmail: input.enableEmail,
       enablePush: input.enablePush,
-      enableSms: input.enableSms,
+      enableSms: input.enableSms ?? (route === 'sms' || route === 'whatsapp'),
       recipients: [{
         kind: recipient.kind,
         id: recipient.id,
@@ -137,6 +141,7 @@ export async function deliverNotification(
       deliverAfter: input.deliverAfter,
       metadata: {
         ...input.metadata,
+        notificationRoute: route,
         deliveryId,
         recipientId: recipient.id,
         recipientKind: recipient.kind,

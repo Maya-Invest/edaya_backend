@@ -8,6 +8,8 @@ import { pickWorkflowRepositories } from '../../services/runtime/workflow-reposi
 import { academicStateLock } from '../academics/marks-state'
 import { syncSubjectsToClassGroup } from '../academics/subject-sync'
 import { ensureSchoolPermissionProfiles } from '../access-control/seed-staff-permission-profiles'
+import { externalChannels } from '../administration/contracts'
+import { initialSchoolPolicy } from '../administration/policy'
 import { completeAttachmentUpload } from '../files/attachment-uploads'
 import { assertImmediatePortraitPhotoUrl } from '../files/profile-photo-access'
 import { assertGenericAttachmentIsNotPortrait } from '../files/profile-photo-uploads'
@@ -148,7 +150,14 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
     return this.baseService.atomicExecution.execute(async () => {
       await this.baseService.access.school.assertRegister()
       const school = new SchoolEntity(withShortName(input))
-      await this.baseService.entities.schools.save(school)
+      const store = this.baseService.repositories.administration
+      if (store && !await this.repositories.schools.findById(school.id) && !await store.get('school', school.id)) {
+        await this.baseService.entities.schools.save(school)
+        await store.put('school', school.id, { ...initialSchoolPolicy, notifications: { enabled: [...externalChannels], preferred: 'email' } }, 0, school.id)
+      }
+      else {
+        await this.baseService.entities.schools.save(school)
+      }
       await seedSchoolNotificationTemplates(this.repositories, school.id)
       await ensureSchoolPermissionProfiles(this.repositories, school.id)
       return school

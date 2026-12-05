@@ -512,6 +512,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/platform/schools/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platformUsers.lookupSchools"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/platform/metrics/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platformUsers.getAttention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/platform/metrics/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platformUsers.getDeliveryTrend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/platform/schools/list": {
         parameters: {
             query?: never;
@@ -13249,6 +13297,10 @@ export interface components {
             ownershipTransferTtlDays: number;
             sparkEnabled: boolean;
             sparkDefault: boolean;
+            notifyEmail?: boolean;
+            notifySms?: boolean;
+            notifyWhatsapp?: boolean;
+            notifyPush?: boolean;
             revision: number;
             /** Format: date-time */
             initializedAt: string;
@@ -13266,6 +13318,10 @@ export interface components {
             ownershipTransferTtlDays: number;
             sparkEnabled: boolean;
             sparkDefault: boolean;
+            notifyEmail?: boolean;
+            notifySms?: boolean;
+            notifyWhatsapp?: boolean;
+            notifyPush?: boolean;
             revision: number;
             /** Format: date-time */
             initializedAt: string;
@@ -13285,8 +13341,51 @@ export interface components {
                 ownershipTransferTtlDays: number;
                 sparkEnabled: boolean;
                 sparkDefault: boolean;
+                notifyEmail?: boolean;
+                notifySms?: boolean;
+                notifyWhatsapp?: boolean;
+                notifyPush?: boolean;
             };
             reason: string;
+        };
+        LookupSchoolsResponse: {
+            items: {
+                id: string;
+                name: string;
+                shortName: string;
+                city: string | null;
+                country: string | null;
+            }[];
+            total: number;
+            offset: number;
+        };
+        LookupSchoolsRequest: {
+            /** @default 0 */
+            offset: number;
+            /** @default 25 */
+            limit: number;
+            search?: string;
+            id?: string;
+        };
+        GetAttentionResponse: {
+            jobs: number | null;
+            schools: number | null;
+            support: number | null;
+        };
+        GetAttentionRequest: Record<string, never>;
+        GetDeliveryTrendResponse: {
+            from: string;
+            to: string;
+            daily: {
+                date: string;
+                total: number;
+                failed: number;
+                uncertain: number;
+                summaryOnly: number;
+            }[];
+        };
+        GetDeliveryTrendRequest: {
+            days: 7 | 30;
         };
         ListSchoolsResponse: {
             items: {
@@ -13300,6 +13399,11 @@ export interface components {
                 createdAt: string;
                 revision: number;
                 policy: {
+                    notifications?: {
+                        enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                        /** @enum {string|null} */
+                        preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                    };
                     automaticInvitations: boolean | null;
                     teacherCodes: boolean | null;
                     active: boolean;
@@ -13311,6 +13415,12 @@ export interface components {
                     schoolId: string;
                     revision: number;
                     systemRevision: number;
+                    allowedChannels: ("email" | "sms" | "whatsapp" | "push")[];
+                    notifications: {
+                        enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                        /** @enum {string|null} */
+                        preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                    } | null;
                     active: boolean;
                     profilePhotoMaxBytes: number;
                     accountInvitationsEnabled: boolean;
@@ -13333,6 +13443,8 @@ export interface components {
             /** @default 25 */
             limit: number;
             search?: string;
+            organizationId?: string | null;
+            active?: boolean;
         };
         UpdateSchoolResponse: {
             id: string;
@@ -13345,6 +13457,11 @@ export interface components {
             createdAt: string;
             revision: number;
             policy: {
+                notifications?: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                };
                 automaticInvitations: boolean | null;
                 teacherCodes: boolean | null;
                 active: boolean;
@@ -13356,6 +13473,12 @@ export interface components {
                 schoolId: string;
                 revision: number;
                 systemRevision: number;
+                allowedChannels: ("email" | "sms" | "whatsapp" | "push")[];
+                notifications: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                } | null;
                 active: boolean;
                 profilePhotoMaxBytes: number;
                 accountInvitationsEnabled: boolean;
@@ -13561,6 +13684,7 @@ export interface components {
             /** @default 25 */
             limit: number;
             search?: string;
+            unresolved?: boolean;
         };
         CreateSupportCaseResponse: {
             schoolId: string;
@@ -13828,6 +13952,14 @@ export interface components {
             limit: number;
             search?: string;
             schoolId?: string;
+            kind?: string;
+            status?: string;
+            failureCode?: string;
+            retryable?: boolean;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
         };
         RetryOperationResponse: {
             accepted: boolean;
@@ -13871,6 +14003,12 @@ export interface components {
             schoolId: string;
             revision: number;
             systemRevision: number;
+            allowedChannels: ("email" | "sms" | "whatsapp" | "push")[];
+            notifications: {
+                enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                /** @enum {string|null} */
+                preferred: "email" | "sms" | "whatsapp" | "push" | null;
+            } | null;
             active: boolean;
             profilePhotoMaxBytes: number;
             accountInvitationsEnabled: boolean;
@@ -13885,6 +14023,11 @@ export interface components {
         SchoolPreferencesResponse: {
             revision: number;
             preferences: {
+                notifications?: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                };
                 automaticInvitations: boolean | null;
                 teacherCodes: boolean | null;
             };
@@ -13892,6 +14035,12 @@ export interface components {
                 schoolId: string;
                 revision: number;
                 systemRevision: number;
+                allowedChannels: ("email" | "sms" | "whatsapp" | "push")[];
+                notifications: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                } | null;
                 active: boolean;
                 profilePhotoMaxBytes: number;
                 accountInvitationsEnabled: boolean;
@@ -13907,6 +14056,11 @@ export interface components {
         UpdateSchoolPreferencesResponse: {
             revision: number;
             preferences: {
+                notifications?: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                };
                 automaticInvitations: boolean | null;
                 teacherCodes: boolean | null;
             };
@@ -13914,6 +14068,12 @@ export interface components {
                 schoolId: string;
                 revision: number;
                 systemRevision: number;
+                allowedChannels: ("email" | "sms" | "whatsapp" | "push")[];
+                notifications: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                } | null;
                 active: boolean;
                 profilePhotoMaxBytes: number;
                 accountInvitationsEnabled: boolean;
@@ -13929,6 +14089,11 @@ export interface components {
             requestId: string;
             revision: number;
             preferences: {
+                notifications?: {
+                    enabled: ("email" | "sms" | "whatsapp" | "push")[];
+                    /** @enum {string|null} */
+                    preferred: "email" | "sms" | "whatsapp" | "push" | null;
+                };
                 automaticInvitations: boolean | null;
                 teacherCodes: boolean | null;
             };
@@ -14219,6 +14384,14 @@ export interface components {
             limit: number;
             search?: string;
             schoolId?: string;
+            kind?: string;
+            status?: string;
+            failureCode?: string;
+            retryable?: boolean;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
         };
         CreateIntegrationResponse: {
             id: string;
@@ -29453,6 +29626,240 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateSettingsResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformUsers.lookupSchools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Validated administration request */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LookupSchoolsRequest"];
+            };
+        };
+        responses: {
+            /** @description Administration result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupSchoolsResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformUsers.getAttention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Validated administration request */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetAttentionRequest"];
+            };
+        };
+        responses: {
+            /** @description Administration result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetAttentionResponse"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "platformUsers.getDeliveryTrend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Validated administration request */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GetDeliveryTrendRequest"];
+            };
+        };
+        responses: {
+            /** @description Administration result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetDeliveryTrendResponse"];
                 };
             };
             /** @description Invalid request payload */

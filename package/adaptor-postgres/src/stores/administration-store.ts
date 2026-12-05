@@ -9,6 +9,10 @@ type RecordRow<K extends AdministrationKind> = Omit<AdministrationRecord<K>, 'cr
 function record<K extends AdministrationKind>(row: RecordRow<K>): AdministrationRecord<K> {
   return { ...row, createdAt: new Date(row.createdAt).toISOString(), updatedAt: new Date(row.updatedAt).toISOString() }
 }
+const unresolved = sql`data->>'status' IN ('open','in-progress','waiting-for-school')`
+const schoolDirectory = sql`FROM schools s LEFT JOIN administration_records p ON p.kind='school' AND p.id=s.id`
+const activeSchool = sql`coalesce((p.data->>'active')::boolean,true)`
+const eligibleJob = sql`status IN ('failed','dead') AND version=1 AND kind IN ('school-import.execute','document.preview','document.render','grading.recalculate') AND coalesce(failure_code,'') NOT LIKE '%UNCERTAIN%' AND NOT EXISTS (SELECT 1 FROM administration_records p WHERE p.kind='school' AND p.id=command_outbox.school_id AND NOT ${activeSchool})`
 export class PostgresAdministrationStore implements AdministrationStore {
   constructor(private readonly db: Database) {}
   private async query<T>(query: SQL, write = false): Promise<T[]> {
@@ -24,10 +28,10 @@ export class PostgresAdministrationStore implements AdministrationStore {
     return row ? record(row) : undefined
   }
 
-  async list<K extends AdministrationKind>(kind: K, input: { schoolId?: string, offset?: number, limit?: number, search?: string } = {}) {
+  async list<K extends AdministrationKind>(kind: K, input: { schoolId?: string, offset?: number, limit?: number, search?: string, unresolved?: boolean } = {}) {
     const school = input.schoolId === undefined ? sql`` : sql`AND school_id = ${input.schoolId}`
     const search = input.search ? sql`AND strpos(lower(concat_ws(' ',id,data->>'name',data->>'email',data->>'subject',school_id)),lower(${input.search})) > 0` : sql``
-    const rows = await this.query<RecordRow<K>>(sql`SELECT id, revision, school_id AS "schoolId", data, created_at AS "createdAt", updated_at AS "updatedAt" FROM administration_records WHERE kind = ${kind} ${school} ${search} ORDER BY created_at DESC, id LIMIT ${input.limit ?? 100} OFFSET ${input.offset ?? 0}`)
+    const rows = await this.query<RecordRow<K>>(sql`SELECT id, revision, school_id AS "schoolId", data, created_at AS "createdAt", updated_at AS "updatedAt" FROM administration_records WHERE kind = ${kind} ${school} ${search} ${input.unresolved ? sql`AND ${unresolved}` : sql``} ORDER BY created_at DESC, id LIMIT ${input.limit ?? 100} OFFSET ${input.offset ?? 0}`)
     return rows.map(row => record(row))
   }
 
@@ -71,13 +75,39 @@ export class PostgresAdministrationStore implements AdministrationStore {
     await this.query(sql`INSERT INTO platform_command_audit(id,caller_id,event,resource_type,resource_id,outcome) VALUES (${crypto.randomUUID()},${input.actorId},${input.action},'administration-route',${input.action},${input.outcome})`, true)
   }
 
-  async diagnostics(input: { offset: number, limit: number, schoolId?: string }) {
+  async directory(input: Parameters<AdministrationStore['directory']>[0]) {
+    const scope = sql`${schoolDirectory} WHERE true
+      ${input.id ? sql`AND s.id=${input.id}` : sql``}
+      ${input.organizationId !== undefined ? sql`AND p.data->>'organizationId' IS NOT DISTINCT FROM ${input.organizationId}::text` : sql``}
+      ${input.active !== undefined ? sql`AND ${activeSchool}=${input.active}` : sql``}
+      ${input.search ? sql`AND strpos(lower(concat_ws(' ',s.name,s.short_name,s.id)),lower(${input.search})) > 0` : sql``}`
+    const items = await this.query<Awaited<ReturnType<AdministrationStore['directory']>>['items'][number]>(sql`SELECT s.id,s.name,s.short_name AS "shortName",s.city,s.country ${scope} ORDER BY lower(s.name),s.id LIMIT ${input.limit} OFFSET ${input.offset}`)
+    const [count] = await this.query<{ total: number }>(sql`SELECT count(*)::int AS total ${scope}`)
+    return { items, total: count!.total, offset: input.offset }
+  }
+
+  async attention(input: Parameters<AdministrationStore['attention']>[0]) {
+    const [row] = await this.query<Awaited<ReturnType<AdministrationStore['attention']>>>(sql`SELECT
+      ${input.jobs ? sql`(SELECT count(*)::int FROM command_outbox WHERE ${eligibleJob})` : sql`NULL`} AS jobs,
+      ${input.support ? sql`(SELECT count(*)::int FROM administration_records WHERE kind='support-case' AND ${unresolved})` : sql`NULL`} AS support,
+      ${input.schools ? sql`(SELECT count(*)::int ${schoolDirectory} WHERE NOT ${activeSchool})` : sql`NULL`} AS schools`)
+    return row!
+  }
+
+  async diagnostics(input: Parameters<AdministrationStore['diagnostics']>[0]) {
     const rows = await this.query<{ id: string, schoolId: string | null, kind: string, status: string, attempts: number, failureCode: string | null, updatedAt: Date, retryable: boolean }>(sql`
-      SELECT id,school_id AS "schoolId",kind,status,attempts,failure_code AS "failureCode",updated_at AS "updatedAt",
-        (status IN ('failed','dead') AND version=1 AND kind IN ('school-import.execute','document.preview','document.render','grading.recalculate') AND coalesce(failure_code,'') NOT LIKE '%UNCERTAIN%') AS retryable
+      SELECT * FROM (SELECT id,school_id AS "schoolId",kind,status,attempts,failure_code AS "failureCode",updated_at AS "updatedAt",
+        (${eligibleJob}) AS retryable
       FROM command_outbox WHERE status IN ('failed','dead') ${input.schoolId ? sql`AND school_id=${input.schoolId}` : sql``}
       UNION ALL SELECT id,NULL AS "schoolId",kind,CASE WHEN available_at='infinity' THEN 'uncertain' ELSE 'pending' END AS status,attempts,failure_code AS "failureCode",created_at AS "updatedAt",false AS retryable
       FROM platform_command_outbox WHERE completed_at IS NULL ${input.schoolId ? sql`AND FALSE` : sql``}
+      ) jobs WHERE true
+      ${input.kind ? sql`AND kind=${input.kind}` : sql``}
+      ${input.status ? sql`AND status=${input.status}` : sql``}
+      ${input.failureCode ? sql`AND "failureCode"=${input.failureCode}` : sql``}
+      ${input.retryable !== undefined ? sql`AND retryable=${input.retryable}` : sql``}
+      ${input.from ? sql`AND "updatedAt">=${input.from}::timestamptz` : sql``}
+      ${input.to ? sql`AND "updatedAt"<=${input.to}::timestamptz` : sql``}
       ORDER BY "updatedAt" DESC,id LIMIT ${input.limit} OFFSET ${input.offset}`)
     return rows.map(row => ({ ...row, updatedAt: new Date(row.updatedAt).toISOString() }))
   }

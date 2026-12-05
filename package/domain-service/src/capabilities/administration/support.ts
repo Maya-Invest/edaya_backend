@@ -3,7 +3,7 @@ import type { AdministrationRecord } from './contracts'
 import { randomUUID } from 'node:crypto'
 import { BusinessRuleViolationError, Permission } from '@edaya/core'
 import { AdministrationContext, administrationDenied } from './context'
-import { createSupportCaseSchema, decideSupportGrantSchema, pageInput, readSupportSchema, replySupportCaseSchema, requestSupportGrantSchema, updateSupportCaseSchema } from './contracts'
+import { createSupportCaseSchema, decideSupportGrantSchema, pageInput, readSupportSchema, replySupportCaseSchema, requestSupportGrantSchema, supportListQuery, updateSupportCaseSchema } from './contracts'
 
 function caseProjection(record: AdministrationRecord<'support-case'>, internal: boolean) {
   return { ...record.data, replies: record.data.replies.filter(reply => internal || !reply.internal), id: record.id, revision: record.revision, createdAt: record.createdAt, updatedAt: record.updatedAt }
@@ -35,7 +35,7 @@ export class SupportAdministration extends AdministrationContext {
   }
 
   async list(raw: unknown, schoolId?: string) {
-    const input = pageInput.parse(raw)
+    const input = supportListQuery.parse(raw)
     if (schoolId)
       await this.schoolManager(schoolId, true)
     else await this.authorize(Permission.PLATFORM_SUPPORT_READ)

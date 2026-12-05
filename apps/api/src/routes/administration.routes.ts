@@ -2,7 +2,7 @@ import type { RouteConfig } from '@hono/zod-openapi'
 import type { ClientBindingsDocument } from '@maya-invest/edaya-api-client/contract'
 import type { Context } from 'hono'
 import type { AppBindings } from '@/http/bindings'
-import { accountDiagnosticProjectionSchema, accountDiagnosticRequestSchema, auditProjectionSchema, auditQuerySchema, createIntegrationSchema, createSupportCaseSchema, decideSupportGrantSchema, diagnosticProjectionSchema, diagnosticQuerySchema, effectiveSchoolPolicySchema, integrationActionSchema, integrationProjectionSchema, invitationActionSchema, invitationProjectionSchema, issueCreationInvitationSchema, metricsProjectionSchema, organizationProjectionSchema, pageInput, readSupportSchema, replySupportCaseSchema, requestSupportGrantSchema, retryOperationSchema, revokeAccountSessionsSchema, saveOrganizationSchema, schoolPreferencesProjectionSchema, schoolProjectionSchema, settingsSnapshotSchema, startTransferSchema, supportCaseProjectionSchema, supportGrantProjectionSchema, supportReadProjectionSchema, updateIntegrationSchema, updateOperatorSchema, updatePlatformSettingsSchema, updateSchoolPolicySchema, updateSchoolPreferencesSchema, updateSupportCaseSchema } from '@edaya/service'
+import { accountDiagnosticProjectionSchema, accountDiagnosticRequestSchema, auditProjectionSchema, auditQuerySchema, createIntegrationSchema, createSupportCaseSchema, decideSupportGrantSchema, diagnosticProjectionSchema, diagnosticQuerySchema, effectiveSchoolPolicySchema, integrationActionSchema, integrationProjectionSchema, invitationActionSchema, invitationProjectionSchema, issueCreationInvitationSchema, lookupQuery, metricsProjectionSchema, organizationProjectionSchema, pageInput, readSupportSchema, replySupportCaseSchema, requestSupportGrantSchema, retryOperationSchema, revokeAccountSessionsSchema, saveOrganizationSchema, schoolDirectoryQuery, schoolPreferencesProjectionSchema, schoolProjectionSchema, settingsSnapshotSchema, startTransferSchema, supportCaseProjectionSchema, supportGrantProjectionSchema, supportListQuery, supportReadProjectionSchema, updateIntegrationSchema, updateOperatorSchema, updatePlatformSettingsSchema, updateSchoolPolicySchema, updateSchoolPreferencesSchema, updateSupportCaseSchema } from '@edaya/service'
 import { createRoute, z } from '@hono/zod-openapi'
 import { HTTPException } from 'hono/http-exception'
 import { jsonContent } from 'stoker/openapi/helpers'
@@ -56,14 +56,21 @@ function route<I extends z.ZodTypeAny, O extends z.ZodTypeAny>(key: string, path
 route('updateOperator', 'platform/operators/update', updateOperatorSchema, platformUserResponseSchema, (c, input) => api(c).operators.update(input))
 route('getSettings', 'platform/settings/get', empty, settingsSnapshotSchema, c => api(c).settings.read())
 route('updateSettings', 'platform/settings/update', updatePlatformSettingsSchema, settingsSnapshotSchema, (c, input) => api(c).settings.update(input))
-route('listSchools', 'platform/schools/list', pageInput, z.object({ items: z.array(schoolProjectionSchema), total: z.number(), offset: z.number() }), (c, input) => api(c).schools.list(input))
+route('lookupSchools', 'platform/schools/lookup', lookupQuery, z.object({ items: z.array(schoolProjectionSchema.pick({ id: true, name: true, shortName: true, city: true, country: true })), total: z.number(), offset: z.number() }), (c, input) => api(c).schools.lookup(input))
+route('getAttention', 'platform/metrics/attention', empty, z.object({ jobs: z.number().nullable(), schools: z.number().nullable(), support: z.number().nullable() }), c => api(c).operations.attention())
+route('getDeliveryTrend', 'platform/metrics/deliveries', z.object({ days: z.union([z.literal(7), z.literal(30)]) }), z.object({ from: z.string(), to: z.string(), daily: z.array(z.object({ date: z.string(), total: z.number(), failed: z.number(), uncertain: z.number(), summaryOnly: z.number() })) }), (c, input) => {
+  if (c.var.actor?.kind !== 'platform')
+    throw new HTTPException(403)
+  return c.var.schoolApp.deliveryTrend(c.var.actor, input.days)
+})
+route('listSchools', 'platform/schools/list', schoolDirectoryQuery, z.object({ items: z.array(schoolProjectionSchema), total: z.number(), offset: z.number() }), (c, input) => api(c).schools.list(input))
 route('updateSchool', 'platform/schools/update', updateSchoolPolicySchema, schoolProjectionSchema, (c, input) => api(c).schools.update(input))
 route('listOrganizations', 'platform/organizations/list', pageInput, z.object({ items: z.array(organizationProjectionSchema), offset: z.number() }), (c, input) => api(c).schools.organizations(input))
 route('saveOrganization', 'platform/organizations/save', saveOrganizationSchema, organizationProjectionSchema, (c, input) => api(c).schools.saveOrganization(input))
 route('listCreationInvitations', 'platform/creation-invitations/list', pageInput, z.object({ items: z.array(invitationProjectionSchema) }), async (c, input) => ({ items: await api(c).invitations.list(input) }))
 route('issueCreationInvitation', 'platform/creation-invitations/issue', issueCreationInvitationSchema, invitationProjectionSchema, (c, input) => api(c).invitations.issue(input))
 route('actCreationInvitation', 'platform/creation-invitations/act', invitationActionSchema, invitationProjectionSchema, (c, input) => api(c).invitations.act(input))
-route('listSupportCases', 'platform/support/list', pageInput, z.object({ items: z.array(supportCaseProjectionSchema) }), async (c, input) => ({ items: await api(c).support.list(input) }))
+route('listSupportCases', 'platform/support/list', supportListQuery, z.object({ items: z.array(supportCaseProjectionSchema) }), async (c, input) => ({ items: await api(c).support.list(input) }))
 route('createSupportCase', 'platform/support/create', createSupportCaseSchema, supportCaseProjectionSchema, (c, input) => api(c).support.create(input))
 route('updateSupportCase', 'platform/support/update', updateSupportCaseSchema, supportCaseProjectionSchema, (c, input) => api(c).support.update(input))
 route('replySupportCase', 'platform/support/reply', replySupportCaseSchema, supportCaseProjectionSchema, (c, input) => api(c).support.reply(input))

@@ -1,5 +1,9 @@
 # Client alignment (web and mobile)
 
+## Operator dashboard and school channels
+
+Webadmin uses the paged school lookup, directory and activity filters, current issue counts and audited delivery trends. School owners edit notification channels in the school application. Both web clients use the extended revisioned settings contract. Mobile can continue omitting these fields. Legacy schools retain existing delivery rules until configured. No SQL migration is required.
+
 ## Platform admin entry point
 
 The operational admin implementation uses Account OTP/MFA and platform admission independently of school profiles. The backend and both generated clients must ship as the same candidate.

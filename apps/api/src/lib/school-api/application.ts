@@ -37,6 +37,10 @@ export class ApiSchoolApplication {
     await store.set(subjectId, locale, version)
   }
 
+  deliveryTrend(...args: Parameters<CoreSchoolApplication['deliveryTrend']>) {
+    return this.application.deliveryTrend(...args)
+  }
+
   listPlatformNotificationDeliveries(...args: Parameters<CoreSchoolApplication['listPlatformNotificationDeliveries']>) {
     return this.application.listPlatformNotificationDeliveries(...args)
   }

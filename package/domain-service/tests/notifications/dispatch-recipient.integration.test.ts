@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { createNotifyNotificationGateway, createNotifyRuntimeFromDrizzle, drainPendingSchoolNotifications } from '../../../adaptor-notify/src'
 import { seedAuthorizationRelationships } from '../../../adaptor-postgres/tests/support/authorization-database'
 import { usePooledDatabases } from '../../../adaptor-postgres/tests/support/pooled-database'
+import { initializePlatformSettings, initialSchoolPolicy, legacyPlatformSettings } from '../../src/capabilities/administration/policy'
 import { resolveNotificationDispatchRecipient } from '../../src/capabilities/notifications'
 import { BusinessPreferenceWorkflow } from '../../src/capabilities/notifications/delivery/business-preferences'
 import { BaseSchoolService } from '../../src/services/base-school-service'
@@ -27,6 +28,7 @@ describe('delayed notification dispatch uses current business facts', () => {
     contactReads = 0
     fixture = await createAuthorizationDatabase()
     await seedAuthorizationRelationships(fixture.db)
+    await initializePlatformSettings(fixture.repositories.administration, fixture.atomic, legacyPlatformSettings({}))
     await fixture.db.exec(`UPDATE students SET subject_id = 'person-a' WHERE id = 'student-a';
       UPDATE staff_members SET notification_email = 'staff@example.test' WHERE id = 'staff-a';
       UPDATE guardians SET email = 'guardian@example.test' WHERE id = 'guardian-a';`)
@@ -118,6 +120,21 @@ describe('delayed notification dispatch uses current business facts', () => {
     await fixture.db.exec('UPDATE announcement_targets SET target_kind = \'school\', target_id = NULL WHERE id = \'target\'')
     expect((await resolve(await request(staff)))?.email).toBe('staff@example.test')
     expect(contactReads).toBe(1)
+  })
+
+  test('queued defaults cannot switch phones, ignore opt-outs, or escape a later platform restriction', async () => {
+    const store = fixture.repositories.administration
+    const input = await request(guardian, 'announcement.published', { notificationRoute: 'email' })
+    await fixture.atomic.execute(() => store.put('school', 'school-a', { ...initialSchoolPolicy, notifications: { enabled: ['email', 'sms', 'whatsapp'], preferred: 'email' } }, 0, 'school-a'))
+    expect((await resolve(input))?.preferences.channels?.email).toBe(true)
+    await fixture.atomic.execute(() => store.put('settings', 'system', { ...legacyPlatformSettings({}), notifyEmail: false }, 1))
+    expect((await resolve(input))?.preferences.channels?.email).toBe(false)
+    await fixture.atomic.execute(() => store.put('school', 'school-a', { ...initialSchoolPolicy, notifications: { enabled: ['sms', 'whatsapp'], preferred: 'whatsapp' } }, 1, 'school-a'))
+    await fixture.repositories.businessPreferences.save(guardianScope, { ...guardianPreferences, phoneEnabled: true, phoneMethod: 'sms' })
+    const phone = await resolve({ ...input, metadata: { templateVariables: '{}', notificationRoute: 'whatsapp' } })
+    expect(phone?.preferences.channels?.sms).toBe(false)
+    await fixture.atomic.execute(() => store.put('school', 'school-a', { ...initialSchoolPolicy, notifications: { enabled: [], preferred: null } }, 2, 'school-a'))
+    expect((await resolve({ ...input, metadata: { notificationRoute: 'explicit' } }))?.preferences.channels?.sms).toBe(false)
   })
 
   test.each([true, false])('shared login keeps exact profile contact and preference (guardian: %s)', async (guardianEnabled) => {

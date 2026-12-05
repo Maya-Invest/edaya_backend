@@ -2,8 +2,9 @@ import type { AtomicExecutionPort } from '@edaya/core'
 import type { EffectiveSchoolPolicy, PlatformSettings, SchoolPolicy } from './contracts'
 import type { AdministrationStore } from './ports'
 import { BusinessRuleViolationError } from '@edaya/core'
-import { platformSettingsSchema, schoolPolicySchema } from './contracts'
+import { externalChannels, platformSettingsSchema, schoolPolicySchema } from './contracts'
 
+const switches = { email: 'notifyEmail', sms: 'notifySms', whatsapp: 'notifyWhatsapp', push: 'notifyPush' } as const
 export const initialSchoolPolicy: SchoolPolicy = { active: true, reason: '', organizationId: null, automaticInvitations: null, teacherCodes: null, spark: null }
 export function legacyPlatformSettings(input: { profilePhotoMaxBytes?: number, accountInvitationsEnabled?: boolean, teacherCodesEnabled?: boolean }): PlatformSettings {
   const value = platformSettingsSchema.safeParse({
@@ -35,14 +36,22 @@ export class AdministrationPolicy {
     const saved = await this.store.get('settings', 'system')
     if (!saved)
       throw new BusinessRuleViolationError('ADMIN_SETTINGS_UNAVAILABLE', 'Platform settings have not been initialized')
-    return { ...platformSettingsSchema.parse(saved.data), revision: saved.revision, initializedAt: saved.createdAt }
+    return { notifyEmail: true, notifyPush: true, notifySms: true, notifyWhatsapp: true, ...platformSettingsSchema.parse(saved.data), revision: saved.revision, initializedAt: saved.createdAt }
   }
 
   async school(schoolId: string): Promise<EffectiveSchoolPolicy> {
     const [system, saved] = await Promise.all([this.settings(), this.store.get('school', schoolId)])
     const school = schoolPolicySchema.parse(saved?.data ?? initialSchoolPolicy)
+    const allowedChannels = externalChannels.filter(c => system[switches[c]] !== false)
     return {
       schoolId,
+      allowedChannels,
+      notifications: school.notifications
+        ? {
+            enabled: school.notifications.enabled.filter(c => allowedChannels.includes(c)),
+            preferred: school.notifications.preferred && allowedChannels.includes(school.notifications.preferred) ? school.notifications.preferred : null,
+          }
+        : null,
       revision: saved?.revision ?? 0,
       systemRevision: system.revision,
       active: school.active,
