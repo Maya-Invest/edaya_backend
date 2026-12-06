@@ -74,7 +74,8 @@ test('admin browser journeys against disposable Account and School databases', a
       }
       return response
     }
-    const runner = fileURLToPath(new URL('../../../../../edaya_frontend/apps/webapp/scripts/webadmin-integration.ts', import.meta.url).href)
+    const runner = process.env.EDAYA_ADMIN_RUNNER
+      ?? fileURLToPath(new URL('../../../../../edaya_frontend/apps/webapp/scripts/webadmin-integration.ts', import.meta.url).href)
     child = Bun.spawn(['bun', runner], {
       env: { ...process.env, EDAYA_ADMIN_FIXTURE_API: origin },
       stdout: 'inherit',
