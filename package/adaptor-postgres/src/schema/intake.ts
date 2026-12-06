@@ -25,6 +25,18 @@ export const placementStatuses = pgTable('placement_statuses', {
   ...definePerformanceIndexes('placement_statuses', table),
 ])
 
+export const staffRoles = pgTable('staff_roles', {
+  id: text('id').primaryKey(),
+  schoolId: text('school_id').notNull(),
+  name: text('name').notNull(),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { mode: 'date' }).notNull(),
+  updatedAt: timestamp('updated_at', { mode: 'date' }).notNull(),
+  shortName: text('short_name').notNull(),
+}, table => [
+  ...definePerformanceIndexes('staff_roles', table),
+])
+
 export const studentAcademicYearProfiles = pgTable('student_academic_year_profiles', {
   id: text('id').primaryKey(),
   schoolId: text('school_id').notNull(),

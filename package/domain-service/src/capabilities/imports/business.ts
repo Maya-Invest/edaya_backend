@@ -391,8 +391,6 @@ export async function prepareImportRow(ctx: ImportBusinessContext, row: ImportRo
   }
   if (['academic_disciplines', 'placement_statuses', 'classes', 'subjects', 'chapters'].includes(row.type) && !existing && isBlankImportValue(proposed['shortName']))
     proposed['shortName'] = suggestShortName(text(proposed['name']))
-  if (row.type === 'subjects' && !proposed['disciplineId'])
-    fail('IMPORT_DISCIPLINE_REQUIRED')
   for (const [field, key] of [['disciplineId', 'academicDisciplines'], ['placementStatusId', 'placementStatuses']] as const) {
     if (proposed[field] && proposed[field] !== current?.[field]) {
       const entry = await ctx.reference(key, proposed[field], row)

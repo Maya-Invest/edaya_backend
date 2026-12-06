@@ -19,6 +19,7 @@ import { scheduleAccountInvitationIfEligible } from '../invitations'
 import { seedSchoolNotificationTemplates } from '../notifications/templates/seed-school-notification-templates'
 import { BaseServiceWorkflow } from '../shared/base-service-workflow'
 import { applyEdits } from '../shared/edits'
+import { defaultStaffRoleEntities } from '../students/intake'
 import { denyResourceAccess } from './access'
 
 export interface CreateAcademicYearInput {
@@ -160,6 +161,12 @@ export class SetupServiceWorkflow extends BaseServiceWorkflow {
       }
       await seedSchoolNotificationTemplates(this.repositories, school.id)
       await ensureSchoolPermissionProfiles(this.repositories, school.id)
+      const existingRoles = await this.repositories.staffRoles.list({ schoolId: school.id })
+      if (existingRoles.length === 0) {
+        for (const role of defaultStaffRoleEntities(school.id)) {
+          await this.repositories.staffRoles.save(role)
+        }
+      }
       return school
     })
   }

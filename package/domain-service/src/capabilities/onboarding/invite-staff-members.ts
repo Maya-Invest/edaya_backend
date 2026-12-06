@@ -82,7 +82,7 @@ function namesFromInviteEmail(email: string): { firstName: string, lastName: str
 
   return {
     firstName: capitalize(parts[0] ?? 'Invité'),
-    lastName: '—',
+    lastName: '-',
   }
 }
 

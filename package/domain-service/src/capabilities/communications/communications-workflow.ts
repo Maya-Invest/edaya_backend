@@ -14,6 +14,10 @@ export interface PublishAnnouncementInput {
   publishedAt?: Date
 }
 
+export interface ArchiveAnnouncementInput {
+  announcementId: string
+}
+
 export interface PublishAnnouncementOptions {
   deferNotifications?: boolean
 }
@@ -195,6 +199,32 @@ export class CommunicationsServiceWorkflow extends BaseServiceWorkflow {
       if (!options?.deferNotifications) {
         await this.dispatchPublishedAnnouncementNotifications(announcement.id)
       }
+      return announcement
+    })
+  }
+
+  async archiveAnnouncement({ announcementId }: ArchiveAnnouncementInput): Promise<Announcement> {
+    return this.baseService.atomicExecution.execute(async () => {
+      const existing = await this.requireAnnouncement(announcementId)
+      await this.authorize({ schoolId: existing.schoolId, announcementId })
+      if (existing.status !== AnnouncementStatus.Published) {
+        throw new BusinessRuleViolationError(
+          'ARCHIVE_REQUIRES_PUBLISHED_ANNOUNCEMENT',
+          `Announcement ${announcementId} must be published before archiving`,
+        )
+      }
+      const announcement = new Announcement({
+        id: existing.id,
+        schoolId: existing.schoolId,
+        title: existing.title,
+        content: existing.content,
+        createdBy: existing.createdBy,
+        priority: existing.priority,
+        status: AnnouncementStatus.Archived,
+        createdAt: existing.createdAt,
+        publishedAt: existing.publishedAt,
+      })
+      await this.baseService.entities.announcements.save(announcement)
       return announcement
     })
   }

@@ -19,6 +19,7 @@ describe('workflow repository catalog', () => {
       staffPermissionProfiles: { id: 'profile-repo' },
       staffPermissionProfileBindings: { id: 'binding-repo' },
       staffPermissionAssignments: { id: 'assignment-repo' },
+      staffRoles: { id: 'staff-role-repo' },
       teachers: { id: 'teacher-repo' },
     } as unknown as SchoolRepositories
 
@@ -42,7 +43,7 @@ describe('workflow repository catalog', () => {
     expect(accessControl.staffMembers).toBe(repositories.staffMembers)
 
     const setup = pickWorkflowRepositories('setup', repositories)
-    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'administration', 'gradeLevels', 'schoolNotificationTemplates', 'schools', 'staffMembers', 'staffPermissionProfiles', 'teachers'])
+    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'administration', 'gradeLevels', 'schoolNotificationTemplates', 'schools', 'staffMembers', 'staffPermissionProfiles', 'staffRoles', 'teachers'])
     expect(setup.administration).toBe(repositories.administration)
 
     expect(setup.gradeLevels).toBe(repositories.gradeLevels)

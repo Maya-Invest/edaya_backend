@@ -1,12 +1,13 @@
-import type { AcademicDisciplineInput, PlacementStatusInput, StudentAcademicYearProfileInput, TeacherAcademicYearProfileInput } from '@edaya/core'
+import type { AcademicDisciplineInput, PlacementStatusInput, StaffRoleInput, StudentAcademicYearProfileInput, TeacherAcademicYearProfileInput } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
 import { randomUUID } from 'node:crypto'
-import { AcademicDiscipline, PlacementStatus, StudentAcademicYearProfile, TeacherAcademicYearProfile, withShortName } from '@edaya/core'
+import { AcademicDiscipline, DEFAULT_STAFF_ROLE_DEFINITIONS, PlacementStatus, StaffRole, StudentAcademicYearProfile, TeacherAcademicYearProfile, withShortName } from '@edaya/core'
 import { academicStateLock } from '../academics/marks-state'
 import { repositoriesOf } from '../shared/repositories'
 
 export type ConfigureAcademicDisciplineInput = Omit<AcademicDisciplineInput, 'schoolId' | 'createdAt' | 'updatedAt'>
 export type ConfigurePlacementStatusInput = Omit<PlacementStatusInput, 'schoolId' | 'createdAt' | 'updatedAt'>
+export type ConfigureStaffRoleInput = Omit<StaffRoleInput, 'schoolId' | 'createdAt' | 'updatedAt'>
 export type UpsertStudentAcademicYearProfileInput = Omit<StudentAcademicYearProfileInput, 'id' | 'schoolId' | 'createdAt' | 'updatedAt'>
 export type UpsertTeacherAcademicYearProfileInput = Partial<Omit<TeacherAcademicYearProfileInput, 'id' | 'schoolId' | 'createdAt' | 'updatedAt'>> & Pick<TeacherAcademicYearProfileInput, 'teacherId' | 'academicYearId'>
 export interface RemoveAcademicYearProfileInput { id: string }
@@ -28,6 +29,26 @@ export async function configurePlacementStatus(base: BaseSchoolService, input: C
     await base.entities.placementStatuses.save(record)
     return record
   }, { lockKeys: [academicStateLock(base.actor.schoolId)] })
+}
+export async function configureStaffRole(base: BaseSchoolService, input: ConfigureStaffRoleInput) {
+  return base.atomicExecution.execute(async () => {
+    const existing = await base.entities.staffRoles.findById(input.id)
+    const record = new StaffRole(withShortName({ ...existing?.data, ...patch(input), schoolId: base.actor.schoolId, updatedAt: new Date() }))
+    await base.entities.staffRoles.save(record)
+    return record
+  }, { lockKeys: [academicStateLock(base.actor.schoolId)] })
+}
+export function defaultStaffRoleEntities(schoolId: string): StaffRole[] {
+  const now = new Date()
+  return DEFAULT_STAFF_ROLE_DEFINITIONS.map(def => new StaffRole({
+    id: `sr-${schoolId}-${def.code}`,
+    schoolId,
+    shortName: def.code,
+    name: def.name,
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  }))
 }
 export async function upsertStudentAcademicYearProfile(base: BaseSchoolService, input: UpsertStudentAcademicYearProfileInput) {
   const repositories = repositoriesOf(base, ['studentAcademicYearProfiles'])

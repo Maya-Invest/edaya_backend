@@ -88,10 +88,13 @@ describe('school intake profiles', () => {
   test('subjects share the teacher catalogue and preserve unmapped legacy subjects', async () => {
     const { service, repositories } = await createStudentTransitionContext()
     const input = { categoryId: 'test-category', id: 'new-subject', schoolId: 'sch1', academicYearId: 'ay1', gradeLevelId: 'grade1', name: 'Test subject' }
-    await expect(service.academicsWorkflow.configureSubject(input)).rejects.toMatchObject({ code: 'SUBJECT_DISCIPLINE_REQUIRED' })
+    await service.academicsWorkflow.configureSubject({ ...input, id: 'without-discipline' })
+    expect((await repositories.subjects.findById('without-discipline'))?.disciplineId).toBeUndefined()
     const discipline = await service.academicsWorkflow.configureAcademicDiscipline({ id: 'discipline', shortName: 'TEST', name: 'Reviewed discipline' })
     await service.academicsWorkflow.configureSubject({ ...input, disciplineId: discipline.id })
-    await expect(service.academicsWorkflow.updateSubject({ subjectId: input.id, disciplineId: null })).rejects.toMatchObject({ code: 'SUBJECT_DISCIPLINE_REQUIRED' })
+    await service.academicsWorkflow.updateSubject({ subjectId: input.id, disciplineId: null })
+    expect((await repositories.subjects.findById(input.id))?.disciplineId).toBeUndefined()
+    await service.academicsWorkflow.updateSubject({ subjectId: input.id, disciplineId: discipline.id })
     await repositories.teachers.save(new Teacher({ id: 'teacher', schoolId: 'sch1', firstName: 'Test', lastName: 'Teacher' }))
     await service.academicsWorkflow.upsertTeacherAcademicYearProfile({ teacherId: 'teacher', academicYearId: 'ay1', disciplineIds: [discipline.id] })
     await service.academicsWorkflow.configureAcademicDiscipline({ ...discipline.data, isActive: false })

@@ -70,16 +70,27 @@ describe('StaffMember entity', () => {
     })).toThrow('serviceElevated')
   })
 
-  test('accepts a webapp profileRole and rejects unknown values', () => {
-    const staff = new StaffMember({
+  test('accepts built-in and custom profileRole values and rejects blank or overlong values', () => {
+    const builtin = new StaffMember({
       ...baseArgs,
       profileRole: 'secretary',
     })
-    expect(staff.profileRole).toBe('secretary')
+    expect(builtin.profileRole).toBe('secretary')
+
+    const custom = new StaffMember({
+      ...baseArgs,
+      profileRole: 'Responsable cantine',
+    })
+    expect(custom.profileRole).toBe('Responsable cantine')
 
     expect(() => new StaffMember({
       ...baseArgs,
-      profileRole: 'professeur' as never,
+      profileRole: '   ',
+    })).toThrow()
+
+    expect(() => new StaffMember({
+      ...baseArgs,
+      profileRole: 'x'.repeat(81),
     })).toThrow()
   })
 })

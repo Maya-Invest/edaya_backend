@@ -282,6 +282,7 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
         notes,
         createdAt: existing?.createdAt ?? createdAt,
       })
+      await this.assertUniqueEmergencyPriority(studentId, guardianId, link.emergencyContactPriority)
       await this.baseService.entities.guardianLinks.save(link)
       return link
     })
@@ -341,6 +342,8 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       const enrollment = await this.requireManagedEnrollment(enrollmentId)
       await this.requireCurrentActiveEnrollment(enrollment)
       const nextClassGroup = await this.requireTransitionTarget(enrollment, nextClassGroupId)
+      if (effectiveAt.getTime() < enrollment.enrolledAt.getTime())
+        throw new BusinessRuleViolationError('TRANSFER_EFFECTIVE_BEFORE_ENROLLMENT', 'Transfer date must not be before the current enrollment start date')
       const impact = await subjectTransferImpact(this.repositories, enrollment, nextClassGroupId, effectiveAt)
       const unsupported = impact.filter(choice => !choice.destinationClassSubjectId)
       if (unsupported.some(choice => !acknowledgedDroppedSubjectIds.includes(choice.subjectId)))
@@ -467,14 +470,12 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
       if (input.schoolId !== undefined && input.schoolId !== student.schoolId) {
         denyResourceAccess()
       }
-      const existing = input.id
-        ? undefined
-        : await this.repositories.studentHealthProfiles.findOne({
-            schoolId: student.schoolId,
-            studentId: student.id,
-          })
+      const existing = await this.repositories.studentHealthProfiles.findOne({
+        schoolId: student.schoolId,
+        studentId: student.id,
+      })
       const healthProfile = new StudentHealthProfileEntity({
-        id: input.id ?? existing?.id ?? randomUUID(),
+        id: existing?.id ?? input.id ?? randomUUID(),
         schoolId: student.schoolId,
         studentId: input.studentId,
         bloodType: input.bloodType,
@@ -596,10 +597,31 @@ export class StudentServiceWorkflow extends BaseServiceWorkflow {
         notes: Object.hasOwn(changes, 'notes') ? changes.notes : existing.notes,
         createdAt: existing.createdAt,
       })
+      await this.assertUniqueEmergencyPriority(existing.studentId, existing.guardianId, link.emergencyContactPriority)
       await this.baseService.entities.guardianLinks.save(link)
 
       return link
     })
+  }
+
+  private async assertUniqueEmergencyPriority(
+    studentId: string,
+    guardianId: string,
+    priority?: number,
+  ): Promise<void> {
+    if (priority === undefined) {
+      return
+    }
+    const existingLinks = await this.repositories.guardianLinks.list({ studentId })
+    const duplicate = existingLinks.find(
+      other => other.guardianId !== guardianId && other.emergencyContactPriority === priority,
+    )
+    if (duplicate) {
+      throw new BusinessRuleViolationError(
+        'DUPLICATE_EMERGENCY_PRIORITY',
+        'Another guardian already has this emergency contact priority for this student',
+      )
+    }
   }
 
   private async requireManagedEnrollment(enrollmentId: string): Promise<StudentClassEnrollment> {

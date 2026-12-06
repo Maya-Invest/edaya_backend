@@ -1,4 +1,4 @@
-import type { AcademicDiscipline, PlacementStatus, StudentAcademicYearProfile, TeacherAcademicYearProfile } from '@edaya/core'
+import type { AcademicDiscipline, PlacementStatus, StaffRole, StudentAcademicYearProfile, TeacherAcademicYearProfile } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { EntityConfigFactory } from '../../../services/entities/entity-config'
 import { BusinessRuleViolationError } from '@edaya/core'
@@ -8,7 +8,7 @@ import { placementProfileBillingHooks } from '../../finance/auto-billing-hooks'
 import { repositoriesOf } from '../../shared/repositories'
 import { denyResourceAccess } from '../access'
 
-async function validateCatalogScope(record: AcademicDiscipline | PlacementStatus, existing: AcademicDiscipline | PlacementStatus | undefined) {
+async function validateCatalogScope(record: AcademicDiscipline | PlacementStatus | StaffRole, existing: AcademicDiscipline | PlacementStatus | StaffRole | undefined) {
   if (existing && record.schoolId !== existing.schoolId)
     throw new BusinessRuleViolationError('CATALOGUE_SCHOOL_IMMUTABLE', 'A catalogue entry cannot move to another school')
 }
@@ -38,6 +38,22 @@ export const placementStatusConfig: EntityConfigFactory<PlacementStatus> = ({ re
     preDelete: async (record, repos: Pick<SchoolRepositories, 'catalogServices' | 'studentAcademicYearProfiles'>) => {
       if (await repos.studentAcademicYearProfiles.count({ placementStatusId: record.id }) || (await repos.catalogServices.list({ schoolId: record.schoolId })).some(fee => fee.autoBilling.mode === 'matching' && fee.autoBilling.placementStatusIds?.includes(record.id)))
         throw new BusinessRuleViolationError('PLACEMENT_STATUS_IN_USE', 'Deactivate a placement status that is referenced by students')
+    },
+  },
+})
+export const staffRoleConfig: EntityConfigFactory<StaffRole> = ({ repositories, atomicExecution }) => config({
+  repository: repositories.staffRoles,
+  tenant: directSchoolTenant(),
+  resource: 'staffRoles',
+  atomicExecution,
+  writeLockGroup: 'academic-state',
+  gates: {
+    preSave: async (record, existing) => { await validateCatalogScope(record, existing) },
+    preDelete: async (record, repos: Pick<SchoolRepositories, 'staffMembers'>) => {
+      const members = await repos.staffMembers.list({ schoolId: record.schoolId })
+      const inUse = members.some(member => member.profileRole === record.shortName || member.profileRole === record.id || member.profileRole === record.name)
+      if (inUse)
+        throw new BusinessRuleViolationError('STAFF_ROLE_IN_USE', 'Deactivate a staff role that is assigned to staff members')
     },
   },
 })

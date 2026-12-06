@@ -57,6 +57,7 @@ export async function handleAnnouncementPublished(
       priority: announcement.priority,
       metadata: {
         deliveryId: delivery.id,
+        notificationRoute: 'explicit',
       },
     })
   }

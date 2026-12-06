@@ -16,6 +16,7 @@ interface EntityRule<K extends CoreEntityKey> {
 const entityRules: { [K in CoreEntityKey]: EntityRule<K> } = {
   academicDisciplines: { read: [Permission.ACADEMIC_CATALOG_READ, Permission.ACADEMIC_CATALOG_MANAGE, Permission.ACADEMIC_PROGRAM_READ, Permission.ACADEMIC_PROGRAM_MANAGE, Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ, Permission.ACCESS_CONTROL_MANAGE], write: Permission.ACADEMIC_CATALOG_MANAGE, delete: Permission.ACADEMIC_CATALOG_MANAGE },
   placementStatuses: { read: [Permission.ACADEMIC_CATALOG_READ, Permission.ACADEMIC_CATALOG_MANAGE, Permission.STUDENT_READ, Permission.STUDENT_MANAGE], write: Permission.ACADEMIC_CATALOG_MANAGE, delete: Permission.ACADEMIC_CATALOG_MANAGE },
+  staffRoles: { read: [Permission.ACADEMIC_CATALOG_READ, Permission.ACADEMIC_CATALOG_MANAGE, Permission.STAFF_READ, Permission.STAFF_MANAGE], write: [Permission.ACADEMIC_CATALOG_MANAGE, Permission.STAFF_MANAGE], delete: [Permission.ACADEMIC_CATALOG_MANAGE, Permission.STAFF_MANAGE] },
   studentAcademicYearProfiles: { read: Permission.STUDENT_READ, write: Permission.STUDENT_MANAGE, delete: Permission.STUDENT_MANAGE },
   teacherAcademicYearProfiles: { read: [Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ], write: Permission.ACCESS_CONTROL_MANAGE, delete: Permission.ACCESS_CONTROL_MANAGE },
   classSubjectMatters: { read: [Permission.ACADEMIC_PROGRAM_READ, Permission.GRADE_MANAGE, Permission.ATTENDANCE_RECORD, Permission.CLASS_LOGBOOK_READ, Permission.CLASS_LOGBOOK_MANAGE, Permission.DISCIPLINE_CREATE], write: Permission.ACADEMIC_PROGRAM_MANAGE, delete: Permission.ACADEMIC_PROGRAM_MANAGE },
@@ -91,7 +92,7 @@ export class EntityAccessPolicy<K extends CoreEntityKey> {
   async readScope() {
     const scope = await this.access.scope(this.rule.read, this.resource)
     // Catalogue options are school-local reference data, also usable by scoped editors.
-    if (this.resource === 'academicDisciplines' || this.resource === 'placementStatuses')
+    if (this.resource === 'academicDisciplines' || this.resource === 'placementStatuses' || this.resource === 'staffRoles')
       return { ...scope, clauses: scope.clauses.map(() => ({ target: { kind: 'school' as const } })) }
     return scope
   }

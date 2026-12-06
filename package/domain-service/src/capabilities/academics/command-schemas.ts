@@ -60,6 +60,8 @@ export const configureAcademicDisciplineInputSchema = z.object({ id: field.id(),
 
 export const configurePlacementStatusInputSchema = z.object({ id: field.id(), shortName: field.nullableText(), name: field.text(), isActive: z.boolean().optional() })
 
+export const configureStaffRoleInputSchema = z.object({ id: field.id(), shortName: field.nullableText(), name: field.text(), isActive: z.boolean().optional() })
+
 export const upsertStudentAcademicYearProfileInputSchema = z.object({ studentId: field.id(), academicYearId: field.id(), placementStatusId: z.string().nullable().optional(), isRepeating: z.boolean().nullable().optional() })
 
 export const upsertTeacherAcademicYearProfileInputSchema = z.object({ teacherId: field.id(), academicYearId: field.id(), disciplineIds: z.array(field.id()).optional(), declaredHours: z.number().finite().nonnegative().nullable().optional(), hoursPeriod: z.enum(['unspecified', 'week', 'month', 'term', 'academic_year', 'other']).optional(), hoursPeriodLabel: z.string().nullable().optional() })

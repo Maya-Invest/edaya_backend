@@ -12,6 +12,7 @@ export const CLEAR_TABLE_ORDER = [
   'student_academic_year_profiles',
   'teacher_academic_year_profiles',
   'placement_statuses',
+  'staff_roles',
   'academic_disciplines',
   'conversation_reads',
   'conversation_messages',

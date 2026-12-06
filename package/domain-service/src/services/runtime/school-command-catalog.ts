@@ -4,6 +4,7 @@ export type SchoolCommandKey
     | 'startConversation'
     | 'configureAcademicDiscipline'
     | 'configurePlacementStatus'
+    | 'configureStaffRole'
     | 'upsertStudentAcademicYearProfile'
     | 'upsertTeacherAcademicYearProfile'
     | 'removeStudentAcademicYearProfile'
@@ -153,6 +154,7 @@ export type SchoolCommandKey
     | 'removeAnnouncementTarget'
     | 'addTarget'
     | 'publishAnnouncement'
+    | 'archiveAnnouncement'
     | 'recordDelivery'
     | 'materializeDeliveries'
     | 'applyDeliveryEvent'
@@ -234,6 +236,7 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'manageStudentSubjectEnrollments',
   'configureAcademicDiscipline',
   'configurePlacementStatus',
+  'configureStaffRole',
   'upsertStudentAcademicYearProfile',
   'upsertTeacherAcademicYearProfile',
   'removeStudentAcademicYearProfile',
@@ -385,6 +388,7 @@ export const SCHOOL_COMMAND_KEYS = defineSchoolCommandKeys([
   'removeAnnouncementTarget',
   'addTarget',
   'publishAnnouncement',
+  'archiveAnnouncement',
   'recordDelivery',
   'materializeDeliveries',
   'applyDeliveryEvent',

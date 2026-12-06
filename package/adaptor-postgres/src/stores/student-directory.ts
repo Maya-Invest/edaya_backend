@@ -20,14 +20,24 @@ const sources = {
 }
 
 function matchingStudents(input: StudentDirectoryInput) {
-  const search = input.view === 'class-roster' ? input.q : input.q?.trim()
+  const isRoster = input.view === 'class-roster'
+  const search = isRoster ? input.q : input.q?.trim()
+  const normalizedSearch = !isRoster ? (search?.replace(/[\s-]+/g, '').toLowerCase() ?? '') : ''
+  const includeClosedPlacements = !isRoster && Boolean(input.status && input.status !== 'active')
   return sql`select s.* from students_allowed s where true
     ${input.status ? sql`and s.status=${input.status}` : sql``}
     ${search
       ? sql`and (strpos(lower(s.first_name||' '||s.last_name),lower(${search}))>0
-      ${input.view === 'class-roster' ? sql`` : sql`or strpos(lower(btrim(s.identifier)),lower(${search}))>0`})`
+      ${isRoster
+        ? sql``
+        : sql`or strpos(lower(s.last_name||' '||s.first_name),lower(${search}))>0
+        or strpos(lower(coalesce(btrim(s.identifier),'')),lower(${search}))>0
+        or (${normalizedSearch ? sql`strpos(lower(regexp_replace(coalesce(s.identifier,''),'[\\s-]+','','g')),${normalizedSearch})>0` : sql`false`})
+        or strpos(lower(coalesce(btrim(s.global_identifier),'')),lower(${search}))>0`})`
       : sql``}
-    ${input.classGroupId ? sql`and exists (select 1 from placements e where e.student_id=s.id and e.status='active' and e.class_group_id=${input.classGroupId})` : sql``}
+    ${input.classGroupId
+      ? sql`and exists (select 1 from placements e where e.student_id=s.id ${includeClosedPlacements ? sql`` : sql`and e.status='active'`} and e.class_group_id=${input.classGroupId})`
+      : sql``}
     ${input.photoReview ? sql`and exists (select 1 from reviews f where f.student_id=s.id and f.status='pending')` : sql``}`
 }
 
@@ -50,7 +60,10 @@ export class PostgresStudentDirectory implements StudentDirectoryPort {
       return sql`select * from ${table} where ${scope ? compileResourceAccess(table, scope) : sql`false`}`
     }
     const classFilter = input.classGroupId ? sql`and e.class_group_id=${input.classGroupId}` : sql``
-    const placement = sql`select e.id, e.class_group_id from placements e where e.student_id=s.id and e.status='active' ${classFilter} order by e.enrollment_index, e.id limit 1`
+    const includeClosedPlacements = Boolean(input.status && input.status !== 'active')
+    const placement = includeClosedPlacements
+      ? sql`select e.id, e.class_group_id from placements e where e.student_id=s.id ${classFilter} order by (case when e.status='active' then 0 else 1 end), e.enrollment_index desc, e.id limit 1`
+      : sql`select e.id, e.class_group_id from placements e where e.student_id=s.id and e.status='active' ${classFilter} order by e.enrollment_index, e.id limit 1`
     const photo = sql`exists (select 1 from reviews f where f.student_id=s.id and f.status='pending')`
     const attendanceRate = sql`round(100.0 * count(*) filter (where a.status in ('present','late')) / nullif(count(*),0),1)`
     const attendance = sql`(select ${attendanceRate} from attendance a where a.student_id=s.id)`

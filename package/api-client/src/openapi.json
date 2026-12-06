@@ -20034,16 +20034,8 @@
           "profileRole": {
             "type": "string",
             "nullable": true,
-            "enum": [
-              "directeur",
-              "deputy_director",
-              "studies_director",
-              "educateur",
-              "cpe",
-              "secretary",
-              "accountant",
-              "it_admin"
-            ]
+            "minLength": 1,
+            "maxLength": 80
           },
           "createdAt": {}
         },
@@ -20152,16 +20144,8 @@
           "profileRole": {
             "type": "string",
             "nullable": true,
-            "enum": [
-              "directeur",
-              "deputy_director",
-              "studies_director",
-              "educateur",
-              "cpe",
-              "secretary",
-              "accountant",
-              "it_admin"
-            ]
+            "minLength": 1,
+            "maxLength": 80
           },
           "createdAt": {},
           "requestId": {
@@ -20400,16 +20384,8 @@
           "profileRole": {
             "type": "string",
             "nullable": true,
-            "enum": [
-              "directeur",
-              "deputy_director",
-              "studies_director",
-              "educateur",
-              "cpe",
-              "secretary",
-              "accountant",
-              "it_admin"
-            ]
+            "minLength": 1,
+            "maxLength": 80
           },
           "staffId": {
             "type": "string",
@@ -25567,7 +25543,16 @@
           "bloodType": {
             "type": "string",
             "nullable": true,
-            "minLength": 1
+            "enum": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ]
           },
           "allergies": {
             "type": "string",
@@ -25602,7 +25587,16 @@
           "bloodType": {
             "type": "string",
             "nullable": true,
-            "minLength": 1
+            "enum": [
+              "A+",
+              "A-",
+              "B+",
+              "B-",
+              "AB+",
+              "AB-",
+              "O+",
+              "O-"
+            ]
           },
           "allergies": {
             "type": "string",
@@ -26209,6 +26203,61 @@
         ]
       },
       "ConfigurePlacementStatusCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shortName": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "StaffRole": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "schoolId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "createdAt": {},
+          "updatedAt": {}
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "name"
+        ]
+      },
+      "ConfigureStaffRoleCommand": {
         "type": "object",
         "properties": {
           "id": {
@@ -27139,7 +27188,8 @@
                 "enum": [
                   "save",
                   "delete",
-                  "assign"
+                  "assign",
+                  "reorder"
                 ]
               },
               "module": {
@@ -27212,6 +27262,28 @@
                   ]
                 },
                 "maxItems": 500
+              },
+              "moduleOrders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "moduleId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "order": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true
+                    }
+                  },
+                  "required": [
+                    "moduleId",
+                    "order"
+                  ]
+                },
+                "maxItems": 200
               }
             },
             "required": [
@@ -36459,6 +36531,22 @@
           },
           "startDate": {},
           "endDate": {},
+          "startTime": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "endTime": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 200
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -36524,6 +36612,22 @@
           },
           "startDate": {},
           "endDate": {},
+          "startTime": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "endTime": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 200
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -37294,6 +37398,18 @@
           "publishedAt": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "required": [
+          "announcementId"
+        ]
+      },
+      "ArchiveAnnouncementCommand": {
+        "type": "object",
+        "properties": {
+          "announcementId": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -46419,110 +46535,138 @@
               }
             ]
           },
-          "academicYearId": {
+          "shortName": {
             "anyOf": [
               {
-                "type": "string",
-                "minLength": 1
+                "type": "string"
               },
               {
                 "type": "object",
                 "properties": {
                   "$eq": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$ne": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$in": {
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "minLength": 1
+                      "type": "string"
                     }
                   },
                   "$nin": {
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "minLength": 1
+                      "type": "string"
                     }
                   },
                   "$exists": {
                     "type": "boolean"
                   },
                   "$gt": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$gte": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$lt": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$lte": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "additionalProperties": false
               }
             ]
           },
-          "studentId": {
+          "name": {
             "anyOf": [
               {
-                "type": "string",
-                "minLength": 1
+                "type": "string"
               },
               {
                 "type": "object",
                 "properties": {
                   "$eq": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$ne": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$in": {
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "minLength": 1
+                      "type": "string"
                     }
                   },
                   "$nin": {
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "minLength": 1
+                      "type": "string"
                     }
                   },
                   "$exists": {
                     "type": "boolean"
                   },
                   "$gt": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$gte": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$lt": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "$lte": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "isActive": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$eq": {
+                    "type": "boolean"
+                  },
+                  "$ne": {
+                    "type": "boolean"
+                  },
+                  "$in": {
+                    "type": "array",
+                    "items": {
+                      "type": "boolean"
+                    }
+                  },
+                  "$nin": {
+                    "type": "array",
+                    "items": {
+                      "type": "boolean"
+                    }
+                  },
+                  "$exists": {
+                    "type": "boolean"
+                  },
+                  "$gt": {
+                    "type": "boolean"
+                  },
+                  "$gte": {
+                    "type": "boolean"
+                  },
+                  "$lt": {
+                    "type": "boolean"
+                  },
+                  "$lte": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -46749,7 +46893,7 @@
               }
             ]
           },
-          "teacherId": {
+          "studentId": {
             "anyOf": [
               {
                 "type": "string",
@@ -46818,6 +46962,281 @@
           },
           "$not": {
             "$ref": "#/components/schemas/Filter_61"
+          },
+          "$orderBy": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ]
+                }
+              },
+              "required": [
+                "field",
+                "direction"
+              ]
+            }
+          },
+          "$limit": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "$offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "Filter_62": {
+        "type": "object"
+      },
+      "Filter_62Query": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$eq": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$ne": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$in": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$nin": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$exists": {
+                    "type": "boolean"
+                  },
+                  "$gt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$gte": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lte": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "schoolId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$eq": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$ne": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$in": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$nin": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$exists": {
+                    "type": "boolean"
+                  },
+                  "$gt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$gte": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lte": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "academicYearId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$eq": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$ne": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$in": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$nin": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$exists": {
+                    "type": "boolean"
+                  },
+                  "$gt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$gte": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lte": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "teacherId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "$eq": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$ne": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$in": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$nin": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "$exists": {
+                    "type": "boolean"
+                  },
+                  "$gt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$gte": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "$lte": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "$and": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Filter_62"
+            }
+          },
+          "$or": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Filter_62"
+            }
+          },
+          "$not": {
+            "$ref": "#/components/schemas/Filter_62"
           },
           "$orderBy": {
             "type": "array",
@@ -62944,10 +63363,10 @@
         },
         "additionalProperties": false
       },
-      "Filter_62": {
+      "Filter_63": {
         "type": "object"
       },
-      "Filter_62Query": {
+      "Filter_63Query": {
         "type": "object",
         "properties": {
           "id": {
@@ -63292,17 +63711,17 @@
           "$and": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Filter_62"
+              "$ref": "#/components/schemas/Filter_63"
             }
           },
           "$or": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Filter_62"
+              "$ref": "#/components/schemas/Filter_63"
             }
           },
           "$not": {
-            "$ref": "#/components/schemas/Filter_62"
+            "$ref": "#/components/schemas/Filter_63"
           },
           "$orderBy": {
             "type": "array",
@@ -95986,6 +96405,136 @@
         }
       }
     },
+    "/core/commands/configure-staff-role": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "configure-staff-role",
+        "operationId": "commands.configureStaffRole",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "configureStaffRole",
+        "x-edaya-command-public-name": "configure-staff-role",
+        "x-edaya-request-schema": "ConfigureStaffRoleCommand",
+        "x-edaya-response-schema": "StaffRole",
+        "requestBody": {
+          "description": "configure-staff-role payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigureStaffRoleCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed configure-staff-role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRole"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/core/commands/upsert-student-academic-year-profile": {
       "post": {
         "tags": [
@@ -114316,6 +114865,136 @@
         }
       }
     },
+    "/core/commands/archive-announcement": {
+      "post": {
+        "tags": [
+          "Core Commands"
+        ],
+        "summary": "archive-announcement",
+        "operationId": "commands.archiveAnnouncement",
+        "x-edaya-kind": "command",
+        "x-edaya-command-key": "archiveAnnouncement",
+        "x-edaya-command-public-name": "archive-announcement",
+        "x-edaya-request-schema": "ArchiveAnnouncementCommand",
+        "x-edaya-response-schema": "Announcement",
+        "requestBody": {
+          "description": "archive-announcement payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveAnnouncementCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Executed archive-announcement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Announcement"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/core/commands/record-delivery": {
       "post": {
         "tags": [
@@ -125484,6 +126163,845 @@
         }
       }
     },
+    "/core/entities/staff-roles/list": {
+      "post": {
+        "tags": [
+          "Core Entities"
+        ],
+        "summary": "List StaffRole",
+        "operationId": "entities.staffRoles.list",
+        "x-edaya-kind": "entity",
+        "x-edaya-entity-key": "staffRoles",
+        "x-edaya-entity-public-name": "staff-roles",
+        "x-edaya-response-schema": "StaffRole",
+        "x-edaya-allow-direct-save": false,
+        "x-edaya-public-operations": {
+          "create": false,
+          "update": false,
+          "delete": true,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": true
+        },
+        "requestBody": {
+          "description": "StaffRole query",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Filter_60Query"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Listed StaffRole",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffRole"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/entities/staff-roles/one": {
+      "post": {
+        "tags": [
+          "Core Entities"
+        ],
+        "summary": "Find one StaffRole",
+        "operationId": "entities.staffRoles.one",
+        "requestBody": {
+          "description": "StaffRole query",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Filter_60Query"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Found StaffRole",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRole"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "StaffRole not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/entities/staff-roles/count": {
+      "post": {
+        "tags": [
+          "Core Entities"
+        ],
+        "summary": "Count StaffRole",
+        "operationId": "entities.staffRoles.count",
+        "requestBody": {
+          "description": "StaffRole query",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Filter_60Query"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Counted StaffRole",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/entities/staff-roles/{id}": {
+      "get": {
+        "tags": [
+          "Core Entities"
+        ],
+        "summary": "Get StaffRole",
+        "operationId": "entities.staffRoles.get",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fetched StaffRole",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffRole"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "StaffRole not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/entities/staff-roles/delete": {
+      "post": {
+        "tags": [
+          "Core Entities"
+        ],
+        "summary": "Delete StaffRole",
+        "operationId": "entities.staffRoles.delete",
+        "requestBody": {
+          "description": "StaffRole delete request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoreEntityDelete"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted StaffRole",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/core/entities/staff-roles/batch-delete": {
+      "post": {
+        "tags": [
+          "Core Entities"
+        ],
+        "summary": "Batch delete StaffRole",
+        "operationId": "entities.staffRoles.batchDelete",
+        "requestBody": {
+          "description": "StaffRole batch delete request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoreEntityBatchDelete"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch deleted StaffRole",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid authorization session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied due to authorization policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule violation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessRuleViolationResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "example": {
+                    "message": "Hello World"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/core/entities/student-academic-year-profiles/list": {
       "post": {
         "tags": [
@@ -125509,7 +127027,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_60Query"
+                "$ref": "#/components/schemas/Filter_61Query"
               }
             }
           }
@@ -125637,7 +127155,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_60Query"
+                "$ref": "#/components/schemas/Filter_61Query"
               }
             }
           }
@@ -125783,7 +127301,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_60Query"
+                "$ref": "#/components/schemas/Filter_61Query"
               }
             }
           }
@@ -126076,7 +127594,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_61Query"
+                "$ref": "#/components/schemas/Filter_62Query"
               }
             }
           }
@@ -126204,7 +127722,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_61Query"
+                "$ref": "#/components/schemas/Filter_62Query"
               }
             }
           }
@@ -126350,7 +127868,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_61Query"
+                "$ref": "#/components/schemas/Filter_62Query"
               }
             }
           }
@@ -160441,7 +161959,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_62Query"
+                "$ref": "#/components/schemas/Filter_63Query"
               }
             }
           }
@@ -160569,7 +162087,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_62Query"
+                "$ref": "#/components/schemas/Filter_63Query"
               }
             }
           }
@@ -160715,7 +162233,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Filter_62Query"
+                "$ref": "#/components/schemas/Filter_63Query"
               }
             }
           }

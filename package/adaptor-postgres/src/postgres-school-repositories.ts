@@ -1,4 +1,4 @@
-import type { AcademicDiscipline, AcademicPeriod, AcademicYear, Allocation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, DisciplinaryAction, DocumentIssuance, DocumentNumberSeries, FamilyFeedbackCampaign, FamilyFeedbackCampaignClass, FamilyFeedbackCommentReadAudit, FamilyFeedbackResponse, FamilyFeedbackSlot, FamilyFeedbackSnapshot, FamilyFeedbackTarget, FamilyFeedbackTemplate, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentAccountEntry, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
+import type { AcademicDiscipline, AcademicPeriod, AcademicYear, Allocation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, DisciplinaryAction, DocumentIssuance, DocumentNumberSeries, FamilyFeedbackCampaign, FamilyFeedbackCampaignClass, FamilyFeedbackCommentReadAudit, FamilyFeedbackResponse, FamilyFeedbackSlot, FamilyFeedbackSnapshot, FamilyFeedbackTarget, FamilyFeedbackTemplate, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, StaffRole, Student, StudentAcademicYearProfile, StudentAccountEntry, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, TeacherUnavailability } from '@edaya/core'
 import type { SchoolRepositories } from '@edaya/service'
 import type { MigrationDriver } from './lib/migrate'
 import type { RepositoryStore as PostgresStore, StoreDatabase } from './postgres-store'
@@ -48,6 +48,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
   public readonly autoBilling: PostgresAutoBilling
   public readonly academicDisciplines: PostgresStore<AcademicDiscipline>
   public readonly placementStatuses: PostgresStore<PlacementStatus>
+  public readonly staffRoles: PostgresStore<StaffRole>
   public readonly studentAcademicYearProfiles: PostgresStore<StudentAcademicYearProfile>
   public readonly teacherAcademicYearProfiles: PostgresStore<TeacherAcademicYearProfile>
 
@@ -191,6 +192,7 @@ export class PostgresSchoolRepositories implements SchoolRepositories {
     const stores = createEntityStores(db)
     this.academicDisciplines = stores.academicDisciplines
     this.placementStatuses = stores.placementStatuses
+    this.staffRoles = stores.staffRoles
     this.studentAcademicYearProfiles = stores.studentAcademicYearProfiles
     this.teacherAcademicYearProfiles = stores.teacherAcademicYearProfiles
 

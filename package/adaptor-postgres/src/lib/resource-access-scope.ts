@@ -10,6 +10,7 @@ import { schoolScope } from './school-scope'
 const tables: Record<CoreEntityKey, PgTable> = {
   academicDisciplines: s.academicDisciplines,
   placementStatuses: s.placementStatuses,
+  staffRoles: s.staffRoles,
   studentAcademicYearProfiles: s.studentAcademicYearProfiles,
   teacherAcademicYearProfiles: s.teacherAcademicYearProfiles,
 

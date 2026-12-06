@@ -53,7 +53,8 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
   const kind = profile.recipient.kind
   const prefsStore = baseRepositories.businessPreferences
   const managed = prefsStore && (kind === 'guardian' || kind === 'teacher')
-  const settings = managed ? await prefsStore.get({ schoolId: request.schoolId, profileId: profile.recipient.id, subjectId: request.subjectId, kind }) ?? initialBusinessPreferences : undefined
+  const savedSettings = managed ? await prefsStore.get({ schoolId: request.schoolId, profileId: profile.recipient.id, subjectId: request.subjectId, kind }) : undefined
+  const settings = managed ? savedSettings ?? initialBusinessPreferences : undefined
   const needsSignIn = settings ? settings.emailSource === 'use_sign_in' || settings.phoneSource === 'use_sign_in' : kind !== 'guardian'
   const contact = needsSignIn ? await base.authContactResolver?.resolveBySubjectId(request.subjectId) : undefined
   const enriched = enrichRecipientProfile(profile, contact)
@@ -61,7 +62,11 @@ export async function resolveNotificationDispatchRecipient(base: BaseSchoolServi
   let selection: 'sms' | 'whatsapp' | 'school_default' = 'sms'
   if (settings) {
     Object.assign(enriched, effectiveBusinessContacts(settings, contact))
-    Object.assign(channels, { email: settings.emailEnabled, sms: settings.phoneEnabled, push: settings.pushEnabled })
+    Object.assign(channels, {
+      email: settings.emailEnabled,
+      sms: settings.phoneEnabled,
+      push: savedSettings ? savedSettings.pushEnabled : (channels.push ?? settings.pushEnabled),
+    })
     // Jobs created before per-recipient rendering carry no locale and keep the profile preference.
     enriched.locale = settings.locale ?? enriched.locale
     selection = settings.phoneMethod

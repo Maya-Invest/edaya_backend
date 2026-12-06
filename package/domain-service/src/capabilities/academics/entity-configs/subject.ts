@@ -22,8 +22,6 @@ export async function validateSubjectSave(subject: Subject, existing: Subject | 
     denyResourceAccess()
   if (existing && (existing.schoolId !== subject.schoolId || existing.gradeLevelId !== subject.gradeLevelId || existing.academicYearId !== subject.academicYearId))
     throw new BusinessRuleViolationError('SUBJECT_IDENTITY_IMMUTABLE', 'A subject cannot move to another school, grade or academic year')
-  if ((!existing || existing.disciplineId) && !subject.disciplineId)
-    throw new BusinessRuleViolationError('SUBJECT_DISCIPLINE_REQUIRED', 'Select an academic discipline for new subjects')
   if (subject.disciplineId) {
     const discipline = await repositories.academicDisciplines.findById(subject.disciplineId)
     if (!discipline || discipline.schoolId !== subject.schoolId)

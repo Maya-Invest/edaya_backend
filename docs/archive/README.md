@@ -7,4 +7,4 @@ Point-in-time material kept for traceability. Nothing here describes the current
 | `evidence/` | Dated validation, readiness and performance reports, and the 2026-06 repo inspection |
 | `proposals/` | Superseded architecture and authorization proposals |
 
-Current architecture: [README.md](../../README.md), [AGENTS.md](../../AGENTS.md) and [the November 2026 review](../proposals/backend-architecture-review-2026-11.md).
+Current architecture: [README.md](../../README.md), [AGENTS.md](../../AGENTS.md) and [the multi-region & open platform proposal](../proposals/multi-region-and-open-platform.md).

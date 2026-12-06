@@ -4,6 +4,14 @@ import { dateRangeDurationDays, refineEndDateNotBeforeStartDate } from '../../do
 
 import { parseDomain, zodDate } from '../shared/utils'
 
+const TIME_OF_DAY_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+const optionalTimeOfDaySchema = z.string()
+  .trim()
+  .regex(TIME_OF_DAY_REGEX, 'time must be in HH:MM format')
+  .nullable()
+  .optional()
+  .transform(v => v === null ? undefined : v)
+
 export enum CalendarEventKind {
   Holiday = 'holiday',
   Break = 'break',
@@ -25,6 +33,9 @@ export const calendarEventBaseSchema = z.object({
   description: z.string().trim().min(1, 'description must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   startDate: zodDate(),
   endDate: zodDate(),
+  startTime: optionalTimeOfDaySchema,
+  endTime: optionalTimeOfDaySchema,
+  location: z.string().trim().min(1, 'location must not be blank').max(200).nullable().optional().transform(v => v === null ? undefined : v),
   kind: z.nativeEnum(CalendarEventKind),
   isNonSchoolDay: z.boolean().default(false),
   scopeKind: z.nativeEnum(CalendarEventScopeKind).default(CalendarEventScopeKind.School),
@@ -34,6 +45,24 @@ export const calendarEventBaseSchema = z.object({
 
 function refineCalendarEvent(data: any, ctx: z.RefinementCtx) {
   refineEndDateNotBeforeStartDate(data, ctx)
+  if (data.endTime && !data.startTime) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['startTime'],
+      message: 'startTime is required when endTime is specified',
+    })
+  }
+  if (data.startTime && data.endTime && data.startDate instanceof Date && data.endDate instanceof Date) {
+    const startDay = data.startDate.toISOString().slice(0, 10)
+    const endDay = data.endDate.toISOString().slice(0, 10)
+    if (startDay === endDay && data.endTime <= data.startTime) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endTime'],
+        message: 'endTime must be after startTime for same-day events',
+      })
+    }
+  }
   if (data.scopeKind !== CalendarEventScopeKind.School && !data.scopeId) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -75,6 +104,9 @@ export class CalendarEvent {
   get description() { return this.data.description }
   get startDate() { return this.data.startDate }
   get endDate() { return this.data.endDate }
+  get startTime() { return this.data.startTime }
+  get endTime() { return this.data.endTime }
+  get location() { return this.data.location }
   get kind() { return this.data.kind }
   get isNonSchoolDay() { return this.data.isNonSchoolDay }
   get scopeKind() { return this.data.scopeKind }

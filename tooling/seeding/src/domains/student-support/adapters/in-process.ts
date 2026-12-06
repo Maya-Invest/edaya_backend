@@ -11,7 +11,10 @@ export function createInProcessStudentSupportSeedPort(
   return {
     upsertStudentHealthProfile: record =>
       withSeedPortError('studentSupport.upsertStudentHealthProfile', async () => {
-        await service.studentWorkflow.upsertStudentHealthProfile(record)
+        await service.studentWorkflow.upsertStudentHealthProfile({
+          ...record,
+          bloodType: record.bloodType as Parameters<typeof service.studentWorkflow.upsertStudentHealthProfile>[0]['bloodType'],
+        })
       }),
     createStudentNote: record => withSeedPortError('studentSupport.createStudentNote', async () => {
       await service.studentWorkflow.createStudentNote({

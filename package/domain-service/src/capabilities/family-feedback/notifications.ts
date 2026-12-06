@@ -151,6 +151,7 @@ export async function notifyFamilyFeedbackOpened(
         campaignTitle: campaign.title,
         closesAtLabel: campaignDateLabel(campaign.closesAt, timeZone, locale),
         targetCount: String(slotCount),
+        feedbackUrl: '{{feedbackUrl}}',
       }),
       metadata: {
         route: '/inbox/avis',
@@ -184,6 +185,7 @@ export async function notifyFamilyFeedbackReminder(
         campaignTitle: campaign.title,
         closesAtLabel: campaignDateLabel(campaign.closesAt, timeZone, locale),
         pendingCount: String(slotCount),
+        feedbackUrl: '{{feedbackUrl}}',
       }),
       metadata: {
         route: '/inbox/avis',

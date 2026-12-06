@@ -17,6 +17,10 @@ export const publishAnnouncementInputSchema = z.object({
   publishedAt: field.optionalDate(),
 })
 
+export const archiveAnnouncementInputSchema = z.object({
+  announcementId: field.id(),
+})
+
 export const recordDeliveryInputSchema = objectFromSchema(messageDeliverySchema)
 
 export const materializeDeliveriesInputSchema = z.object({

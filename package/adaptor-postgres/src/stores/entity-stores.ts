@@ -1,6 +1,6 @@
 import type { StoreDatabase } from '../postgres-store'
 import type { EntityStores } from './entity-stores-types'
-import { AcademicDiscipline, PlacementStatus, StudentAcademicYearProfile, TeacherAcademicYearProfile } from '@edaya/core'
+import { AcademicDiscipline, PlacementStatus, StaffRole, StudentAcademicYearProfile, TeacherAcademicYearProfile } from '@edaya/core'
 import { defaultStore } from '../lib/store-factory'
 import * as schema from '../postgres-schema'
 import { createAcademicsEntityStores } from './entity-stores-academics'
@@ -18,6 +18,7 @@ export function createEntityStores(db: StoreDatabase): EntityStores {
   return {
     academicDisciplines: defaultStore(db, schema.academicDisciplines, AcademicDiscipline),
     placementStatuses: defaultStore(db, schema.placementStatuses, PlacementStatus),
+    staffRoles: defaultStore(db, schema.staffRoles, StaffRole),
     studentAcademicYearProfiles: defaultStore(db, schema.studentAcademicYearProfiles, StudentAcademicYearProfile),
     teacherAcademicYearProfiles: defaultStore(db, schema.teacherAcademicYearProfiles, TeacherAcademicYearProfile),
 

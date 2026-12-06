@@ -58,6 +58,7 @@ export class AcademicsServiceWorkflow extends BaseServiceWorkflow {
 
   configureAcademicDiscipline(input: Parameters<typeof intake.configureAcademicDiscipline>[1]) { return intake.configureAcademicDiscipline(this.baseService, input) }
   configurePlacementStatus(input: Parameters<typeof intake.configurePlacementStatus>[1]) { return intake.configurePlacementStatus(this.baseService, input) }
+  configureStaffRole(input: Parameters<typeof intake.configureStaffRole>[1]) { return intake.configureStaffRole(this.baseService, input) }
   upsertStudentAcademicYearProfile(input: Parameters<typeof intake.upsertStudentAcademicYearProfile>[1]) { return intake.upsertStudentAcademicYearProfile(this.baseService, input) }
   upsertTeacherAcademicYearProfile(input: Parameters<typeof intake.upsertTeacherAcademicYearProfile>[1]) { return intake.upsertTeacherAcademicYearProfile(this.baseService, input) }
   removeStudentAcademicYearProfile(input: Parameters<typeof intake.removeStudentAcademicYearProfile>[1]) { return intake.removeStudentAcademicYearProfile(this.baseService, input) }

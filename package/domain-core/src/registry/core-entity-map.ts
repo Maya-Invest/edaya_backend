@@ -42,6 +42,7 @@ import type {
   StaffPermissionProfile,
   StaffPermissionProfileBinding,
   StaffPermissionScopeDefaults,
+  StaffRole,
   Student,
   StudentAcademicYearProfile,
   StudentCharge,
@@ -66,6 +67,7 @@ import type {
 export interface CoreEntityMap {
   academicDisciplines: AcademicDiscipline
   placementStatuses: PlacementStatus
+  staffRoles: StaffRole
   studentAcademicYearProfiles: StudentAcademicYearProfile
   teacherAcademicYearProfiles: TeacherAcademicYearProfile
 
@@ -144,6 +146,7 @@ function defineCoreEntityKeys<const Keys extends readonly CoreEntityKey[]>(
 export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'academicDisciplines',
   'placementStatuses',
+  'staffRoles',
   'studentAcademicYearProfiles',
   'teacherAcademicYearProfiles',
 

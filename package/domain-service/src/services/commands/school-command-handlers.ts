@@ -41,6 +41,7 @@ import type {
 import type {
   AddAnnouncementTargetInput,
   ApplyDeliveryEventInput,
+  ArchiveAnnouncementInput,
   CommunicationsServiceWorkflow,
   CreateAnnouncementInput,
   MarkDeliveryReadInput,
@@ -267,6 +268,7 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     configureSubject: payload => workflows.academics.configureSubject(payload as ConfigureSubjectInput),
     configureAcademicDiscipline: payload => workflows.academics.configureAcademicDiscipline(payload as Parameters<typeof intake.configureAcademicDiscipline>[1]),
     configurePlacementStatus: payload => workflows.academics.configurePlacementStatus(payload as Parameters<typeof intake.configurePlacementStatus>[1]),
+    configureStaffRole: payload => workflows.academics.configureStaffRole(payload as Parameters<typeof intake.configureStaffRole>[1]),
     upsertStudentAcademicYearProfile: payload => workflows.academics.upsertStudentAcademicYearProfile(payload as Parameters<typeof intake.upsertStudentAcademicYearProfile>[1]),
     upsertTeacherAcademicYearProfile: payload => workflows.academics.upsertTeacherAcademicYearProfile(payload as Parameters<typeof intake.upsertTeacherAcademicYearProfile>[1]),
     removeStudentAcademicYearProfile: payload => workflows.academics.removeStudentAcademicYearProfile(payload as Parameters<typeof intake.removeStudentAcademicYearProfile>[1]),
@@ -382,6 +384,7 @@ export function createSchoolCommandHandlers(workflows: SchoolWorkflowHandlers): 
     removeAnnouncementTarget: payload => workflows.communications.removeAnnouncementTarget(payload as RemoveAnnouncementTargetInput),
     addTarget: payload => workflows.communications.addTarget(payload as AddAnnouncementTargetInput),
     publishAnnouncement: payload => workflows.communications.publishAnnouncement(payload as PublishAnnouncementInput),
+    archiveAnnouncement: payload => workflows.communications.archiveAnnouncement(payload as ArchiveAnnouncementInput),
     recordDelivery: payload => workflows.communications.recordDelivery(payload as RecordDeliveryInput),
     materializeDeliveries: payload => workflows.communications.materializeDeliveries(payload as MaterializeDeliveriesInput),
     applyDeliveryEvent: payload => workflows.communications.applyDeliveryEvent(payload as ApplyDeliveryEventInput),

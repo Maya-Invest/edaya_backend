@@ -2,11 +2,14 @@ import { z } from 'zod'
 
 import { parseDomain, zodDate } from '../shared/utils'
 
+export const VALID_BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
+export type BloodType = typeof VALID_BLOOD_TYPES[number]
+
 export const studentHealthProfileBaseSchema = z.object({
   id: z.string().trim().min(1, 'id must not be blank'),
   schoolId: z.string().trim().min(1, 'schoolId must not be blank'),
   studentId: z.string().trim().min(1, 'studentId must not be blank'),
-  bloodType: z.string().trim().min(1, 'bloodType must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
+  bloodType: z.enum(VALID_BLOOD_TYPES).nullable().optional().transform(v => v === null ? undefined : v),
   allergies: z.string().trim().min(1, 'allergies must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   emergencyProtocols: z.string().trim().min(1, 'emergencyProtocols must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   createdAt: zodDate().default(() => new Date()),

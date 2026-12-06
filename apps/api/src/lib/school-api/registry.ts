@@ -2,7 +2,7 @@ import type { CoreEntityKey, SchoolCommandKey } from '@edaya/service'
 import type { PublicEntityOperations } from './public-operations'
 import type { ApiSchoolApplication } from '@/lib/school-api/application'
 import type { AnySchema } from '@/lib/school-api/schemas/helpers'
-import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, attendanceCallQuerySchema, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from '@edaya/core'
+import { AcademicDiscipline, AcademicPeriod, AcademicYear, AccountInvitation, Announcement, AnnouncementTarget, Assessment, AssessmentResult, Attachment, attendanceCallQuerySchema, AttendanceRecord, AttendanceSheet, CalendarEvent, CatalogService, ClassGroup, ClassSubject, ClassSubjectMatter, ClassSubjectProgress, conversationDetailQuerySchema, conversationRecipientsQuerySchema, conversationsQuerySchema, DisciplinaryAction, DocumentIssuance, GradeLevel, GradeScale, Guardian, GuardianStudentLink, Incident, LessonSession, MessageDelivery, Payment, PeriodDefinition, PlacementStatus, ReportCardResult, ReportModule, Resource, ResourceAssignment, Schedule, School, SchoolNotificationTemplates, StaffAssignment, StaffManualPermissionAssignment, StaffMember, StaffPermissionAssignment, StaffPermissionProfile, StaffPermissionProfileBinding, StaffPermissionScopeDefaults, StaffRole, Student, StudentAcademicYearProfile, StudentCharge, StudentClassEnrollment, StudentDisciplinaryAction, StudentHealthProfile, StudentIncidentInvolvement, StudentNote, StudentPhotoSubmission, StudentServiceEnrollment, StudentSubjectEnrollment, StudentYearAccount, Subject, SubjectCategoryEntity, SubjectMatter, Teacher, TeacherAcademicYearProfile, TeacherAssignment, teacherCorrectionsQuerySchema, TeacherUnavailability } from '@edaya/core'
 import { CORE_ENTITY_KEYS } from '@edaya/service'
 import { z } from '@hono/zod-openapi'
 import * as commandResponseSchemas from '@/lib/school-api/schemas/command-responses'
@@ -80,6 +80,7 @@ function decoration(
 const apiEntityDecorations = {
   academicDisciplines: decoration('academic-disciplines', 'AcademicDiscipline', entitySchemas.academicDisciplineQuerySchema, entitySchemas.academicDisciplineResponseSchema, AcademicDiscipline, PUBLIC_DELETE),
   placementStatuses: decoration('placement-statuses', 'PlacementStatus', entitySchemas.placementStatusQuerySchema, entitySchemas.placementStatusResponseSchema, PlacementStatus, PUBLIC_DELETE),
+  staffRoles: decoration('staff-roles', 'StaffRole', entitySchemas.staffRoleQuerySchema, entitySchemas.staffRoleResponseSchema, StaffRole, PUBLIC_DELETE),
   studentAcademicYearProfiles: decoration('student-academic-year-profiles', 'StudentAcademicYearProfile', entitySchemas.studentAcademicYearProfileQuerySchema, entitySchemas.studentAcademicYearProfileResponseSchema, StudentAcademicYearProfile, COMMAND_ONLY),
   teacherAcademicYearProfiles: decoration('teacher-academic-year-profiles', 'TeacherAcademicYearProfile', entitySchemas.teacherAcademicYearProfileQuerySchema, entitySchemas.teacherAcademicYearProfileResponseSchema, TeacherAcademicYearProfile, COMMAND_ONLY),
 
@@ -232,6 +233,7 @@ export const coreCommands = [
   command('configure-subject', 'configureSubject', commandSchemas.subjectConfigCommandSchema),
   command('configure-academic-discipline', 'configureAcademicDiscipline', commandSchemas.configureAcademicDisciplineCommandSchema),
   command('configure-placement-status', 'configurePlacementStatus', commandSchemas.configurePlacementStatusCommandSchema),
+  command('configure-staff-role', 'configureStaffRole', commandSchemas.configureStaffRoleCommandSchema),
   command('upsert-student-academic-year-profile', 'upsertStudentAcademicYearProfile', commandSchemas.upsertStudentAcademicYearProfileCommandSchema),
   command('upsert-teacher-academic-year-profile', 'upsertTeacherAcademicYearProfile', commandSchemas.upsertTeacherAcademicYearProfileCommandSchema),
   command('remove-student-academic-year-profile', 'removeStudentAcademicYearProfile', commandSchemas.removeStudentAcademicYearProfileCommandSchema),
@@ -373,6 +375,7 @@ export const coreCommands = [
   command('remove-announcement-target', 'removeAnnouncementTarget', commandSchemas.removeAnnouncementTargetCommandSchema),
   command('add-target', 'addTarget', commandSchemas.addTargetCommandSchema),
   command('publish-announcement', 'publishAnnouncement', commandSchemas.publishAnnouncementCommandSchema),
+  command('archive-announcement', 'archiveAnnouncement', commandSchemas.archiveAnnouncementCommandSchema),
   command('record-delivery', 'recordDelivery', commandSchemas.recordDeliveryCommandSchema),
   command('materialize-deliveries', 'materializeDeliveries', commandSchemas.materializeDeliveriesCommandSchema),
   command('apply-delivery-event', 'applyDeliveryEvent', commandSchemas.applyDeliveryEventCommandSchema),

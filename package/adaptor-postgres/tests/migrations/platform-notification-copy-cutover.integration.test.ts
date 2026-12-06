@@ -10,10 +10,14 @@ import { migrationDirectory } from '../support/authorization-database'
 
 function storedDefaultEntry(key: typeof EVENT_NOTIFICATION_TEMPLATE_KEYS[number], flags: Record<string, boolean>) {
   const template = schoolEventTemplate(key, 'en')
+  // Pre-0076 family-feedback rows had plain `<p>${body}</p>` before link-rich email HTML was added.
+  const richBody = key === 'family_feedback.opened' || key === 'family_feedback.reminder'
+    ? `<p>${template.body}</p>`
+    : template.emailHtml
   return {
     ...flags,
     base_message: { title: template.title, body: template.body },
-    rich_message: { subject: template.emailSubject, body: template.emailHtml },
+    rich_message: { subject: template.emailSubject, body: richBody },
     simple_message: { body: template.smsBody },
   }
 }

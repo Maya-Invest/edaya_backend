@@ -4020,6 +4020,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/commands/configure-staff-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** configure-staff-role */
+        post: operations["commands.configureStaffRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/commands/upsert-student-academic-year-profile": {
         parameters: {
             query?: never;
@@ -6417,6 +6434,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/core/commands/archive-announcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** archive-announcement */
+        post: operations["commands.archiveAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/core/commands/record-delivery": {
         parameters: {
             query?: never;
@@ -7856,6 +7890,108 @@ export interface paths {
         put?: never;
         /** Batch delete PlacementStatus */
         post: operations["entities.placementStatuses.batchDelete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/entities/staff-roles/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List StaffRole */
+        post: operations["entities.staffRoles.list"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/entities/staff-roles/one": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find one StaffRole */
+        post: operations["entities.staffRoles.one"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/entities/staff-roles/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Count StaffRole */
+        post: operations["entities.staffRoles.count"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/entities/staff-roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get StaffRole */
+        get: operations["entities.staffRoles.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/entities/staff-roles/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete StaffRole */
+        post: operations["entities.staffRoles.delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/core/entities/staff-roles/batch-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Batch delete StaffRole */
+        post: operations["entities.staffRoles.batchDelete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17133,8 +17269,7 @@ export interface components {
             isActive: boolean;
             onboardingWizardCompletedAt?: unknown;
             onboardingMaxReachedStep?: number | null;
-            /** @enum {string|null} */
-            profileRole?: "directeur" | "deputy_director" | "studies_director" | "educateur" | "cpe" | "secretary" | "accountant" | "it_admin" | null;
+            profileRole?: string | null;
             createdAt?: unknown;
         };
         RegisterStaffMemberCommand: {
@@ -17164,8 +17299,7 @@ export interface components {
             isActive: boolean;
             onboardingWizardCompletedAt?: unknown;
             onboardingMaxReachedStep?: number | null;
-            /** @enum {string|null} */
-            profileRole?: "directeur" | "deputy_director" | "studies_director" | "educateur" | "cpe" | "secretary" | "accountant" | "it_admin" | null;
+            profileRole?: string | null;
             createdAt?: unknown;
             requestId: string;
             sendAccountInvitation?: boolean;
@@ -17222,8 +17356,7 @@ export interface components {
             phone?: string | null;
             onboardingWizardCompletedAt?: unknown;
             onboardingMaxReachedStep?: number | null;
-            /** @enum {string|null} */
-            profileRole?: "directeur" | "deputy_director" | "studies_director" | "educateur" | "cpe" | "secretary" | "accountant" | "it_admin" | null;
+            profileRole?: string | null;
             staffId: string;
         };
         RemoveStaffMemberCommand: {
@@ -18139,7 +18272,8 @@ export interface components {
             id: string;
             schoolId: string;
             studentId: string;
-            bloodType?: string | null;
+            /** @enum {string|null} */
+            bloodType?: "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-" | null;
             allergies?: string | null;
             emergencyProtocols?: string | null;
             createdAt?: unknown;
@@ -18148,7 +18282,8 @@ export interface components {
         UpsertStudentHealthProfileCommand: {
             id?: string;
             studentId: string;
-            bloodType?: string | null;
+            /** @enum {string|null} */
+            bloodType?: "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-" | null;
             allergies?: string | null;
             emergencyProtocols?: string | null;
             createdAt?: unknown;
@@ -18332,6 +18467,22 @@ export interface components {
             updatedAt?: unknown;
         };
         ConfigurePlacementStatusCommand: {
+            id: string;
+            shortName?: string | null;
+            name: string;
+            isActive?: boolean;
+        };
+        StaffRole: {
+            id: string;
+            schoolId: string;
+            shortName?: string;
+            name: string;
+            /** @default true */
+            isActive: boolean;
+            createdAt?: unknown;
+            updatedAt?: unknown;
+        };
+        ConfigureStaffRoleCommand: {
             id: string;
             shortName?: string | null;
             name: string;
@@ -18562,7 +18713,7 @@ export interface components {
             requestId: string;
             expectedRevision: number;
             /** @enum {string} */
-            action: "save" | "delete" | "assign";
+            action: "save" | "delete" | "assign" | "reorder";
             module?: {
                 id: string;
                 name: string;
@@ -18580,6 +18731,10 @@ export interface components {
                 subjectId: string;
                 moduleId: string | null;
                 order?: number;
+            }[];
+            moduleOrders?: {
+                moduleId: string;
+                order: number;
             }[];
         };
         ConfigureReportSettingsCommand: components["schemas"]["ReportConfigurationQuery"] & {
@@ -20785,6 +20940,9 @@ export interface components {
             description?: string | null;
             startDate: unknown;
             endDate: unknown;
+            startTime?: string | null;
+            endTime?: string | null;
+            location?: string | null;
             /** @enum {string} */
             kind: "holiday" | "break" | "event" | "other";
             /** @default false */
@@ -20805,6 +20963,9 @@ export interface components {
             description?: string | null;
             startDate: unknown;
             endDate: unknown;
+            startTime?: string | null;
+            endTime?: string | null;
+            location?: string | null;
             /** @enum {string} */
             kind: "holiday" | "break" | "event" | "other";
             /** @default false */
@@ -21004,6 +21165,9 @@ export interface components {
         PublishAnnouncementCommand: {
             announcementId: string;
             publishedAt?: string | null;
+        };
+        ArchiveAnnouncementCommand: {
+            announcementId: string;
         };
         MessageDelivery: {
             id: string;
@@ -23236,7 +23400,7 @@ export interface components {
                 $lt?: string;
                 $lte?: string;
             };
-            academicYearId?: string | {
+            shortName?: string | {
                 $eq?: string;
                 $ne?: string;
                 $in?: string[];
@@ -23247,7 +23411,7 @@ export interface components {
                 $lt?: string;
                 $lte?: string;
             };
-            studentId?: string | {
+            name?: string | {
                 $eq?: string;
                 $ne?: string;
                 $in?: string[];
@@ -23257,6 +23421,17 @@ export interface components {
                 $gte?: string;
                 $lt?: string;
                 $lte?: string;
+            };
+            isActive?: boolean | {
+                $eq?: boolean;
+                $ne?: boolean;
+                $in?: boolean[];
+                $nin?: boolean[];
+                $exists?: boolean;
+                $gt?: boolean;
+                $gte?: boolean;
+                $lt?: boolean;
+                $lte?: boolean;
             };
             $and?: components["schemas"]["Filter_60"][];
             $or?: components["schemas"]["Filter_60"][];
@@ -23304,7 +23479,7 @@ export interface components {
                 $lt?: string;
                 $lte?: string;
             };
-            teacherId?: string | {
+            studentId?: string | {
                 $eq?: string;
                 $ne?: string;
                 $in?: string[];
@@ -23318,6 +23493,63 @@ export interface components {
             $and?: components["schemas"]["Filter_61"][];
             $or?: components["schemas"]["Filter_61"][];
             $not?: components["schemas"]["Filter_61"];
+            $orderBy?: {
+                field: string;
+                /** @enum {string} */
+                direction: "asc" | "desc";
+            }[];
+            $limit?: number;
+            $offset?: number;
+        };
+        Filter_62: Record<string, never>;
+        Filter_62Query: {
+            id?: string | {
+                $eq?: string;
+                $ne?: string;
+                $in?: string[];
+                $nin?: string[];
+                $exists?: boolean;
+                $gt?: string;
+                $gte?: string;
+                $lt?: string;
+                $lte?: string;
+            };
+            schoolId?: string | {
+                $eq?: string;
+                $ne?: string;
+                $in?: string[];
+                $nin?: string[];
+                $exists?: boolean;
+                $gt?: string;
+                $gte?: string;
+                $lt?: string;
+                $lte?: string;
+            };
+            academicYearId?: string | {
+                $eq?: string;
+                $ne?: string;
+                $in?: string[];
+                $nin?: string[];
+                $exists?: boolean;
+                $gt?: string;
+                $gte?: string;
+                $lt?: string;
+                $lte?: string;
+            };
+            teacherId?: string | {
+                $eq?: string;
+                $ne?: string;
+                $in?: string[];
+                $nin?: string[];
+                $exists?: boolean;
+                $gt?: string;
+                $gte?: string;
+                $lt?: string;
+                $lte?: string;
+            };
+            $and?: components["schemas"]["Filter_62"][];
+            $or?: components["schemas"]["Filter_62"][];
+            $not?: components["schemas"]["Filter_62"];
             $orderBy?: {
                 field: string;
                 /** @enum {string} */
@@ -26778,8 +27010,8 @@ export interface components {
             $limit?: number;
             $offset?: number;
         };
-        Filter_62: Record<string, never>;
-        Filter_62Query: {
+        Filter_63: Record<string, never>;
+        Filter_63Query: {
             id?: string | {
                 $eq?: string;
                 $ne?: string;
@@ -26846,9 +27078,9 @@ export interface components {
                 $lt?: string | null;
                 $lte?: string | null;
             } | unknown;
-            $and?: components["schemas"]["Filter_62"][];
-            $or?: components["schemas"]["Filter_62"][];
-            $not?: components["schemas"]["Filter_62"];
+            $and?: components["schemas"]["Filter_63"][];
+            $or?: components["schemas"]["Filter_63"][];
+            $not?: components["schemas"]["Filter_63"];
             $orderBy?: {
                 field: string;
                 /** @enum {string} */
@@ -45019,6 +45251,84 @@ export interface operations {
             };
         };
     };
+    "commands.configureStaffRole": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description configure-staff-role payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfigureStaffRoleCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed configure-staff-role */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRole"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "commands.upsertStudentAcademicYearProfile": {
         parameters: {
             query?: never;
@@ -56017,6 +56327,84 @@ export interface operations {
             };
         };
     };
+    "commands.archiveAnnouncement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description archive-announcement payload */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ArchiveAnnouncementCommand"];
+            };
+        };
+        responses: {
+            /** @description Executed archive-announcement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Announcement"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "commands.recordDelivery": {
         parameters: {
             query?: never;
@@ -62697,6 +63085,499 @@ export interface operations {
             };
         };
     };
+    "entities.staffRoles.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description StaffRole query */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Filter_60Query"];
+            };
+        };
+        responses: {
+            /** @description Listed StaffRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRole"][];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "entities.staffRoles.one": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description StaffRole query */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Filter_60Query"];
+            };
+        };
+        responses: {
+            /** @description Found StaffRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRole"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description StaffRole not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "entities.staffRoles.count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description StaffRole query */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Filter_60Query"];
+            };
+        };
+        responses: {
+            /** @description Counted StaffRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        count: number;
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "entities.staffRoles.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fetched StaffRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRole"];
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description StaffRole not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "entities.staffRoles.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description StaffRole delete request */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CoreEntityDelete"];
+            };
+        };
+        responses: {
+            /** @description Deleted StaffRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "entities.staffRoles.batchDelete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description StaffRole batch delete request */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CoreEntityBatchDelete"];
+            };
+        };
+        responses: {
+            /** @description Batch deleted StaffRole */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Invalid request payload */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid authorization session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Access denied due to authorization policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Business rule violation */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusinessRuleViolationResponse"];
+                };
+            };
+            /** @description Internal server error occurred */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "entities.studentAcademicYearProfiles.list": {
         parameters: {
             query?: never;
@@ -62707,7 +63588,7 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60Query"];
+                "application/json": components["schemas"]["Filter_61Query"];
             };
         };
         responses: {
@@ -62785,7 +63666,7 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60Query"];
+                "application/json": components["schemas"]["Filter_61Query"];
             };
         };
         responses: {
@@ -62874,7 +63755,7 @@ export interface operations {
         /** @description StudentAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_60Query"];
+                "application/json": components["schemas"]["Filter_61Query"];
             };
         };
         responses: {
@@ -63040,7 +63921,7 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61Query"];
+                "application/json": components["schemas"]["Filter_62Query"];
             };
         };
         responses: {
@@ -63118,7 +63999,7 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61Query"];
+                "application/json": components["schemas"]["Filter_62Query"];
             };
         };
         responses: {
@@ -63207,7 +64088,7 @@ export interface operations {
         /** @description TeacherAcademicYearProfile query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_61Query"];
+                "application/json": components["schemas"]["Filter_62Query"];
             };
         };
         responses: {
@@ -83251,7 +84132,7 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62Query"];
+                "application/json": components["schemas"]["Filter_63Query"];
             };
         };
         responses: {
@@ -83329,7 +84210,7 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62Query"];
+                "application/json": components["schemas"]["Filter_63Query"];
             };
         };
         responses: {
@@ -83418,7 +84299,7 @@ export interface operations {
         /** @description Student Subject Enrollments query */
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["Filter_62Query"];
+                "application/json": components["schemas"]["Filter_63Query"];
             };
         };
         responses: {

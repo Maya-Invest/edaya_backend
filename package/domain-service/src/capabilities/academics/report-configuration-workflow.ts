@@ -13,10 +13,11 @@ export interface ReportConfigurationScope { gradeLevelId: string, academicYearId
 export interface ConfigureReportModulesInput extends ReportConfigurationScope {
   requestId: string
   expectedRevision: number
-  action: 'save' | 'delete' | 'assign'
+  action: 'save' | 'delete' | 'assign' | 'reorder'
   module?: Pick<ReportModuleInput, 'id' | 'name' | 'shortName' | 'order' | 'weightingMode' | 'explicitWeight'>
   moduleId?: string | null
   assignments?: Array<{ subjectId: string, moduleId: string | null, order?: number }>
+  moduleOrders?: Array<{ moduleId: string, order: number }>
 }
 export interface ConfigureReportSettingsInput extends ReportConfigurationScope {
   requestId: string
@@ -91,6 +92,15 @@ export class ReportConfigurationWorkflow {
             for (const subject of await repositories.subjects.forSchool!(level.schoolId).list({ reportModuleId: module.id }))
               await repositories.subjects.forSchool!(level.schoolId).save(subject.copyWith({ reportModuleId: null }))
             await scoped.delete(module.id)
+          }
+          else if (input.action === 'reorder') {
+            const moduleOrders = input.moduleOrders ?? []
+            if (new Set(moduleOrders.map(row => row.moduleId)).size !== moduleOrders.length)
+              throw new BusinessRuleViolationError('REPORT_MODULE_DUPLICATED', 'Specify each module once per reorder command')
+            for (const entry of moduleOrders) {
+              const existing = await requireModule(entry.moduleId)
+              await scoped.save(new ReportModule({ ...existing.data, order: entry.order }))
+            }
           }
           const assignments = input.assignments ?? []
           if (new Set(assignments.map(row => row.subjectId)).size !== assignments.length)

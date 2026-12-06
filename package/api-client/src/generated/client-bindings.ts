@@ -29,6 +29,19 @@ export const clientBindings = {
           "batchDelete": true
         }
       },
+      "staffRoles": {
+        "publicName": "staff-roles",
+        "schemaName": "StaffRole",
+        "allowDirectSave": false,
+        "publicOperations": {
+          "create": false,
+          "update": false,
+          "delete": true,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": true
+        }
+      },
       "studentAcademicYearProfiles": {
         "publicName": "student-academic-year-profiles",
         "schemaName": "StudentAcademicYearProfile",
@@ -1151,6 +1164,11 @@ export const clientBindings = {
         "requestSchemaName": "ConfigurePlacementStatusCommand",
         "responseSchemaName": "PlacementStatus"
       },
+      "configureStaffRole": {
+        "publicName": "configure-staff-role",
+        "requestSchemaName": "ConfigureStaffRoleCommand",
+        "responseSchemaName": "StaffRole"
+      },
       "upsertStudentAcademicYearProfile": {
         "publicName": "upsert-student-academic-year-profile",
         "requestSchemaName": "UpsertStudentAcademicYearProfileCommand",
@@ -1854,6 +1872,11 @@ export const clientBindings = {
       "publishAnnouncement": {
         "publicName": "publish-announcement",
         "requestSchemaName": "PublishAnnouncementCommand",
+        "responseSchemaName": "Announcement"
+      },
+      "archiveAnnouncement": {
+        "publicName": "archive-announcement",
+        "requestSchemaName": "ArchiveAnnouncementCommand",
         "responseSchemaName": "Announcement"
       },
       "recordDelivery": {

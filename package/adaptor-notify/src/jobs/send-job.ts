@@ -186,7 +186,15 @@ export async function sendJob(idempotencyKey: string, deps: SendJobDependencies)
           if (!await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel, status: 'sending', attempt_id: attemptId, destination: recipient.email, method: 'email', provider_message_id: null, failure_reason: 'EMAIL_DELIVERY_UNCERTAIN' }, leaseId))
             return
           submissionStarted = true
-          const mail = { plainText: job.body, correlation: { deliveryId: job.delivery_id, subjectId, schoolId: job.tenant }, ...businessMessage(job, metadata, recipient.email, attemptId, recipient.locale === 'en' ? 'en' : 'fr'), subject: job.email_subject ?? job.title, body: job.email_body ?? job.body }
+          const feedbackOrigin = deps.webappOrigin?.trim().replace(/\/+$/, '') || 'https://app.edayaplus.com'
+          const { route: rawRoute } = metadata ?? {}
+          const routePath = typeof rawRoute === 'string' && rawRoute.startsWith('/') ? rawRoute : '/inbox/avis'
+          const feedbackUrl = `${feedbackOrigin}${routePath}`
+          const rawEmailBody = job.email_body ?? job.body
+          const resolvedEmailBody = rawEmailBody.includes('{{feedbackUrl}}')
+            ? rawEmailBody.replaceAll('{{feedbackUrl}}', feedbackUrl)
+            : rawEmailBody
+          const mail = { plainText: job.body, correlation: { deliveryId: job.delivery_id, subjectId, schoolId: job.tenant }, ...businessMessage(job, metadata, recipient.email, attemptId, recipient.locale === 'en' ? 'en' : 'fr'), subject: job.email_subject ?? job.title, body: resolvedEmailBody }
           const submission = invitation ? await bounded(deps.adapters?.invitationEmail?.sendInvitationEmail(invitationMessage(deps.openInvitationToken, deps.webappOrigin, job, metadata, recipient.email, attemptId)) ?? Promise.resolve(undefined)) : await bounded(deps.adapters?.businessEmail?.sendBusinessEmail(mail) ?? Promise.resolve(undefined))
           if (submission?.status === 'rejected') {
             if (!await upsertJobRecipient(deps.sql, { idempotency_key: idempotencyKey, subject_id: subjectId, channel, status: submission.retryable ? 'failed' : 'rejected', provider_message_id: null, failure_reason: submission.reason }, leaseId))

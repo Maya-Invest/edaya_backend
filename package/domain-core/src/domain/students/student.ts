@@ -10,6 +10,9 @@ export enum StudentStatus {
   Archived = 'archived',
 }
 
+export const VALID_STUDENT_GENDERS = ['M', 'F', 'Male', 'Female', 'Masculin', 'Féminin'] as const
+export type StudentGender = (typeof VALID_STUDENT_GENDERS)[number]
+
 export const studentSchema = z.object({
   id: z.string().trim().min(1, 'id must not be blank'),
   schoolId: z.string().trim().min(1, 'schoolId must not be blank'),
@@ -17,7 +20,7 @@ export const studentSchema = z.object({
   sourceFullName: z.string().refine(v => v.trim().length > 0).nullable().optional().transform(v => v === null ? undefined : v),
   firstName: z.string().trim().min(1, 'firstName must not be blank'),
   lastName: z.string().trim().min(1, 'lastName must not be blank'),
-  gender: z.string().trim().min(1, 'gender must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
+  gender: z.string().trim().min(1, 'gender must not be blank').pipe(z.enum(VALID_STUDENT_GENDERS)).nullable().optional().transform(v => v === null ? undefined : v),
   birthDate: zodDate().nullable().optional().transform(v => v === null ? undefined : v),
   placeOfBirth: z.string().trim().min(1, 'placeOfBirth must not be blank').nullable().optional().transform(v => v === null ? undefined : v),
   nationality: z.string().trim().min(1, 'nationality must not be blank').nullable().optional().transform(v => v === null ? undefined : v),

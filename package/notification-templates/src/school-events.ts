@@ -70,12 +70,28 @@ const SCHOOL_EVENT_TEXT: Record<EventNotificationTemplateKey, Localized<PlainEve
     en: { title: 'Photo not approved — {{studentName}}', body: '{{rejectionReason}}' },
   },
   'family_feedback.opened': {
-    fr: { title: '{{schoolName}} — {{campaignTitle}}', body: 'Votre avis est demandé pour {{targetCount}} matière(s) avant le {{closesAtLabel}}.' },
-    en: { title: '{{schoolName}} — {{campaignTitle}}', body: 'Your family feedback is requested for {{targetCount}} subject(s) before {{closesAtLabel}}.' },
+    fr: {
+      title: '{{schoolName}} — {{campaignTitle}}',
+      body: 'Votre avis est demandé pour {{targetCount}} matière(s) avant le {{closesAtLabel}}.',
+      emailHtml: '<p>Votre avis est demandé pour {{targetCount}} matière(s) avant le {{closesAtLabel}}.</p><p><a href="{{feedbackUrl}}">Donner mon avis</a></p>',
+    },
+    en: {
+      title: '{{schoolName}} — {{campaignTitle}}',
+      body: 'Your family feedback is requested for {{targetCount}} subject(s) before {{closesAtLabel}}.',
+      emailHtml: '<p>Your family feedback is requested for {{targetCount}} subject(s) before {{closesAtLabel}}.</p><p><a href="{{feedbackUrl}}">Submit feedback</a></p>',
+    },
   },
   'family_feedback.reminder': {
-    fr: { title: 'Rappel : {{campaignTitle}}', body: 'Il reste {{pendingCount}} questionnaire(s) à remplir avant le {{closesAtLabel}}.' },
-    en: { title: 'Reminder: {{campaignTitle}}', body: '{{pendingCount}} pending feedback form(s) remaining before {{closesAtLabel}}.' },
+    fr: {
+      title: 'Rappel : {{campaignTitle}}',
+      body: 'Il reste {{pendingCount}} questionnaire(s) à remplir avant le {{closesAtLabel}}.',
+      emailHtml: '<p>Il reste {{pendingCount}} questionnaire(s) à remplir avant le {{closesAtLabel}}.</p><p><a href="{{feedbackUrl}}">Compléter mon avis</a></p>',
+    },
+    en: {
+      title: 'Reminder: {{campaignTitle}}',
+      body: '{{pendingCount}} pending feedback form(s) remaining before {{closesAtLabel}}.',
+      emailHtml: '<p>{{pendingCount}} pending feedback form(s) remaining before {{closesAtLabel}}.</p><p><a href="{{feedbackUrl}}">Complete feedback</a></p>',
+    },
   },
   'family_feedback.published': {
     fr: { title: 'Avis des familles publiés — {{campaignTitle}}', body: 'Les résultats agrégés de {{targetCount}} évaluation(s) classe/matière sont disponibles.' },
