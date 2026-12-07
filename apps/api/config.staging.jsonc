@@ -42,7 +42,7 @@
   "ALLOW_PUBLIC_SCHOOL_REGISTRATION": "true",
   "ACCOUNT_INVITATIONS_ENABLED": "true",
   "PROFILE_PHOTO_MAX_BYTES": "1048576",
-  "PLATFORM_BOOTSTRAP_EMAILS": "",
+  "PLATFORM_BOOTSTRAP_EMAILS": "atoumbre@maya-invest.ca,teny.yann@maya-invest.ca,patrick.tete@maya-invest.ca",
   "R2_BUCKET_NAME": "edaya-staging",
   "ACCOUNT_SECURITY_KEY_VERSION": "v1",
   "R2_ENDPOINT": "https://909d0c6bd332023be902a0e432d2bed7.r2.cloudflarestorage.com"
