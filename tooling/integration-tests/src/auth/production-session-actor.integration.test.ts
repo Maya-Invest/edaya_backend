@@ -11,7 +11,7 @@ import { createTestApp } from '../utils/test-adapter'
 
 describeIntegration('production session actor', () => {
   async function fixture(emailVerified = true, subjectId = 'admin-user') {
-    const { schoolRepositories: repos } = await createTestApp(createStaffActorMetadata({ schoolId: 'school', staffMemberId: 'admin', subjectId: 'admin-user', requestId: 'test', authenticatedAt: new Date() }))
+    const { schoolRepositories: repos, app: service } = await createTestApp(createStaffActorMetadata({ schoolId: 'school', staffMemberId: 'admin', subjectId: 'admin-user', requestId: 'test', authenticatedAt: new Date() }))
     await repos.schools.save(new School(withShortName({ id: 'school', name: 'School', timeZone: 'UTC' })))
     for (const [id, schoolId] of [['selected', 'school'], ['other', 'school'], ['foreign', 'elsewhere']] as const) {
       await repos.academicYears.save(new AcademicYear(withShortName({ id, schoolId, name: id, startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31'), status: 'published' })))
@@ -30,7 +30,7 @@ describeIntegration('production session actor', () => {
     }
     const app = new Hono<AppBindings>()
     app.use(async (c, next) => {
-      c.set('schoolApp', { repositories: repos } as AppBindings['Variables']['schoolApp'])
+      c.set('schoolApp', { repositories: repos, atomicExecution: service.baseService.atomicExecution } as AppBindings['Variables']['schoolApp'])
       await next()
     })
     app.use(createDependenciesInjection([createSessionActorDependency(() => identityClient)]))

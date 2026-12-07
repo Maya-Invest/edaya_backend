@@ -3,10 +3,16 @@ import { sql } from 'drizzle-orm'
 
 /** Tables cleared in dependency-safe order (children before parents where practical). */
 export const CLEAR_TABLE_ORDER = [
+  'platform_usage_daily',
+  'administration_records',
+  'platform_command_outbox',
+  'platform_command_audit',
+  'platform_command_receipts',
   'auto_billing_runs',
   'student_academic_year_profiles',
   'teacher_academic_year_profiles',
   'placement_statuses',
+  'staff_roles',
   'academic_disciplines',
   'conversation_reads',
   'conversation_messages',
@@ -14,10 +20,14 @@ export const CLEAR_TABLE_ORDER = [
   'teacher_corrections',
   'teacher_workflow_states',
   'family_feedback_comment_read_audit',
+  'notification_inspection_read_audit',
   'family_feedback_responses',
   'family_feedback_snapshots',
   'family_feedback_slots',
+  'family_feedback_targets',
+  'family_feedback_campaign_classes',
   'family_feedback_campaigns',
+  'family_feedback_templates',
   'private_file_references',
   'attachment_uploads',
   'cron_occurrences',
@@ -33,6 +43,7 @@ export const CLEAR_TABLE_ORDER = [
   's2s_clients',
   'platform_users',
   'account_invitations',
+  'school_notification_copy_archive',
   'school_notification_templates',
   'student_incident_involvements',
   'student_disciplinary_actions',
@@ -46,13 +57,13 @@ export const CLEAR_TABLE_ORDER = [
   'student_class_enrollments',
   'report_card_results',
   'assessment_results',
-  'activity_enrollments',
-  'activities',
   'class_subject_progress',
   'class_subject_matters',
   'class_subjects',
   'assessments',
   'attendance_records',
+  'attendance_records_archive',
+  'attendance_sheets',
   'message_deliveries',
   'announcement_targets',
   'announcements',
@@ -67,7 +78,6 @@ export const CLEAR_TABLE_ORDER = [
   'staff_assignments',
   'calendar_events',
   'lesson_sessions',
-  'activity_sessions',
   'schedules',
   'subject_matters',
   'class_groups',
@@ -89,14 +99,9 @@ export const CLEAR_TABLE_ORDER = [
   'private_file_objects',
   'resources',
   'schools',
-  'consortiums',
 ] as const
 
 export async function clearAllTables(db: { execute: (query: SQL) => Promise<unknown> }): Promise<void> {
-  // An explicit whole-school reset also discards allocation history. Ordinary
-  // profile deletion never calls this operation and retains retired claims.
-  await db.execute(sql`DELETE FROM human_identifier_claims`)
-  await db.execute(sql`DELETE FROM human_identifier_counters`)
   for (const table of CLEAR_TABLE_ORDER) {
     await db.execute(sql.raw(`DELETE FROM ${table}`))
   }

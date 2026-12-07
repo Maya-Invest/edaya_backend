@@ -2,7 +2,7 @@ import type { HttpSeedClient } from '../../../transport/http/client'
 import type { CoreHttpRequestOptions } from '../../../transport/http/core-entity'
 import type { TeachersSeedPort } from '../port'
 import { withSeedPortError } from '../../../support/seed-port-error'
-import { postCoreCommand, postEntitySave } from '../../../transport/http/core-entity'
+import { postCoreCommand } from '../../../transport/http/core-entity'
 
 export interface CreateHttpTeachersSeedPortOptions {
   client: HttpSeedClient
@@ -26,7 +26,7 @@ export function createHttpTeachersSeedPort(
       })
     }),
     saveTeacherAssignment: record => withSeedPortError('teachers.saveTeacherAssignment', async () => {
-      await postEntitySave(requestOptions, 'teacherAssignments', record)
+      await postCoreCommand(requestOptions, 'assignTeacher', record)
     }),
   }
 }

@@ -7,7 +7,6 @@ import { parseDomain, zodDate } from '../shared/utils'
 import { optionalHumanIdentifierSchema, shortNameSchema } from '../shared/visible-identification'
 
 import { STAFF_ACCOUNT_KINDS } from './staff-account-kind'
-import { STAFF_PROFILE_ROLES } from './staff-profile-role'
 
 function refineStaffMember(data: {
   accountKind?: StaffAccountKind
@@ -73,7 +72,7 @@ export const staffMemberBaseSchema = z.object({
   isActive: z.boolean().default(true),
   onboardingWizardCompletedAt: zodDate().nullable().optional().transform(v => v === null ? undefined : v),
   onboardingMaxReachedStep: z.number().int().min(1).max(4).nullable().optional().transform(v => v === null ? undefined : v),
-  profileRole: z.enum(STAFF_PROFILE_ROLES).nullable().optional().transform(v => v === null ? undefined : v),
+  profileRole: z.string().trim().min(1, 'profileRole must not be blank').max(80).nullable().optional().transform(v => v === null ? undefined : v),
   createdAt: zodDate().default(() => new Date()),
 })
 

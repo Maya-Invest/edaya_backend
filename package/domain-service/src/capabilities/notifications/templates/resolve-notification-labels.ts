@@ -1,6 +1,8 @@
 import type { CalendarEvent } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import { CalendarEventScopeKind } from '@edaya/core'
+import { labelWholeSchool } from './format-notification-variables'
 
 export async function resolveClassGroupName(
   repositories: Partial<Pick<SchoolRepositories, 'classGroups'>>,
@@ -46,10 +48,11 @@ export async function resolveSubjectNameFromClassSubject(
 export async function resolveCalendarEventScopeLabel(
   repositories: Partial<Pick<SchoolRepositories, 'classGroups' | 'gradeLevels'>>,
   event: Pick<CalendarEvent, 'scopeKind' | 'scopeId'>,
+  locale?: NotificationLocale,
 ): Promise<string> {
   switch (event.scopeKind) {
     case CalendarEventScopeKind.School:
-      return 'Whole school'
+      return labelWholeSchool(locale)
     case CalendarEventScopeKind.ClassGroup:
       return resolveClassGroupName(repositories, event.scopeId)
     case CalendarEventScopeKind.GradeLevel: {

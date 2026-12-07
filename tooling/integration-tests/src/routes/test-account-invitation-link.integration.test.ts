@@ -1,248 +1,251 @@
-import type { Hono } from 'hono'
-import type { AppBindings } from '@/http/types'
-import type { ApiSchoolApplication } from '@/lib/school-api/application'
-import { createSchoolBootstrapActor } from '@edaya/authorization'
-import {
-  MINIMAL_AUTH_FIXTURE_STAFF_EMAIL,
-  MINIMAL_AUTH_FIXTURE_STAFF_ID,
-} from '@edaya/fixtures/meta/dev-auth-fixtures'
+import type { InvitationMessage } from '@edaya/core'
+import type { components } from '@maya-invest/edaya-api-client/schema'
+import type { SQL } from 'drizzle-orm'
+import { buildNotifyJobId, createNotifyInvitationDeliveryPort, createNotifyRuntime, createNotifySqlFromDrizzle, recordSchoolPhoneReceipt, sendJob } from '@edaya/adaptor-notify'
+import { transactionContext } from '@edaya/adaptor-postgres'
+import { createSchoolBootstrapActor, createSystemActorMetadata } from '@edaya/authorization'
+import { AccountInvitation, AccountInvitationContactChannel, AccountInvitationStatus, Guardian, SchoolNotificationTemplates, StaffMember, Teacher } from '@edaya/core'
+import { MINIMAL_AUTH_FIXTURE_STAFF_ID } from '@edaya/fixtures/meta/dev-auth-fixtures'
 import { SEED_SCHOOL_ID } from '@edaya/fixtures/shared/ids'
-import { expect, it } from 'bun:test'
-import { humanFixture } from '../../../test-support/human-fixtures'
-import {
-  createAppRequest,
-  grantAccessControlAssign,
-  signInWithBearerThroughApp,
-  signUpAuthUser,
-} from '../support/api-route-harness'
+import { resolveInvitationDispatchRecipient } from '@edaya/service'
+import { createSchoolClient } from '@maya-invest/edaya-api-client'
+import { expect, it, spyOn } from 'bun:test'
+import { createAppRequest, grantAccessControlAssign } from '../support/api-route-harness'
 import { describeWithStaffSchool } from '../support/seeded-route-test-context'
 
-const INVITEE_EMAIL = 'p.martin.invite-e2e@school.edu'
-const UNLINKED_STAFF_ID = 'st-invite-e2e'
-const RESEND_STAFF_ID = 'st-invite-resend'
-
-async function registerUnlinkedStaff(
-  application: ApiSchoolApplication,
-  input: { id: string, email: string, firstName: string, lastName: string },
-) {
-  const bootstrapActor = createSchoolBootstrapActor({
-    schoolId: SEED_SCHOOL_ID,
-    requestId: `register-${input.id}`,
-  })
-  const service = application.forActor(bootstrapActor)
-  await humanFixture({
-    id: input.id,
-    schoolId: SEED_SCHOOL_ID,
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email: input.email,
-  }).then(prepared => service.setupWorkflow.registerStaffMember(prepared))
-}
-
-async function sendStaffInvitation(
-  app: Hono<AppBindings>,
-  authHeaders: (email?: string) => Promise<Record<string, string>>,
-  targetId: string,
-  contactValue: string,
-) {
-  const response = await app.request(createAppRequest('/core/commands/send-account-invitation', {
-    method: 'POST',
-    headers: await authHeaders(MINIMAL_AUTH_FIXTURE_STAFF_EMAIL),
-    body: JSON.stringify({
-      kind: 'staff',
-      targetId,
-      contactChannel: 'email',
-      contactValue,
-    }),
-  }))
-
-  expect(response.status).toBe(200)
-  return await response.json() as {
-    invitation: { id: string, status: string, targetId: string }
-    token: string
-  }
-}
-
-async function previewInvitation(app: Hono<AppBindings>, token: string) {
-  const response = await app.request(createAppRequest(
-    `/public/invitations/${encodeURIComponent(token)}`,
-  ))
-  return {
-    status: response.status,
-    body: await response.json() as {
-      status: string
-      kind: string
-      targetId: string
-      inviteeName: string
-      schoolName: string
-      contactEmail: string
-      authAccountExists?: boolean
-    },
-  }
-}
-
-describeWithStaffSchool('account invitation public link flow', (getContext) => {
-  it('sends an invitation, previews the link, and accepts it end-to-end', async () => {
+describeWithStaffSchool('public invitation codes', (getContext) => {
+  it('joins each invited role through the generated client with one addressed message and no OTP', async () => {
     const { app, runtime, application, authHeaders } = getContext()
     await grantAccessControlAssign(application, MINIMAL_AUTH_FIXTURE_STAFF_ID)
-    await registerUnlinkedStaff(application, {
-      id: UNLINKED_STAFF_ID,
-      email: INVITEE_EMAIL,
-      firstName: 'Paul',
-      lastName: 'Martin',
+    const base = application.forActor(createSchoolBootstrapActor({ schoolId: SEED_SCHOOL_ID, requestId: 'fixture-invite' })).baseService
+    const templates = await base.templateService.resolveTemplateDocument(SEED_SCHOOL_ID)
+    await application.repositories.schoolNotificationTemplates.save(new SchoolNotificationTemplates({ ...templates, schoolId: SEED_SCHOOL_ID, phonePolicy: { invitation: { allowed: ['whatsapp', 'sms'], default: 'whatsapp' }, business: { allowed: [], default: null } } }))
+    const writer = base.invitationDelivery
+    const originalMethods = writer.phoneMethods
+    const captured: { method: string, message: InvitationMessage }[] = []
+    const submit = (method: string) => async (message: InvitationMessage) => {
+      expect(transactionContext.getStore()).toBeUndefined()
+      captured.push({ method, message })
+      return { status: 'accepted' as const, providerMessageId: message.attemptId }
+    }
+    const sql = createNotifySqlFromDrizzle({
+      execute: (query: SQL) => base.atomicExecution.execute(() => (transactionContext.getStore() as { execute: (query: SQL) => Promise<unknown> }).execute(query)),
     })
-
-    const { token, invitation } = await sendStaffInvitation(
-      app,
-      authHeaders,
-      UNLINKED_STAFF_ID,
-      INVITEE_EMAIL,
-    )
-
-    expect(token.length).toBeGreaterThan(20)
-    expect(invitation.status).toBe('pending')
-    expect(invitation.targetId).toBe(UNLINKED_STAFF_ID)
-
-    const preview = await previewInvitation(app, token)
-    expect(preview.status).toBe(200)
-    expect(preview.body.status).toBe('pending')
-    expect(preview.body.kind).toBe('staff')
-    expect(preview.body.targetId).toBe(UNLINKED_STAFF_ID)
-    expect(preview.body.inviteeName).toContain('Paul')
-    expect(preview.body.contactEmail).toBe(INVITEE_EMAIL)
-    expect(preview.body).not.toHaveProperty('authAccountExists')
-
-    await signUpAuthUser(runtime, {
-      email: INVITEE_EMAIL,
-      name: 'Paul Martin',
-    })
-    const inviteeAccessToken = await signInWithBearerThroughApp(app, { email: INVITEE_EMAIL })
-
-    const acceptResponse = await app.request(createAppRequest(
-      `/public/invitations/${encodeURIComponent(token)}/accept`,
-      {
-        method: 'POST',
-        headers: {
-          authorization: `Bearer ${inviteeAccessToken}`,
-        },
+    const dispatchActor = createSystemActorMetadata({ schoolId: SEED_SCHOOL_ID, requestId: 'fixture-dispatch', systemId: 'invitation-dispatch', reason: 'Resolve current invitation delivery' })
+    const runtimeOutbox = createNotifyRuntime({
+      sql,
+      env: {},
+      openInvitationToken: base.invitationSecurity.open,
+      webappOrigin: 'https://app.edayaplus.com',
+      email: { send: async () => { throw new Error('Unexpected generic transport') } },
+      sms: { implemented: true, send: async () => { throw new Error('Unexpected generic transport') } },
+      adapters: {
+        businessPhone: {},
+        invitationEmail: { sendInvitationEmail: submit('email') },
+        invitationPhone: { sms: { supports: () => true, sendInvitationPhone: submit('sms') }, whatsapp: { supports: () => true, sendInvitationPhone: submit('whatsapp') } },
       },
-    ))
-
-    expect(acceptResponse.status).toBe(200)
-
-    const acceptBody = await acceptResponse.json() as {
-      kind: string
-      entity: { id: string, subjectId: string }
+      resolveInvitationRecipient: request => resolveInvitationDispatchRecipient(application.forActor(dispatchActor).baseService, request),
+    })
+    const outbox = createNotifyInvitationDeliveryPort(runtimeOutbox)
+    writer.phoneMethods = outbox.phoneMethods
+    const delivery = spyOn(writer, 'deliver').mockImplementation(outbox.deliver)
+    const deliveredLink = async (id: string) => {
+      const job = buildNotifyJobId('invitation', SEED_SCHOOL_ID, id)
+      await sendJob(job, runtimeOutbox)
+      await sendJob(job, runtimeOutbox)
+      const packets = captured.filter(packet => packet.message.invitationId === id)
+      expect(packets).toHaveLength(1)
+      return packets[0]!.message
     }
-    expect(acceptBody.kind).toBe('staff')
-    expect(acceptBody.entity.id).toBe(UNLINKED_STAFF_ID)
-    expect(acceptBody.entity.subjectId).toBeTruthy()
-
-    const linkedStaff = await application.repositories.staffMembers.findById(UNLINKED_STAFF_ID)
-    expect(linkedStaff?.subjectId).toBe(acceptBody.entity.subjectId)
-
-    const acceptedPreview = await previewInvitation(app, token)
-    expect(acceptedPreview.status).toBe(200)
-    expect(acceptedPreview.body.status).toBe('accepted')
-  })
-
-  it('revokes the previous link when an invitation is resent', async () => {
-    const { app, application, authHeaders } = getContext()
-    await grantAccessControlAssign(application, MINIMAL_AUTH_FIXTURE_STAFF_ID)
-    await registerUnlinkedStaff(application, {
-      id: RESEND_STAFF_ID,
-      email: 'resend.invite-e2e@school.edu',
-      firstName: 'Rita',
-      lastName: 'Martin',
+    const identity = await runtime.getIdentityRuntime!()
+    const otp = spyOn(identity.accounts, 'begin')
+    const staffHeaders = await authHeaders()
+    const client = (headers: Record<string, string> = {}) => createSchoolClient<components['schemas']>({
+      async request<T>(method: string, path: string, options?: { body?: unknown }) {
+        const response = await app.request(createAppRequest(path, { method, headers: { 'content-type': 'application/json', 'x-edaya-client': 'native', ...headers }, ...(options?.body ? { body: JSON.stringify(options.body) } : {}) }))
+        const body = await response.json()
+        if (response.status !== 200)
+          throw new Error(`${response.status} ${JSON.stringify(body)}`)
+        return body as T
+      },
     })
-
-    const first = await sendStaffInvitation(
-      app,
-      authHeaders,
-      RESEND_STAFF_ID,
-      'resend.invite-e2e@school.edu',
-    )
-
-    const resendResponse = await app.request(createAppRequest('/core/commands/resend-account-invitation', {
-      method: 'POST',
-      headers: await authHeaders(MINIMAL_AUTH_FIXTURE_STAFF_EMAIL),
-      body: JSON.stringify({ invitationId: first.invitation.id }),
-    }))
-    expect(resendResponse.status).toBe(200)
-
-    const resent = await resendResponse.json() as {
-      invitation: { id: string, status: string }
-      token: string
+    const credentials: string[] = []
+    try {
+      expect((await app.request(createAppRequest('/public/invitations/legacy-link'))).status).toBe(404)
+      expect((await app.request(createAppRequest('/public/invitations/legacy-link/accept', { method: 'POST', headers: staffHeaders }))).status).toBe(404)
+      expect(identity.env.ALLOW_PUBLIC_ACCOUNT_REGISTRATION).not.toBe(true)
+      const retired = await app.request(createAppRequest('/core/commands/send-account-invitation', {
+        method: 'POST',
+        headers: { ...staffHeaders, 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'student', targetId: 'retired-student', contactValue: 'former@example.test' }),
+      }))
+      expect(retired.status).toBe(422)
+      expect(await application.repositories.accountInvitations.count({ targetId: 'retired-student' })).toBe(0)
+      const legacyContact = 'former@example.test'
+      const legacyToken = base.invitationSecurity.generate()
+      const legacy = new AccountInvitation({
+        id: 'retired-invitation',
+        schoolId: SEED_SCHOOL_ID,
+        kind: 'student',
+        targetId: 'retired-student',
+        createdByStaffId: MINIMAL_AUTH_FIXTURE_STAFF_ID,
+        status: AccountInvitationStatus.Revoked,
+        contactChannel: AccountInvitationContactChannel.Email,
+        contactValue: legacyContact,
+        expiresAt: new Date(Date.now() + 60000),
+        tokenHash: base.invitationSecurity.digest(legacyToken),
+      })
+      await application.repositories.accountInvitations.save(legacy)
+      const oldClaim = base.invitationSecurity.seal('invitation-claim', JSON.stringify({
+        id: legacy.id,
+        redemptionId: crypto.randomUUID(),
+        expiresAt: legacy.expiresAt.getTime(),
+        register: true,
+      }))
+      await expect(client().public.verifyInvitationClaim({ token: legacyToken })).rejects.toThrow('invalid_invitation')
+      await expect(client().public.completeInvitationClaim({ claim: oldClaim, requestId: crypto.randomUUID() })).rejects.toThrow('invalid_invitation')
+      await expect(client(staffHeaders).commands.resendAccountInvitation({ invitationId: legacy.id })).rejects.toThrow('INVITATION_KIND_RETIRED')
+      expect(await identity.accounts.invitationAccountExists('email', legacyContact)).toBe(false)
+      expect(captured).toHaveLength(0)
+      for (const [index, kind] of (['staff', 'teacher', 'guardian'] as const).entries()) {
+        const record = { id: `code-invite-${kind}`, schoolId: SEED_SCHOOL_ID, firstName: 'Invited', lastName: kind }
+        const phoneMethod = kind === 'teacher' ? 'sms' : kind === 'guardian' ? 'whatsapp' : undefined
+        const contact = phoneMethod ? `+225070100000${index}` : `${kind}@code-invite.example`
+        if (kind === 'staff')
+          await application.repositories.staffMembers.save(new StaffMember({ ...record, notificationEmail: 'business@example.test' }))
+        if (kind === 'teacher')
+          await application.repositories.teachers.save(new Teacher({ ...record, notificationPhone: '+2250700000011' }))
+        if (kind === 'guardian')
+          await application.repositories.guardians.save(new Guardian(record))
+        const missingContact = await app.request(createAppRequest('/core/commands/send-account-invitation', {
+          method: 'POST',
+          headers: { ...staffHeaders, 'content-type': 'application/json' },
+          body: JSON.stringify({ kind, targetId: record.id, contactChannel: phoneMethod ? 'phone' : 'email', phoneMethod }),
+        }))
+        expect(missingContact.status).toBe(422)
+        expect(await application.repositories.accountInvitations.count({ targetId: record.id })).toBe(0)
+        const issued = await client(staffHeaders).commands.sendAccountInvitation({ kind, targetId: record.id, contactValue: contact, contactChannel: phoneMethod ? 'phone' : 'email', phoneMethod })
+        expect(captured).toHaveLength(index)
+        const delivered = await deliveredLink(issued.invitation.id)
+        const token = delivered.invitationToken
+        expect(delivered.inviteUrl).toBe(`https://app.edayaplus.com/invite/${kind}/${encodeURIComponent(token)}`)
+        expect(captured).toHaveLength(index + 1)
+        expect(captured[index]!.message.destination).toBe(contact)
+        expect(captured[index]!.method).toBe(phoneMethod ?? 'email')
+        expect((await application.repositories.accountInvitations.findById(issued.invitation.id))?.data.deliveryStatus).toBe('submitted')
+        if (phoneMethod === 'whatsapp') {
+          const attemptId = captured[index]!.message.attemptId
+          for (const [receipt, expected] of [['failed', 'failed'], ['failed', 'failed'], ['sent', 'failed'], ['delivered', 'submitted'], ['failed', 'submitted']] as const) {
+            await recordSchoolPhoneReceipt(sql, { id: `${attemptId}-${receipt}`, attemptId, messageId: attemptId, destination: contact, status: receipt, timestamp: Date.now() })
+            const current = await application.repositories.accountInvitations.findById(issued.invitation.id)
+            expect(current?.data.deliveryStatus).toBe(expected)
+            expect(current?.isPending()).toBe(true)
+          }
+        }
+        const channel = phoneMethod ? 'phone' : 'email'
+        expect(JSON.stringify(issued)).not.toContain(token)
+        expect(issued).not.toHaveProperty('token')
+        const recipient = client().public
+        await expect(recipient.verifyInvitationClaim({ token: `${token}invalid` })).rejects.toThrow('invalid_invitation')
+        const review = await recipient.verifyInvitationClaim({ token })
+        expect(review).toMatchObject({ kind, action: 'register' })
+        expect(await identity.accounts.invitationAccountExists(channel, contact)).toBe(false)
+        const request = { claim: review.claim, requestId: crypto.randomUUID() }
+        if (index === 1) {
+          const wrong = client({ authorization: `Bearer ${credentials[0]}` }).public
+          const mismatchReview = await wrong.verifyInvitationClaim({ token })
+          expect(mismatchReview.action).toBe('switch_account')
+          expect(mismatchReview.currentAccountMaskedContact).toBeTruthy()
+          await expect(wrong.completeInvitationClaim(request)).rejects.toThrow('invitation_account_mismatch')
+          expect(await identity.accounts.invitationAccountExists(channel, contact)).toBe(false)
+        }
+        if (kind === 'teacher') {
+          const revoke = spyOn(writer, 'revoke').mockImplementationOnce(async () => {
+            throw new Error('simulated School rollback after Identity preparation')
+          })
+          try {
+            await expect(recipient.completeInvitationClaim(request)).rejects.toThrow('500')
+            expect(await identity.accounts.invitationAccountExists(channel, contact)).toBe(false)
+            const fresh = await recipient.verifyInvitationClaim({ token })
+            expect(fresh.action).toBe('register')
+            request.claim = fresh.claim
+            request.requestId = crypto.randomUUID()
+            expect((await application.repositories.accountInvitations.findById(issued.invitation.id))?.isPending()).toBe(true)
+            expect((await application.repositories.teachers.findById(record.id))?.subjectId).toBeUndefined()
+          }
+          finally { revoke.mockRestore() }
+        }
+        if (kind === 'guardian') {
+          const finish = spyOn(identity.accounts, 'finishInvitation').mockImplementationOnce(async () => {
+            throw new Error('simulated interruption')
+          })
+          try {
+            await expect(recipient.completeInvitationClaim(request)).rejects.toThrow('500')
+            expect((await application.repositories.accountInvitations.findById(issued.invitation.id))?.status).toBe(AccountInvitationStatus.Accepted)
+          }
+          finally { finish.mockRestore() }
+          const recovered = await recipient.verifyInvitationClaim({ token })
+          expect(recovered.action).toBe('register')
+          request.claim = recovered.claim
+          request.requestId = crypto.randomUUID()
+        }
+        const accepted = await recipient.completeInvitationClaim(request)
+        credentials.push(accepted.token!)
+        expect(accepted.state).toBe('accepted')
+        expect(accepted.token).toBeTruthy()
+        const session = await identity.accounts.getSession(accepted.token!)
+        expect(session.account.identifiers.map(i => i.value)).toEqual([contact])
+        expect((await application.repositories.accountInvitations.findById(issued.invitation.id))?.acceptedSubjectId).toBe(session.account.id)
+        expect((await recipient.completeInvitationClaim(request)).token).toBe(accepted.token)
+        await expect(recipient.verifyInvitationClaim({ token })).rejects.toThrow('invalid_invitation')
+      }
+      const contact = 'staff@code-invite.example'
+      const record = { id: 'another-invited-profile', schoolId: SEED_SCHOOL_ID, firstName: 'Invited', lastName: 'Existing' }
+      await application.repositories.guardians.save(new Guardian(record))
+      const staff = client(staffHeaders).commands
+      const sent = await staff.sendAccountInvitation({ kind: 'guardian', targetId: record.id, contactValue: contact, contactChannel: 'email' })
+      const firstToken = (await deliveredLink(sent.invitation.id)).invitationToken
+      const recipient = client().public
+      const previous = await recipient.verifyInvitationClaim({ token: firstToken })
+      expect(previous.action).toBe('sign_in')
+      await expect(recipient.completeInvitationClaim({ claim: previous.claim, requestId: crypto.randomUUID() })).rejects.toThrow('sign_in_required')
+      const replacement = await staff.resendAccountInvitation({ invitationId: sent.invitation.id })
+      await expect(staff.resendAccountInvitation({ invitationId: sent.invitation.id })).rejects.toThrow('INVITATION_STALE_TRANSITION')
+      expect(await application.repositories.accountInvitations.count({ targetId: record.id })).toBe(2)
+      await expect(recipient.verifyInvitationClaim({ token: firstToken })).rejects.toThrow('invalid_invitation')
+      const signed = client({ authorization: `Bearer ${credentials[0]}` }).public
+      await expect(signed.completeInvitationClaim({ claim: previous.claim, requestId: crypto.randomUUID() })).rejects.toThrow()
+      const freshToken = (await deliveredLink(replacement.invitation.id)).invitationToken
+      const review = await signed.verifyInvitationClaim({ token: freshToken })
+      expect(review.action).toBe('accept')
+      const revoked = await staff.revokeAccountInvitation({ invitationId: replacement.invitation.id })
+      expect(JSON.stringify(revoked)).not.toContain(contact)
+      expect(JSON.stringify(revoked)).not.toContain('tokenHash')
+      await expect(signed.completeInvitationClaim({ claim: review.claim, requestId: crypto.randomUUID() })).rejects.toThrow()
+      expect((await application.repositories.guardians.findById(record.id))?.subjectId).toBeUndefined()
+      const abandoned = 'abandoned@code-invite.example'
+      const pending = await staff.sendAccountInvitation({ kind: 'guardian', targetId: record.id, contactValue: abandoned, contactChannel: 'email' })
+      const abandonedToken = (await deliveredLink(pending.invitation.id)).invitationToken
+      const abandonedClaim = await recipient.verifyInvitationClaim({ token: abandonedToken })
+      const abandonedRequest = { claim: abandonedClaim.claim, requestId: crypto.randomUUID() }
+      const interrupted = spyOn(writer, 'revoke').mockImplementationOnce(async () => {
+        throw new Error('School rollback')
+      })
+      try {
+        await expect(recipient.completeInvitationClaim(abandonedRequest)).rejects.toThrow('500')
+      }
+      finally { interrupted.mockRestore() }
+      await staff.revokeAccountInvitation({ invitationId: pending.invitation.id })
+      await expect(recipient.completeInvitationClaim(abandonedRequest)).rejects.toThrow('INVITATION_REVOKED')
+      await expect(recipient.verifyInvitationClaim({ token: abandonedToken })).rejects.toThrow('invalid_invitation')
+      expect(await identity.accounts.invitationAccountExists('email', abandoned)).toBe(false)
+      expect((await application.repositories.guardians.findById(record.id))?.subjectId).toBeUndefined()
+      expect(otp).not.toHaveBeenCalled()
     }
-    expect(resent.token).not.toBe(first.token)
-    expect(resent.invitation.id).not.toBe(first.invitation.id)
-    expect(resent.invitation.status).toBe('pending')
-
-    const oldPreview = await previewInvitation(app, first.token)
-    expect(oldPreview.status).toBe(200)
-    expect(oldPreview.body.status).toBe('revoked')
-
-    const newPreview = await previewInvitation(app, resent.token)
-    expect(newPreview.status).toBe(200)
-    expect(newPreview.body.status).toBe('pending')
-  })
-
-  it('returns 404 for unknown invitation tokens', async () => {
-    const { app } = getContext()
-
-    const preview = await previewInvitation(app, 'totally-unknown-token-value')
-    expect(preview.status).toBe(404)
-  })
-
-  it('keeps account existence private when the invited email already has an account', async () => {
-    const { app, runtime, application, authHeaders } = getContext()
-    const existingEmail = 'existing.invite-e2e@school.edu'
-    await grantAccessControlAssign(application, MINIMAL_AUTH_FIXTURE_STAFF_ID)
-    await registerUnlinkedStaff(application, {
-      id: 'st-invite-existing-auth',
-      email: existingEmail,
-      firstName: 'Existing',
-      lastName: 'User',
-    })
-    await signUpAuthUser(runtime, {
-      email: existingEmail,
-      name: 'Existing User',
-    })
-
-    const { token } = await sendStaffInvitation(
-      app,
-      authHeaders,
-      'st-invite-existing-auth',
-      existingEmail,
-    )
-
-    const preview = await previewInvitation(app, token)
-    expect(preview.status).toBe(200)
-    expect(preview.body).not.toHaveProperty('authAccountExists')
-  })
-
-  it('returns 401 when accepting without a session', async () => {
-    const { app, application, authHeaders } = getContext()
-    await grantAccessControlAssign(application, MINIMAL_AUTH_FIXTURE_STAFF_ID)
-    await registerUnlinkedStaff(application, {
-      id: 'st-invite-unauth',
-      email: 'unauth.invite-e2e@school.edu',
-      firstName: 'No',
-      lastName: 'Session',
-    })
-
-    const { token } = await sendStaffInvitation(
-      app,
-      authHeaders,
-      'st-invite-unauth',
-      'unauth.invite-e2e@school.edu',
-    )
-
-    const acceptResponse = await app.request(createAppRequest(
-      `/public/invitations/${encodeURIComponent(token)}/accept`,
-      { method: 'POST' },
-    ))
-
-    expect(acceptResponse.status).toBe(401)
-  })
-})
+    finally {
+      delivery.mockRestore()
+      otp.mockRestore()
+      writer.phoneMethods = originalMethods
+    }
+  }, 45000)
+}, { env: { ACCOUNT_INVITATIONS_ENABLED: true, ALLOW_PUBLIC_ACCOUNT_REGISTRATION: false } })

@@ -12,6 +12,8 @@ export interface AttachmentSeedRecord {
   uploadedById?: string
   createdAt: string
   body: Uint8Array
+  /** For attachments on an attendance record: the mark's lesson and pupil, so adapters can find the record's real id. */
+  attendanceMark?: { lessonSessionId: string, studentId: string }
 }
 
 export interface AttachmentsSeedPort {

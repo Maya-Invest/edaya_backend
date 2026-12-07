@@ -61,23 +61,6 @@ export function findRuntimeBoundaryViolations(repoRoot: string): RuntimeBoundary
     }
   }
 
-  const fileStorage = readRepoFile(repoRoot, 'apps/api/src/runtime/shared/adapters/file-storage.ts')
-  if (fileStorage) {
-    if (!/switch\s*\(\s*env\.RUNTIME\s*\)/.test(fileStorage)) {
-      violations.push({
-        label: 'flat file storage resolver',
-        message: 'resolveFileStorage must switch on env.RUNTIME',
-      })
-    }
-    if (/if\s*\(\s*isR2FileStorageConfigured\(env\)\s*\)\s*\{[\s\S]*?return createR2FileStorageFromEnv/.test(fileStorage)
-      && !/case\s+"worker"/.test(fileStorage)) {
-      violations.push({
-        label: 'flat file storage resolver',
-        message: 'resolveFileStorage must not upgrade to R2 before selecting the worker runtime',
-      })
-    }
-  }
-
   const localSchoolDb = readRepoFile(repoRoot, 'apps/api/src/runtime/local/school-database.ts')
   if (localSchoolDb?.includes('createPostgresSchoolDatabase')) {
     violations.push({
@@ -88,18 +71,6 @@ export function findRuntimeBoundaryViolations(repoRoot: string): RuntimeBoundary
 
   const startLocalDev = readRepoFile(repoRoot, 'tooling/repo/dev/start-local-dev.ts')
   if (startLocalDev) {
-    if (startLocalDev.includes('@edaya/notify')) {
-      violations.push({
-        label: 'local dev orchestrator',
-        message: 'start-local-dev.ts must not start a separate @edaya/notify process',
-      })
-    }
-    if (/gotenberg/i.test(startLocalDev) || startLocalDev.includes('@edaya/docs')) {
-      violations.push({
-        label: 'local dev orchestrator',
-        message: 'start-local-dev.ts must not start Gotenberg or a docs process',
-      })
-    }
     if (startLocalDev.includes('.dev.vars')) {
       violations.push({
         label: 'local dev orchestrator',
@@ -112,49 +83,6 @@ export function findRuntimeBoundaryViolations(repoRoot: string): RuntimeBoundary
         message: 'start-local-dev.ts must not gate local-files on R2 configuration',
       })
     }
-  }
-
-  const notificationGateway = readRepoFile(repoRoot, 'apps/api/src/runtime/shared/adapters/notification-gateway.ts')
-  if (notificationGateway && !notificationGateway.includes('env.RUNTIME === "in-memory"')) {
-    violations.push({
-      label: 'in-memory notification boundary',
-      message: 'resolveNotificationGateway must no-op on RUNTIME=in-memory',
-    })
-  }
-
-  const documentRenderer = readRepoFile(repoRoot, 'apps/api/src/runtime/shared/adapters/document-renderer.ts')
-  if (documentRenderer && !documentRenderer.includes('env.RUNTIME === "in-memory"')) {
-    violations.push({
-      label: 'in-memory document renderer boundary',
-      message: 'resolveDocumentRenderer must no-op on RUNTIME=in-memory',
-    })
-  }
-
-  for (const relativePath of [
-    'apps/api/src/runtime/shared/adapters/auth-email-delivery.ts',
-    'apps/api/src/runtime/shared/adapters/better-auth.ts',
-    'apps/api/src/runtime/shared/adapters/first-party-auth.ts',
-  ]) {
-    if (existsSync(resolve(repoRoot, relativePath))) {
-      violations.push({
-        label: 'school identity extract',
-        message: `${relativePath} must live in apps/api/src/identity, not school runtime adapters`,
-      })
-    }
-  }
-
-  if (existsSync(resolve(repoRoot, 'apps/cron'))) {
-    violations.push({
-      label: 'legacy cron app',
-      message: 'apps/cron must be removed; scheduled cron runs on @edaya/api worker',
-    })
-  }
-
-  if (existsSync(resolve(repoRoot, 'apps/notify'))) {
-    violations.push({
-      label: 'legacy notify app',
-      message: 'apps/notify must be removed; notification send runs in-process on the school API',
-    })
   }
 
   const wrangler = readRepoFile(repoRoot, 'apps/api/wrangler.jsonc')

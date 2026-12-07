@@ -47,7 +47,7 @@ function sameScope(candidate: ImportReferenceScope, scope: ImportReferenceScope)
 const annualTypes = new Set(['classGroups', 'academicPeriods', 'catalogServices', 'subjects', 'reportModules', 'periodDefinitions'])
 const gradeTypes = new Set(['subjects', 'reportModules'])
 const humanTypes = new Set(['students', 'teachers', 'guardians', 'staffMembers'])
-const schoolTypes = new Set(['schools', 'gradeLevels', 'academicDisciplines', 'placementStatuses', 'subjectCategories', 'gradeScales', 'activities', 'disciplinaryActions', 'resources', 'staffPermissionProfiles', 'serviceAccounts', 'academicYears'])
+const schoolTypes = new Set(['schools', 'gradeLevels', 'academicDisciplines', 'placementStatuses', 'staffRoles', 'subjectCategories', 'gradeScales', 'disciplinaryActions', 'resources', 'staffPermissionProfiles', 'serviceAccounts', 'academicYears'])
 
 export function validateImportReferenceScope(scope: ImportReferenceScope): void {
   if (!scope.schoolId.trim()

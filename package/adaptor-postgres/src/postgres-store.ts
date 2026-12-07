@@ -2,8 +2,7 @@
 import type { BaseRepositoryInterface, Filter, QueryOptions, ResourceAccessScope } from '@edaya/core'
 import type { SQL } from 'drizzle-orm'
 import type { PgColumn, PgDatabase, PgQueryResultHKT, PgTable } from 'drizzle-orm/pg-core'
-import { AuthorizationError, AuthorizationErrorCode } from '@edaya/authorization'
-import { DomainValidationError } from '@edaya/core'
+import { AuthorizationError, AuthorizationErrorCode, DomainValidationError } from '@edaya/core'
 import { and, asc, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import {
   batchSaveChunkSize,

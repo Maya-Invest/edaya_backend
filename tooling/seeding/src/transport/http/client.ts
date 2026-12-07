@@ -254,6 +254,7 @@ export class HttpSeedClient {
   async request(path: string, init: RequestInit = {}): Promise<Response> {
     const normalizedPath = path.startsWith('/') ? path : `/${path}`
     const identityPath = normalizedPath.startsWith('/auth/')
+      || normalizedPath.startsWith('/public/invitation-claims/')
       || normalizedPath === '/dev/seed/mark-email-verified'
     const url = path.startsWith('http')
       ? path

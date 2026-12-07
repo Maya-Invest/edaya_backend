@@ -1,6 +1,7 @@
 import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import { ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createStaffActorMetadata, createStudentActorMetadata, createSystemActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { Announcement, AnnouncementStatus, AnnouncementTarget, BusinessRuleViolationError, MessageDelivery, Permission, MessageDeliveryRecipientKind as Recipient, RecordingNotificationGateway, StaffPermissionAssignment, MessageDeliveryStatus as Status, AnnouncementTargetKind as Target } from '@edaya/core'
+import { Announcement, AnnouncementStatus, AnnouncementTarget, BusinessRuleViolationError, MessageDelivery, Permission, MessageDeliveryRecipientKind as Recipient, StaffPermissionAssignment, MessageDeliveryStatus as Status, AnnouncementTargetKind as Target } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { SchoolService } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'

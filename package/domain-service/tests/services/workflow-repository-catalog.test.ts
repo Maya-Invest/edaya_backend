@@ -5,6 +5,7 @@ import { pickWorkflowRepositories } from '../../src/services/runtime/workflow-re
 describe('workflow repository catalog', () => {
   test('pickWorkflowRepositories returns only the declared keys', () => {
     const repositories = {
+      administration: { id: 'administration-repo' },
       staffMembers: { id: 'staff-repo' },
       staffManualPermissionAssignments: { id: 'manual-repo' },
       staffPermissionScopeDefaults: { id: 'default-repo' },
@@ -18,12 +19,15 @@ describe('workflow repository catalog', () => {
       staffPermissionProfiles: { id: 'profile-repo' },
       staffPermissionProfileBindings: { id: 'binding-repo' },
       staffPermissionAssignments: { id: 'assignment-repo' },
+      staffRoles: { id: 'staff-role-repo' },
       teachers: { id: 'teacher-repo' },
     } as unknown as SchoolRepositories
 
     const accessControl = pickWorkflowRepositories('accessControl', repositories)
     expect(Object.keys(accessControl).sort()).toEqual([
       'academicYears',
+      'classGroups',
+      'gradeLevels',
       'guardianLinks',
       'guardians',
       'staffManualPermissionAssignments',
@@ -33,12 +37,14 @@ describe('workflow repository catalog', () => {
       'staffPermissionProfiles',
       'staffPermissionScopeDefaults',
       'students',
+      'subjects',
       'teachers',
     ])
     expect(accessControl.staffMembers).toBe(repositories.staffMembers)
 
     const setup = pickWorkflowRepositories('setup', repositories)
-    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'gradeLevels', 'schools', 'staffPermissionProfiles'])
+    expect(Object.keys(setup).sort()).toEqual(['academicYears', 'administration', 'gradeLevels', 'schoolNotificationTemplates', 'schools', 'staffMembers', 'staffPermissionProfiles', 'staffRoles', 'teachers'])
+    expect(setup.administration).toBe(repositories.administration)
 
     expect(setup.gradeLevels).toBe(repositories.gradeLevels)
 

@@ -43,11 +43,24 @@ export const teacherCorrectionSchema = z.object({
 export type TeacherCorrection = z.infer<typeof teacherCorrectionSchema>
 export const dailyAttendanceStatusInput = z.object({ classGroupId: id, date: z.string().date() })
 
-export const attendanceCallSchema = z.object({
+/** What an attendance call is for: a lesson, or one class on one calendar day. */
+const attendanceOccurrenceSchema = z.discriminatedUnion('kind', [z.object({ kind: z.literal('lesson'), lessonSessionId: id }).strict(), z.object({ kind: z.literal('daily'), classGroupId: id, date: zodDate() }).strict()])
+/** Shared call commands for staff and teachers: the call is named by its occurrence. */
+export const attendanceCallCommandSchema = z.object({
   requestId: id.max(200),
   expectedVersion: z.number().int().nonnegative(),
-  anchor: z.discriminatedUnion('kind', [z.object({ kind: z.literal('lesson'), lessonSessionId: id }).strict(), z.object({ kind: z.literal('daily'), classGroupId: id, date: zodDate() }).strict()]),
+  occurrence: attendanceOccurrenceSchema,
   entries: z.array(z.object({ studentId: id, status: z.enum(['present', 'absent', 'late']), notes: text.optional(), teacherExplanation: text.optional() }).strict()).max(500),
+}).strict()
+export const attendanceCallQuerySchema = z.object({ occurrence: attendanceOccurrenceSchema }).strict()
+/** Staff with attendance validation correct a submitted mark directly; teachers request a correction instead. */
+export const correctAttendanceMarkSchema = z.object({
+  requestId: id.max(200),
+  recordId: id,
+  expectedVersion: z.number().int().nonnegative(),
+  status: z.enum(['present', 'absent', 'late']),
+  notes: text.optional(),
+  reason: text.optional(),
 }).strict()
 export const attendanceArrivalSchema = z.object({ requestId: id.max(200), recordId: id, occurredAt: zodDate(), expectedVersion: z.number().int().nonnegative() }).strict()
 export const saveTeacherLogbookSchema = z.object({ requestId: id.max(200), expectedVersion: z.number().int().nonnegative(), proposal: correctionProposalSchema.options[2] }).strict()

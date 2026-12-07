@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { expect, test } from 'bun:test'
-import { integrationInventory } from '../integration-groups'
+import { externalIntegrationOwners, integrationInventory } from '../integration-groups'
 import { invalidateQualification, requiredStages, validateStageEvidence } from '../qualification'
 import { writeJson } from '../runtime'
 
@@ -30,6 +30,7 @@ test('qualification requires complete, successful evidence from this exact candi
 })
 
 test('every mandatory integration file has one owner; optional live/benchmark suites stay excluded', () => {
+  expect(externalIntegrationOwners).toEqual({ 'tooling/integration-tests/src/browser/admin-fixture.integration.test.ts': 'edaya_frontend:webadmin' })
   const groups = integrationInventory()
   const paths = Object.values(groups).flat()
   expect(Object.values(groups).every(paths => paths.length > 0)).toBe(true)

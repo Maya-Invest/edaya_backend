@@ -1,6 +1,6 @@
 import { DayOfWeek, TeacherUnavailability, TeacherUnavailabilityRecurrence } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
-import { expandTeacherUnavailability, teacherUnavailabilityOverlaps } from '../../../src/services/workflows/teacher-unavailability'
+import { expandTeacherUnavailability, teacherUnavailabilityOverlaps } from '../../../src/capabilities/scheduling/teacher-unavailability'
 
 describe('teacher unavailability expansion', () => {
   const weekly = new TeacherUnavailability({

@@ -3,8 +3,8 @@ import { demoCiDataset } from '@edaya/fixtures'
 import { expect, test } from 'bun:test'
 import { configureSeedGrading } from './configure-grading'
 
-const record = { gradeLevelId: 'ci-gl-4', academicYearId: 'year', scaleId: 'ci-gs-20', mode: 'numeric-first' as const, aggregateLabel: 'Moyenne générale' }
-const policy = gradingPolicySchema.parse({ ...record, revision: 1, scale: new GradeScale(demoCiDataset.entities.gradeScales![0]!).data })
+const record = { gradeLevelId: 'ci-gl-4', academicYearId: 'year', scaleId: 'ci-gs-20' }
+const policy = gradingPolicySchema.parse({ academicYearId: record.academicYearId, revision: 1, scale: new GradeScale(demoCiDataset.entities.gradeScales![0]!).data })
 
 test('waits for completion and reuses an already configured seed policy', async () => {
   let current: typeof policy | undefined
@@ -34,7 +34,7 @@ test('blocks seeding on failed, mismatched, or unfinished grading', async () => 
     throw new Error('Must not overwrite existing grading')
   }
   await expect(configureSeedGrading(record, { read: async () => ({ ...policy, status: 'failed' }), configure, advance: async () => {} })).rejects.toThrow('recalculation failed')
-  await expect(configureSeedGrading(record, { read: async () => ({ ...policy, aggregateLabel: 'Different' }), configure, advance: async () => {} })).rejects.toThrow('differs')
+  await expect(configureSeedGrading(record, { read: async () => ({ ...policy, scale: { ...policy.scale, id: 'other-scale' } }), configure, advance: async () => {} })).rejects.toThrow('differs')
   let advances = 0
   await expect(configureSeedGrading(record, {
     read: async () => policy,

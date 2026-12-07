@@ -1,7 +1,5 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { CalendarEvent, Guardian, GuardianStudentLink, NotificationRecipient } from '@edaya/core'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
-import { AccessFacts, activityReminderStudentIds } from '@edaya/authorization'
 import {
   CalendarEventScopeKind,
   MessageDeliveryRecipientKind,
@@ -11,13 +9,14 @@ import { loadInBatches } from '../../shared/bounded-reads'
 import { uniqueNotificationRecipients } from './recipient-utils'
 
 async function resolveStudentRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'students'>,
   schoolId: string,
   studentIds: readonly string[],
 ): Promise<NotificationRecipient[]> {
   const recipients: NotificationRecipient[] = []
+  const students = new Map((await loadInBatches([...new Set(studentIds)], ids => repositories.students.findByIds(ids))).map(student => [student.id, student]))
   for (const studentId of studentIds) {
-    const student = await repositories.students.findById(studentId)
+    const student = students.get(studentId)
     if (!student || student.schoolId !== schoolId || !student.subjectId) {
       continue
     }
@@ -31,7 +30,7 @@ async function resolveStudentRecipients(
 }
 
 export async function resolveGuardiansForStudents(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardianLinks' | 'guardians'>,
   schoolId: string,
   studentIds: readonly string[],
   linkFilter: (link: GuardianStudentLink) => boolean,
@@ -52,7 +51,7 @@ export async function resolveGuardiansForStudents(
 }
 
 export async function resolveClassGroupStudentAndGuardianRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'enrollments' | 'guardianLinks' | 'guardians' | 'students'>,
   schoolId: string,
   classGroupId: string,
   linkFilter: (link: GuardianStudentLink) => boolean = () => true,
@@ -81,27 +80,8 @@ export async function resolveClassGroupStudentAndGuardianRecipients(
   return uniqueNotificationRecipients([...studentRecipients, ...guardianRecipients])
 }
 
-export async function resolveActivityEnrollmentRecipients(
-  repositories: SchoolRepositories,
-  actor: SchoolScopedActorMetadata,
-  activityId: string,
-): Promise<NotificationRecipient[]> {
-  const { schoolId } = actor
-  const studentIds = await activityReminderStudentIds(new AccessFacts(actor, repositories), activityId)
-  const studentRecipients = await resolveStudentRecipients(repositories, schoolId, studentIds)
-  const guardianRecipients = await resolveGuardiansForStudents(
-    repositories,
-    schoolId,
-    studentIds,
-    () => true,
-    guardian => guardian.hasAccess,
-  )
-
-  return uniqueNotificationRecipients([...studentRecipients, ...guardianRecipients])
-}
-
 export async function resolveStudentAndAcademicGuardianRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'guardianLinks' | 'guardians' | 'students'>,
   schoolId: string,
   studentId: string,
 ): Promise<NotificationRecipient[]> {
@@ -118,7 +98,7 @@ export async function resolveStudentAndAcademicGuardianRecipients(
 }
 
 export async function resolveCalendarEventRecipients(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'classGroups' | 'enrollments' | 'guardianLinks' | 'guardians' | 'students'>,
   event: CalendarEvent,
 ): Promise<NotificationRecipient[]> {
   if (event.scopeKind === CalendarEventScopeKind.School) {

@@ -1,1 +1,1 @@
-import "./entries/local";
+import './entries/local'

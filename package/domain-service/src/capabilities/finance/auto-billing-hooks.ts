@@ -1,4 +1,5 @@
 import type { CatalogService, ClassGroup, StudentAcademicYearProfile, StudentClassEnrollment } from '@edaya/core'
+import type { SchoolRepositories } from '../../ports/school-repositories'
 import type { EntityConfigFactoryInput } from '../../services/entities/entity-config'
 import type { EntityBusinessHooks } from '../../services/entities/managed-entity-service'
 import { StudentClassEnrollmentStatus } from '@edaya/core'
@@ -33,7 +34,7 @@ export function placementProfileBillingHooks(context: EntityConfigFactoryInput):
 
 export function classGradeBillingHooks(context: EntityConfigFactoryInput): EntityBusinessHooks<ClassGroup> {
   return {
-    postSave: async (group, previous, repositories, actor) => {
+    postSave: async (group, previous, repositories: Pick<SchoolRepositories, 'enrollments'>, actor) => {
       if (!previous || previous.gradeLevelId === group.gradeLevelId)
         return
       let cursor = ''

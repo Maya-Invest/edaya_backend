@@ -26,8 +26,6 @@
   ],
   "gradingPolicy": {
     "gradeScaleCode": "NUMERIC_20",
-    "mode": "numeric-first",
-    "aggregateLabel": "Moyenne générale",
     "passThreshold": 10
   },
   "subjects": [

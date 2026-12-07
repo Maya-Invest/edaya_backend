@@ -1,18 +1,18 @@
-import { createLocalFileStorage } from "./local-file-storage";
-import type { LocalFileStorageConfig, LocalFileStorageEnvironment } from "./types";
+import type { LocalFileStorageConfig, LocalFileStorageEnvironment } from './types'
+import { createLocalFileStorage } from './local-file-storage'
 import {
   DEFAULT_LOCAL_FILES_ROOT,
   DEFAULT_LOCAL_FILES_URL,
-} from "./types";
+} from './types'
 
 export interface CreateLocalFileStorageFromEnvOptions {
-  env: LocalFileStorageEnvironment;
+  env: LocalFileStorageEnvironment
 }
 
 export function resolveLocalFileStorageSecret(
-  env: Pick<LocalFileStorageEnvironment, "LOCAL_FILES_SECRET">,
+  env: Pick<LocalFileStorageEnvironment, 'LOCAL_FILES_SECRET'>,
 ): string {
-  return env.LOCAL_FILES_SECRET ?? "super-secret-placeholder-key-for-local-testing";
+  return env.LOCAL_FILES_SECRET ?? 'super-secret-placeholder-key-for-local-testing'
 }
 
 export function resolveLocalFileStorageConfig(
@@ -22,15 +22,15 @@ export function resolveLocalFileStorageConfig(
     baseUrl: env.LOCAL_FILES_URL ?? DEFAULT_LOCAL_FILES_URL,
     rootDir: env.LOCAL_FILES_ROOT ?? DEFAULT_LOCAL_FILES_ROOT,
     secret: resolveLocalFileStorageSecret(env),
-    allowedOrigins: (env.TRUSTED_ORIGINS ?? "http://localhost:5173,http://localhost:4173")
-      .split(",")
+    allowedOrigins: (env.TRUSTED_ORIGINS ?? 'http://localhost:5173,http://localhost:4173')
+      .split(',')
       .map(origin => origin.trim())
       .filter(Boolean),
-  };
+  }
 }
 
 export function createLocalFileStorageFromEnv(
   options: CreateLocalFileStorageFromEnvOptions,
 ): ReturnType<typeof createLocalFileStorage> {
-  return createLocalFileStorage(resolveLocalFileStorageConfig(options.env));
+  return createLocalFileStorage(resolveLocalFileStorageConfig(options.env))
 }

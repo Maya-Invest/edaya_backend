@@ -1,3 +1,4 @@
+import type { InvitationEvidence, InvitationPreparation, InvitationRegistration, InvitationSession } from './invitation-registration'
 import type { Account, AuthChallenge, AuthOutcome, AuthSession, DeliveryReceipt, IdentifierKind, OtpChannel, PendingAuth, PrimaryEvidence, RegistrationOffer, TeacherScope } from './model'
 import type { AccountRepositoryPort, AccountSecurityPort, AuthenticationProviderPort, EmailRegistrationPolicy, PhoneAuthPort, PrivilegedAccountPolicyPort } from './ports'
 import type { AcceptedTerms, TermsAcceptanceInput, TermsLocale, TermsPolicyPort } from './terms'
@@ -6,7 +7,7 @@ import { AuthError, normalizeIdentifier } from './model'
 const FIVE_MINUTES = 300000
 /** Owns Account policy. Provider sessions and identities never confer business access. */
 export class AccountService {
-  constructor(private readonly repository: AccountRepositoryPort, private readonly provider: AuthenticationProviderPort, private readonly crypto: AccountSecurityPort, private readonly policy: PrivilegedAccountPolicyPort, private readonly now: () => number = Date.now, private readonly localFixtures = false, private readonly phone?: PhoneAuthPort, private readonly terms?: TermsPolicyPort, private readonly registrationPolicy: EmailRegistrationPolicy = async () => ({ eligible: false }), private readonly teacherCodes?: { lookup: (code: string) => Promise<(TeacherScope & { accountId: string }) | undefined>, eligible: (scope: TeacherScope, accountId: string) => Promise<boolean> }) { }
+  constructor(private readonly repository: AccountRepositoryPort, private readonly provider: AuthenticationProviderPort, private readonly crypto: AccountSecurityPort, private readonly policy: PrivilegedAccountPolicyPort, private readonly now: () => number = Date.now, private readonly localFixtures = false, private readonly phone?: PhoneAuthPort, private readonly terms?: TermsPolicyPort, private readonly registrationPolicy: EmailRegistrationPolicy = async () => ({ eligible: false }), private readonly teacherCodes?: { lookup: (code: string) => Promise<(TeacherScope & { accountId: string }) | undefined>, eligible: (scope: TeacherScope, accountId: string) => Promise<boolean> }, private readonly emailEnabled = true) { }
   // Expected failures commit attempt counters; infrastructure failures roll back.
   private async atomic<T>(work: () => Promise<T>): Promise<T> {
     const result = await this.repository.transaction(async () => {
@@ -22,6 +23,125 @@ export class AccountService {
     if ('error' in result)
       throw result.error
     return result.value
+  }
+
+  async allowInvitationVerification(contact: string, ip: string) {
+    await this.atomic(async () => {
+      const address = await this.repository.quota(`invite-ip:${await this.crypto.digest(ip)}`, 60, 900, this.now())
+      const recipient = await this.repository.quota(`invite-contact:${await this.crypto.digest(contact)}`, 10, 900, this.now())
+      if (!address || !recipient)
+        throw new AuthError('rate_limited', 429)
+    })
+  }
+
+  canSignInWithContact(kind: IdentifierKind, value: string): boolean {
+    const normalized = normalizeIdentifier(kind, value)
+    return kind === 'email' ? this.emailEnabled : this.phoneMethods(normalized).length > 0
+  }
+
+  async invitationAccountExists(kind: IdentifierKind, value: string) {
+    const account = await this.repository.find(kind, value)
+    return !!account && account.status !== 'pending_invitation'
+  }
+
+  async hasPreparedInvitationSubject(kind: IdentifierKind, value: string, subjectId: string) {
+    const account = await this.repository.find(kind, value)
+    return account?.status === 'pending_invitation' && account.id === subjectId
+  }
+
+  async prepareInvitation(evidence: InvitationEvidence, acceptance?: TermsAcceptanceInput, authenticatorCode?: string): Promise<InvitationPreparation> {
+    if (authenticatorCode && evidence.requiresMfa && !await this.atomic(() => this.repository.quota(`invite-enroll:${evidence.redemptionId}`, 5, 900, this.now())))
+      throw new AuthError('rate_limited', 429)
+    return this.atomic(async () => {
+      const { redemptionId, requestId, kind, value, expiresAt, requiresMfa } = evidence
+      if (expiresAt <= this.now())
+        throw new AuthError('invitation_expired', 410)
+      const previous = await this.repository.invitationRegistration(redemptionId)
+      if (previous && ((previous.invitationId && previous.invitationId !== evidence.invitationId) || previous.requestId !== requestId || previous.kind !== kind || previous.value !== value))
+        throw new AuthError('idempotency_conflict', 409)
+      const account = await this.repository.find(kind, value)
+      if (account && account.status !== 'pending_invitation')
+        throw new AuthError('sign_in_required', 409)
+      const terms = await this.acceptedTerms(acceptance)
+      const record: InvitationRegistration = previous ?? { requestId, accountId: account?.id ?? this.crypto.token(), kind, value, expiresAt }
+      record.invitationId = evidence.invitationId
+      // Another invitation for this contact may have reserved its subject during enrollment.
+      if (account)
+        record.accountId = account.id
+      if (record.prepared && account && (!requiresMfa || record.secondAt)) {
+        record.terms = terms
+        await this.repository.saveInvitationRegistration(redemptionId, record)
+        return { state: 'prepared', accountId: account.id }
+      }
+      record.terms = terms
+      if (requiresMfa) {
+        record.enrollmentSecret ??= await this.crypto.encrypt(this.crypto.newSecret())
+        await this.repository.saveInvitationRegistration(redemptionId, record)
+        const secret = await this.crypto.decrypt(record.enrollmentSecret)
+        if (!authenticatorCode)
+          return { state: 'enrollment_required', secret }
+        const step = await this.crypto.verifyTotp(secret, authenticatorCode, this.now())
+        if (step === null)
+          throw new AuthError('invalid_code')
+        const recovery = Array.from({ length: 10 }, () => this.crypto.token())
+        record.recoveryCodes = await this.crypto.encrypt(JSON.stringify(recovery))
+        record.secondAt = this.now()
+        record.enrollmentStep = step
+      }
+      if (!account) {
+        await this.createInvitedAccount(record)
+      }
+      record.prepared = true
+      await this.repository.saveInvitationRegistration(redemptionId, record)
+      return { state: 'prepared', accountId: record.accountId }
+    })
+  }
+
+  private async createInvitedAccount(record: InvitationRegistration) {
+    await this.repository.save({ id: record.accountId, status: 'pending_invitation', name: '', createdAt: this.now(), securityVersion: 0, identifiers: [{ id: this.crypto.token(), kind: record.kind, value: record.value, verifiedAt: this.now(), recoveryEligible: true, messagingPrimary: true }] })
+  }
+
+  /** Called only after School committed acceptance for this same prepared subject. */
+  async invitationRecoveryCodesForSession(redemptionId: string, requestId: string, session: AuthSession): Promise<string[] | undefined> {
+    const record = await this.repository.invitationRegistration(redemptionId)
+    if (!record?.recoveryCodes || !record.credential || record.expiresAt <= this.now() || record.requestId !== requestId || record.accountId !== session.accountId)
+      return undefined
+    const credential = await this.crypto.decrypt(record.credential)
+    if (await this.crypto.digest(credential) !== session.digest)
+      return undefined
+    return JSON.parse(await this.crypto.decrypt(record.recoveryCodes))
+  }
+
+  async finishInvitation(evidence: Pick<InvitationEvidence, 'invitationId' | 'redemptionId' | 'requestId'>, acceptedSubjectId: string): Promise<InvitationSession> {
+    const { invitationId, redemptionId, requestId } = evidence
+    return this.atomic(async () => {
+      const record = await this.repository.invitationRegistration(redemptionId)
+      if (!record?.prepared || (record.invitationId !== undefined && record.invitationId !== invitationId) || record.requestId !== requestId || record.accountId !== acceptedSubjectId || record.expiresAt <= this.now())
+        throw new AuthError('invalid_invitation', 403)
+      const account = await this.repository.find(record.kind, record.value)
+      if (account?.id !== acceptedSubjectId || account.status === 'disabled')
+        throw new AuthError('sign_in_required', 409)
+      if (!record.secondAt && (await this.policy.requiresTotp(account.id) || (await this.repository.security(account.id)).secret))
+        throw new AuthError('sign_in_required', 409)
+      const recoveryCodes: string[] | undefined = record.recoveryCodes ? JSON.parse(await this.crypto.decrypt(record.recoveryCodes)) : undefined
+      if (record.credential) {
+        const credential = await this.crypto.decrypt(record.credential)
+        const { session } = await this.getSession(credential)
+        return { credential, account, session, recoveryCodes }
+      }
+      if (account.status !== 'pending_invitation')
+        throw new AuthError('sign_in_required', 409)
+      if (record.enrollmentSecret && record.enrollmentStep !== undefined && recoveryCodes) {
+        await this.repository.saveSecurity(account.id, { secret: record.enrollmentSecret, lastStep: record.enrollmentStep, recoveryHashes: await Promise.all(recoveryCodes.map(code => this.crypto.digest(code))) })
+      }
+      account.status = 'active'
+      await this.repository.save(account)
+      await this.repository.audit(account.id, 'invitation_contact_verified', this.now())
+      const result = await this.complete(account, this.now(), record.kind, record.secondAt, record.terms)
+      record.credential = await this.crypto.encrypt(result.credential)
+      await this.repository.saveInvitationRegistration(redemptionId, record)
+      return { ...result, recoveryCodes }
+    })
   }
 
   async getTerms(locale: TermsLocale) {
@@ -42,7 +162,6 @@ export class AccountService {
   }
 
   async begin(input: {
-    invitationHash?: string
     termsAcceptance?: TermsAcceptanceInput
     kind: IdentifierKind
     value: string
@@ -62,15 +181,29 @@ export class AccountService {
     if (input.channel === 'telegram')
       throw new AuthError('unsupported_channel')
     if (input.kind === 'phone') {
-      if (input.channel && input.channel !== 'whatsapp')
+      if (input.channel && input.channel !== 'whatsapp' && input.channel !== 'sms')
         throw new AuthError('unsupported_channel')
-      return this.requestPhone({ ...input, value, terms })
+      return this.requestPhone({ ...input, channel: input.channel, value, terms })
     }
     if (input.channel && input.channel !== 'email')
       throw new AuthError('invalid_channel')
-    return this.atomic(async () => {
+    const prepared = await this.atomic(async () => {
       const now = this.now()
       const session = input.credential ? await this.requireRecent(input.credential) : null
+      const fingerprint = await this.crypto.digest(JSON.stringify(['email', value, session?.digest ?? null, input.recoveryEligible === true, input.locale ?? 'fr', null, terms]))
+      if (input.requestId) {
+        const replay = await this.repository.deliveryRequest(input.requestId)
+        if (replay) {
+          if (replay.fingerprint !== fingerprint)
+            throw new AuthError('idempotency_conflict', 409)
+          const challenge = await this.repository.challenge(replay.challenge)
+          if (!challenge)
+            throw new AuthError('challenge_expired')
+          return { challenge }
+        }
+      }
+      if (!this.emailEnabled)
+        throw new AuthError('method_unavailable', 409)
       if (!await this.repository.quota(`send:ip:${input.ip}`, this.localFixtures ? 10000 : 20, 600, now)
         || !await this.repository.quota(`send:recipient:${input.kind}:${value}`, this.localFixtures ? 10000 : 5, 3600, now)
         || !await this.repository.quota(`cooldown:${input.kind}:${value}`, this.localFixtures ? 10000 : 1, 60, now)) {
@@ -80,25 +213,48 @@ export class AccountService {
       if (attempts >= 5)
         throw new AuthError('attempts_exhausted', 429)
       const id = this.crypto.token()
-      const challenge = { terms, invitationHash: input.invitationHash, id, kind: input.kind, value, channel: 'email' as const, purpose: session ? 'link' as const : 'login' as const, ...(session ? { accountId: session.accountId, sessionDigest: session.digest } : {}), createdAt: now, expiresAt: now + FIVE_MINUTES, attempts, consumed: false, recoveryEligible: input.recoveryEligible === true }
+      const challenge: AuthChallenge = { delivery: 'pending', locale: input.locale, terms, id, kind: input.kind, value, channel: 'email' as const, purpose: session ? 'link' as const : 'login' as const, ...(session ? { accountId: session.accountId, sessionDigest: session.digest } : {}), createdAt: now, expiresAt: now + FIVE_MINUTES, attempts, consumed: false, recoveryEligible: input.recoveryEligible === true }
       await this.repository.saveChallenge(challenge)
-      try {
-        await this.provider.sendOtp({ kind: input.kind, value, channel: 'email', attemptId: id })
-      }
-      catch {
+      if (input.requestId)
+        await this.repository.saveDeliveryRequest(input.requestId, fingerprint, id, challenge.expiresAt + 3600000)
+      const submit = this.provider.prepareEmailOtp
+        ? await this.provider.prepareEmailOtp({ value, attemptId: id, locale: input.locale })
+        : () => this.provider.sendOtp({ kind: 'email', channel: 'email', value, attemptId: id })
+      return { challenge, submit }
+    })
+    if (!prepared.submit) {
+      if (prepared.challenge.delivery === 'failed')
+        throw new AuthError('delivery_unavailable', 503, { serverNow: this.now(), nextResendAt: prepared.challenge.createdAt + 60000 })
+      return { ...this.primaryStatus(prepared.challenge), resendAfter: 60 }
+    }
+    const result = await prepared.submit().catch(() => ({ status: 'failed' as const }))
+    return this.atomic(async () => {
+      const challenge = (await this.repository.challenge(prepared.challenge.id))!
+      challenge.delivery = result?.status ?? 'accepted'
+      if (result && 'messageId' in result)
+        challenge.messageId = result.messageId
+      if (challenge.delivery === 'failed')
         challenge.consumed = true
-        await this.repository.saveChallenge(challenge)
-        throw new AuthError('delivery_unavailable', 503, { serverNow: this.now(), nextResendAt: now + 60000 })
-      }
+      await this.repository.saveChallenge(challenge)
+      if (challenge.delivery === 'failed')
+        throw new AuthError('delivery_unavailable', 503, { serverNow: this.now(), nextResendAt: challenge.createdAt + 60000 })
       return { ...this.primaryStatus(challenge), resendAfter: 60 }
     })
+  }
+
+  private phoneMethods(value: string): readonly ('sms' | 'whatsapp')[] {
+    if (!this.phone || this.phone.mode === 'disabled' || !this.phone.supports(value))
+      return []
+    return this.phone.methods?.(value) ?? (this.phone.mode === 'sms_only' ? ['sms'] : ['whatsapp', 'sms'])
   }
 
   private primaryStatus(challenge: AuthChallenge) {
     const now = this.now()
     const lifecycle = challenge.superseded ? 'superseded' : challenge.consumed ? 'completed' : challenge.attempts >= 5 ? 'exhausted' : challenge.expiresAt <= now ? 'expired' : 'pending'
     const replaceable = !challenge.consumed && !challenge.superseded && challenge.attempts < 5 && now < challenge.expiresAt + 3600000
-    return { state: 'primary_required' as const, challenge: challenge.id, lifecycle, channel: challenge.channel, delivery: challenge.delivery === 'pending' && now - challenge.createdAt > 10000 ? 'uncertain' : challenge.delivery ?? 'accepted', expiresAt: challenge.expiresAt, nextResendAt: challenge.nextResendAt ?? challenge.createdAt + 60000, serverNow: now, actions: { resend: replaceable, sms: replaceable && challenge.channel === 'whatsapp' } }
+    const available: readonly OtpChannel[] = challenge.kind === 'phone' ? this.phoneMethods(challenge.value) : this.emailEnabled ? ['email'] : []
+    const alternatives = replaceable ? available.filter(method => method !== challenge.channel) : []
+    return { state: 'primary_required' as const, challenge: challenge.id, lifecycle, channel: challenge.channel, delivery: challenge.delivery === 'pending' && now - challenge.createdAt > 10000 ? 'uncertain' : challenge.delivery ?? 'accepted', expiresAt: challenge.expiresAt, nextResendAt: challenge.nextResendAt ?? challenge.createdAt + 60000, serverNow: now, alternatives, actions: { resend: replaceable && available.includes(challenge.channel), sms: alternatives.includes('sms') } }
   }
 
   private async authorizeChallenge(challenge: AuthChallenge, credential?: string) {
@@ -123,7 +279,7 @@ export class AccountService {
     return result
   }
 
-  async resend(input: { challenge: string, action: 'resend' | 'sms', ip: string, requestId: string, credential?: string }) {
+  async resend(input: { challenge: string, action: 'resend' | 'sms' | 'whatsapp', ip: string, requestId: string, credential?: string }) {
     const previous = await this.repository.challenge(input.challenge)
     if (!previous)
       throw new AuthError('challenge_expired')
@@ -132,12 +288,12 @@ export class AccountService {
     await this.authorizeChallenge(previous, input.credential)
     if (input.action !== 'resend' || previous.consumed || previous.attempts >= 5 || this.now() >= previous.expiresAt + 3600000)
       throw new AuthError('challenge_expired')
-    return this.beginAccepted({ invitationHash: previous.invitationHash, kind: 'email', value: previous.value, channel: 'email', ip: input.ip, credential: previous.purpose === 'link' ? input.credential : undefined, recoveryEligible: previous.recoveryEligible }, previous.terms)
+    return this.beginAccepted({ kind: 'email', value: previous.value, channel: 'email', requestId: input.requestId, locale: previous.locale, ip: input.ip, credential: previous.purpose === 'link' ? input.credential : undefined, recoveryEligible: previous.recoveryEligible }, previous.terms)
   }
 
-  private async requestPhone(input: { terms?: AcceptedTerms, value?: string, challenge?: string, action?: 'resend' | 'sms', ip: string, requestId?: string, credential?: string, recoveryEligible?: boolean, locale?: 'fr' | 'en' }) {
+  private async requestPhone(input: { terms?: AcceptedTerms, value?: string, challenge?: string, channel?: 'sms' | 'whatsapp', action?: 'resend' | 'sms' | 'whatsapp', ip: string, requestId?: string, credential?: string, recoveryEligible?: boolean, locale?: 'fr' | 'en' }) {
     const phone = this.phone
-    if (!phone || phone.mode === 'disabled' || !this.provider.preparePhoneOtp)
+    if (!phone || !this.provider.preparePhoneOtp)
       throw new AuthError('phone_auth_unavailable', 503)
     const requestId = input.requestId ?? this.crypto.token()
     const prepared = await this.atomic(async () => {
@@ -146,17 +302,14 @@ export class AccountService {
       if (input.challenge && (!previous || previous.kind !== 'phone'))
         throw new AuthError('invalid_challenge')
       const value = previous?.value ?? normalizeIdentifier('phone', input.value ?? '')
-      if (!phone.supports(value))
-        throw new AuthError('phone_country_unsupported')
-      // The first release accepts only Ivorian mobile numbers (01, 05, 07).
-      if (!/^\+225(?:01|05|07)\d{8}$/.test(value))
-        throw new AuthError('invalid_identifier')
       const session = previous?.purpose === 'login' ? null : input.credential ? await this.requireRecent(input.credential) : null
       if (previous)
         await this.authorizeChallenge(previous, input.credential)
-      const selected: OtpChannel = input.action === 'sms' ? 'sms' : previous?.channel ?? (phone.mode === 'sms_only' ? 'sms' : 'whatsapp')
-      const fingerprint = await this.crypto.digest(JSON.stringify([value, previous?.id ?? null, input.action ?? 'start', session?.digest ?? null, selected, previous?.recoveryEligible ?? input.recoveryEligible === true, previous?.locale ?? input.locale ?? 'fr', previous?.terms ?? input.terms]))
       const replay = await this.repository.deliveryRequest(requestId)
+      const saved = replay ? await this.repository.challenge(replay.challenge) : null
+      const explicit = input.action && input.action !== 'resend' ? input.action : input.channel
+      const selected = explicit ?? previous?.channel ?? saved?.channel ?? this.phoneMethods(value)[0] ?? 'whatsapp'
+      const fingerprint = await this.crypto.digest(JSON.stringify([value, previous?.id ?? null, input.action ?? 'start', session?.digest ?? null, selected, previous?.recoveryEligible ?? input.recoveryEligible === true, previous?.locale ?? input.locale ?? 'fr', previous?.terms ?? input.terms]))
       if (replay) {
         if (replay.fingerprint !== fingerprint)
           throw new AuthError('idempotency_conflict', 409)
@@ -167,7 +320,17 @@ export class AccountService {
       }
       if (previous && (previous.consumed || previous.attempts >= 5 || now >= previous.expiresAt + 3600000))
         throw new AuthError(previous.attempts >= 5 ? 'attempts_exhausted' : 'challenge_expired')
-      if (input.action === 'sms' && previous?.channel !== 'whatsapp')
+      if (phone.mode === 'disabled')
+        throw new AuthError('phone_auth_unavailable', 503)
+      if (!value.startsWith('+225'))
+        throw new AuthError('phone_country_unsupported')
+      if (!/^\+225(?:01|05|07)\d{8}$/.test(value))
+        throw new AuthError('invalid_identifier')
+      if (!phone.supports(value))
+        throw new AuthError('phone_country_unsupported')
+      if (selected === 'email' || !this.phoneMethods(value).includes(selected))
+        throw new AuthError('method_unavailable', 409)
+      if (input.action && input.action !== 'resend' && previous?.channel === input.action)
         throw new AuthError('unsupported_channel')
       const cooldown = await this.repository.cooldown(value)
       if (cooldown && now < cooldown.nextResendAt)
@@ -277,12 +440,10 @@ export class AccountService {
         await this.repository.audit(account.id, 'identifier_linked', this.now())
         return { state: 'linked' as const, account }
       }
-      if (!account && challenge.kind === 'email') {
+      if (challenge.kind === 'email' && (!account || account.status === 'pending_invitation')) {
         const proof = this.crypto.token()
         const expiresAt = this.now() + FIVE_MINUTES
-        const { eligible, invitationHash } = await this.registrationPolicy(challenge.value, challenge.invitationHash)
-        if (invitationHash)
-          challenge.invitationHash = invitationHash
+        const { eligible } = await this.registrationPolicy()
         challenge.registration = { digest: await this.crypto.digest(proof), expiresAt, evidence, consumed: false }
         await this.repository.saveChallenge(challenge)
         return { state: 'registration_required' as const, challenge: challenge.id, proof, expiresAt, eligible }
@@ -303,7 +464,7 @@ export class AccountService {
 
       const terms = await this.acceptedTerms(input.termsAcceptance)
       const account = await this.repository.find('email', challenge.value)
-      if (!account && !(await this.registrationPolicy(challenge.value, challenge.invitationHash)).eligible)
+      if ((!account || account.status === 'pending_invitation') && !(await this.registrationPolicy()).eligible)
         throw new AuthError('registration_unavailable', 403)
 
       registration.consumed = true
@@ -345,6 +506,15 @@ export class AccountService {
       await this.repository.save(account)
       await this.repository.audit(account.id, 'account_created', this.now())
     }
+    // A verified ordinary registration can win the race with School activation.
+    // Reuse the subject so a School commit in flight still names the contact owner.
+    if (account.status === 'pending_invitation') {
+      if (existingMapping && existingMapping !== account.id)
+        throw new AuthError('continuity_proof_required', 403)
+      account.status = 'active'
+      await this.repository.save(account)
+      await this.repository.audit(account.id, 'account_created', this.now())
+    }
     if (account.status !== 'active')
       throw new AuthError('account_disabled', 403)
     const identifier = account.identifiers.find(i => i.kind === challenge.kind && i.value === challenge.value)!
@@ -360,7 +530,7 @@ export class AccountService {
     return this.complete(account, this.now(), challenge.kind, undefined, challenge.terms)
   }
 
-  private async complete(account: Account, primaryAt: number, method: AuthSession['method'], secondAt?: number, terms?: AcceptedTerms, teacherScope?: TeacherScope): Promise<AuthOutcome> {
+  private async complete(account: Account, primaryAt: number, method: AuthSession['method'], secondAt?: number, terms?: AcceptedTerms, teacherScope?: TeacherScope): Promise<Extract<AuthOutcome, { state: 'complete' }>> {
     const credential = this.crypto.token()
     const session: AuthSession = { id: this.crypto.token(), accountId: account.id, digest: await this.crypto.digest(credential), primaryAt, teacherScope, ...(secondAt === undefined ? {} : { secondAt }), method, expiresAt: this.now() + 7 * 86400000, securityVersion: account.securityVersion, generation: this.provider.generation }
     if (terms)
@@ -502,6 +672,21 @@ export class AccountService {
     if (session.teacherScope || this.now() - session.primaryAt > FIVE_MINUTES || (session.secondAt && this.now() - session.secondAt > FIVE_MINUTES))
       throw new AuthError('reauthentication_required', 401)
     return session
+  }
+
+  async selectMessagingPrimary(credential: string, identifierId: string) {
+    await this.atomic(async () => {
+      const session = await this.requireRecent(credential)
+      const account = (await this.repository.get(session.accountId))!
+      const target = account.identifiers.find(identifier => identifier.id === identifierId)
+      if (!target)
+        throw new AuthError('identifier_not_found', 404)
+      for (const identifier of account.identifiers) {
+        if (identifier.kind === target.kind)
+          identifier.messagingPrimary = identifier.id === target.id
+      }
+      await this.repository.save(account)
+    })
   }
 
   async unlink(credential: string, identifierId: string) {

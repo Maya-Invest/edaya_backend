@@ -1,41 +1,35 @@
-import type { Guardian, StaffMember, Student } from '@edaya/core'
+import type { AccountInvitationKind, Guardian, StaffMember } from '@edaya/core'
 import type { BaseSchoolService } from '../../services/base-school-service'
-import { AuthorizationError } from '@edaya/authorization'
-import { AccountInvitationContactChannel, AccountInvitationKind } from '@edaya/core'
+import { AccountInvitationContactChannel } from '@edaya/core'
+import { AuthorizationError } from './access'
 
-import { AccountInvitationServiceWorkflow } from '../../services/workflows/account-invitation'
-import { resolveGuardianInvitationEmail, resolveStaffInvitationEmail, resolveStudentInvitationEmail } from './resolve-invitation-contact'
+import { AccountInvitationServiceWorkflow } from './account-invitation-workflow'
+import { normalizeInvitationEmail } from './resolve-invitation-contact'
 
 export interface ScheduleAccountInvitationInput {
   kind: AccountInvitationKind
   targetId: string
   sendAccountInvitation?: boolean
-  inviteEmail?: string
+  inviteEmail: string | undefined
 }
 
 export async function scheduleAccountInvitationIfEligible(
   baseService: BaseSchoolService,
   input: ScheduleAccountInvitationInput,
-  entity: StaffMember | Guardian | Student,
+  entity: StaffMember | Guardian,
 ): Promise<void> {
   if (input.sendAccountInvitation === false) {
     return
   }
-  if (baseService.accountInvitationsEnabled === false) {
-    return
-  }
-  if (!baseService.inviteBaseUrl) {
+  const policy = await baseService.operationalPolicy()
+  if (!policy.accountInvitationsEnabled || (input.sendAccountInvitation !== true && !policy.automaticInvitations)) {
     return
   }
   if (entity.subjectId) {
     return
   }
 
-  const contactValue = input.kind === AccountInvitationKind.Student
-    ? resolveStudentInvitationEmail(input.inviteEmail)
-    : input.kind === AccountInvitationKind.Guardian
-      ? resolveGuardianInvitationEmail(entity as Guardian)
-      : resolveStaffInvitationEmail(entity as StaffMember)
+  const contactValue = normalizeInvitationEmail(input.inviteEmail)
   if (!contactValue)
     return
   try {
@@ -54,6 +48,5 @@ export async function scheduleAccountInvitationIfEligible(
     targetId: input.targetId,
     contactChannel: AccountInvitationContactChannel.Email,
     contactValue,
-    inviteBaseUrl: baseService.inviteBaseUrl,
   })
 }

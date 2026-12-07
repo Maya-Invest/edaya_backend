@@ -28,12 +28,20 @@ export interface NotificationRecipientProfile {
   fallbackEmail?: string
   fallbackPhone?: string
   locale?: string
+  phoneMethodUnavailable?: boolean
+  phoneMethod?: 'sms' | 'whatsapp'
   preferences: {
     receivesAttendanceAlerts?: boolean
     receivesAcademicReports?: boolean
     allowsNotifications?: boolean
     channels?: Partial<Record<'email' | 'sms' | 'push' | 'in_app', boolean>>
   }
+}
+
+/** Serializable per-language rendering input for a platform school event. */
+export interface LocalizedNotificationContent {
+  templateKey: import('@edaya/notification-templates').EventNotificationTemplateKey
+  variables: Readonly<Record<import('@edaya/notification-templates').NotificationLocale, Readonly<Record<string, string>>>>
 }
 
 export interface NotificationEnqueueInput {
@@ -53,6 +61,12 @@ export interface NotificationEnqueueInput {
   emailBody?: string
   /** Rendered SMS body from simple_message */
   smsBody?: string
+  variables?: Readonly<Record<string, string>>
+  /**
+   * Platform template and its variables in each language. When set, each recipient's delivery is
+   * rendered in that recipient's language; the top-level copy is the school-default rendering.
+   */
+  localized?: LocalizedNotificationContent
   /** School template gates — adaptor fans out after AND with recipient prefs */
   enableEmail?: boolean
   enablePush?: boolean
@@ -116,6 +130,7 @@ export interface UnregisterPushDeviceInput {
  * callers — enqueue records intent; delivery happens asynchronously.
  */
 export interface NotificationGatewayPort {
+  phoneMethods?: (destination?: string) => readonly ('sms' | 'whatsapp')[]
   enqueue: (input: NotificationEnqueueInput) => Promise<void>
   cancel: (idempotencyKey: string, schoolId: string) => Promise<void>
   /** Poll remaining pending deliveries — used by reconcilePendingDeliveries cron */
@@ -126,4 +141,8 @@ export interface NotificationGatewayPort {
   registerPushDevice?: (input: RegisterPushDeviceInput) => Promise<void>
   /** Remove push credentials for the authenticated login. */
   unregisterPushDevice?: (input: UnregisterPushDeviceInput) => Promise<void>
+  /** Read-only delivery inspection and its read audit. */
+  inspection?: import('./notification-inspection').NotificationInspectionPort
+  /** Adapter availability and channel previews. */
+  messaging?: import('./notification-messaging').NotificationMessagingPort
 }

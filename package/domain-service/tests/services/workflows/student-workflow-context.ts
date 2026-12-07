@@ -32,7 +32,7 @@ export async function createStudentTransitionContext({ activeEnrollmentId = 'enr
   return { ...fixture, repositories, service: fixture.app }
 }
 
-export async function createStudentAdminContext({ inviteBaseUrl, accountInvitationsEnabled = true }: { inviteBaseUrl?: string, accountInvitationsEnabled?: boolean } = {}) {
+export async function createStudentAdminContext({ accountInvitationsEnabled = true }: { accountInvitationsEnabled?: boolean } = {}) {
   const fixture = await createStudentTransitionContext()
   const { repositories } = fixture
   await repositories.guardians.save(new Guardian({ id: 'gua1', schoolId: 'sch1', firstName: 'Grace', lastName: 'Hopper', subjectId: 'subject-gua1' }))
@@ -40,7 +40,7 @@ export async function createStudentAdminContext({ inviteBaseUrl, accountInvitati
   await repositories.academicYears.save(new AcademicYear(withShortName({ id: 'ay-other', schoolId: 'other-school', name: 'Foreign', startDate: new Date('2025-09-01'), endDate: new Date('2026-06-30'), status: 'published' })))
   await repositories.gradeLevels.save(new GradeLevel(withShortName({ id: 'grade-other', schoolId: 'other-school', name: 'Foreign', shortName: 'F', order: 1 })))
   await repositories.classGroups.save(new ClassGroup(withShortName({ id: 'cg-other', schoolId: 'other-school', academicYearId: 'ay-other', gradeLevelId: 'grade-other', name: 'Foreign' })))
-  const service = new SchoolService({ commandJournal: new PostgresCommandJournal(), repositories, actor: createTestStaffActor('sch1', 'user1'), atomicExecution: fixture.atomicExecution, notificationGateway: noOpNotificationGateway, fileStorage: testFileStorage, inviteBaseUrl, accountInvitationsEnabled })
+  const service = new SchoolService({ commandJournal: new PostgresCommandJournal(), repositories, actor: createTestStaffActor('sch1', 'user1'), atomicExecution: fixture.atomicExecution, notificationGateway: noOpNotificationGateway, fileStorage: testFileStorage, accountInvitationsEnabled })
   return { ...repositories, service }
 }
 

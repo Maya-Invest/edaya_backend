@@ -4,6 +4,7 @@ import type { TermsAcceptance } from './terms'
 export interface AuthenticationProviderPort {
   readonly generation: string
   /** Prepare a hashed phone OTP in the current transaction. No network delivery. */
+  prepareEmailOtp?: (input: { value: string, locale?: 'fr' | 'en', attemptId: string }) => Promise<() => Promise<DeliveryResult | void>>
   preparePhoneOtp?: (value: string) => Promise<string>
   sendOtp: (input: {
     kind: IdentifierKind
@@ -29,9 +30,12 @@ export interface OtpDeliveryPort {
 export interface PhoneAuthPort {
   mode: 'disabled' | 'sms_only' | 'whatsapp_first'
   supports: (phone: string) => boolean
+  methods?: (phone: string) => readonly ('sms' | 'whatsapp')[]
   delivery: OtpDeliveryPort
 }
 export interface AccountRepositoryPort {
+  invitationRegistration: (id: string) => Promise<import('./invitation-registration').InvitationRegistration | null>
+  saveInvitationRegistration: (id: string, record: import('./invitation-registration').InvitationRegistration) => Promise<void>
   saveTermsAcceptance: (acceptance: TermsAcceptance) => Promise<void>
   transaction: <T>(work: () => Promise<T>) => Promise<T>
   find: (kind: IdentifierKind, value: string) => Promise<Account | null>
@@ -76,4 +80,4 @@ export interface PrivilegedAccountPolicyPort {
   requiresTotp: (accountId: string) => Promise<boolean>
 }
 
-export type EmailRegistrationPolicy = (email: string, invitationHash?: string) => Promise<{ eligible: boolean, invitationHash?: string }>
+export type EmailRegistrationPolicy = () => Promise<{ eligible: boolean }>

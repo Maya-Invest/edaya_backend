@@ -1,23 +1,24 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { ClassSubject, StudentSubjectEnrollment as Enrollment, StudentClassEnrollment, Subject } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import type { ParticipationChange, ParticipationContext } from './persistence'
+import type { SubjectParticipationRepositories } from './repositories'
 import type { SubjectInvalidationWork } from './work'
-import { resolveAuditActorId } from '@edaya/authorization'
 import { BusinessRuleViolationError, OccurrenceStatus, StudentSubjectEnrollment } from '@edaya/core'
 import { assessmentDate } from '../academics/marks-state'
 import { loadInBatches } from '../shared/bounded-reads'
 import { regeneratableSessionIds } from '../timetable/regeneration-protection'
+import { resolveAuditActorId } from './access'
 import { bumpParticipation, enrollmentBounds, persistSubjectEnrollment, persistSubjectEnrollments, withdrawSubjectEnrollment } from './persistence'
 import { loadPlacementInvalidationWork } from './work'
 
-export async function ensureCompulsoryParticipation(repositories: SchoolRepositories, placement: StudentClassEnrollment, offering: ClassSubject, _actor: SchoolScopedActorMetadata, from: Date, context?: { bounds: ParticipationContext, existing: Enrollment[], work: SubjectInvalidationWork }): Promise<void> {
+export async function ensureCompulsoryParticipation(repositories: SubjectParticipationRepositories, placement: StudentClassEnrollment, offering: ClassSubject, _actor: SchoolScopedActorMetadata, from: Date, context?: { bounds: ParticipationContext, existing: Enrollment[], work: SubjectInvalidationWork }): Promise<void> {
   const change = await prepareCompulsoryParticipation(repositories, placement, offering, from, context)
   if (change)
     await persistSubjectEnrollment(repositories, change.row, change.previous, change.snapshot, change.context)
 }
 
-async function prepareCompulsoryParticipation(repositories: SchoolRepositories, placement: StudentClassEnrollment, offering: ClassSubject, from: Date, context?: { bounds: ParticipationContext, existing: Enrollment[], work: SubjectInvalidationWork }): Promise<ParticipationChange | undefined> {
+async function prepareCompulsoryParticipation(repositories: Pick<SchoolRepositories, 'academicYears' | 'classGroups' | 'classSubjects' | 'enrollments' | 'schools' | 'students' | 'subjectEnrollments' | 'subjects'>, placement: StudentClassEnrollment, offering: ClassSubject, from: Date, context?: { bounds: ParticipationContext, existing: Enrollment[], work: SubjectInvalidationWork }): Promise<ParticipationChange | undefined> {
   const bounds = await enrollmentBounds(repositories, placement.id, offering.id, context?.bounds)
   if (!offering.isOffered || bounds.subject.isOptional)
     return
@@ -41,7 +42,7 @@ async function prepareCompulsoryParticipation(repositories: SchoolRepositories, 
   }), previous: existing, snapshot: context?.work, context: { bounds, existing: selections } }
 }
 
-export async function closeSubjectParticipation(repositories: SchoolRepositories, row: StudentSubjectEnrollment, at: Date, actor: SchoolScopedActorMetadata): Promise<void> {
+export async function closeSubjectParticipation(repositories: SubjectParticipationRepositories, row: StudentSubjectEnrollment, at: Date, actor: SchoolScopedActorMetadata): Promise<void> {
   if (row.deletedAt)
     return
   // A scheduled class closure still bounds the current selection until the closure instant.
@@ -52,7 +53,7 @@ export async function closeSubjectParticipation(repositories: SchoolRepositories
   await withdrawSubjectEnrollment(repositories, row, resolveAuditActorId(actor), new Date())
 }
 
-export async function reconcilePlacement(repositories: SchoolRepositories, placement: StudentClassEnrollment, previous: StudentClassEnrollment | undefined, actor: SchoolScopedActorMetadata): Promise<void> {
+export async function reconcilePlacement(repositories: SubjectParticipationRepositories, placement: StudentClassEnrollment, previous: StudentClassEnrollment | undefined, actor: SchoolScopedActorMetadata): Promise<void> {
   const rows = await repositories.subjectEnrollments.list({ studentClassEnrollmentId: placement.id })
   if (placement.endedAt) {
     for (const row of rows) await closeSubjectParticipation(repositories, row, placement.endedAt, actor)
@@ -90,7 +91,7 @@ export async function reconcilePlacement(repositories: SchoolRepositories, place
   }
 }
 
-export async function reconcileOffering(repositories: SchoolRepositories, offering: ClassSubject, previous: ClassSubject | undefined, actor: SchoolScopedActorMetadata): Promise<void> {
+export async function reconcileOffering(repositories: Pick<SchoolRepositories, 'academicPeriods' | 'academicYears' | 'assessmentDependencies' | 'assessmentResults' | 'assessments' | 'attendance' | 'attendanceSheets' | 'classGroups' | 'classSubjectProgress' | 'classSubjects' | 'enrollments' | 'incidents' | 'lessonSessions' | 'resourceAssignments' | 'results' | 'schools' | 'staffAssignments' | 'students' | 'subjectEnrollments' | 'subjects' | 'teacherCorrections'>, offering: ClassSubject, previous: ClassSubject | undefined, actor: SchoolScopedActorMetadata): Promise<void> {
   if (previous && previous.isOffered === offering.isOffered)
     return
   const at = new Date()
@@ -121,7 +122,7 @@ export async function reconcileOffering(repositories: SchoolRepositories, offeri
   await bumpParticipation(repositories, offering.id)
 }
 
-export async function reconcileSubjectPolicy(repositories: SchoolRepositories, subject: Subject, previous: Subject | undefined, actor: SchoolScopedActorMetadata): Promise<void> {
+export async function reconcileSubjectPolicy(repositories: SubjectParticipationRepositories, subject: Subject, previous: Subject | undefined, actor: SchoolScopedActorMetadata): Promise<void> {
   if (!previous || previous.isOptional === subject.isOptional)
     return
   const at = new Date()

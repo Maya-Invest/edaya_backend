@@ -43,8 +43,6 @@ export const SEED_ENTITY_MANIFEST = [
   { entity: 'class-subject-progress', fixtureFile: 'demoCiDataset.extensions.schedulingSessionProgressAnchor', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci' },
   { entity: 'assessments', fixtureFile: 'demoCiDataset.entities.inClassAssessments + homeworkAssessments', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci', notes: 'In-class + homework; all trimesters' },
   { entity: 'assessment-results', fixtureFile: 'demoCiDataset.extensions.assessmentResultScores + homeworkSubmissions', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci', notes: 'Scores + homework submission compliance' },
-  { entity: 'activities', fixtureFile: 'demoCiDataset.entities.activities', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci' },
-  { entity: 'activity-enrollments', fixtureFile: 'demoCiDataset.entities.activityEnrollments', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci' },
   { entity: 'calendar-events', fixtureFile: 'demoCiDataset.extensions.calendarEvents', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci' },
   { entity: 'incidents', fixtureFile: 'demoCiDataset.entities.incidents', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci' },
   { entity: 'student-incident-involvements', fixtureFile: 'demoCiDataset.entities.studentIncidentInvolvements', loader: 'run-dev-school-seed', status: 'seeded', dataset: 'demo-ci' },

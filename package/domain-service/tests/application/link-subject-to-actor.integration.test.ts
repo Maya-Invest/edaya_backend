@@ -1,5 +1,6 @@
 import type { BusinessRuleViolationError } from '@edaya/core'
-import { Guardian, GuardianStudentLink, RecordingNotificationGateway, StaffMember, Student, Teacher } from '@edaya/core'
+import { Guardian, GuardianStudentLink, StaffMember, Student, Teacher } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { assertEntitySubjectLinkable, linkSubjectToActor, unlinkSubjectFromActor } from '@edaya/service'
 import { describe, expect, test } from 'bun:test'
 import { createTestApp } from '../support/create-test-app'

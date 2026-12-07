@@ -5,9 +5,12 @@ export interface InvitationDeliveryInput {
   schoolId: string
   contactChannel: 'email' | 'phone'
   contactValue: string
+  phoneMethod?: 'sms' | 'whatsapp'
+  schoolName?: string
+  locale?: 'fr' | 'en'
   displayName: string
   actorKind: AccountInvitationKind
-  inviteUrl: string
+  encryptedToken: string
   expiresAt: Date
   emailSubject?: string
   emailBody?: string
@@ -19,10 +22,13 @@ export type ResolveInvitationDispatchRecipient = (request: { schoolId: string, i
   invitationId: string
   contactChannel: 'email' | 'phone'
   contactValue: string
+  methodUnavailable?: boolean
 } | undefined>
 
 /** Persist invitation delivery intent with the business transaction; provider I/O occurs after commit. */
 export interface InvitationDeliveryPort {
+  emailEnabled?: boolean
+  phoneMethods?: (destination?: string) => readonly ('sms' | 'whatsapp')[]
   deliver: (input: InvitationDeliveryInput) => Promise<void>
   revoke: (invitationId: string, schoolId: string) => Promise<void>
 }

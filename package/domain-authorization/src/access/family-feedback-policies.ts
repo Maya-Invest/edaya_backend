@@ -14,6 +14,7 @@ export class FamilyFeedbackAccessPolicy {
       Permission.FAMILY_FEEDBACK_CAMPAIGN_READ,
       Permission.FAMILY_FEEDBACK_CAMPAIGN_MANAGE,
       Permission.FAMILY_FEEDBACK_PUBLISH,
+      Permission.FAMILY_FEEDBACK_MODERATE,
     ])
   }
 

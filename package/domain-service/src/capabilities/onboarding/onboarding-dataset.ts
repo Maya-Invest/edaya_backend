@@ -33,7 +33,7 @@ const level = z.object({
   examName: text.optional(),
   subjects: z.array(subject).min(1),
   reportModules: z.array(moduleSchema),
-  gradingPolicy: z.object({ gradeScaleCode: text, mode: z.enum(['numeric-first', 'mention-first']), aggregateLabel: text, passThreshold: z.number().finite().nonnegative() }).strict(),
+  gradingPolicy: z.object({ gradeScaleCode: text, passThreshold: z.number().finite().nonnegative() }).strict(),
 }).strict()
 export const onboardingGradeLevelSchema = level
 export const onboardingTemplateManifestSchema = z.object({
@@ -53,9 +53,9 @@ const scale = z.object({
   decimalPlaces: z.number().int().min(0).max(3),
   roundingMode: z.enum(['nearest', 'truncate']),
   intervalConvention: z.literal('continuous'),
-  ranges: z.array(z.object({ code: text, minScore: z.number().finite(), maxScore: z.number().finite(), label: text, points: z.number().finite().nonnegative().optional() }).strict()).min(1),
+  ranges: z.array(z.object({ code: text, minScore: z.number().finite(), maxScore: z.number().finite(), label: text }).strict()).min(1),
 }).strict().superRefine((value, ctx) => {
-  const parsed = gradeScaleSchema.safeParse({ ...value, id: value.code, schoolId: 'dataset', ranges: value.ranges.map(range => ({ id: range.code, letter: range.code, minScore: range.minScore, maxScore: range.maxScore, interpretation: range.label, gpaValue: range.points })) })
+  const parsed = gradeScaleSchema.safeParse({ ...value, id: value.code, schoolId: 'dataset', ranges: value.ranges.map(range => ({ id: range.code, letter: range.code, minScore: range.minScore, maxScore: range.maxScore, interpretation: range.label })) })
   if (!parsed.success) {
     for (const issue of parsed.error.issues) ctx.addIssue({ ...issue, path: issue.path })
   }
@@ -117,8 +117,6 @@ export const onboardingDatasetSchema = z.object({ ...envelope, templates: z.arra
       else {
         if (grade.gradingPolicy.passThreshold > gradingScale.maxScore)
           fail([...gp, 'gradingPolicy', 'passThreshold'], 'Passing threshold exceeds scale')
-        if (grade.gradingPolicy.mode === 'mention-first' && gradingScale.ranges.some(row => row.points === undefined))
-          fail([...gp, 'gradingPolicy'], 'Mention-first grading requires points on every range')
       }
       const reportOrders = new Set<string>()
       grade.subjects.forEach((row, si) => {

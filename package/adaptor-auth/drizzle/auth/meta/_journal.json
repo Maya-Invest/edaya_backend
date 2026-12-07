@@ -50,6 +50,13 @@
       "when": 1790553600000,
       "tag": "0006_phone_identifiers",
       "breakpoints": false
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794096000009,
+      "tag": "0007_drop_legacy_auth_tables",
+      "breakpoints": true
     }
   ]
 }

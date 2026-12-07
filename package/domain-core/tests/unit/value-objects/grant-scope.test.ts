@@ -12,9 +12,6 @@ describe('typed staff grant scopes', () => {
     { kind: 'class_group', classGroupId: 'class' },
     { kind: 'subject', gradeLevelId: 'level', classGroupId: 'class' },
     { kind: 'subject', gradeLevelId: 'level', classGroupId: 'class', subjectId: 'subject' },
-    { kind: 'activity', activityId: 'activity' },
-    { kind: 'activity', classGroupId: 'class' },
-    { kind: 'activity', activityId: 'activity', classGroupId: 'class' },
     { kind: 'student', studentId: 'student' },
   ]
 
@@ -24,7 +21,6 @@ describe('typed staff grant scopes', () => {
 
   test.each([
     [],
-    [{ kind: 'activity' }],
     [{ kind: 'all' }],
     [{ kind: 'class_subject', classGroupId: 'class', classSubjectId: 'subject' }],
     [{ kind: 'all', grain: 'class_subject' }],
@@ -49,7 +45,6 @@ describe('typed staff grant scopes', () => {
     expect(grantScopeContains(allSubjects, subject)).toBe(true)
     expect(grantScopeContains(subject, allSubjects)).toBe(false)
     expect(grantScopeContains(allSubjects, { kind: 'subject', gradeLevelId: 'level', classGroupId: 'b', subjectId: 'math' })).toBe(false)
-    expect(grantScopeContains({ kind: 'activity', activityId: 'club', classGroupId: 'a' }, { kind: 'activity', activityId: 'club' })).toBe(false)
   })
 
   test('each action admits only its catalog grain; platform actions cannot be staff grants', () => {

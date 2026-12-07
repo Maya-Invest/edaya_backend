@@ -1,5 +1,6 @@
-import { Assessment, AssessmentKind, MessageDeliveryRecipientKind, RecordingNotificationGateway } from '@edaya/core'
-import { SchoolApplication } from '@edaya/service'
+import { Assessment, AssessmentKind, MessageDeliveryRecipientKind } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
+import { initializePlatformSettings, legacyPlatformSettings, SchoolApplication } from '@edaya/service'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../adaptor-postgres/src/stores/command-journal-store'
 import { seedAuthorizationRelationships } from '../../../adaptor-postgres/tests/support/authorization-database'
@@ -17,6 +18,7 @@ describe('scheduled notification runner with native scopes', () => {
   })
   test('runs each school with the due-notification principal and produces correctly linked deliveries', async () => {
     fixture = await createAuthorizationDatabase()
+    await initializePlatformSettings(fixture.repositories.administration, fixture.atomic, legacyPlatformSettings({}))
     await seedAuthorizationRelationships(fixture.db)
     await fixture.db.exec('UPDATE students SET subject_id = \'student-login\' WHERE id = \'student-a\'')
     await fixture.repositories.assessments.save(new Assessment({ id: 'due', classGroupId: 'class-a', classSubjectId: 'math-a', periodId: 'period-a', title: 'Midterm', kind: AssessmentKind.Homework, maxScore: 20, coefficient: 1, dueAt: new Date('2026-06-20') }))

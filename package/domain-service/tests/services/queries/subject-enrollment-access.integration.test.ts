@@ -1,10 +1,11 @@
 import { AuthorizationError, createGuardianActorMetadata, createStaffActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { AttendanceRecord, AttendanceStatus, LessonSession, noOpNotificationGateway, Permission, StaffPermissionAssignment } from '@edaya/core'
+import { AttendanceStatus, LessonSession, noOpNotificationGateway, Permission, StaffPermissionAssignment } from '@edaya/core'
 import { expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
 import { seedAuthorizationRelationships } from '../../../../adaptor-postgres/tests/support/authorization-database'
 import { usePooledDatabases } from '../../../../adaptor-postgres/tests/support/pooled-database'
 import { SchoolService } from '../../../src/services/school-service'
+import { lessonMark } from '../../support/attendance-marks'
 import { testFileStorage } from '../../support/test-file-storage'
 
 const { createAuthorizationDatabase, releaseDatabase } = usePooledDatabases()
@@ -22,7 +23,7 @@ test('student participation queries retain assigned-subject teacher scope and fa
     }
     await fixture.db.exec('UPDATE assessments SET lesson_session_id=\'math-lesson\' WHERE id=\'assessment-math\'')
     for (const subject of ['french'])
-      await fixture.repositories.attendance.save(new AttendanceRecord({ id: `${subject}-attendance`, studentId: 'student-a', lessonSessionId: `${subject}-lesson`, date: new Date('2026-05-02T09:00:00Z'), status: AttendanceStatus.Present }))
+      await lessonMark(fixture.repositories, `${subject}-lesson`, { id: `${subject}-attendance`, studentId: 'student-a', status: AttendanceStatus.Present })
     const history = await teacher.getStudentSubjectEnrollments({ studentId: 'student-a' })
     expect(history.offerings.map(row => row.id)).toEqual(['math-a'])
     expect(history.enrollments.every(row => row.classSubjectId === 'math-a')).toBe(true)

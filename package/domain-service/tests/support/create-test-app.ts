@@ -2,7 +2,7 @@ import type { ActorMetadata } from '@edaya/authorization'
 import type { FileStoragePort, Filter, NotificationGatewayPort, QueryOptions } from '@edaya/core'
 import { ActorAssuranceLevel, createStaffActorMetadata } from '@edaya/authorization'
 import { noOpNotificationGateway, School, StaffMember, withShortName } from '@edaya/core'
-import { SchoolApplication } from '@edaya/service'
+import { initializePlatformSettings, legacyPlatformSettings, SchoolApplication } from '@edaya/service'
 import { PostgresCommandJournal } from '../../../adaptor-postgres/src/stores/command-journal-store'
 import { PostgresDurableWork } from '../../../adaptor-postgres/src/stores/durable-work-store'
 import { acquireDatabase } from './database-pool'
@@ -113,7 +113,6 @@ const failureResources = {
   messageDeliveryRepository: 'messageDeliveries',
   reportCardResultRepository: 'results',
   lessonSessionRepository: 'lessonSessions',
-  activitySessionRepository: 'activitySessions',
   studentClassEnrollmentRepository: 'enrollments',
   studentFeeRepository: 'studentCharges',
 } as const
@@ -122,6 +121,7 @@ export type FailableRepository = keyof typeof failureResources
 /** Uses the production SQL compiler and transaction implementation; no test authorization evaluator. */
 export async function createTestApp(actor?: ActorMetadata, options: { owner?: boolean, notificationGateway?: NotificationGatewayPort, fileStorage?: FileStoragePort, documentRenderer?: import('@edaya/core').DocumentRendererPort } = {}) {
   const { repositories: nativeRepositories, atomic: atomicExecution, db, connection } = await acquireDatabase()
+  await initializePlatformSettings(nativeRepositories.administration, atomicExecution, legacyPlatformSettings({}))
   let saveFailure: { repository: FailableRepository, remainingAttempts: number } | undefined
   const failSaveOnAttempt = (repository: FailableRepository, attempt = 1) => {
     saveFailure = { repository, remainingAttempts: attempt }
@@ -208,7 +208,7 @@ export async function createTestApp(actor?: ActorMetadata, options: { owner?: bo
     classSubjectMatterRepository: schoolRepositories.classSubjectMatters,
     classSubjectProgressRepository: schoolRepositories.classSubjectProgress,
     lessonSessionRepository: schoolRepositories.lessonSessions,
-    attendanceOccurrenceRepository: schoolRepositories.attendances,
+    attendanceSheetRepository: schoolRepositories.attendanceSheets,
     assessmentRepository: schoolRepositories.assessments,
     attendanceRepository: schoolRepositories.attendance,
     assessmentResultRepository: schoolRepositories.assessmentResults,

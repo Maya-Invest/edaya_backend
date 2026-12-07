@@ -13,7 +13,6 @@ export enum DeadlineComplianceStatus {
 export const assessmentResultSchema = z.object({
   id: z.string().trim().min(1, 'id must not be blank'),
   revision: z.number().int().nonnegative().default(0),
-  mentionId: z.string().trim().min(1).nullable().optional().transform(value => value ?? undefined),
   originalEntry: originalGradeEntrySchema.optional(),
   calculation: calculatedGradeSchema.optional(),
   studentId: z.string().trim().min(1, 'studentId must not be blank'),
@@ -46,7 +45,6 @@ export class AssessmentResult {
 
   get id() { return this.data.id }
   get revision() { return this.data.revision }
-  get mentionId() { return this.data.mentionId }
   get originalEntry() { return this.data.originalEntry }
   get calculation() { return this.data.calculation }
   get studentId() { return this.data.studentId }

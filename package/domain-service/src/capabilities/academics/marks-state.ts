@@ -1,6 +1,6 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { Assessment, AssessmentResult, StudentClassEnrollment } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
 import { Assessment as AssessmentEntity, BusinessRuleViolationError } from '@edaya/core'
 import { loadParticipation, subjectRoster } from '../subject-enrollment/participation'
 
@@ -40,9 +40,9 @@ export async function assessmentRoster(assessment: Assessment, repositories: Pic
 }
 
 export function assertMarkDesignation(result: AssessmentResult): void {
-  if (result.designation === 'scored' && result.score === undefined && result.mentionId === undefined)
+  if (result.designation === 'scored' && result.score === undefined)
     throw new BusinessRuleViolationError('MARK_SCORE_REQUIRED', 'A scored mark requires a numeric score')
-  if ((result.designation === 'absent' || result.designation === 'exempt') && (result.score !== undefined || result.mentionId !== undefined))
+  if ((result.designation === 'absent' || result.designation === 'exempt') && result.score !== undefined)
     throw new BusinessRuleViolationError('MARK_SCORE_NOT_ALLOWED', 'Absent and exempt marks must not carry a score')
 }
 
@@ -53,7 +53,7 @@ export async function invalidateAssessmentDrafts(assessment: Assessment, reposit
   await repositories.assessmentDependencies.invalidateDrafts({ schoolId: group.schoolId, assessmentId: assessment.id, periodId: assessment.periodId, classGroupId: assessment.classGroupId })
 }
 
-export async function markSheetEdited(assessmentId: string, repositories: SchoolRepositories, actor: SchoolScopedActorMetadata, revisions = 1, changedMarks: readonly { id: string, removed?: boolean }[] = []): Promise<void> {
+export async function markSheetEdited(assessmentId: string, repositories: Pick<SchoolRepositories, 'assessmentDependencies' | 'assessments' | 'classGroups'>, actor: SchoolScopedActorMetadata, revisions = 1, changedMarks: readonly { id: string, removed?: boolean }[] = []): Promise<void> {
   const assessment = await repositories.assessments.findById(assessmentId)
   if (!assessment)
     throw new BusinessRuleViolationError('ASSESSMENT_NOT_FOUND', 'Evaluation not found')

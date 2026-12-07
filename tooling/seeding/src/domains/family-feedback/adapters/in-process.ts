@@ -1,6 +1,5 @@
 import type { SeedApplication } from '../../../support/types'
 import type { FamilyFeedbackSeedPort } from '../port'
-import { TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
 import { createInProcessSeedService } from '../../../support/in-process-seed-service'
 import { withSeedPortError } from '../../../support/seed-port-error'
 
@@ -10,17 +9,16 @@ export function createInProcessFamilyFeedbackSeedPort(
   const service = createInProcessSeedService(application, 'dev-family-feedback-seed')
 
   return {
-    listSubjectAssignments: academicYearId => withSeedPortError('familyFeedback.listSubjectAssignments', async () => {
-      const rows = await service.baseService.entities.teacherAssignments.list({
-        academicYearId,
-        kind: TeacherAssignmentKind.Subject,
-        status: TeacherAssignmentStatus.Active,
-      })
-      return rows.map(row => ({ id: row.id, teacherId: row.teacherId }))
-    }),
-    listStaffMembers: () => withSeedPortError('familyFeedback.listStaffMembers', async () => {
-      const rows = await service.baseService.entities.staffMembers.list({ accountKind: 'human' })
+    listClassGroups: academicYearId => withSeedPortError('familyFeedback.listClassGroups', async () => {
+      const rows = await service.baseService.entities.classGroups.list({ academicYearId })
       return rows.map(row => ({ id: row.id }))
+    }),
+    listTemplates: () => withSeedPortError('familyFeedback.listTemplates', async () => {
+      const rows = await service.familyFeedbackWorkflow.listFamilyFeedbackTemplates()
+      return rows.map(row => ({ id: row.id, isDefault: row.isDefault }))
+    }),
+    createTemplate: record => withSeedPortError('familyFeedback.createTemplate', async () => {
+      await service.familyFeedbackWorkflow.createFamilyFeedbackTemplate(record)
     }),
     listCampaigns: () => withSeedPortError('familyFeedback.listCampaigns', async () => {
       const rows = await service.familyFeedbackWorkflow.listFamilyFeedbackCampaigns()
@@ -28,9 +26,6 @@ export function createInProcessFamilyFeedbackSeedPort(
     }),
     createCampaign: record => withSeedPortError('familyFeedback.createCampaign', async () => {
       await service.familyFeedbackWorkflow.createFamilyFeedbackCampaign(record)
-    }),
-    assignModerator: record => withSeedPortError('familyFeedback.assignModerator', async () => {
-      await service.familyFeedbackWorkflow.assignFamilyFeedbackModerator(record)
     }),
   }
 }

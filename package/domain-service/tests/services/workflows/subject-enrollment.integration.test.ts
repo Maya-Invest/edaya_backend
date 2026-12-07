@@ -1,6 +1,7 @@
-import { AcademicDiscipline, AcademicPeriod, AcademicYear, Assessment, AssessmentKind, AssessmentResult, AttendanceRecord, AttendanceStatus, ClassGroup, ClassSubject, GradeLevel, LessonSession, OccurrenceStatus, ReportCardResult, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus, Student, StudentSubjectEnrollment, Subject, withShortName } from '@edaya/core'
+import { AcademicDiscipline, AcademicPeriod, AcademicYear, Assessment, AssessmentKind, AssessmentResult, AttendanceSheet, AttendanceSheetKind, AttendanceStatus, ClassGroup, ClassSubject, GradeLevel, LessonSession, OccurrenceStatus, ReportCardResult, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus, Student, StudentSubjectEnrollment, Subject, withShortName } from '@edaya/core'
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, spyOn } from 'bun:test'
 import { reconcilePlacement } from '../../../src/capabilities/subject-enrollment/reconcile'
+import { dailyMark, lessonMark } from '../../support/attendance-marks'
 import { createCurriculumTestApp as createTestApp } from '../../support/create-test-app'
 import { createTestStaffActor } from '../../support/test-actor'
 
@@ -180,7 +181,7 @@ describe('current subject selections', () => {
 })
 
 describe('conditional withdrawal', () => {
-  it.each(['marks', 'lesson-attendance', 'assessment-attendance', 'draft', 'frozen'])('soft deletes for %s and keeps the saved work', async (kind) => {
+  it.each(['marks', 'lesson-attendance', 'draft', 'frozen'])('soft deletes for %s and keeps the saved work', async (kind) => {
     const ctx = await context(true)
     await select(ctx)
     const old = await current(ctx)
@@ -188,10 +189,10 @@ describe('conditional withdrawal', () => {
     await lesson(ctx)
     if (kind === 'marks')
       await ctx.repositories.assessmentResults.save(new AssessmentResult({ id: 'mark', assessmentId: 'assessment', studentId: 'student', score: 12 }))
-    if (kind.endsWith('attendance'))
-      await ctx.repositories.attendance.save(new AttendanceRecord({ id: 'attendance', studentId: 'student', ...(kind === 'lesson-attendance' ? { lessonSessionId: 'lesson' } : { assessmentId: 'assessment' }), date: new Date('2026-11-01'), status: AttendanceStatus.Present }))
+    if (kind === 'lesson-attendance')
+      await lessonMark(ctx.repositories, 'lesson', { id: 'attendance', studentId: 'student', status: AttendanceStatus.Present })
     if (kind === 'draft')
-      await ctx.repositories.teacherCorrections.saveState({ schoolId: 'sch1', workflow: 'attendance', targetId: 'lesson:lesson', version: 1, locked: false, payload: { entries: [{ studentId: 'student', status: 'present' }] }, history: [] })
+      await ctx.repositories.attendanceSheets.save(new AttendanceSheet({ id: 'lesson:lesson', schoolId: 'sch1', classGroupId: 'class', kind: AttendanceSheetKind.Lesson, lessonSessionId: 'lesson', date: new Date('2026-11-01'), version: 1, draftEntries: [{ studentId: 'student', status: 'present' }] }))
     await select(ctx, { scope: 'none' })
     const deleted = await ctx.repositories.subjectEnrollments.findById(old.id)
     expect(deleted?.deletedAt).toEqual(new Date())
@@ -204,8 +205,7 @@ describe('conditional withdrawal', () => {
     if (kind.endsWith('attendance'))
       expect(await ctx.repositories.attendance.findById('attendance')).toBeDefined()
     if (kind === 'draft') {
-      const { entries } = (await ctx.repositories.teacherCorrections.state('sch1', 'attendance', 'lesson:lesson'))!.payload
-      expect(entries).toHaveLength(1)
+      expect((await ctx.repositories.attendanceSheets.findById('lesson:lesson'))!.draftEntries).toHaveLength(1)
     }
     await select(ctx)
     expect((await current(ctx)).id).not.toBe(old.id)
@@ -228,7 +228,7 @@ describe('conditional withdrawal', () => {
     const ctx = await context(true)
     await select(ctx)
     const old = await current(ctx)
-    await ctx.repositories.attendance.save(new AttendanceRecord({ id: 'daily', attendanceId: 'daily-call', studentId: 'student', date: new Date('2026-10-24'), status: AttendanceStatus.Present }))
+    await dailyMark(ctx.repositories, { schoolId: 'sch1', classGroupId: 'class', date: new Date('2026-10-24') }, { id: 'daily', studentId: 'student', status: AttendanceStatus.Present })
     await select(ctx, { scope: 'none' })
     expect(await ctx.repositories.subjectEnrollments.findById(old.id)).toBeUndefined()
     expect(await ctx.repositories.attendance.findById('daily')).toBeDefined()
@@ -238,17 +238,17 @@ describe('conditional withdrawal', () => {
     const ctx = await context(true)
     await select(ctx)
     await lesson(ctx)
-    await ctx.repositories.teacherCorrections.saveState({ schoolId: 'sch1', workflow: 'attendance', targetId: 'lesson:lesson', version: 1, locked: false, payload: { entries: [{ studentId: 'student', status: 'present' }] }, history: [] })
+    await ctx.repositories.attendanceSheets.save(new AttendanceSheet({ id: 'lesson:lesson', schoolId: 'sch1', classGroupId: 'class', kind: AttendanceSheetKind.Lesson, lessonSessionId: 'lesson', date: new Date('2026-11-01'), version: 1, draftEntries: [{ studentId: 'student', status: 'present' }] }))
     await select(ctx, { scope: 'none' })
-    const state = (await ctx.repositories.teacherCorrections.state('sch1', 'attendance', 'lesson:lesson'))!
+    const state = (await ctx.repositories.attendanceSheets.findById('lesson:lesson'))!
     expect(state.version).toBeGreaterThan(1)
-    const input = { requestId: 'stale-attendance', anchor: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, expectedVersion: 1, entries: [] }
-    await expect(ctx.app.teacherCorrectionsWorkflow.attendanceCall('save', input)).rejects.toMatchObject({ code: 'ATTENDANCE_VERSION_CONFLICT' })
-    const draft = await ctx.app.teacherCorrectionsWorkflow.attendanceCall('save', { ...input, requestId: 'save-retained', expectedVersion: state.version })
-    const { entries } = draft.payload
+    const input = { requestId: 'stale-attendance', occurrence: { kind: 'lesson' as const, lessonSessionId: 'lesson' }, expectedVersion: 1, entries: [] }
+    await expect(ctx.app.attendanceWorkflow.saveDraft(input)).rejects.toMatchObject({ code: 'ATTENDANCE_VERSION_CONFLICT' })
+    const draft = await ctx.app.attendanceWorkflow.saveDraft({ ...input, requestId: 'save-retained', expectedVersion: state.version })
+    const entries = draft.draftEntries
     expect(entries).toEqual([{ studentId: 'student', status: 'present' }])
-    await ctx.app.teacherCorrectionsWorkflow.attendanceCall('submit', { ...input, requestId: 'submit-retained-attendance', expectedVersion: draft.version })
-    expect((await ctx.repositories.attendance.findOne({ lessonSessionId: 'lesson', studentId: 'student' }))?.status).toBe(AttendanceStatus.Present)
+    await ctx.app.attendanceWorkflow.submit({ ...input, requestId: 'submit-retained-attendance', expectedVersion: draft.version })
+    expect((await ctx.repositories.attendance.findOne({ sheetId: 'lesson:lesson', studentId: 'student' }))?.status).toBe(AttendanceStatus.Present)
   })
 
   it('allows retained draft mark edits and cleanup but rejects new marks after withdrawal', async () => {
@@ -353,9 +353,12 @@ describe('lifecycle and concurrency', () => {
     await expect(disable()).rejects.toMatchObject({ code: 'SUBJECT_OFFERING_FUTURE_ASSESSMENTS' })
     expect(await current(ctx)).toBeDefined()
     await ctx.repositories.assessments.delete('assessment')
-    await ctx.repositories.attendance.save(new AttendanceRecord({ id: 'attendance', lessonSessionId: 'lesson', studentId: 'student', date: new Date('2026-11-01'), status: AttendanceStatus.Present }))
+    await lessonMark(ctx.repositories, 'lesson', { id: 'attendance', studentId: 'student', status: AttendanceStatus.Present })
     await expect(disable()).rejects.toMatchObject({ code: 'SUBJECT_OFFERING_PROTECTED_LESSONS' })
+    // A submitted call protects its lesson even without marks; removing both frees it.
     await ctx.repositories.attendance.delete('attendance')
+    await expect(disable()).rejects.toMatchObject({ code: 'SUBJECT_OFFERING_PROTECTED_LESSONS' })
+    await ctx.repositories.attendanceSheets.delete('lesson:lesson')
     await disable()
     expect((await ctx.repositories.lessonSessions.findById('lesson'))?.status).toBe(OccurrenceStatus.Cancelled)
     expect(await current(ctx)).toBeUndefined()

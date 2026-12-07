@@ -1,7 +1,7 @@
 import type { SchoolRepositories } from '@edaya/service'
-import { ActivitySession, Assessment, AssessmentKind, LessonSession, OccurrenceStatus, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
+import { Assessment, AssessmentKind, LessonSession, OccurrenceStatus, TeacherAssignment, TeacherAssignmentKind, TeacherAssignmentStatus } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
-import { buildTeacherTimetable } from '../../src/services/queries/timetable'
+import { buildTeacherTimetable } from '../../src/capabilities/timetable/queries/timetable'
 
 function lessonSession(overrides: Partial<ConstructorParameters<typeof LessonSession>[0]> & { id: string }): LessonSession {
   return new LessonSession({
@@ -31,7 +31,7 @@ function assessment(overrides: Partial<ConstructorParameters<typeof Assessment>[
 }
 
 describe('buildTeacherTimetable', () => {
-  test('keeps sessions assigned to the teacher, in-class assessments on active subjects, and skips activities', async () => {
+  test('keeps sessions assigned to the teacher and in-class assessments on active subjects', async () => {
     const linkedLesson = lessonSession({
       id: 'ls-linked',
       startsAt: new Date('2026-05-13T10:00:00.000Z'),
@@ -50,19 +50,6 @@ describe('buildTeacherTimetable', () => {
             displayLabel: 'History',
           }),
         ],
-      },
-      activitySessions: {
-        list: async () => [new ActivitySession({
-          id: 'as-1',
-          schoolId: 'school-1',
-          classGroupId: 'cg-1',
-          scheduleId: 'sch-act',
-          activityId: 'act-1',
-          status: OccurrenceStatus.Pending,
-          startsAt: new Date('2026-05-12T15:00:00.000Z'),
-          endsAt: new Date('2026-05-12T16:00:00.000Z'),
-          displayLabel: 'Chess Club',
-        })],
       },
       assessments: {
         list: async () => [
@@ -117,13 +104,11 @@ describe('buildTeacherTimetable', () => {
       'a-linked',
       'a-date',
     ])
-    expect(timetable.events.every(event => event.kind !== 'activity')).toBe(true)
   })
 
   test('omits assessments when the teacher has no active subject assignment', async () => {
     const repos = {
       lessonSessions: { list: async () => [lessonSession({ id: 'ls-1' })] },
-      activitySessions: { list: async () => [] },
       assessments: {
         list: async () => {
           throw new Error('assessments should not be listed without active subjects')

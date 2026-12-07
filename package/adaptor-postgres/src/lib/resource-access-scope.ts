@@ -2,7 +2,7 @@
 import type { AccessTarget, AuthorityScope, CoreEntityKey, GrantScope, ResourceAccessClause, ResourceAccessScope } from '@edaya/core'
 import type { SQLWrapper } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
-import { ActivityEnrollmentStatus, AttachmentOwnerKind } from '@edaya/core'
+import { AttachmentOwnerKind } from '@edaya/core'
 import { and, eq, getTableColumns, getTableName, inArray, is, or, SQL, sql } from 'drizzle-orm'
 import * as s from '../postgres-schema'
 import { schoolScope } from './school-scope'
@@ -10,6 +10,7 @@ import { schoolScope } from './school-scope'
 const tables: Record<CoreEntityKey, PgTable> = {
   academicDisciplines: s.academicDisciplines,
   placementStatuses: s.placementStatuses,
+  staffRoles: s.staffRoles,
   studentAcademicYearProfiles: s.studentAcademicYearProfiles,
   teacherAcademicYearProfiles: s.teacherAcademicYearProfiles,
 
@@ -39,8 +40,7 @@ const tables: Record<CoreEntityKey, PgTable> = {
   payments: s.payments,
   schedules: s.schedules,
   lessonSessions: s.lessonSessions,
-  activitySessions: s.activitySessions,
-  attendances: s.attendances,
+  attendanceSheets: s.attendanceSheets,
   calendarEvents: s.calendarEvents,
   attendance: s.attendanceRecords,
   announcements: s.announcements,
@@ -54,9 +54,6 @@ const tables: Record<CoreEntityKey, PgTable> = {
   classSubjects: s.classSubjects,
   classSubjectMatters: s.classSubjectMatters,
   classSubjectProgress: s.classSubjectProgress,
-  activities: s.activities,
-  activityEnrollments: s.activityEnrollments,
-  classActivityEnrollments: s.classActivityEnrollments,
   assessments: s.assessments,
   assessmentResults: s.assessmentResults,
   gradeScales: s.gradeScales,
@@ -87,9 +84,10 @@ const parents: Record<string, readonly [string, PgTable][]> = {
   incidents: [['lessonSessionId', s.lessonSessions]],
   student_incident_involvements: [['incidentId', s.incidents]],
   student_disciplinary_actions: [['incidentId', s.incidents]],
-  attendance_records: [['attendanceId', s.attendances], ['lessonSessionId', s.lessonSessions], ['activitySessionId', s.activitySessions], ['assessmentId', s.assessments]],
-  staff_assignments: [['classSubjectId', s.classSubjects], ['lessonSessionId', s.lessonSessions], ['activitySessionId', s.activitySessions], ['assessmentId', s.assessments]],
-  resource_assignments: [['lessonSessionId', s.lessonSessions], ['activitySessionId', s.activitySessions], ['assessmentId', s.assessments]],
+  attendance_records: [['sheetId', s.attendanceSheets]],
+  attendance_sheets: [['lessonSessionId', s.lessonSessions]],
+  staff_assignments: [['classSubjectId', s.classSubjects], ['lessonSessionId', s.lessonSessions], ['assessmentId', s.assessments]],
+  resource_assignments: [['lessonSessionId', s.lessonSessions], ['assessmentId', s.assessments]],
   announcement_targets: [['announcementId', s.announcements]],
 }
 
@@ -97,7 +95,7 @@ const parents: Record<string, readonly [string, PgTable][]> = {
 // Every supplied placement must match; a missing class ID may be resolved by its occurrence.
 const optionalPlacements: Record<string, Array<[string, PgTable]>> = {
   incidents: [['classGroupId', s.classGroups], ['lessonSessionId', s.lessonSessions]],
-  resource_assignments: [['classGroupId', s.classGroups], ['lessonSessionId', s.lessonSessions], ['activitySessionId', s.activitySessions], ['assessmentId', s.assessments]],
+  resource_assignments: [['classGroupId', s.classGroups], ['lessonSessionId', s.lessonSessions], ['assessmentId', s.assessments]],
 }
 
 const attachmentOwners: Partial<Record<AttachmentOwnerKind, PgTable>> = {
@@ -105,7 +103,6 @@ const attachmentOwners: Partial<Record<AttachmentOwnerKind, PgTable>> = {
   [AttachmentOwnerKind.Guardian]: s.guardians,
   [AttachmentOwnerKind.Staff]: s.staffMembers,
   [AttachmentOwnerKind.Teacher]: s.teachers,
-  [AttachmentOwnerKind.StudentHealthProfile]: s.studentHealthProfiles,
   [AttachmentOwnerKind.StudentClassEnrollment]: s.studentClassEnrollments,
   [AttachmentOwnerKind.AttendanceRecord]: s.attendanceRecords,
   [AttachmentOwnerKind.Incident]: s.incidents,
@@ -187,8 +184,11 @@ function compileClause(table: PgTable, clause: CompiledClause, schoolId: string,
     clause.noteVisibility === 'staff' ? sql`${value('visibility')} <> 'admin_only'` : undefined,
     clause.noteVisibility === 'guardian' ? sql`${value('visibility')} = 'guardian_visible'` : undefined,
     clause.authorStaffId ? sql`${value('authorStaffId')} = ${clause.authorStaffId}` : undefined,
-    clause.attendanceMode === 'daily' ? sql`${value('attendanceId')} is not null` : undefined,
-    clause.attendanceMode === 'session' ? sql`(${value('lessonSessionId')} is not null or ${value('assessmentId')} is not null)` : undefined,
+    clause.attendanceMode
+      ? getTableName(table) === 'attendance_sheets'
+        ? sql`${value('kind')} = ${clause.attendanceMode === 'daily' ? 'daily' : 'lesson'}`
+        : sql`exists (select 1 from ${s.attendanceSheets} mode_sheet where mode_sheet.id = ${value('sheetId')} and mode_sheet.kind = ${clause.attendanceMode === 'daily' ? 'daily' : 'lesson'})`
+      : undefined,
   )!
 }
 
@@ -271,7 +271,7 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
     && !['school', 'records', 'recipient', 'audience'].includes(target.kind)) {
     return and(via('studentId', s.students), via('incidentId', s.incidents))!
   }
-  if (target.kind === 'lesson_session' || target.kind === 'activity_session' || target.kind === 'assessment')
+  if (target.kind === 'lesson_session' || target.kind === 'assessment')
     return occurrencePredicate(table, target, schoolId, year, visited, proposed)
   if (target.kind === 'school')
     return sql`true`
@@ -333,8 +333,8 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
         return current
       const studentId = target.studentId
       // Saved work grants access to its own details after withdrawal, never to unrelated teaching.
-      const assessmentProof = (assessmentId: SQLWrapper) => sql`exists (select 1 from assessment_results saved_mark where saved_mark.assessment_id = ${assessmentId} and saved_mark.student_id = ${studentId}) or exists (select 1 from assessments saved_sheet where saved_sheet.id = ${assessmentId} and saved_sheet.marks_status <> 'draft' and saved_sheet.marks_review->'rosterStudentIds' ? ${studentId}) or exists (select 1 from attendance_records saved_call where saved_call.assessment_id = ${assessmentId} and saved_call.student_id = ${studentId})`
-      const lessonProof = (lessonId: SQLWrapper) => sql`exists (select 1 from attendance_records saved_call where saved_call.lesson_session_id = ${lessonId} and saved_call.student_id = ${studentId}) or exists (select 1 from teacher_workflow_states saved_state where saved_state.school_id = ${schoolId} and saved_state.workflow = 'attendance' and saved_state.target_id = 'lesson:' || ${lessonId} and (saved_state.payload->'payload'->'entries' @> ${JSON.stringify([{ studentId }])}::jsonb or ((saved_state.payload->>'locked')::boolean and saved_state.payload->'payload'->'rosterStudentIds' ? ${studentId}))) or exists (select 1 from assessments lesson_assessment where lesson_assessment.lesson_session_id = ${lessonId} and (${assessmentProof(sql`lesson_assessment.id`)}))`
+      const assessmentProof = (assessmentId: SQLWrapper) => sql`exists (select 1 from assessment_results saved_mark where saved_mark.assessment_id = ${assessmentId} and saved_mark.student_id = ${studentId}) or exists (select 1 from assessments saved_sheet where saved_sheet.id = ${assessmentId} and saved_sheet.marks_status <> 'draft' and saved_sheet.marks_review->'rosterStudentIds' ? ${studentId})`
+      const lessonProof = (lessonId: SQLWrapper) => sql`exists (select 1 from attendance_records saved_call where saved_call.school_id = ${schoolId} and saved_call.sheet_id = 'lesson:' || ${lessonId} and saved_call.student_id = ${studentId}) or exists (select 1 from attendance_sheets saved_sheet where saved_sheet.school_id = ${schoolId} and saved_sheet.id = 'lesson:' || ${lessonId} and (saved_sheet.draft_entries @> ${JSON.stringify([{ studentId }])}::jsonb or (saved_sheet.status = 'submitted' and saved_sheet.roster_student_ids ? ${studentId}))) or exists (select 1 from assessments lesson_assessment where lesson_assessment.lesson_session_id = ${lessonId} and (${assessmentProof(sql`lesson_assessment.id`)}))`
       if (name === 'assessments')
         return or(current, sql`(${assessmentProof(value('id'))})`)!
       if (name === 'lesson_sessions')
@@ -347,24 +347,17 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
     }
     if (name === 'catalog_services')
       return exists(s.studentServiceEnrollments, schoolId, and(sql`${s.studentServiceEnrollments.catalogServiceId} = ${value('id')}`, target.studentId ? eq(s.studentServiceEnrollments.studentId, target.studentId) : sql`true`)!)
-    if (name === 'activities')
-      return exists(s.activityEnrollments, schoolId, and(sql`${s.activityEnrollments.activityId} = ${value('id')}`, target.studentId ? eq(s.activityEnrollments.studentId, target.studentId) : sql`true`, eq(s.activityEnrollments.status, ActivityEnrollmentStatus.Approved))!)
+  }
+
+  // A lesson sheet belongs to its lesson's class-subject; a daily sheet to its class group.
+  if (name === 'attendance_sheets' && target.kind === 'subject') {
+    return or(
+      and(sql`${value('lessonSessionId')} is not null`, via('lessonSessionId', s.lessonSessions)),
+      and(sql`${value('lessonSessionId')} is null`, via('classGroupId', s.classGroups)),
+    )!
   }
 
   if (target.kind === 'class_group') {
-    if (name === 'activities') {
-      const availableClass = exists(s.classGroups, schoolId, and(
-        target.classGroupId ? eq(s.classGroups.id, target.classGroupId) : sql`true`,
-        year ? eq(s.classGroups.academicYearId, year) : undefined,
-      )!)
-      const assignedClass = exists(s.classActivityEnrollments, schoolId, and(
-        sql`${s.classActivityEnrollments.activityId} = ${value('id')}`,
-        targetPredicate(s.classActivityEnrollments, target, schoolId, year, seen),
-        year ? yearPredicate(s.classActivityEnrollments, year, schoolId, new Set()) : undefined,
-      )!)
-      const schoolWide = sql`not exists (select 1 from ${s.classActivityEnrollments} where ${s.classActivityEnrollments.activityId} = ${value('id')})`
-      return and(availableClass, or(assignedClass, schoolWide))!
-    }
     if (name === 'class_groups')
       return matches('id', target.classGroupId)
     if (columns['classGroupId'])
@@ -398,31 +391,6 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
     if (columns['gradeLevelId'])
       return matches('gradeLevelId', target.gradeLevelId)
   }
-  if (target.kind === 'activity') {
-    if (name === 'activities') {
-      const placement = target.classGroupId
-        ? exists(s.classActivityEnrollments, schoolId, and(
-            sql`${s.classActivityEnrollments.activityId} = ${value('id')}`,
-            eq(s.classActivityEnrollments.classGroupId, target.classGroupId),
-            year ? yearPredicate(s.classActivityEnrollments, year, schoolId, new Set()) : undefined,
-          )!)
-        : undefined
-      return and(matches('id', target.activityId), placement)!
-    }
-    if (columns['activityId']) {
-      if (target.classGroupId && columns['studentId']) {
-        return and(matches('activityId', target.activityId), exists(s.studentClassEnrollments, schoolId, and(
-          sql`${s.studentClassEnrollments.studentId} = ${value('studentId')}`,
-          eq(s.studentClassEnrollments.classGroupId, target.classGroupId),
-          activeEnrollment(year),
-        )!), exists(s.classActivityEnrollments, schoolId, and(
-          sql`${s.classActivityEnrollments.activityId} = ${value('activityId')}`,
-          eq(s.classActivityEnrollments.classGroupId, target.classGroupId),
-        )!))!
-      }
-      return and(matches('activityId', target.activityId), target.classGroupId ? (columns['classGroupId'] ? matches('classGroupId', target.classGroupId) : sql`false`) : undefined)!
-    }
-  }
 
   if (name === 'students') {
     return exists(s.studentClassEnrollments, schoolId, and(sql`${s.studentClassEnrollments.studentId} = ${value('id')}`, activeEnrollment(year), targetPredicate(s.studentClassEnrollments, target, schoolId, year, seen))!)
@@ -440,9 +408,6 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
   if (name === 'guardians') {
     return exists(s.guardianStudentLinks, schoolId, and(sql`${s.guardianStudentLinks.guardianId} = ${value('id')}`, targetPredicate(s.guardianStudentLinks, target, schoolId, year, seen))!)
   }
-  if (name === 'class_groups' && target.kind === 'activity') {
-    return exists(s.classActivityEnrollments, schoolId, and(sql`${s.classActivityEnrollments.classGroupId} = ${value('id')}`, target.activityId ? eq(s.classActivityEnrollments.activityId, target.activityId) : sql`true`)!)
-  }
   if (columns['classGroupId'])
     return via('classGroupId', s.classGroups)
   if (columns['classSubjectId'])
@@ -458,15 +423,15 @@ function targetPredicate(table: PgTable, target: TargetPattern, schoolId: string
   return paths.length ? or(...paths)! : sql`false`
 }
 
-type OccurrenceTarget = Extract<AuthorityScope, { kind: 'lesson_session' | 'activity_session' | 'assessment' }>
+type OccurrenceTarget = Extract<AuthorityScope, { kind: 'lesson_session' | 'assessment' }>
 
 function occurrencePredicate(table: PgTable, target: OccurrenceTarget, schoolId: string, year: string | undefined, visited: Set<string>, proposed?: Record<string, unknown>): SQL {
   const name = getTableName(table)
   const value = values(table, proposed)
   const seen = new Set([...visited, name])
-  const column = target.kind === 'lesson_session' ? 'lessonSessionId' : target.kind === 'activity_session' ? 'activitySessionId' : 'assessmentId'
-  const id = target.kind === 'lesson_session' ? target.lessonSessionId : target.kind === 'activity_session' ? target.activitySessionId : target.assessmentId
-  const ownTable = target.kind === 'lesson_session' ? 'lesson_sessions' : target.kind === 'activity_session' ? 'activity_sessions' : 'assessments'
+  const column = target.kind === 'lesson_session' ? 'lessonSessionId' : 'assessmentId'
+  const id = target.kind === 'lesson_session' ? target.lessonSessionId : target.assessmentId
+  const ownTable = target.kind === 'lesson_session' ? 'lesson_sessions' : 'assessments'
   if (name === ownTable)
     return sql`${value('id')} = ${id}`
   const paths: SQL[] = []
@@ -481,9 +446,7 @@ function occurrencePredicate(table: PgTable, target: OccurrenceTarget, schoolId:
   // Placement references may be read/checked as part of this occurrence's action.
   // Transactional records never inherit this wider reference scope.
   if (['students', 'student_class_enrollments', 'student_subject_enrollments', 'class_groups', 'class_subjects', 'class_subject_matters', 'subjects', 'subject_matters', 'grade_levels'].includes(name)) {
-    const placement: TargetPattern = 'classSubjectId' in target
-      ? { kind: 'subject', classGroupId: target.classGroupId, gradeLevelId: sql`(select grade_level_id from class_groups where id = ${target.classGroupId} and school_id = ${schoolId})`, subjectId: sql`(select subject_id from class_subjects where id = ${target.classSubjectId} and class_group_id = ${target.classGroupId})` }
-      : { kind: 'class_group', classGroupId: target.classGroupId }
+    const placement: TargetPattern = { kind: 'subject', classGroupId: target.classGroupId, gradeLevelId: sql`(select grade_level_id from class_groups where id = ${target.classGroupId} and school_id = ${schoolId})`, subjectId: sql`(select subject_id from class_subjects where id = ${target.classSubjectId} and class_group_id = ${target.classGroupId})` }
     return targetPredicate(table, placement, schoolId, year, visited, proposed)
   }
   return sql`false`

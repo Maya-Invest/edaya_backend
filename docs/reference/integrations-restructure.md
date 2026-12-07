@@ -48,26 +48,11 @@ edaya_backend/
 
 **Dependency direction:** `package/domain-core`, `package/domain-authorization`, `package/domain-service`, `package/adaptor-postgres`, `package/api-client`, and adaptor packages do not depend on identity persistence. `apps/api/src/identity` composes Account/provider adapters and exposes typed in-process directory, token and privileged-policy ports. School packages exclude provider internals. `tooling/seeding` calls authentication and school routes through one API URL.
 
-**Enforcement:** `bun run repo check` runs import boundary grep checks (`tooling/repo/lib/boundaries.ts`) and layout-identity checks (`tooling/repo/lib/layout-identity.ts`). ESLint `no-restricted-imports` blocks `@edaya/service` and `@edaya/authorization` in `package/domain-core/src`, and `@edaya/service` in `package/domain-authorization/src`.
+**Enforcement:** `bun run repo check` runs import boundary checks (`tooling/repo/lib/boundaries.ts`), the workspace dependency-graph allow-list (`tooling/repo/lib/dependency-graph.ts`, which also rejects undeclared internal imports) and layout-identity checks (`tooling/repo/lib/layout-identity.ts`). ESLint `no-restricted-imports` blocks `@edaya/service` and `@edaya/authorization` in `package/domain-core/src`, and `@edaya/service` in `package/domain-authorization/src`.
 
 ## Package map
 
-| Package | Path | Role |
-|---------|------|------|
-| `@edaya/api` | `apps/api` | Hono API + scheduled cron (Node + Worker) |
-| `@edaya/core` | `package/domain-core` | Domain entities + ports |
-| `@edaya/authorization` | `package/domain-authorization` | Authorization engine |
-| `@edaya/service` | `package/domain-service` | School orchestration (workflows, capabilities) |
-| `@edaya/adaptor-postgres` | `package/adaptor-postgres` | School persistence |
-| `@maya-invest/edaya-api-client` | `package/api-client` | Typed school API SDK |
-| `@edaya/adaptor-notify` | `package/adaptor-notify` | In-process email/push notification adapters |
-| `@edaya/adaptor-docs` | `package/adaptor-docs` | In-process PDF rendering for report cards and logbooks |
-| `@edaya/adaptor-r2` | `package/adaptor-r2` | R2 `FileStoragePort` adapter (S3-compatible API) |
-| `@edaya/adaptor-local-fs` | `package/adaptor-local-fs` | Local dev `FileStoragePort` adapter (filesystem + signed HTTP URLs) |
-| `@edaya/repo` | `tooling/repo` | Repo CI, OpenAPI codegen, migrations, local dev services |
-| `@edaya/fixtures` | `tooling/fixtures` | Fixture data |
-| `@edaya/seeding` | `tooling/seeding` | HTTP seed CLI |
-| `@edaya/integration-tests` | `tooling/integration-tests` | Integration test suite + staging smoke |
+The package map lives in the [README](../../README.md#workspace-packages); keep it there only.
 
 ## Historical renames
 

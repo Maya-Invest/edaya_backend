@@ -1,21 +1,26 @@
 import type { Assessment } from '@edaya/core'
 import type { CronJobResult, SchoolCronJobContext } from '../cron-job-context'
 import { AssessmentKind, MessageDeliveryRecipientKind, StudentClassEnrollmentStatus } from '@edaya/core'
-import { enqueueTemplatedNotification } from '../../../capabilities/notifications/templates/enqueue-templated-notification'
-import { resolveSchoolName } from '../../../capabilities/notifications/templates/resolve-school-name'
+import { enqueueTemplatedNotification } from '../../notifications/templates/enqueue-templated-notification'
+import { resolveSchoolName } from '../../notifications/templates/resolve-school-name'
 import {
   ASSESSMENT_DUE_SOON_EVENT_KEY,
   assessmentDueSoonDeliverAfter,
   assessmentDueSoonIdempotencyKey,
-} from '../../../capabilities/notifications/triggers/assessment-due-soon'
+} from '../../notifications/triggers/assessment-due-soon'
+import { loadInBatches } from '../../shared/bounded-reads'
+import { repositoriesOf } from '../../shared/repositories'
 import { isInJobNotificationWindow } from '../due-window'
 
 export async function scanAssessmentDueNotifications(
   context: SchoolCronJobContext,
 ): Promise<CronJobResult> {
+  const repositories = repositoriesOf(context.service.baseService, ['classGroups', 'enrollments', 'schools'])
   const assessments = await context.service.baseService.entities.assessments.list({})
   let processed = 0
   let skipped = 0
+  const due = assessments.filter(assessment => shouldNotifyAssessmentDueSoon(assessment, context.asOf))
+  const classGroups = new Map((await loadInBatches([...new Set(due.map(assessment => assessment.classGroupId))], ids => repositories.classGroups.findByIds(ids))).map(group => [group.id, group]))
 
   for (const assessment of assessments) {
     if (!shouldNotifyAssessmentDueSoon(assessment, context.asOf)) {
@@ -23,13 +28,13 @@ export async function scanAssessmentDueNotifications(
       continue
     }
 
-    const classGroup = await context.service.baseService.repositories.classGroups.findById(assessment.classGroupId)
+    const classGroup = classGroups.get(assessment.classGroupId)
     if (!classGroup || classGroup.schoolId !== context.actor.schoolId) {
       skipped += 1
       continue
     }
 
-    const enrollments = await context.service.baseService.repositories.enrollments.list({
+    const enrollments = await repositories.enrollments.list({
       classGroupId: assessment.classGroupId,
       status: StudentClassEnrollmentStatus.Active,
     })
@@ -39,7 +44,7 @@ export async function scanAssessmentDueNotifications(
     }
 
     const schoolName = await resolveSchoolName(
-      context.service.baseService.repositories,
+      repositories,
       classGroup.schoolId,
     )
     await enqueueTemplatedNotification(context.service.baseService, {

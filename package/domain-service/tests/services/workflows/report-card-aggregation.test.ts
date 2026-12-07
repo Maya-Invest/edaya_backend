@@ -10,7 +10,7 @@ import {
   listAssessmentResultsForStudentAndPeriods,
   listPublishedPeriodIds,
   loadPriorReportCardResults,
-} from '../../../src/services/workflows/report-card-aggregation'
+} from '../../../src/capabilities/academics/report-card-aggregation'
 
 describe('report card aggregation helpers', () => {
   test('findSectionAverage walks nested section results', () => {

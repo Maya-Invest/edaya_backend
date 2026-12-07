@@ -1,9 +1,10 @@
 import type { PostgresTransactionalDb } from '@edaya/adaptor-postgres'
 import { PostgresAtomicExecution, PostgresCommandJournal } from '@edaya/adaptor-postgres'
 import { createStaffActorMetadata, createSystemActorMetadata } from '@edaya/authorization'
-import { AcademicYear, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, noOpFileStorage, noOpNotificationGateway, Permission, RecordingInvitationDeliveryPort, School, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { AcademicYear, AccountInvitationContactChannel, AccountInvitationKind, AccountInvitationStatus, noOpFileStorage, noOpNotificationGateway, Permission, School, StaffMember, StaffPermissionAssignment, withShortName } from '@edaya/core'
+import { RecordingInvitationDeliveryPort } from '@edaya/core/testing'
 import { resolveOnboardingDataset } from '@edaya/fixtures/onboarding'
-import { provisionOnboarding, SchoolApplication } from '@edaya/service'
+import { initializePlatformSettings, legacyPlatformSettings, provisionOnboarding, SchoolApplication } from '@edaya/service'
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { createPostgresSchoolDatabase } from '@/runtime/shared/school-database'
 import { createFixtureRepositories } from '../utils/fixture-repositories'
@@ -57,6 +58,7 @@ function typicalProvisionInput(schoolId: string, requestId: string) {
 
 beforeAll(async () => {
   await repositories[0]!.init({ driver: 'node-postgres' })
+  await initializePlatformSettings(repositories[0]!.administration, applications[0]!.atomicExecution, legacyPlatformSettings({}))
   await repositories[0]!.schools.save(new School(withShortName({ id: inviteSchoolId, name: 'Invite School', timeZone: 'UTC', ownerSubjectId: adminSubject })))
   await repositories[0]!.academicYears.save(new AcademicYear(withShortName({
     id: 'invite-year',
@@ -128,16 +130,16 @@ test('repeated provisioning with the same request replays; a changed payload con
     },
   }
   const input = typicalProvisionInput(schoolId, requestId)
-  const first = await provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: true })
+  const first = await provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const })
   expect(first.replayed).toBeFalsy()
-  const replay = await provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: true })
+  const replay = await provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const })
   expect(replay.schoolId).toBe(schoolId)
   expect(replay.replayed).toBe(true)
   await expect(provisionOnboarding(
     applications[0]!,
     session,
     { ...input, school: { ...input.school, name: 'Changed' } },
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toMatchObject({ code: 'COMMAND_REPLAY_CONFLICT' })
 }, 30_000)
 
@@ -154,29 +156,30 @@ test('concurrent identical provision requests commit one school', async () => {
   }
   const input = typicalProvisionInput(schoolId, requestId)
   const results = await Promise.all([
-    provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: true }),
-    provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: true }),
+    provisionOnboarding(applications[0]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const }),
+    provisionOnboarding(applications[1]!, session, input, { allowPublicSchoolRegistration: false, trustedAdmission: true as const }),
   ])
   expect(new Set(results.map(result => result.schoolId)).size).toBe(1)
   expect(results.some(result => result.replayed === true)).toBe(true)
 }, 30_000)
 
 test('concurrent accept of the same invitation serializes to one accepted row', async () => {
-  const { token } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
+  const { invitation: issued } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
     kind: AccountInvitationKind.Staff,
     targetId: targetStaffId,
+    contactValue: 'invited@invite.test',
     contactChannel: AccountInvitationContactChannel.Email,
-    inviteBaseUrl: 'https://app.edaya.test/invite',
+
   })
   const subjectId = 'invite-accept-subject'
   const results = await Promise.all([
-    acceptService(0).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    acceptService(0).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId,
       contactValue: 'invited@invite.test',
     }),
-    acceptService(1).accountInvitationWorkflow.acceptAccountInvitation({
-      token,
+    acceptService(1).accountInvitationWorkflow.acceptAccountInvitationById({
+      invitationId: issued.id,
       subjectId,
       contactValue: 'invited@invite.test',
     }),
@@ -204,10 +207,11 @@ test('accept rejects a target linked to another subject after the invite was sen
     email: 'later-linked@invite.test',
     isActive: true,
   }))
-  const { token } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
+  const { invitation: issued } = await staffService(0).accountInvitationWorkflow.sendAccountInvitation({
     kind: AccountInvitationKind.Staff,
     targetId: otherTargetId,
-    inviteBaseUrl: 'https://app.edaya.test/invite',
+    contactValue: 'later-linked@invite.test',
+
   })
   await repositories[0]!.staffMembers.save(new StaffMember({
     id: otherTargetId,
@@ -218,8 +222,8 @@ test('accept rejects a target linked to another subject after the invite was sen
     isActive: true,
     subjectId: 'already-taken',
   }))
-  await expect(acceptService(0).accountInvitationWorkflow.acceptAccountInvitation({
-    token,
+  await expect(acceptService(0).accountInvitationWorkflow.acceptAccountInvitationById({
+    invitationId: issued.id,
     subjectId: 'would-replace',
     contactValue: 'later-linked@invite.test',
   })).rejects.toMatchObject({ code: 'ACTOR_SUBJECT_ALREADY_LINKED' })
@@ -239,14 +243,16 @@ test('concurrent sends of the same target leave one pending invitation', async (
     staffService(0).accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: concurrentTargetId,
+      contactValue: 'concurrent-invitee@invite.test',
       contactChannel: AccountInvitationContactChannel.Email,
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+
     }),
     staffService(1).accountInvitationWorkflow.sendAccountInvitation({
       kind: AccountInvitationKind.Staff,
       targetId: concurrentTargetId,
+      contactValue: 'concurrent-invitee@invite.test',
       contactChannel: AccountInvitationContactChannel.Email,
-      inviteBaseUrl: 'https://app.edaya.test/invite',
+
     }),
   ])
   expect(results).toHaveLength(2)
@@ -274,7 +280,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
     applications[0]!,
     session,
     academicFail,
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toMatchObject({ code: 'INVALID_ACADEMIC_DATE' })
   expect(await repositories[0]!.schools.findById(schoolId)).toBeUndefined()
 
@@ -287,7 +293,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
     applications[0]!,
     session,
     structureFail,
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toBeTruthy()
   expect(await repositories[0]!.schools.findById(schoolId)).toBeUndefined()
 
@@ -299,7 +305,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
       ...inviteFail,
       invites: [{ email: 'colleague@school.edu', role: 'not-a-role' }],
     },
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )).rejects.toMatchObject({ code: 'STAFF_INVITE_INVALID_ROLE' })
   expect(await repositories[0]!.schools.findById(schoolId)).toBeUndefined()
 
@@ -307,7 +313,7 @@ test('failed provision rolls back so a later request can succeed at academic, st
     applications[0]!,
     session,
     typicalProvisionInput(schoolId, crypto.randomUUID()),
-    { allowPublicSchoolRegistration: true },
+    { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
   )
   expect(retry.schoolId).toBe(schoolId)
   expect(retry.replayed).toBeFalsy()

@@ -1,1 +1,0 @@
-{{schoolName}} invited you to EDaya. Accept: {{inviteUrl}}

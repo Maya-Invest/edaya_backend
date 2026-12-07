@@ -1,5 +1,7 @@
-import type { CoreEntityRepositories, GradeLevel, Guardian } from '@edaya/core'
+import type { GradeLevel, Guardian } from '@edaya/core'
+import type { SchoolRepositories } from '../../ports/school-repositories'
 import { StudentClassEnrollmentStatus } from '@edaya/core'
+import { AdministrationPolicy } from '../administration/policy'
 
 export const EDAYA_SPARK_RESOLVE_SECRET_HEADER = 'x-edaya-spark-resolve-secret'
 
@@ -41,8 +43,8 @@ export const EMPTY_EDAYA_SPARK_GUARDIAN: EdayaSparkResolvedGuardian = {
 }
 
 type ResolveGuardianRepositories = Pick<
-  CoreEntityRepositories,
-  'guardians' | 'guardianLinks' | 'students' | 'enrollments' | 'classGroups' | 'gradeLevels' | 'schools'
+  SchoolRepositories,
+  'administration' | 'guardians' | 'guardianLinks' | 'students' | 'enrollments' | 'classGroups' | 'gradeLevels' | 'schools'
 >
 
 interface ClassPlacement {
@@ -78,7 +80,16 @@ export async function resolveGuardianForEdayaSpark(
       }
     }
   }
-  const guardians = [...guardiansById.values()].sort((left, right) => left.id.localeCompare(right.id))
+  if (!repositories.administration)
+    throw new Error('Administration policy unavailable')
+  const policy = new AdministrationPolicy(repositories.administration)
+  const eligible = new Set<string>()
+  for (const schoolId of new Set([...guardiansById.values()].map(guardian => guardian.schoolId))) {
+    const school = await policy.school(schoolId)
+    if (school.active && school.spark)
+      eligible.add(schoolId)
+  }
+  const guardians = [...guardiansById.values()].filter(guardian => eligible.has(guardian.schoolId)).sort((left, right) => left.id.localeCompare(right.id))
   if (guardians.length === 0) {
     return EMPTY_EDAYA_SPARK_GUARDIAN
   }

@@ -53,6 +53,30 @@ export class PlacementStatus {
   copyWith(patch: Partial<PlacementStatusInput>): PlacementStatus { return new PlacementStatus({ ...this.data, ...patch }) }
 }
 
+export const staffRoleSchema = z.object({
+  id: text,
+  schoolId: text,
+  shortName: shortNameSchema.optional(),
+  name: text,
+  isActive: z.boolean().default(true),
+  createdAt: zodDate().default(() => new Date()),
+  updatedAt: zodDate().default(() => new Date()),
+})
+export type StaffRoleInput = z.input<typeof staffRoleSchema>
+export type StaffRoleData = z.infer<typeof staffRoleSchema>
+export class StaffRole {
+  readonly data: StaffRoleData
+  constructor(input: StaffRoleInput) { this.data = parseDomain(staffRoleSchema, input) }
+  get id() { return this.data.id }
+  get schoolId() { return this.data.schoolId }
+  get shortName() { return this.data.shortName }
+  get name() { return this.data.name }
+  get isActive() { return this.data.isActive }
+  get createdAt() { return this.data.createdAt }
+  get updatedAt() { return this.data.updatedAt }
+  copyWith(patch: Partial<StaffRoleInput>): StaffRole { return new StaffRole({ ...this.data, ...patch }) }
+}
+
 export const studentAcademicYearProfileSchema = z.object({
   id: text,
   schoolId: text,

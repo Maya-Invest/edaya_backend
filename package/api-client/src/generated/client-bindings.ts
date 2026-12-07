@@ -29,6 +29,19 @@ export const clientBindings = {
           "batchDelete": true
         }
       },
+      "staffRoles": {
+        "publicName": "staff-roles",
+        "schemaName": "StaffRole",
+        "allowDirectSave": false,
+        "publicOperations": {
+          "create": false,
+          "update": false,
+          "delete": true,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": true
+        }
+      },
       "studentAcademicYearProfiles": {
         "publicName": "student-academic-year-profiles",
         "schemaName": "StudentAcademicYearProfile",
@@ -123,53 +136,53 @@ export const clientBindings = {
       "staffMembers": {
         "publicName": "staff-members",
         "schemaName": "StaffMember",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "staffAssignments": {
         "publicName": "staff-assignments",
         "schemaName": "StaffAssignment",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "teachers": {
         "publicName": "teachers",
         "schemaName": "Teacher",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "teacherAssignments": {
         "publicName": "teacher-assignments",
         "schemaName": "TeacherAssignment",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "teacherUnavailabilities": {
@@ -383,40 +396,27 @@ export const clientBindings = {
       "lessonSessions": {
         "publicName": "lesson-sessions",
         "schemaName": "LessonSession",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
-      "activitySessions": {
-        "publicName": "activity-sessions",
-        "schemaName": "ActivitySession",
-        "allowDirectSave": true,
+      "attendanceSheets": {
+        "publicName": "attendance-sheets",
+        "schemaName": "AttendanceSheet",
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
-        }
-      },
-      "attendances": {
-        "publicName": "attendances",
-        "schemaName": "AttendanceOccurrence",
-        "allowDirectSave": true,
-        "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "calendarEvents": {
@@ -433,55 +433,55 @@ export const clientBindings = {
         }
       },
       "attendance": {
-        "publicName": "attendance",
+        "publicName": "attendance-records",
         "schemaName": "Attendance",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "announcements": {
         "publicName": "announcements",
         "schemaName": "Announcement",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "announcementTargets": {
         "publicName": "announcement-targets",
         "schemaName": "AnnouncementTarget",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "messageDeliveries": {
         "publicName": "message-deliveries",
         "schemaName": "MessageDelivery",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "schoolNotificationTemplates": {
@@ -539,14 +539,14 @@ export const clientBindings = {
       "classGroups": {
         "publicName": "class-groups",
         "schemaName": "ClassGroup",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "classSubjects": {
@@ -588,56 +588,17 @@ export const clientBindings = {
           "batchDelete": false
         }
       },
-      "activities": {
-        "publicName": "activities",
-        "schemaName": "Activity",
-        "allowDirectSave": true,
-        "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
-        }
-      },
-      "activityEnrollments": {
-        "publicName": "activity-enrollments",
-        "schemaName": "ActivityEnrollment",
-        "allowDirectSave": true,
-        "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
-        }
-      },
-      "classActivityEnrollments": {
-        "publicName": "class-activity-enrollments",
-        "schemaName": "ClassActivityEnrollment",
-        "allowDirectSave": true,
-        "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
-        }
-      },
       "assessments": {
         "publicName": "assessments",
         "schemaName": "Assessment",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "assessmentResults": {
@@ -734,40 +695,40 @@ export const clientBindings = {
       "guardians": {
         "publicName": "guardians",
         "schemaName": "Guardian",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "guardianLinks": {
         "publicName": "guardian-links",
         "schemaName": "GuardianStudentLink",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentNotes": {
         "publicName": "student-notes",
         "schemaName": "StudentNote",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentPhotoSubmissions": {
@@ -786,66 +747,66 @@ export const clientBindings = {
       "studentHealthProfiles": {
         "publicName": "student-health-profiles",
         "schemaName": "StudentHealthProfile",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentDisciplinaryActions": {
         "publicName": "student-disciplinary-actions",
         "schemaName": "StudentDisciplinaryAction",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "disciplinaryActions": {
         "publicName": "disciplinary-actions",
         "schemaName": "DisciplinaryAction",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "studentIncidentInvolvements": {
         "publicName": "student-incident-involvements",
         "schemaName": "StudentIncidentInvolvement",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "incidents": {
         "publicName": "incidents",
         "schemaName": "Incident",
-        "allowDirectSave": true,
+        "allowDirectSave": false,
         "publicOperations": {
-          "create": true,
-          "update": true,
-          "delete": true,
-          "batchCreate": true,
-          "batchUpdate": true,
-          "batchDelete": true
+          "create": false,
+          "update": false,
+          "delete": false,
+          "batchCreate": false,
+          "batchUpdate": false,
+          "batchDelete": false
         }
       },
       "documentIssuances": {
@@ -913,20 +874,15 @@ export const clientBindings = {
         "requestSchemaName": "ResourceConfigCommand",
         "responseSchemaName": "Resource"
       },
-      "configureActivity": {
-        "publicName": "configure-activity",
-        "requestSchemaName": "ActivityConfigCommand",
-        "responseSchemaName": "Activity"
-      },
-      "enrollStudentInActivity": {
-        "publicName": "enroll-student-in-activity",
-        "requestSchemaName": "ActivityEnrollmentConfigCommand",
-        "responseSchemaName": "ActivityEnrollment"
-      },
       "createClassGroup": {
         "publicName": "create-class-group",
         "requestSchemaName": "CreateClassGroupCommand",
         "responseSchemaName": "ClassGroup"
+      },
+      "removeClassGroup": {
+        "publicName": "remove-class-group",
+        "requestSchemaName": "RemoveClassGroupCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "updateClassGroupConfiguration": {
         "publicName": "update-class-group-configuration",
@@ -958,10 +914,40 @@ export const clientBindings = {
         "requestSchemaName": "UpdateStaffMemberProfileCommand",
         "responseSchemaName": "StaffMember"
       },
+      "removeStaffMember": {
+        "publicName": "remove-staff-member",
+        "requestSchemaName": "RemoveStaffMemberCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "updateTeacherSelfProfile": {
         "publicName": "update-teacher-self-profile",
         "requestSchemaName": "UpdateTeacherSelfProfileCommand",
         "responseSchemaName": "Teacher"
+      },
+      "updateTeacherProfile": {
+        "publicName": "update-teacher-profile",
+        "requestSchemaName": "UpdateTeacherProfileCommand",
+        "responseSchemaName": "Teacher"
+      },
+      "updateTeacherStatus": {
+        "publicName": "update-teacher-status",
+        "requestSchemaName": "UpdateTeacherStatusCommand",
+        "responseSchemaName": "Teacher"
+      },
+      "removeTeacher": {
+        "publicName": "remove-teacher",
+        "requestSchemaName": "RemoveTeacherCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
+      "assignTeacher": {
+        "publicName": "assign-teacher",
+        "requestSchemaName": "AssignTeacherCommand",
+        "responseSchemaName": "TeacherAssignment"
+      },
+      "removeTeacherAssignment": {
+        "publicName": "remove-teacher-assignment",
+        "requestSchemaName": "RemoveTeacherAssignmentCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "linkActorSubject": {
         "publicName": "link-actor-subject",
@@ -993,11 +979,6 @@ export const clientBindings = {
         "requestSchemaName": "RevokeAccountInvitationCommand",
         "responseSchemaName": "AccountInvitation"
       },
-      "acceptAccountInvitation": {
-        "publicName": "accept-account-invitation",
-        "requestSchemaName": "AcceptAccountInvitationCommand",
-        "responseSchemaName": "AcceptAccountInvitationResponse"
-      },
       "assignStaffToClass": {
         "publicName": "assign-staff-to-class",
         "requestSchemaName": "AssignStaffToClassCommand",
@@ -1012,6 +993,16 @@ export const clientBindings = {
         "publicName": "assign-staff-to-lesson-session",
         "requestSchemaName": "AssignStaffToLessonSessionCommand",
         "responseSchemaName": "StaffAssignment"
+      },
+      "assignStaff": {
+        "publicName": "assign-staff",
+        "requestSchemaName": "AssignStaffCommand",
+        "responseSchemaName": "StaffAssignment"
+      },
+      "removeStaffAssignment": {
+        "publicName": "remove-staff-assignment",
+        "requestSchemaName": "RemoveStaffAssignmentCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "configureStaffPermissionScopeDefaults": {
         "publicName": "configure-staff-permission-scope-defaults",
@@ -1148,6 +1139,11 @@ export const clientBindings = {
         "requestSchemaName": "UpdateGuardianProfileCommand",
         "responseSchemaName": "Guardian"
       },
+      "removeGuardian": {
+        "publicName": "remove-guardian",
+        "requestSchemaName": "RemoveGuardianCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "updateGuardianStudentLink": {
         "publicName": "update-guardian-student-link",
         "requestSchemaName": "UpdateGuardianStudentLinkCommand",
@@ -1167,6 +1163,11 @@ export const clientBindings = {
         "publicName": "configure-placement-status",
         "requestSchemaName": "ConfigurePlacementStatusCommand",
         "responseSchemaName": "PlacementStatus"
+      },
+      "configureStaffRole": {
+        "publicName": "configure-staff-role",
+        "requestSchemaName": "ConfigureStaffRoleCommand",
+        "responseSchemaName": "StaffRole"
       },
       "upsertStudentAcademicYearProfile": {
         "publicName": "upsert-student-academic-year-profile",
@@ -1263,30 +1264,45 @@ export const clientBindings = {
         "requestSchemaName": "CreateAssessmentCommand",
         "responseSchemaName": "Assessment"
       },
+      "updateAssessment": {
+        "publicName": "update-assessment",
+        "requestSchemaName": "UpdateAssessmentCommand",
+        "responseSchemaName": "Assessment"
+      },
+      "removeAssessment": {
+        "publicName": "remove-assessment",
+        "requestSchemaName": "RemoveAssessmentCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "submitAssessmentMarks": {
         "publicName": "submit-assessment-marks",
         "requestSchemaName": "SubmitAssessmentMarksCommand",
         "responseSchemaName": "Assessment"
       },
-      "saveTeacherAttendanceDraft": {
-        "publicName": "save-teacher-attendance-draft",
-        "requestSchemaName": "SaveTeacherAttendanceDraftCommand",
-        "responseSchemaName": "TeacherWorkflowStateResponse"
+      "saveAttendanceDraft": {
+        "publicName": "save-attendance-draft",
+        "requestSchemaName": "SaveAttendanceDraftCommand",
+        "responseSchemaName": "AttendanceSheet"
       },
-      "submitTeacherAttendance": {
-        "publicName": "submit-teacher-attendance",
-        "requestSchemaName": "SubmitTeacherAttendanceCommand",
-        "responseSchemaName": "TeacherWorkflowStateResponse"
+      "submitAttendance": {
+        "publicName": "submit-attendance",
+        "requestSchemaName": "SubmitAttendanceCommand",
+        "responseSchemaName": "AttendanceSheet"
       },
-      "recordTeacherAttendanceArrival": {
-        "publicName": "record-teacher-attendance-arrival",
-        "requestSchemaName": "RecordTeacherAttendanceArrivalCommand",
-        "responseSchemaName": "TeacherWorkflowStateResponse"
+      "recordAttendanceArrival": {
+        "publicName": "record-attendance-arrival",
+        "requestSchemaName": "RecordAttendanceArrivalCommand",
+        "responseSchemaName": "AttendanceMarkResponse"
       },
-      "recordTeacherAttendanceDeparture": {
-        "publicName": "record-teacher-attendance-departure",
-        "requestSchemaName": "RecordTeacherAttendanceDepartureCommand",
-        "responseSchemaName": "TeacherAttendanceDepartureResponse"
+      "recordAttendanceDeparture": {
+        "publicName": "record-attendance-departure",
+        "requestSchemaName": "RecordAttendanceDepartureCommand",
+        "responseSchemaName": "AttendanceDepartureResponse"
+      },
+      "correctAttendanceMark": {
+        "publicName": "correct-attendance-mark",
+        "requestSchemaName": "CorrectAttendanceMarkCommand",
+        "responseSchemaName": "AttendanceMarkResponse"
       },
       "reviseAssessmentMarksCorrection": {
         "publicName": "revise-assessment-marks-correction",
@@ -1498,6 +1514,16 @@ export const clientBindings = {
         "requestSchemaName": "RecordIncidentCommand",
         "responseSchemaName": "Incident"
       },
+      "updateIncident": {
+        "publicName": "update-incident",
+        "requestSchemaName": "UpdateIncidentCommand",
+        "responseSchemaName": "Incident"
+      },
+      "removeIncident": {
+        "publicName": "remove-incident",
+        "requestSchemaName": "RemoveIncidentCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "addStudentInvolvement": {
         "publicName": "add-student-involvement",
         "requestSchemaName": "AddStudentInvolvementCommand",
@@ -1507,6 +1533,11 @@ export const clientBindings = {
         "publicName": "configure-disciplinary-action",
         "requestSchemaName": "DisciplinaryActionConfigCommand",
         "responseSchemaName": "DisciplinaryAction"
+      },
+      "removeDisciplinaryAction": {
+        "publicName": "remove-disciplinary-action",
+        "requestSchemaName": "RemoveDisciplinaryActionCommand",
+        "responseSchemaName": "CommandMessageResponse"
       },
       "applyDisciplinaryAction": {
         "publicName": "apply-disciplinary-action",
@@ -1693,6 +1724,21 @@ export const clientBindings = {
         "requestSchemaName": "PublishStudentPhotoCommand",
         "responseSchemaName": "Student"
       },
+      "createFamilyFeedbackTemplate": {
+        "publicName": "create-family-feedback-template",
+        "requestSchemaName": "CreateFamilyFeedbackTemplateCommand",
+        "responseSchemaName": "FamilyFeedbackTemplateCommandResponse"
+      },
+      "updateFamilyFeedbackTemplate": {
+        "publicName": "update-family-feedback-template",
+        "requestSchemaName": "UpdateFamilyFeedbackTemplateCommand",
+        "responseSchemaName": "FamilyFeedbackTemplateCommandResponse"
+      },
+      "archiveFamilyFeedbackTemplate": {
+        "publicName": "archive-family-feedback-template",
+        "requestSchemaName": "ArchiveFamilyFeedbackTemplateCommand",
+        "responseSchemaName": "FamilyFeedbackTemplateCommandResponse"
+      },
       "createFamilyFeedbackCampaign": {
         "publicName": "create-family-feedback-campaign",
         "requestSchemaName": "CreateFamilyFeedbackCampaignCommand",
@@ -1701,11 +1747,6 @@ export const clientBindings = {
       "updateFamilyFeedbackCampaign": {
         "publicName": "update-family-feedback-campaign",
         "requestSchemaName": "UpdateFamilyFeedbackCampaignCommand",
-        "responseSchemaName": "FamilyFeedbackCampaignCommandResponse"
-      },
-      "assignFamilyFeedbackModerator": {
-        "publicName": "assign-family-feedback-moderator",
-        "requestSchemaName": "AssignFamilyFeedbackModeratorCommand",
         "responseSchemaName": "FamilyFeedbackCampaignCommandResponse"
       },
       "scheduleFamilyFeedbackCampaign": {
@@ -1736,7 +1777,7 @@ export const clientBindings = {
       "saveFamilyFeedbackThemeDraft": {
         "publicName": "save-family-feedback-theme-draft",
         "requestSchemaName": "SaveFamilyFeedbackThemeDraftCommand",
-        "responseSchemaName": "FamilyFeedbackCampaignCommandResponse"
+        "responseSchemaName": "FamilyFeedbackTargetCommandResponse"
       },
       "publishFamilyFeedbackCampaign": {
         "publicName": "publish-family-feedback-campaign",
@@ -1773,35 +1814,15 @@ export const clientBindings = {
         "requestSchemaName": "CancelLessonSessionCommand",
         "responseSchemaName": "LessonSession"
       },
-      "cancelActivitySession": {
-        "publicName": "cancel-activity-session",
-        "requestSchemaName": "CancelActivitySessionCommand",
-        "responseSchemaName": "ActivitySession"
+      "updateLessonSession": {
+        "publicName": "update-lesson-session",
+        "requestSchemaName": "UpdateLessonSessionCommand",
+        "responseSchemaName": "LessonSession"
       },
       "rescheduleOccurrence": {
         "publicName": "reschedule-occurrence",
         "requestSchemaName": "RescheduleOccurrenceCommand",
         "responseSchemaName": "MaterializedOccurrenceCommandResponse"
-      },
-      "recordAttendance": {
-        "publicName": "record-attendance",
-        "requestSchemaName": "RecordAttendanceCommand",
-        "responseSchemaName": "Attendance"
-      },
-      "recordDailyAttendance": {
-        "publicName": "record-daily-attendance",
-        "requestSchemaName": "RecordDailyAttendanceCommand",
-        "responseSchemaName": "Attendance"
-      },
-      "recordLessonSessionAttendance": {
-        "publicName": "record-lesson-session-attendance",
-        "requestSchemaName": "RecordLessonSessionAttendanceCommand",
-        "responseSchemaName": "AttendanceCommandListResponse"
-      },
-      "recordClassDailyAttendance": {
-        "publicName": "record-class-daily-attendance",
-        "requestSchemaName": "RecordClassDailyAttendanceCommand",
-        "responseSchemaName": "AttendanceCommandListResponse"
       },
       "reviewAttendanceJustification": {
         "publicName": "review-attendance-justification",
@@ -1828,6 +1849,21 @@ export const clientBindings = {
         "requestSchemaName": "CreateAnnouncementCommand",
         "responseSchemaName": "Announcement"
       },
+      "updateAnnouncement": {
+        "publicName": "update-announcement",
+        "requestSchemaName": "UpdateAnnouncementCommand",
+        "responseSchemaName": "Announcement"
+      },
+      "removeAnnouncement": {
+        "publicName": "remove-announcement",
+        "requestSchemaName": "RemoveAnnouncementCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
+      "removeAnnouncementTarget": {
+        "publicName": "remove-announcement-target",
+        "requestSchemaName": "RemoveAnnouncementTargetCommand",
+        "responseSchemaName": "CommandMessageResponse"
+      },
       "addTarget": {
         "publicName": "add-target",
         "requestSchemaName": "AddAnnouncementTargetCommand",
@@ -1836,6 +1872,11 @@ export const clientBindings = {
       "publishAnnouncement": {
         "publicName": "publish-announcement",
         "requestSchemaName": "PublishAnnouncementCommand",
+        "responseSchemaName": "Announcement"
+      },
+      "archiveAnnouncement": {
+        "publicName": "archive-announcement",
+        "requestSchemaName": "ArchiveAnnouncementCommand",
         "responseSchemaName": "Announcement"
       },
       "recordDelivery": {
@@ -1882,9 +1923,24 @@ export const clientBindings = {
         "publicName": "reset-school-notification-templates",
         "requestSchemaName": "ResetSchoolNotificationTemplatesCommand",
         "responseSchemaName": "SchoolNotificationTemplates"
+      },
+      "updateSchoolNotificationConfiguration": {
+        "publicName": "update-school-notification-configuration",
+        "requestSchemaName": "UpdateSchoolNotificationConfigurationCommand",
+        "responseSchemaName": "SchoolNotificationTemplates"
       }
     },
     "queries": {
+      "getSchoolMessagingMethods": {
+        "publicName": "get-school-messaging-methods",
+        "requestSchemaName": "SchoolMessagingMethodsQuery",
+        "responseSchemaName": "SchoolMessagingMethods"
+      },
+      "getInvitationPhoneOptions": {
+        "publicName": "get-invitation-phone-options",
+        "requestSchemaName": "InvitationPhoneOptionsQuery",
+        "responseSchemaName": "InvitationPhoneOptions"
+      },
       "getUnresolvedConversationCount": {
         "publicName": "unresolved-conversation-count",
         "requestSchemaName": "UnresolvedConversationCountQuery",
@@ -2017,23 +2073,11 @@ export const clientBindings = {
         "responseSchemaName": "StaffFeedbackOptionsPage",
         "getPath": "/core/staff/feedback/options"
       },
-      "getStaffActivityList": {
-        "publicName": "staff-activity-list",
-        "requestSchemaName": "StaffActivityListQuery",
-        "responseSchemaName": "StaffActivityListResponse",
-        "getPath": "/core/staff/activities"
-      },
-      "getStaffActivityListExport": {
-        "publicName": "staff-activity-list-export",
-        "requestSchemaName": "StaffActivityListExportQuery",
-        "responseSchemaName": "StaffActivityListExportResponse",
-        "getPath": "/core/staff/activities/export"
-      },
-      "getStaffActivityProfile": {
-        "publicName": "staff-activity-profile",
-        "requestSchemaName": "StaffActivityProfileQuery",
-        "responseSchemaName": "StaffActivityProfileResponse",
-        "getPath": "/core/staff/activities/profile"
+      "getStaffFeedbackTeacherTargets": {
+        "publicName": "staff-feedback-teacher-targets",
+        "requestSchemaName": "StaffFeedbackTeacherTargetsQuery",
+        "responseSchemaName": "StaffFeedbackTeacherTargets",
+        "getPath": "/core/staff/feedback/teacher-targets"
       },
       "getGuardianChildPhoto": {
         "publicName": "guardian-child-photo",
@@ -2052,18 +2096,6 @@ export const clientBindings = {
         "requestSchemaName": "ClassReportRosterQuery",
         "responseSchemaName": "ClassReportRosterResponse",
         "getPath": "/core/reports/class-roster"
-      },
-      "getStaffActivityMembers": {
-        "publicName": "staff-activity-members",
-        "requestSchemaName": "StaffActivityMembersQuery",
-        "responseSchemaName": "StaffActivityMembersResponse",
-        "getPath": "/core/staff/activities/members"
-      },
-      "getStaffActivityPupilOptions": {
-        "publicName": "staff-activity-pupil-options",
-        "requestSchemaName": "StaffActivityPupilOptionsQuery",
-        "responseSchemaName": "StaffActivityPupilOptionsResponse",
-        "getPath": "/core/staff/activities/pupil-options"
       },
       "getIncidentLessonOptions": {
         "publicName": "incident-lesson-options",
@@ -2114,10 +2146,10 @@ export const clientBindings = {
         "requestSchemaName": "GetStudentTimetableQuery",
         "responseSchemaName": "StudentTimetableResponse"
       },
-      "getTeacherAttendanceCall": {
-        "publicName": "get-teacher-attendance-call",
-        "requestSchemaName": "GetTeacherAttendanceCallQuery",
-        "responseSchemaName": "TeacherAttendanceCallResponse"
+      "getAttendanceCall": {
+        "publicName": "get-attendance-call",
+        "requestSchemaName": "GetAttendanceCallQuery",
+        "responseSchemaName": "AttendanceCallResponse"
       },
       "getTeacherWorkflowState": {
         "publicName": "get-teacher-workflow-state",
@@ -2153,11 +2185,6 @@ export const clientBindings = {
         "publicName": "get-teacher-correction",
         "requestSchemaName": "GetTeacherCorrectionQuery",
         "responseSchemaName": "TeacherCorrectionDetailResponse"
-      },
-      "getActivityRoster": {
-        "publicName": "get-activity-roster",
-        "requestSchemaName": "GetActivityRosterQuery",
-        "responseSchemaName": "ActivityRosterResponse"
       },
       "getGuardianAssessmentResult": {
         "publicName": "get-guardian-assessment-result",
@@ -2339,6 +2366,16 @@ export const clientBindings = {
         "requestSchemaName": "GrantDocumentBundleDownloadQuery",
         "responseSchemaName": "DocumentDownloadBundleResponse"
       },
+      "listFamilyFeedbackTemplates": {
+        "publicName": "list-family-feedback-templates",
+        "requestSchemaName": "ListFamilyFeedbackTemplatesQuery",
+        "responseSchemaName": "FamilyFeedbackTemplateProjectionList"
+      },
+      "getFamilyFeedbackTemplate": {
+        "publicName": "get-family-feedback-template",
+        "requestSchemaName": "GetFamilyFeedbackTemplateQuery",
+        "responseSchemaName": "FamilyFeedbackTemplateProjection"
+      },
       "listFamilyFeedbackCampaigns": {
         "publicName": "list-family-feedback-campaigns",
         "requestSchemaName": "ListFamilyFeedbackCampaignsQuery",
@@ -2347,17 +2384,12 @@ export const clientBindings = {
       "getFamilyFeedbackCampaign": {
         "publicName": "get-family-feedback-campaign",
         "requestSchemaName": "GetFamilyFeedbackCampaignQuery",
-        "responseSchemaName": "FamilyFeedbackCampaignProjection"
+        "responseSchemaName": "FamilyFeedbackCampaignDetail"
       },
       "previewFamilyFeedbackAudience": {
         "publicName": "preview-family-feedback-audience",
         "requestSchemaName": "PreviewFamilyFeedbackAudienceQuery",
         "responseSchemaName": "FamilyFeedbackAudiencePreview"
-      },
-      "getFamilyFeedbackInstrument": {
-        "publicName": "get-family-feedback-instrument",
-        "requestSchemaName": "GetFamilyFeedbackInstrumentQuery",
-        "responseSchemaName": "FamilyFeedbackInstrument"
       },
       "listGuardianFamilyFeedbackCampaigns": {
         "publicName": "list-guardian-family-feedback-campaigns",
@@ -2388,6 +2420,26 @@ export const clientBindings = {
         "publicName": "get-teacher-family-feedback-result",
         "requestSchemaName": "GetTeacherFamilyFeedbackResultQuery",
         "responseSchemaName": "TeacherFamilyFeedbackResult"
+      },
+      "getSchoolNotificationConfiguration": {
+        "publicName": "get-school-notification-configuration",
+        "requestSchemaName": "GetSchoolNotificationConfigurationQuery",
+        "responseSchemaName": "SchoolNotificationConfiguration"
+      },
+      "getNotificationTemplatePreview": {
+        "publicName": "get-notification-template-preview",
+        "requestSchemaName": "GetNotificationTemplatePreviewQuery",
+        "responseSchemaName": "NotificationTemplatePreview"
+      },
+      "listNotificationDeliveries": {
+        "publicName": "list-notification-deliveries",
+        "requestSchemaName": "ListNotificationDeliveriesQuery",
+        "responseSchemaName": "NotificationDeliveryListResponse"
+      },
+      "getNotificationDeliveryInspection": {
+        "publicName": "get-notification-delivery-inspection",
+        "requestSchemaName": "GetNotificationDeliveryInspectionQuery",
+        "responseSchemaName": "NotificationDeliveryInspectionResponse"
       }
     },
     "auth": {
@@ -2480,11 +2532,32 @@ export const clientBindings = {
         "responseSchemaName": "AuthPrimaryStatus",
         "basePath": "root"
       },
+      "selectMessagingPrimary": {
+        "method": "POST",
+        "path": "/auth/edaya/identifiers/messaging-primary",
+        "requestSchemaName": "AuthUnlink",
+        "responseSchemaName": "AuthSuccess",
+        "basePath": "root"
+      },
       "unlinkIdentifier": {
         "method": "POST",
         "path": "/auth/edaya/identifiers/unlink",
         "requestSchemaName": "AuthUnlink",
         "responseSchemaName": "AuthSuccess",
+        "basePath": "root"
+      },
+      "notificationLanguage": {
+        "method": "POST",
+        "path": "/auth/edaya/notification-language",
+        "requestSchemaName": "AuthEmptyInput",
+        "responseSchemaName": "AuthNotificationLanguage",
+        "basePath": "root"
+      },
+      "selectNotificationLanguage": {
+        "method": "POST",
+        "path": "/auth/edaya/notification-language/select",
+        "requestSchemaName": "AuthNotificationLanguage",
+        "responseSchemaName": "AuthNotificationLanguage",
         "basePath": "root"
       },
       "security": {
@@ -2528,6 +2601,379 @@ export const clientBindings = {
         "requestSchemaName": "AuthEmptyInput",
         "responseSchemaName": "AuthSuccess",
         "basePath": "root"
+      }
+    },
+    "platformUsers": {
+      "updateOperator": {
+        "method": "POST",
+        "path": "platform/operators/update",
+        "requestSchemaName": "UpdateOperatorRequest",
+        "responseSchemaName": "UpdateOperatorResponse"
+      },
+      "getSettings": {
+        "method": "POST",
+        "path": "platform/settings/get",
+        "requestSchemaName": "GetSettingsRequest",
+        "responseSchemaName": "GetSettingsResponse"
+      },
+      "updateSettings": {
+        "method": "POST",
+        "path": "platform/settings/update",
+        "requestSchemaName": "UpdateSettingsRequest",
+        "responseSchemaName": "UpdateSettingsResponse"
+      },
+      "lookupSchools": {
+        "method": "POST",
+        "path": "platform/schools/lookup",
+        "requestSchemaName": "LookupSchoolsRequest",
+        "responseSchemaName": "LookupSchoolsResponse"
+      },
+      "getAttention": {
+        "method": "POST",
+        "path": "platform/metrics/attention",
+        "requestSchemaName": "GetAttentionRequest",
+        "responseSchemaName": "GetAttentionResponse"
+      },
+      "getDeliveryTrend": {
+        "method": "POST",
+        "path": "platform/metrics/deliveries",
+        "requestSchemaName": "GetDeliveryTrendRequest",
+        "responseSchemaName": "GetDeliveryTrendResponse"
+      },
+      "listSchools": {
+        "method": "POST",
+        "path": "platform/schools/list",
+        "requestSchemaName": "ListSchoolsRequest",
+        "responseSchemaName": "ListSchoolsResponse"
+      },
+      "updateSchool": {
+        "method": "POST",
+        "path": "platform/schools/update",
+        "requestSchemaName": "UpdateSchoolRequest",
+        "responseSchemaName": "UpdateSchoolResponse"
+      },
+      "listOrganizations": {
+        "method": "POST",
+        "path": "platform/organizations/list",
+        "requestSchemaName": "ListOrganizationsRequest",
+        "responseSchemaName": "ListOrganizationsResponse"
+      },
+      "saveOrganization": {
+        "method": "POST",
+        "path": "platform/organizations/save",
+        "requestSchemaName": "SaveOrganizationRequest",
+        "responseSchemaName": "SaveOrganizationResponse"
+      },
+      "listCreationInvitations": {
+        "method": "POST",
+        "path": "platform/creation-invitations/list",
+        "requestSchemaName": "ListCreationInvitationsRequest",
+        "responseSchemaName": "ListCreationInvitationsResponse"
+      },
+      "issueCreationInvitation": {
+        "method": "POST",
+        "path": "platform/creation-invitations/issue",
+        "requestSchemaName": "IssueCreationInvitationRequest",
+        "responseSchemaName": "IssueCreationInvitationResponse"
+      },
+      "actCreationInvitation": {
+        "method": "POST",
+        "path": "platform/creation-invitations/act",
+        "requestSchemaName": "ActCreationInvitationRequest",
+        "responseSchemaName": "ActCreationInvitationResponse"
+      },
+      "listSupportCases": {
+        "method": "POST",
+        "path": "platform/support/list",
+        "requestSchemaName": "ListSupportCasesRequest",
+        "responseSchemaName": "ListSupportCasesResponse"
+      },
+      "createSupportCase": {
+        "method": "POST",
+        "path": "platform/support/create",
+        "requestSchemaName": "CreateSupportCaseRequest",
+        "responseSchemaName": "CreateSupportCaseResponse"
+      },
+      "updateSupportCase": {
+        "method": "POST",
+        "path": "platform/support/update",
+        "requestSchemaName": "UpdateSupportCaseRequest",
+        "responseSchemaName": "UpdateSupportCaseResponse"
+      },
+      "replySupportCase": {
+        "method": "POST",
+        "path": "platform/support/reply",
+        "requestSchemaName": "ReplySupportCaseRequest",
+        "responseSchemaName": "ReplySupportCaseResponse"
+      },
+      "listSupportGrants": {
+        "method": "POST",
+        "path": "platform/support/grants",
+        "requestSchemaName": "ListSupportGrantsRequest",
+        "responseSchemaName": "ListSupportGrantsResponse"
+      },
+      "requestSupportGrant": {
+        "method": "POST",
+        "path": "platform/support/request-access",
+        "requestSchemaName": "RequestSupportGrantRequest",
+        "responseSchemaName": "RequestSupportGrantResponse"
+      },
+      "decideSupportGrant": {
+        "method": "POST",
+        "path": "platform/support/decide-access",
+        "requestSchemaName": "DecideSupportGrantRequest",
+        "responseSchemaName": "DecideSupportGrantResponse"
+      },
+      "readSupport": {
+        "method": "POST",
+        "path": "platform/support/read",
+        "requestSchemaName": "ReadSupportRequest",
+        "responseSchemaName": "ReadSupportResponse"
+      },
+      "listActivity": {
+        "method": "POST",
+        "path": "platform/activity/list",
+        "requestSchemaName": "ListActivityRequest",
+        "responseSchemaName": "ListActivityResponse"
+      },
+      "getMetrics": {
+        "method": "POST",
+        "path": "platform/metrics/get",
+        "requestSchemaName": "GetMetricsRequest",
+        "responseSchemaName": "GetMetricsResponse"
+      },
+      "listOperations": {
+        "method": "POST",
+        "path": "platform/operations/list",
+        "requestSchemaName": "ListOperationsRequest",
+        "responseSchemaName": "ListOperationsResponse"
+      },
+      "retryOperation": {
+        "method": "POST",
+        "path": "platform/operations/retry",
+        "requestSchemaName": "RetryOperationRequest",
+        "responseSchemaName": "RetryOperationResponse"
+      },
+      "inspectAccount": {
+        "method": "POST",
+        "path": "platform/accounts/inspect",
+        "requestSchemaName": "InspectAccountRequest",
+        "responseSchemaName": "InspectAccountResponse"
+      },
+      "revokeAccountSessions": {
+        "method": "POST",
+        "path": "platform/accounts/revoke-sessions",
+        "requestSchemaName": "RevokeAccountSessionsRequest",
+        "responseSchemaName": "RevokeAccountSessionsResponse"
+      },
+      "listIntegrations": {
+        "method": "POST",
+        "path": "platform/integrations/list",
+        "requestSchemaName": "ListIntegrationsRequest",
+        "responseSchemaName": "ListIntegrationsResponse"
+      },
+      "createIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/create",
+        "requestSchemaName": "CreateIntegrationRequest",
+        "responseSchemaName": "CreateIntegrationResponse"
+      },
+      "updateIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/update",
+        "requestSchemaName": "UpdateIntegrationRequest",
+        "responseSchemaName": "UpdateIntegrationResponse"
+      },
+      "rotateIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/rotate",
+        "requestSchemaName": "RotateIntegrationRequest",
+        "responseSchemaName": "RotateIntegrationResponse"
+      },
+      "revokeIntegration": {
+        "method": "POST",
+        "path": "platform/integrations/revoke",
+        "requestSchemaName": "RevokeIntegrationRequest",
+        "responseSchemaName": "RevokeIntegrationResponse"
+      },
+      "me": {
+        "method": "GET",
+        "path": "platform/me",
+        "responseSchemaName": "PlatformMeResponse"
+      },
+      "list": {
+        "method": "GET",
+        "path": "platform-users",
+        "responseSchemaName": "PlatformUserResponse",
+        "responseIsArray": true
+      },
+      "create": {
+        "method": "POST",
+        "path": "platform-users",
+        "requestSchemaName": "CreatePlatformUserRequest",
+        "responseSchemaName": "PlatformUserResponse"
+      },
+      "deactivate": {
+        "method": "POST",
+        "path": "platform-users/{id}/deactivate",
+        "pathParams": [
+          "id"
+        ],
+        "requestSchemaName": "DeactivatePlatformUserRequest",
+        "responseSchemaName": "PlatformUserResponse"
+      },
+      "listNotificationDeliveries": {
+        "method": "POST",
+        "path": "platform/notification-deliveries/list",
+        "requestSchemaName": "ListPlatformNotificationDeliveriesQuery",
+        "responseSchemaName": "NotificationDeliveryListResponse"
+      },
+      "inspectNotificationDelivery": {
+        "method": "POST",
+        "path": "platform/notification-deliveries/inspect",
+        "requestSchemaName": "GetPlatformNotificationDeliveryInspectionQuery",
+        "responseSchemaName": "NotificationDeliveryInspectionResponse"
+      }
+    },
+    "authorization": {
+      "schoolCapabilities": {
+        "method": "POST",
+        "path": "school-administration/capabilities",
+        "requestSchemaName": "SchoolCapabilitiesRequest",
+        "responseSchemaName": "SchoolCapabilitiesResponse"
+      },
+      "schoolPreferences": {
+        "method": "POST",
+        "path": "school-administration/preferences/get",
+        "requestSchemaName": "SchoolPreferencesRequest",
+        "responseSchemaName": "SchoolPreferencesResponse"
+      },
+      "updateSchoolPreferences": {
+        "method": "POST",
+        "path": "school-administration/preferences/update",
+        "requestSchemaName": "UpdateSchoolPreferencesRequest",
+        "responseSchemaName": "UpdateSchoolPreferencesResponse"
+      },
+      "listOwnershipTransfers": {
+        "method": "POST",
+        "path": "school-administration/ownership/list",
+        "requestSchemaName": "ListOwnershipTransfersRequest",
+        "responseSchemaName": "ListOwnershipTransfersResponse"
+      },
+      "startOwnershipTransfer": {
+        "method": "POST",
+        "path": "school-administration/ownership/start",
+        "requestSchemaName": "StartOwnershipTransferRequest",
+        "responseSchemaName": "StartOwnershipTransferResponse"
+      },
+      "actOwnershipTransfer": {
+        "method": "POST",
+        "path": "school-administration/ownership/act",
+        "requestSchemaName": "ActOwnershipTransferRequest",
+        "responseSchemaName": "ActOwnershipTransferResponse"
+      },
+      "schoolSupportContext": {
+        "method": "POST",
+        "path": "school-administration/support/context",
+        "requestSchemaName": "SchoolSupportContextRequest",
+        "responseSchemaName": "SchoolSupportContextResponse"
+      },
+      "schoolSupportCases": {
+        "method": "POST",
+        "path": "school-administration/support/list",
+        "requestSchemaName": "SchoolSupportCasesRequest",
+        "responseSchemaName": "SchoolSupportCasesResponse"
+      },
+      "createSchoolSupportCase": {
+        "method": "POST",
+        "path": "school-administration/support/create",
+        "requestSchemaName": "CreateSchoolSupportCaseRequest",
+        "responseSchemaName": "CreateSchoolSupportCaseResponse"
+      },
+      "replySchoolSupportCase": {
+        "method": "POST",
+        "path": "school-administration/support/reply",
+        "requestSchemaName": "ReplySchoolSupportCaseRequest",
+        "responseSchemaName": "ReplySchoolSupportCaseResponse"
+      },
+      "schoolSupportGrants": {
+        "method": "POST",
+        "path": "school-administration/support/grants",
+        "requestSchemaName": "SchoolSupportGrantsRequest",
+        "responseSchemaName": "SchoolSupportGrantsResponse"
+      },
+      "decideSchoolSupportGrant": {
+        "method": "POST",
+        "path": "school-administration/support/decide-access",
+        "requestSchemaName": "DecideSchoolSupportGrantRequest",
+        "responseSchemaName": "DecideSchoolSupportGrantResponse"
+      },
+      "teacherQuickCodeOptions": {
+        "method": "GET",
+        "path": "teachers/{teacherId}/quick-login-code",
+        "pathParams": [
+          "teacherId"
+        ],
+        "responseSchemaName": "TeacherQuickCodeOptions"
+      },
+      "issueTeacherQuickCode": {
+        "method": "POST",
+        "path": "teachers/{teacherId}/quick-login-code",
+        "pathParams": [
+          "teacherId"
+        ],
+        "requestSchemaName": "TeacherQuickCodeIssue",
+        "responseSchemaName": "TeacherQuickCodeDelivery"
+      },
+      "effectiveGrants": {
+        "method": "GET",
+        "path": "authorization/effective-grants",
+        "responseSchemaName": "EffectiveGrantsResponse"
+      },
+      "profiles": {
+        "method": "GET",
+        "path": "authorization/profiles",
+        "responseSchemaName": "AuthorizationProfilesResponse"
+      },
+      "permissionCatalog": {
+        "method": "GET",
+        "path": "authorization/permission-catalog",
+        "responseSchemaName": "PermissionCatalogResponse"
+      },
+      "scopeRender": {
+        "method": "POST",
+        "path": "authorization/scope/render",
+        "requestSchemaName": "ScopeRenderRequest",
+        "responseSchemaName": "ScopeRenderResponse"
+      },
+      "scopeSelectionsRender": {
+        "method": "POST",
+        "path": "authorization/scope-selections/render",
+        "requestSchemaName": "ScopeSelectionsRenderRequest",
+        "responseSchemaName": "ScopeSelectionsRenderResponse"
+      },
+      "getBusinessPreferences": {
+        "method": "GET",
+        "path": "me/messaging",
+        "responseSchemaName": "BusinessPreferences"
+      },
+      "updateBusinessPreferences": {
+        "method": "POST",
+        "path": "me/messaging/preferences",
+        "requestSchemaName": "UpdateBusinessPreferences",
+        "responseSchemaName": "BusinessPreferences"
+      },
+      "startBusinessContact": {
+        "method": "POST",
+        "path": "me/messaging/verify",
+        "requestSchemaName": "StartBusinessContact",
+        "responseSchemaName": "BusinessContactChallenge"
+      },
+      "confirmBusinessContact": {
+        "method": "POST",
+        "path": "me/messaging/confirm",
+        "requestSchemaName": "ConfirmBusinessContact",
+        "responseSchemaName": "BusinessPreferences"
       }
     },
     "imports": {
@@ -2620,52 +3066,6 @@ export const clientBindings = {
         "path": "imports/template",
         "requestSchemaName": "SchoolImportTemplateRequest",
         "responseSchemaName": "SchoolImportDownload"
-      }
-    },
-    "authorization": {
-      "teacherQuickCodeOptions": {
-        "method": "GET",
-        "path": "teachers/{teacherId}/quick-login-code",
-        "pathParams": [
-          "teacherId"
-        ],
-        "responseSchemaName": "TeacherQuickCodeOptions"
-      },
-      "issueTeacherQuickCode": {
-        "method": "POST",
-        "path": "teachers/{teacherId}/quick-login-code",
-        "pathParams": [
-          "teacherId"
-        ],
-        "requestSchemaName": "TeacherQuickCodeIssue",
-        "responseSchemaName": "TeacherQuickCodeDelivery"
-      },
-      "effectiveGrants": {
-        "method": "GET",
-        "path": "authorization/effective-grants",
-        "responseSchemaName": "EffectiveGrantsResponse"
-      },
-      "profiles": {
-        "method": "GET",
-        "path": "authorization/profiles",
-        "responseSchemaName": "AuthorizationProfilesResponse"
-      },
-      "permissionCatalog": {
-        "method": "GET",
-        "path": "authorization/permission-catalog",
-        "responseSchemaName": "PermissionCatalogResponse"
-      },
-      "scopeRender": {
-        "method": "POST",
-        "path": "authorization/scope/render",
-        "requestSchemaName": "ScopeRenderRequest",
-        "responseSchemaName": "ScopeRenderResponse"
-      },
-      "scopeSelectionsRender": {
-        "method": "POST",
-        "path": "authorization/scope-selections/render",
-        "requestSchemaName": "ScopeSelectionsRenderRequest",
-        "responseSchemaName": "ScopeSelectionsRenderResponse"
       }
     },
     "onboarding": {
@@ -2763,33 +3163,6 @@ export const clientBindings = {
         "responseSchemaName": "RotateServiceAccountKeyResponse"
       }
     },
-    "platformUsers": {
-      "me": {
-        "method": "GET",
-        "path": "platform/me",
-        "responseSchemaName": "PlatformMeResponse"
-      },
-      "list": {
-        "method": "GET",
-        "path": "platform-users",
-        "responseSchemaName": "PlatformUserResponse",
-        "responseIsArray": true
-      },
-      "create": {
-        "method": "POST",
-        "path": "platform-users",
-        "requestSchemaName": "CreatePlatformUserRequest",
-        "responseSchemaName": "PlatformUserResponse"
-      },
-      "deactivate": {
-        "method": "POST",
-        "path": "platform-users/{id}/deactivate",
-        "pathParams": [
-          "id"
-        ],
-        "responseSchemaName": "PlatformUserResponse"
-      }
-    },
     "s2sClients": {
       "list": {
         "method": "GET",
@@ -2809,6 +3182,7 @@ export const clientBindings = {
         "pathParams": [
           "id"
         ],
+        "requestSchemaName": "RotateS2sClientKeyRequest",
         "responseSchemaName": "S2sClientResponse"
       },
       "rotateKey": {
@@ -2837,22 +3211,18 @@ export const clientBindings = {
         "responseSchemaName": "AcceptInvitationResponse",
         "basePath": "root"
       },
-      "previewInvitation": {
-        "method": "GET",
-        "path": "public/invitations/{token}",
-        "pathParams": [
-          "token"
-        ],
-        "responseSchemaName": "InvitationPreviewResponse",
+      "verifyInvitationClaim": {
+        "method": "POST",
+        "path": "public/invitation-claims/verify",
+        "requestSchemaName": "VerifyInvitationClaim",
+        "responseSchemaName": "InvitationClaimReview",
         "basePath": "root"
       },
-      "acceptInvitation": {
+      "completeInvitationClaim": {
         "method": "POST",
-        "path": "public/invitations/{token}/accept",
-        "pathParams": [
-          "token"
-        ],
-        "responseSchemaName": "AcceptInvitationResponse",
+        "path": "public/invitation-claims/complete",
+        "requestSchemaName": "CompleteInvitationClaim",
+        "responseSchemaName": "InvitationClaimResult",
         "basePath": "root"
       }
     },

@@ -1,81 +1,81 @@
-import type { ActorMetadata } from "@edaya/authorization";
-import type { AccountInvitationData } from "@edaya/core";
-import type { CoreEntityKey } from "@edaya/service";
-import type { ApiSchoolApplication } from "@/lib/school-api/application";
-import type { CoreEntityConfig } from "@/lib/school-api/registry";
-import { toPublicAccountInvitationData } from "@edaya/core";
-import { getEntityReadService, getEntityWriteService } from "@/lib/school-api/dispatch/entities";
-import { normalizeListFilter } from "@/lib/school-api/pagination";
-import { coreEntities } from "@/lib/school-api/registry";
-import { permitsPublicSave } from "../public-operations";
-import { serializeNestedEntities, unwrapDomainEntity } from "../serialization";
+import type { ActorMetadata } from '@edaya/authorization'
+import type { AccountInvitationData } from '@edaya/core'
+import type { CoreEntityKey } from '@edaya/service'
+import type { ApiSchoolApplication } from '@/lib/school-api/application'
+import type { CoreEntityConfig } from '@/lib/school-api/registry'
+import { toPublicAccountInvitationData } from '@edaya/core'
+import { getEntityReadService, getEntityWriteService } from '@/lib/school-api/dispatch/entities'
+import { normalizeListFilter } from '@/lib/school-api/pagination'
+import { coreEntities } from '@/lib/school-api/registry'
+import { permitsPublicSave } from '../public-operations'
+import { serializeNestedEntities, unwrapDomainEntity } from '../serialization'
 
 export class EntityOperationError extends Error {
   constructor(
     readonly code:
-      | "UNAUTHORIZED"
-      | "NOT_FOUND"
-      | "NOT_READABLE"
-      | "NOT_WRITABLE"
-      | "METHOD_NOT_ALLOWED"
-      | "BAD_REQUEST",
+      | 'UNAUTHORIZED'
+      | 'NOT_FOUND'
+      | 'NOT_READABLE'
+      | 'NOT_WRITABLE'
+      | 'METHOD_NOT_ALLOWED'
+      | 'BAD_REQUEST',
     message: string,
   ) {
-    super(message);
-    this.name = "EntityOperationError";
+    super(message)
+    this.name = 'EntityOperationError'
   }
 }
 
 function requireActor(actor: ActorMetadata | null | undefined): ActorMetadata {
   if (!actor) {
-    throw new EntityOperationError("UNAUTHORIZED", "Missing or invalid authorization session");
+    throw new EntityOperationError('UNAUTHORIZED', 'Missing or invalid authorization session')
   }
-  return actor;
+  return actor
 }
 
 function requireDirectDelete(serviceName: CoreEntityKey, batch = false): void {
-  const operations = coreEntities.find(entity => entity.serviceName === serviceName)?.publicOperations;
+  const operations = coreEntities.find(entity => entity.serviceName === serviceName)?.publicOperations
   if (!operations || !(batch ? operations.batchDelete : operations.delete)) {
-    throw new EntityOperationError("METHOD_NOT_ALLOWED", `Use a domain command to delete ${serviceName}`);
+    throw new EntityOperationError('METHOD_NOT_ALLOWED', `Use a domain command to delete ${serviceName}`)
   }
 }
 
 function resolveServices(actor: ActorMetadata, schoolApp: ApiSchoolApplication, serviceName: CoreEntityKey) {
-  const service = schoolApp.forActor(actor);
+  const service = schoolApp.forActor(actor)
   return {
     readService: getEntityReadService(service, serviceName),
     writeService: getEntityWriteService(service, serviceName),
-  };
+  }
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>
   }
-  return {};
+  return {}
 }
 
 function countFilter(filter: unknown): Record<string, unknown> {
-  const next = { ...asRecord(filter) };
-  delete next.$orderBy;
-  delete next.$limit;
-  delete next.$offset;
-  return next;
+  const next = { ...asRecord(filter) }
+  delete next.$orderBy
+  delete next.$limit
+  delete next.$offset
+  return next
 }
 
 function serializeEntityResult(serviceName: CoreEntityKey, entity: unknown): unknown {
-  const unwrapped = unwrapDomainEntity(entity);
-  if (serviceName === "accountInvitations") {
-    if (unwrapped && typeof unwrapped === "object") {
-      return toPublicAccountInvitationData(unwrapped as AccountInvitationData);
+  const unwrapped = unwrapDomainEntity(entity)
+  if (serviceName === 'accountInvitations') {
+    if (unwrapped && typeof unwrapped === 'object') {
+      return toPublicAccountInvitationData(unwrapped as AccountInvitationData)
     }
   }
 
-  return serializeNestedEntities(unwrapped);
+  return serializeNestedEntities(unwrapped)
 }
 
 function serializeEntityResults(serviceName: CoreEntityKey, entities: unknown[]): unknown[] {
-  return entities.map(entity => serializeEntityResult(serviceName, entity));
+  return entities.map(entity => serializeEntityResult(serviceName, entity))
 }
 
 export async function executeEntityList(
@@ -84,13 +84,13 @@ export async function executeEntityList(
   serviceName: CoreEntityKey,
   filter: unknown,
 ) {
-  const resolvedActor = requireActor(actor);
-  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName);
+  const resolvedActor = requireActor(actor)
+  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName)
   if (!readService) {
-    throw new EntityOperationError("NOT_READABLE", `Entity ${serviceName} is not readable`);
+    throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  const normalizedFilter = normalizeListFilter(filter ?? {});
-  return serializeEntityResults(serviceName, await readService.list(normalizedFilter));
+  const normalizedFilter = normalizeListFilter(filter ?? {})
+  return serializeEntityResults(serviceName, await readService.list(normalizedFilter))
 }
 
 export async function executeEntityOne(
@@ -100,16 +100,16 @@ export async function executeEntityOne(
   displayName: string,
   filter: unknown,
 ) {
-  const resolvedActor = requireActor(actor);
-  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName);
+  const resolvedActor = requireActor(actor)
+  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName)
   if (!readService) {
-    throw new EntityOperationError("NOT_READABLE", `Entity ${serviceName} is not readable`);
+    throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  const result = await readService.findOne(filter ?? {});
+  const result = await readService.findOne(filter ?? {})
   if (!result) {
-    throw new EntityOperationError("NOT_FOUND", `${displayName} not found`);
+    throw new EntityOperationError('NOT_FOUND', `${displayName} not found`)
   }
-  return serializeEntityResult(serviceName, result);
+  return serializeEntityResult(serviceName, result)
 }
 
 export async function executeEntityCount(
@@ -118,12 +118,12 @@ export async function executeEntityCount(
   serviceName: CoreEntityKey,
   filter: unknown,
 ) {
-  const resolvedActor = requireActor(actor);
-  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName);
+  const resolvedActor = requireActor(actor)
+  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName)
   if (!readService) {
-    throw new EntityOperationError("NOT_READABLE", `Entity ${serviceName} is not readable`);
+    throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  return readService.count(countFilter(filter));
+  return readService.count(countFilter(filter))
 }
 
 export async function executeEntityGet(
@@ -133,46 +133,46 @@ export async function executeEntityGet(
   displayName: string,
   id: string,
 ) {
-  const resolvedActor = requireActor(actor);
-  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName);
+  const resolvedActor = requireActor(actor)
+  const { readService } = resolveServices(resolvedActor, schoolApp, serviceName)
   if (!readService) {
-    throw new EntityOperationError("NOT_READABLE", `Entity ${serviceName} is not readable`);
+    throw new EntityOperationError('NOT_READABLE', `Entity ${serviceName} is not readable`)
   }
-  const result = await readService.findById(id);
+  const result = await readService.findById(id)
   if (!result) {
-    throw new EntityOperationError("NOT_FOUND", `${displayName} not found`);
+    throw new EntityOperationError('NOT_FOUND', `${displayName} not found`)
   }
-  return serializeEntityResult(serviceName, result);
+  return serializeEntityResult(serviceName, result)
 }
 
 export async function executeEntitySave(
   actor: ActorMetadata | null | undefined,
   schoolApp: ApiSchoolApplication,
-  entityConfig: Pick<CoreEntityConfig, "serviceName" | "displayName" | "createEntity" | "publicOperations">,
+  entityConfig: Pick<CoreEntityConfig, 'serviceName' | 'displayName' | 'createEntity' | 'publicOperations'>,
   input: unknown,
 ) {
-  requireActor(actor);
+  requireActor(actor)
   if (!permitsPublicSave(entityConfig.publicOperations)) {
     throw new EntityOperationError(
-      "METHOD_NOT_ALLOWED",
+      'METHOD_NOT_ALLOWED',
       `Use a domain command to save ${entityConfig.displayName}`,
-    );
+    )
   }
-  const { writeService } = resolveServices(requireActor(actor), schoolApp, entityConfig.serviceName);
+  const { writeService } = resolveServices(requireActor(actor), schoolApp, entityConfig.serviceName)
   if (!writeService) {
-    throw new EntityOperationError("NOT_WRITABLE", `Entity ${entityConfig.serviceName} is not writable`);
+    throw new EntityOperationError('NOT_WRITABLE', `Entity ${entityConfig.serviceName} is not writable`)
   }
 
-  let entity: unknown;
+  let entity: unknown
   try {
-    entity = entityConfig.createEntity(asRecord(input));
+    entity = entityConfig.createEntity(asRecord(input))
   }
   catch (err) {
-    throw new EntityOperationError("BAD_REQUEST", err instanceof Error ? err.message : "Invalid entity payload");
+    throw new EntityOperationError('BAD_REQUEST', err instanceof Error ? err.message : 'Invalid entity payload')
   }
 
-  await writeService.save(entity);
-  return entity;
+  await writeService.save(entity)
+  return entity
 }
 
 export async function executeEntityDelete(
@@ -181,46 +181,46 @@ export async function executeEntityDelete(
   serviceName: CoreEntityKey,
   id: string,
 ) {
-  const resolvedActor = requireActor(actor);
-  requireDirectDelete(serviceName);
-  const { writeService } = resolveServices(resolvedActor, schoolApp, serviceName);
+  const resolvedActor = requireActor(actor)
+  requireDirectDelete(serviceName)
+  const { writeService } = resolveServices(resolvedActor, schoolApp, serviceName)
   if (!writeService) {
-    throw new EntityOperationError("NOT_WRITABLE", `Entity ${serviceName} is not writable`);
+    throw new EntityOperationError('NOT_WRITABLE', `Entity ${serviceName} is not writable`)
   }
-  await writeService.delete(id);
-  return { message: `${serviceName} ${id} deleted` };
+  await writeService.delete(id)
+  return { message: `${serviceName} ${id} deleted` }
 }
 
 export async function executeEntityBatchSave(
   actor: ActorMetadata | null | undefined,
   schoolApp: ApiSchoolApplication,
-  entityConfig: Pick<CoreEntityConfig, "serviceName" | "displayName" | "createEntity" | "publicOperations">,
+  entityConfig: Pick<CoreEntityConfig, 'serviceName' | 'displayName' | 'createEntity' | 'publicOperations'>,
   entities: unknown,
 ) {
-  requireActor(actor);
+  requireActor(actor)
   if (!permitsPublicSave(entityConfig.publicOperations, true)) {
     throw new EntityOperationError(
-      "METHOD_NOT_ALLOWED",
+      'METHOD_NOT_ALLOWED',
       `Use a domain command to save ${entityConfig.displayName}`,
-    );
+    )
   }
-  const { writeService } = resolveServices(requireActor(actor), schoolApp, entityConfig.serviceName);
+  const { writeService } = resolveServices(requireActor(actor), schoolApp, entityConfig.serviceName)
   if (!writeService) {
-    throw new EntityOperationError("NOT_WRITABLE", `Entity ${entityConfig.serviceName} is not writable`);
+    throw new EntityOperationError('NOT_WRITABLE', `Entity ${entityConfig.serviceName} is not writable`)
   }
 
-  const payload = asRecord(entities);
-  const rows = Array.isArray(payload.entities) ? payload.entities : [];
-  let constructed: unknown[];
+  const payload = asRecord(entities)
+  const rows = Array.isArray(payload.entities) ? payload.entities : []
+  let constructed: unknown[]
   try {
-    constructed = rows.map(row => entityConfig.createEntity(asRecord(row)));
+    constructed = rows.map(row => entityConfig.createEntity(asRecord(row)))
   }
   catch (err) {
-    throw new EntityOperationError("BAD_REQUEST", err instanceof Error ? err.message : "Invalid entity payload");
+    throw new EntityOperationError('BAD_REQUEST', err instanceof Error ? err.message : 'Invalid entity payload')
   }
 
-  const ids = await writeService.batchSave(constructed);
-  return { ids };
+  const ids = await writeService.batchSave(constructed)
+  return { ids }
 }
 
 export async function executeEntityBatchDelete(
@@ -229,12 +229,12 @@ export async function executeEntityBatchDelete(
   serviceName: CoreEntityKey,
   ids: readonly string[],
 ) {
-  const resolvedActor = requireActor(actor);
-  requireDirectDelete(serviceName, true);
-  const { writeService } = resolveServices(resolvedActor, schoolApp, serviceName);
+  const resolvedActor = requireActor(actor)
+  requireDirectDelete(serviceName, true)
+  const { writeService } = resolveServices(resolvedActor, schoolApp, serviceName)
   if (!writeService) {
-    throw new EntityOperationError("NOT_WRITABLE", `Entity ${serviceName} is not writable`);
+    throw new EntityOperationError('NOT_WRITABLE', `Entity ${serviceName} is not writable`)
   }
-  await writeService.batchDelete([...ids]);
-  return { message: `${serviceName} batch deleted` };
+  await writeService.batchDelete([...ids])
+  return { message: `${serviceName} batch deleted` }
 }

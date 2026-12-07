@@ -1,4 +1,5 @@
 import type { ActorMetadata } from '@edaya/authorization'
+import { initializePlatformSettings, legacyPlatformSettings } from '@edaya/service'
 import {
   applyAllSaveFailureWraps,
   buildSchoolApplication,
@@ -17,6 +18,7 @@ export function createPostgresAppBuilder(db: any, repos: any, AtomicExecutionCto
     const defaultActor = createDefaultTestActor(actor)
 
     const atomicExecution = new AtomicExecutionCtor(db)
+    await initializePlatformSettings(repos.administration, atomicExecution, () => legacyPlatformSettings({}))
     const application = buildSchoolApplication({
       atomicExecution,
       repositories: repos,

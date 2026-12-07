@@ -25,6 +25,11 @@ export async function seedDevAttachments(
 ): Promise<{ attachments: number }> {
   const attachments = (dataset.entities.attachments ?? []).filter(attachment =>
     shouldSeedAttachment(attachment, dataset))
+  const sessions = dataset.extensions?.attendanceSessions
+  const marks = new Map([
+    ...dataset.entities.attendanceRecords ?? [],
+    ...(sessions ? [...sessions.absenceSessions, sessions.todaySession].flatMap(session => session.records) : []),
+  ].map(mark => [mark.id, { lessonSessionId: mark.lessonSessionId, studentId: mark.studentId }]))
 
   for (const attachment of attachments) {
     const body = new Uint8Array(await readFile(resolveAttachmentFixturePath(attachment.mimeType!)))
@@ -40,6 +45,7 @@ export async function seedDevAttachments(
       body,
       uploadedById: attachment.uploadedById ?? undefined,
       createdAt: seedDateTime(String(attachment.createdAt).slice(0, 10)),
+      ...(attachment.ownerKind === AttachmentOwnerKind.AttendanceRecord && marks.has(attachment.ownerId) ? { attendanceMark: marks.get(attachment.ownerId) } : {}),
     })
   }
 

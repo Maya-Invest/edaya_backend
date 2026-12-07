@@ -1,5 +1,6 @@
 import type { Assessment, AssessmentResult, Student } from '@edaya/core'
 import type { WorkflowNotificationContext } from '../delivery/workflow-notification-runner'
+import { accessRepositoriesOf } from '../../shared/repositories'
 import { deliverNotification } from '../delivery/deliver-notification'
 import { resolveStudentAndAcademicGuardianRecipients } from '../delivery/recipient-resolvers'
 import {
@@ -25,13 +26,14 @@ export async function handleAssessmentResultRecorded(
   context: WorkflowNotificationContext,
   payload: AssessmentResultRecordedPayload,
 ): Promise<void> {
+  const contextRepositories = accessRepositoriesOf(context, ['accountNotificationLocales'])
   const { result, assessment, student } = payload
   if (student.schoolId !== context.actor.schoolId || assessment.marksStatus !== 'submitted') {
     return
   }
 
   const recipients = await resolveStudentAndAcademicGuardianRecipients(
-    context.repositories,
+    contextRepositories,
     student.schoolId,
     student.id,
   )
@@ -40,16 +42,16 @@ export async function handleAssessmentResultRecorded(
     return
   }
 
-  const { schoolName } = await resolveSchoolContext(context.repositories, student.schoolId)
+  const { schoolName } = await resolveSchoolContext(contextRepositories, student.schoolId)
   const [subjectName, periodName] = await Promise.all([
-    resolveSubjectNameFromClassSubject(context.repositories, assessment.classSubjectId),
-    resolvePeriodName(context.repositories, assessment.periodId),
+    resolveSubjectNameFromClassSubject(contextRepositories, assessment.classSubjectId),
+    resolvePeriodName(contextRepositories, assessment.periodId),
   ])
 
   const content = await renderNotificationEnqueueContent(context.templateService, {
     schoolId: student.schoolId,
     templateKey: ASSESSMENT_RESULT_RECORDED_EVENT_KEY,
-    variables: {
+    variables: locale => ({
       schoolName,
       studentName: formatPersonName(student.firstName, student.lastName),
       assessmentTitle: assessment.title,
@@ -57,13 +59,13 @@ export async function handleAssessmentResultRecorded(
       periodName,
       score: result.score === undefined ? '' : String(result.score),
       maxScore: String(assessment.maxScore),
-      scoreDisplay: formatScoreDisplay(result.score, assessment.maxScore),
-    },
+      scoreDisplay: formatScoreDisplay(result.score, assessment.maxScore, locale),
+    }),
   })
 
   await deliverNotification({
     notificationGateway: context.notificationGateway,
-    repositories: context.repositories,
+    repositories: contextRepositories,
   }, {
     schoolId: student.schoolId,
     kind: 'event',

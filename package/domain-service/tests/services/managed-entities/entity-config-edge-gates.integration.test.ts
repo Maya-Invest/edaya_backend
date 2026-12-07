@@ -144,7 +144,7 @@ describe('entity config edge gates', () => {
       id: 'health-profile-duplicate',
       schoolId: 'school',
       studentId: 'student-health',
-      medicalConditions: 'Asthma',
+      emergencyProtocols: 'Call guardian',
     }))).rejects.toBeInstanceOf(BusinessRuleViolationError)
 
     await expect(app.baseService.entities.studentHealthProfiles.save(new StudentHealthProfile({

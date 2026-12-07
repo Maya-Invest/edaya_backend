@@ -7,7 +7,8 @@ const lesson = new LessonSession({ id: 'session', schoolId: 'school', classGroup
 const referenceStores = ['attendance', 'classSubjectProgress', 'assessments', 'incidents', 'staffAssignments', 'resourceAssignments'] as const
 function repositories(reference?: string): SchoolRepositories {
   return {
-    ...Object.fromEntries(referenceStores.map(key => [key, { list: async () => key === reference ? [{ lessonSessionId: lesson.id }] : [] }])),
+    // Attendance marks point at the lesson's sheet; other references name the lesson directly.
+    ...Object.fromEntries(referenceStores.map(key => [key, { list: async () => key === reference ? [key === 'attendance' ? { sheetId: `lesson:${lesson.id}` } : { lessonSessionId: lesson.id }] : [] }])),
     teacherCorrections: { referencedLessonSessionIds: async () => reference === 'logbook' ? [lesson.id] : [] },
   } as unknown as SchoolRepositories
 }

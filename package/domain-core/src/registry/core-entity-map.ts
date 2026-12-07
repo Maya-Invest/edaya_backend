@@ -3,20 +3,15 @@ import type {
   AcademicPeriod,
   AcademicYear,
   AccountInvitation,
-
-  Activity,
-  ActivityEnrollment,
-  ActivitySession,
   Announcement,
   AnnouncementTarget,
   Assessment,
   AssessmentResult,
   Attachment,
-  Attendance,
   AttendanceRecord,
+  AttendanceSheet,
   CalendarEvent,
   CatalogService,
-  ClassActivityEnrollment,
   ClassGroup,
   ClassSubject,
   ClassSubjectMatter,
@@ -47,6 +42,7 @@ import type {
   StaffPermissionProfile,
   StaffPermissionProfileBinding,
   StaffPermissionScopeDefaults,
+  StaffRole,
   Student,
   StudentAcademicYearProfile,
   StudentCharge,
@@ -71,6 +67,7 @@ import type {
 export interface CoreEntityMap {
   academicDisciplines: AcademicDiscipline
   placementStatuses: PlacementStatus
+  staffRoles: StaffRole
   studentAcademicYearProfiles: StudentAcademicYearProfile
   teacherAcademicYearProfiles: TeacherAcademicYearProfile
 
@@ -100,8 +97,7 @@ export interface CoreEntityMap {
   payments: Payment
   schedules: Schedule
   lessonSessions: LessonSession
-  activitySessions: ActivitySession
-  attendances: Attendance
+  attendanceSheets: AttendanceSheet
   calendarEvents: CalendarEvent
   attendance: AttendanceRecord
   announcements: Announcement
@@ -115,9 +111,6 @@ export interface CoreEntityMap {
   classSubjects: ClassSubject
   classSubjectMatters: ClassSubjectMatter
   classSubjectProgress: ClassSubjectProgress
-  activities: Activity
-  activityEnrollments: ActivityEnrollment
-  classActivityEnrollments: ClassActivityEnrollment
   assessments: Assessment
   assessmentResults: AssessmentResult
   gradeScales: GradeScale
@@ -153,6 +146,7 @@ function defineCoreEntityKeys<const Keys extends readonly CoreEntityKey[]>(
 export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'academicDisciplines',
   'placementStatuses',
+  'staffRoles',
   'studentAcademicYearProfiles',
   'teacherAcademicYearProfiles',
 
@@ -182,8 +176,7 @@ export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'payments',
   'schedules',
   'lessonSessions',
-  'activitySessions',
-  'attendances',
+  'attendanceSheets',
   'calendarEvents',
   'attendance',
   'announcements',
@@ -197,9 +190,6 @@ export const CORE_ENTITY_KEYS = defineCoreEntityKeys([
   'classSubjects',
   'classSubjectMatters',
   'classSubjectProgress',
-  'activities',
-  'activityEnrollments',
-  'classActivityEnrollments',
   'assessments',
   'assessmentResults',
   'gradeScales',

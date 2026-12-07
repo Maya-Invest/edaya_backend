@@ -9,12 +9,15 @@ test('protects logbook history and attendance drafts by exact school and session
     await db.exec(`
       CREATE TABLE teacher_workflow_states (school_id text, workflow text, target_id text, payload jsonb);
       CREATE TABLE teacher_corrections (school_id text, workflow text, target_id text);
+      CREATE TABLE attendance_sheets (school_id text, lesson_session_id text, status text, draft_entries jsonb, history jsonb);
       INSERT INTO teacher_workflow_states VALUES
         ('school', 'logbook', 'validated', '{}'),
-        ('school', 'attendance', 'lesson:draft', '{"locked":false,"payload":{"entries":[{"studentId":"student"}]},"history":[]}'),
-        ('school', 'attendance', 'lesson:roster-only', '{"locked":false,"payload":{},"history":[]}'),
-        ('school', 'attendance', 'daily:unrelated', '{}'),
         ('other', 'logbook', 'foreign', '{}');
+      -- A draft with entries protects its lesson; an empty, never-used draft does not.
+      INSERT INTO attendance_sheets VALUES
+        ('school', 'draft', 'draft', '[{"studentId":"student"}]', '[]'),
+        ('school', 'roster-only', 'draft', '[]', '[]'),
+        ('school', null, 'submitted', '[]', '[]');
       INSERT INTO teacher_corrections VALUES
         ('school', 'logbook', 'history-only'),
         ('other', 'logbook', 'foreign-history'),

@@ -1,8 +1,14 @@
-import { ActorAssuranceLevel } from '@edaya/authorization'
-import { provisionOnboarding } from '@edaya/service'
+import { ActorAssuranceLevel, createStaffActorMetadata } from '@edaya/authorization'
+import { initializePlatformSettings, initialSchoolPolicy, legacyPlatformSettings, provisionOnboarding } from '@edaya/service'
 import { describe, expect, spyOn, test } from 'bun:test'
-import { createTestApp } from '../support/create-test-app'
+import { createTestApp as createSchoolTestApp } from '../support/create-test-app'
 import { createOnboardingTestDataset } from '../support/onboarding-dataset'
+
+async function createTestApp(...args: Parameters<typeof createSchoolTestApp>) {
+  const fixture = await createSchoolTestApp(...args)
+  await initializePlatformSettings(fixture.schoolRepositories.administration, fixture.atomicExecution, legacyPlatformSettings({ accountInvitationsEnabled: false }))
+  return fixture
+}
 
 function typicalInput(schoolId: string, requestId: string) {
   return {
@@ -33,6 +39,20 @@ function typicalInput(schoolId: string, requestId: string) {
 }
 
 describe('provisionOnboarding journal', () => {
+  test('suspended target schools deny provisioning and receipt replay independently of the selected actor', async () => {
+    const schoolId = crypto.randomUUID()
+    const subjectId = 'suspended-owner'
+    const actor = createStaffActorMetadata({ schoolId, subjectId, staffMemberId: 'suspended-staff', requestId: 'test', authenticatedAt: new Date(), assuranceLevel: ActorAssuranceLevel.Strong })
+    const fixture = await createTestApp(actor, { owner: true })
+    const input = typicalInput(schoolId, crypto.randomUUID())
+    const session = { user: { id: subjectId, emailVerified: true }, session: { assuranceLevel: ActorAssuranceLevel.Strong } }
+    const options = { allowPublicSchoolRegistration: false, existingActor: actor }
+    await provisionOnboarding(fixture.application, session, input, options)
+    await fixture.atomicExecution.execute(() => fixture.schoolRepositories.administration.put('school', schoolId, { ...initialSchoolPolicy, active: false, reason: 'Pause provisioning' }, 0, schoolId))
+    await expect(provisionOnboarding(fixture.application, session, input, options)).rejects.toMatchObject({ code: 'SCHOOL_SUSPENDED' })
+    await expect(provisionOnboarding(fixture.application, session, { ...input, requestId: crypto.randomUUID(), creationInvitationId: 'unrelated-invitation' }, options)).rejects.toMatchObject({ code: 'SCHOOL_SUSPENDED' })
+  })
+
   test('does not elevate an unverified or explicitly standard owner session', async () => {
     const fixture = await createTestApp()
     for (const session of [
@@ -41,7 +61,8 @@ describe('provisionOnboarding journal', () => {
     ]) {
       const schoolId = crypto.randomUUID()
       await expect(provisionOnboarding(fixture.application, session, typicalInput(schoolId, crypto.randomUUID()), {
-        allowPublicSchoolRegistration: true,
+        allowPublicSchoolRegistration: false,
+        trustedAdmission: true as const,
       })).rejects.toMatchObject({ code: 'forbidden' })
       expect(await fixture.schoolRepositories.schools.findById(schoolId)).toBeUndefined()
       expect(await fixture.schoolRepositories.staffMembers.findOne({ subjectId: session.user.id })).toBeUndefined()
@@ -59,7 +80,7 @@ describe('provisionOnboarding journal', () => {
       fixture.application,
       session,
       typicalInput(schoolId, crypto.randomUUID()),
-      { allowPublicSchoolRegistration: true },
+      { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
     )
     expect(result.status.wizardCompleted).toBe(true)
     expect((await fixture.schoolRepositories.staffMembers.findOne({ subjectId: session.user.id }))?.schoolId).toBe(schoolId)
@@ -77,7 +98,7 @@ describe('provisionOnboarding journal', () => {
         emailVerified: true,
       },
     }
-    const options = { allowPublicSchoolRegistration: true }
+    const options = { allowPublicSchoolRegistration: false, trustedAdmission: true as const }
 
     const first = await provisionOnboarding(
       fixture.application,
@@ -143,7 +164,7 @@ describe('provisionOnboarding journal', () => {
           levels: typicalInput(schoolId, failedRequestId).structure.levels,
         },
       },
-      { allowPublicSchoolRegistration: true },
+      { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
     )).rejects.toMatchObject({ code: 'UNKNOWN_STRUCTURE_TEMPLATE' })
 
     expect(await fixture.schoolRepositories.schools.findById(schoolId)).toBeUndefined()
@@ -152,7 +173,7 @@ describe('provisionOnboarding journal', () => {
       fixture.application,
       session,
       typicalInput(schoolId, crypto.randomUUID()),
-      { allowPublicSchoolRegistration: true },
+      { allowPublicSchoolRegistration: false, trustedAdmission: true as const },
     )
     expect(retry.schoolId).toBe(schoolId)
     expect(retry.replayed).toBeFalsy()
@@ -167,7 +188,7 @@ test('a late provisioning failure rolls back the school and all dataset records'
     throw new Error('late report failure')
   })
   try {
-    await expect(provisionOnboarding(fixture.application, session, typicalInput(schoolId, crypto.randomUUID()), { allowPublicSchoolRegistration: true })).rejects.toThrow('late report failure')
+    await expect(provisionOnboarding(fixture.application, session, typicalInput(schoolId, crypto.randomUUID()), { allowPublicSchoolRegistration: false, trustedAdmission: true as const })).rejects.toThrow('late report failure')
   }
   finally {
     write.mockRestore()
@@ -175,6 +196,6 @@ test('a late provisioning failure rolls back the school and all dataset records'
   expect(await fixture.schoolRepositories.schools.findById(schoolId)).toBeUndefined()
   for (const key of ['subjectCategories', 'academicDisciplines', 'academicYears', 'academicPeriods', 'gradeLevels', 'subjects', 'classGroups', 'gradeScales', 'reportModules'] as const)
     expect(await fixture.schoolRepositories[key].count({ schoolId })).toBe(0)
-  const retry = await provisionOnboarding(fixture.application, session, typicalInput(schoolId, crypto.randomUUID()), { allowPublicSchoolRegistration: true })
+  const retry = await provisionOnboarding(fixture.application, session, typicalInput(schoolId, crypto.randomUUID()), { allowPublicSchoolRegistration: false, trustedAdmission: true as const })
   expect(retry.status.wizardCompleted).toBe(true)
 })

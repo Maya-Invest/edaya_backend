@@ -1,25 +1,21 @@
 import type { SchoolNotificationTemplateCatalog } from '@edaya/core'
+import type { NotificationLocale } from '@edaya/notification-templates'
 import type { SchoolRepositories } from '../../../ports/school-repositories'
 import type { EventNotificationTemplateEntry, InvitationNotificationTemplateEntry } from './document-schema'
 import type { NotificationChannel, NotificationTemplateKey } from './keys'
-import {
-  ACCOUNT_INVITATION_TEMPLATE_KEY,
-  BusinessRuleViolationError,
-  isEventNotificationTemplateKey,
-  readEventNotificationTemplate,
-
-} from '@edaya/core'
+import { ACCOUNT_INVITATION_TEMPLATE_KEY, BusinessRuleViolationError } from '@edaya/core'
+import { invitationTemplate, isEventNotificationTemplateKey, renderSchoolEvent, renderTemplateString } from '@edaya/notification-templates'
 import { buildDefaultNotificationTemplateDocument } from './defaults/manifest'
 import { mergeNotificationTemplateCatalogs } from './merge-school-notification-templates'
-import { renderTemplateString } from './render'
 
 export interface RenderNotificationTemplateInput {
-  schoolId: string
   templateKey: NotificationTemplateKey
   channel: NotificationChannel
-  variables: Record<string, string>
+  locale: NotificationLocale
+  variables: Readonly<Record<string, string>>
 }
 
+/** School notification settings plus rendering of platform wording. */
 export class NotificationTemplateService {
   private cachedDefaultDocument?: SchoolNotificationTemplateCatalog
 
@@ -27,49 +23,27 @@ export class NotificationTemplateService {
     private readonly repositories: Partial<Pick<SchoolRepositories, 'schoolNotificationTemplates'>>,
   ) {}
 
-  async render(input: RenderNotificationTemplateInput): Promise<{ subject?: string, title?: string, body: string }> {
-    const catalog = await this.resolveTemplateDocument(input.schoolId)
+  /** Renders platform wording for one channel; it no longer depends on the school. */
+  render(input: RenderNotificationTemplateInput): { subject?: string, title?: string, body: string } {
     if (input.templateKey === ACCOUNT_INVITATION_TEMPLATE_KEY) {
-      const entry = catalog.accountInvitation
-      if (input.channel === 'email') {
-        return {
-          subject: renderTemplateString(entry.rich_message.subject, input.variables),
-          body: renderTemplateString(entry.rich_message.body, input.variables),
-        }
-      }
-      if (input.channel === 'sms') {
-        return { body: renderTemplateString(entry.simple_message.body, input.variables) }
-      }
-      throw new BusinessRuleViolationError(
-        'NOTIFICATION_TEMPLATE_CHANNEL_NOT_FOUND',
-        `No ${input.channel} template for ${input.templateKey}`,
-      )
+      const template = invitationTemplate(input.locale)
+      if (input.channel === 'email')
+        return { subject: renderTemplateString(template.emailSubject, input.variables), body: renderTemplateString(template.emailHtml, input.variables) }
+      if (input.channel === 'sms')
+        return { body: renderTemplateString(template.smsBody, input.variables) }
+      throw new BusinessRuleViolationError('NOTIFICATION_TEMPLATE_CHANNEL_NOT_FOUND', `No ${input.channel} template for ${input.templateKey}`)
     }
-
-    if (!isEventNotificationTemplateKey(input.templateKey)) {
-      throw new BusinessRuleViolationError(
-        'NOTIFICATION_TEMPLATE_CHANNEL_NOT_FOUND',
-        `No ${input.channel} template for ${input.templateKey}`,
-      )
-    }
-
-    const entry = readEventNotificationTemplate(catalog, input.templateKey)
-    if (input.channel === 'email') {
-      return {
-        subject: renderTemplateString(entry.rich_message.subject, input.variables),
-        body: renderTemplateString(entry.rich_message.body, input.variables),
-      }
-    }
-    if (input.channel === 'in_app') {
-      return {
-        title: renderTemplateString(entry.base_message.title, input.variables),
-        subject: renderTemplateString(entry.base_message.title, input.variables),
-        body: renderTemplateString(entry.base_message.body, input.variables),
-      }
-    }
-    return { body: renderTemplateString(entry.simple_message.body, input.variables) }
+    if (!isEventNotificationTemplateKey(input.templateKey))
+      throw new BusinessRuleViolationError('NOTIFICATION_TEMPLATE_CHANNEL_NOT_FOUND', `No ${input.channel} template for ${input.templateKey}`)
+    const rendered = renderSchoolEvent(input.templateKey, input.locale, input.variables)
+    if (input.channel === 'email')
+      return { subject: rendered.emailSubject, body: rendered.emailHtml }
+    if (input.channel === 'in_app')
+      return { title: rendered.title, subject: rendered.title, body: rendered.body }
+    return { body: rendered.smsBody }
   }
 
+  /** The school's notification settings, with defaults for anything not stored. */
   async resolveTemplateDocument(schoolId: string): Promise<SchoolNotificationTemplateCatalog> {
     const defaults = await this.getDefaultDocument()
     const repository = this.repositories.schoolNotificationTemplates

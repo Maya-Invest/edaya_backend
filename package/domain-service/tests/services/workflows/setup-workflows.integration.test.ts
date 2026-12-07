@@ -6,7 +6,7 @@ import {
   AuthorizationErrorCode,
   createStaffActorMetadata,
 } from '@edaya/authorization'
-import { AcademicPeriodType, AcademicYear, ActivityCategory, Attachment, AttachmentOwnerKind, AttachmentStatus, AttendanceMode, BusinessRuleViolationError, ClassGroup, createInMemoryFileStorage, DayOfWeek, GradeLevel, Resource, ResourceKind, School, StaffMember, Student, withShortName } from '@edaya/core'
+import { AcademicPeriodType, AcademicYear, Attachment, AttachmentOwnerKind, AttachmentStatus, AttendanceMode, BusinessRuleViolationError, ClassGroup, createInMemoryFileStorage, DayOfWeek, GradeLevel, Resource, ResourceKind, School, StaffMember, Student, withShortName } from '@edaya/core'
 import {
   describe,
   expect,
@@ -394,8 +394,8 @@ describe('SchoolService setup workflows', () => {
     expect(deactivated.profileRole).toBe('secretary')
   })
 
-  test('configureGradeLevel, period definition, resource, and activity persist configuration entities', async () => {
-    const { activities, gradeLevels, periodDefinitions, resources, service } = await createContext()
+  test('configureGradeLevel, period definition, and resource persist configuration entities', async () => {
+    const { gradeLevels, periodDefinitions, resources, service } = await createContext()
 
     const gradeLevel = await service.setupWorkflow.configureGradeLevel({
       id: 'grade-1',
@@ -420,24 +420,10 @@ describe('SchoolService setup workflows', () => {
       name: 'Room 101',
       kind: ResourceKind.Location,
     })
-    const activity = await service.setupWorkflow.configureActivity({
-      id: 'act-1',
-      schoolId: 'sch1',
-      name: 'Chess club',
-      category: ActivityCategory.Arts,
-      coach: 'Coach Sam',
-      schedule: 'Wednesdays',
-      participants: 0,
-      capacity: 20,
-      description: 'Chess club',
-      startDate: new Date('2026-06-01'),
-      endDate: new Date('2026-06-30'),
-    })
 
     expect((await gradeLevels.findById(gradeLevel.id))).toBeDefined()
     expect((await periodDefinitions.findById(periodDefinition.id))).toBeDefined()
     expect((await resources.findById(resource.id))).toBeDefined()
-    expect((await activities.findById(activity.id))).toBeDefined()
   })
 
   test('assignResourceToClass and removeResourceAssignment manage resource assignments', async () => {

@@ -40,7 +40,7 @@ Paths in this section are relative to the backend repository unless another repo
 | `edaya_mobile/packages/edaya_api_client/lib/src/http_transport.dart` consumes the entire response using `toBytes()`. | SSE needs a separate streaming method/client; it cannot go through the JSON response parser. |
 | Shared Flutter conversation controller polls every 15 seconds; shared document helpers wait for issuance state. | Replace normal polling with events, preserving bounded REST fallback and existing user actions. |
 
-Follow the existing domain dependency direction: service → authorization → core. Domain packages never import HTTP, Worker bindings, or application composition. The existing `domain-messaging` package is an SMS router; do not make it the realtime subsystem because of its name.
+Follow the existing domain dependency direction: service → authorization → core. Domain packages never import HTTP, Worker bindings, or application composition. SMS routing belongs to the SMS adapter.
 
 ## 3. Target architecture
 

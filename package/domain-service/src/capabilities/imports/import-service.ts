@@ -1,11 +1,11 @@
 /* eslint dot-notation: "off" -- Import snapshots are index-signature records. */
 import type { CoreEntityKey, CoreEntityMap, ImportBatch, ImportExistingMode, ImportFileRevision, ImportFormatPort, ImportIdentity, ImportPersistencePort, ImportProgress, ImportReadTarget, ImportRow, ImportType, ImportValues } from '@edaya/core'
 import type { SchoolService } from '../../services/school-service'
-import { ImportAccessPolicy, importResources } from '@edaya/authorization'
 import { BusinessRuleViolationError, IMPORT_COMPLETED_OUTCOMES, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, IMPORT_TEMPLATE_VERSION, IMPORT_TEMPLATES, normalizeHumanIdentifier, normalizeReferenceText, parseImportDate, resolveImportExistingMode, StudentClassEnrollmentStatus } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { loadInBatches } from '../shared/bounded-reads'
+import { ImportAccessPolicy, importResources } from './access'
 import { ImportBusinessContext, ImportBusinessIssue, prepareImportRow, prepareMirroredOfferingIds, validateImportCapacity } from './business'
 import { prepareCompleteCollections } from './collections'
 import { importErrorCode, importJson, normalizeImportTable, normalizeImportValues } from './normalization'

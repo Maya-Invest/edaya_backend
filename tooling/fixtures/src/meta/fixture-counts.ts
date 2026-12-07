@@ -224,8 +224,6 @@ export function resolveExpectedCounts(dataset: FixtureDataset) {
     'class-subject-progress': countClassSubjectProgress(dataset),
     'assessments': countAssessments(dataset),
     'assessment-results': countAssessmentResults(dataset),
-    'activities': countArray(entities.activities),
-    'activity-enrollments': countArray(entities.activityEnrollments),
     'calendar-events': countCalendarEvents(dataset),
     'incidents': countArray(entities.incidents),
     'student-incident-involvements': countStudentIncidentInvolvements(dataset),

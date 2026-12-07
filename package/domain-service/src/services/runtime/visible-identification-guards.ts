@@ -2,7 +2,7 @@ import type { CoreEntityKey, HumanIdentifierGroup } from '@edaya/core'
 import type { ManagedEntityServiceConfig } from '../entities/managed-entity-service'
 import { BusinessRuleViolationError, shortNameSchema, suggestShortName } from '@edaya/core'
 
-const named = new Set<CoreEntityKey>(['schools', 'gradeLevels', 'academicDisciplines', 'placementStatuses', 'subjectCategories', 'gradeScales', 'activities', 'disciplinaryActions', 'resources', 'staffPermissionProfiles', 'academicYears', 'classGroups', 'academicPeriods', 'periodDefinitions', 'subjects', 'reportModules', 'subjectMatters', 'catalogServices'])
+const named = new Set<CoreEntityKey>(['schools', 'gradeLevels', 'academicDisciplines', 'placementStatuses', 'staffRoles', 'subjectCategories', 'gradeScales', 'disciplinaryActions', 'resources', 'staffPermissionProfiles', 'academicYears', 'classGroups', 'academicPeriods', 'periodDefinitions', 'subjects', 'reportModules', 'subjectMatters', 'catalogServices'])
 const groups: Partial<Record<CoreEntityKey, HumanIdentifierGroup>> = { students: 'students', teachers: 'teachers', guardians: 'guardians', staffMembers: 'staff' }
 interface VisibleEntity { id: string, schoolId: string, identifier?: string, accountKind?: string, data: { name?: string, shortName?: string }, copyWith: (data: Record<string, unknown>) => unknown }
 

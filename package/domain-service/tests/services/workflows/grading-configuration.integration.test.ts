@@ -11,16 +11,16 @@ async function fixture(published = false) {
   const year = (await f.repositories.academicYears.findById('ay1'))!
   await f.repositories.academicYears.save(new AcademicYear(withShortName({ ...year.data, startDate: new Date('2020-01-01'), endDate: new Date('2099-12-31') })))
   const scale = new GradeScale(withShortName({ id: 'points', schoolId: 'sch1', name: 'Points', minScore: 0, maxScore: 4, intervalConvention: 'continuous', decimalPlaces: 2, ranges: [
-    { id: 'f', letter: 'F', interpretation: 'Fail', minScore: 0, maxScore: 2, gpaValue: 0 },
-    { id: 'b', letter: 'B', interpretation: 'Good', minScore: 2, maxScore: 3.5, gpaValue: 3 },
-    { id: 'a', letter: 'A', interpretation: 'Excellent', minScore: 3.5, maxScore: 4, gpaValue: 4 },
+    { id: 'f', letter: 'F', interpretation: 'Fail', minScore: 0, maxScore: 2 },
+    { id: 'b', letter: 'B', interpretation: 'Good', minScore: 2, maxScore: 3.5 },
+    { id: 'a', letter: 'A', interpretation: 'Excellent', minScore: 3.5, maxScore: 4 },
   ] }))
   await f.repositories.gradeScales.save(scale)
   const report = { id: 'rc1', studentId: 'stu1', periodId: 'per1' }
   const draft = await f.service.assessmentsWorkflow.generateReportCardResult(report)
   if (published)
     await f.service.assessmentsWorkflow.publishReportCardResult({ ...report, reviewedDraftVersion: draft.version, reviewedGradingRevision: draft.gradingPolicyRevision, reviewedReportConfigurationRevision: draft.reportConfigurationRevision })
-  const input = { requestId: 'grading-1', gradeLevelId: 'grade1', academicYearId: 'ay1', scaleId: scale.id, mode: 'numeric-first' as const, aggregateLabel: 'Moyenne', expectedRevision: 1, confirmed: true }
+  const input = { requestId: 'grading-1', gradeLevelId: 'grade1', academicYearId: 'ay1', scaleId: scale.id, expectedRevision: 1, confirmed: true }
   const policy = async () => (await f.repositories.gradeLevels.findById('grade1'))!.gradingPolicyFor('ay1')!
   const drain = async () => {
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -64,33 +64,28 @@ describe('grading configuration updates', () => {
     expect(published.publicationHistory[0]?.overallAverage).toBe(16)
     expect(published.revisedDraft).toBeUndefined()
   })
-  test('label-only saves do not queue work; a superseding configuration wins', async () => {
+  test('a superseding scale configuration wins', async () => {
     const f = await fixture()
     await f.service.assessmentsWorkflow.configureGrading(f.input)
-    await f.service.assessmentsWorkflow.configureGrading({ ...f.input, requestId: 'label', expectedRevision: 2, aggregateLabel: 'GPA', confirmed: false })
-    expect((await f.policy()).revision).toBe(2)
-    expect((await f.policy()).aggregateLabel).toBe('GPA')
-    await f.service.assessmentsWorkflow.configureGrading({ ...f.input, requestId: 'newer', expectedRevision: 2, mode: 'mention-first' })
+    const updatedScale = new GradeScale(withShortName({
+      id: 'points-alt',
+      schoolId: 'sch1',
+      name: 'Points Alt',
+      minScore: 0,
+      maxScore: 10,
+      intervalConvention: 'continuous',
+      decimalPlaces: 2,
+      ranges: [
+        { id: 'f', letter: 'F', interpretation: 'Fail', minScore: 0, maxScore: 5 },
+        { id: 'p', letter: 'P', interpretation: 'Pass', minScore: 5, maxScore: 10 },
+      ],
+    }))
+    await f.repositories.gradeScales.save(updatedScale)
+    await f.service.assessmentsWorkflow.configureGrading({ ...f.input, requestId: 'newer', expectedRevision: 2, scaleId: updatedScale.id })
     await f.drain()
     expect((await f.policy()).revision).toBe(3)
     expect((await f.repositories.assessmentResults.findById('ar1'))?.calculation?.policyRevision).toBe(3)
-  })
-  test('captures mention entries and requires mappings before converting them', async () => {
-    const f = await fixture()
-    const assessment = (await f.repositories.assessments.findById('ass1'))!
-    await f.repositories.assessments.save(new Assessment({ ...assessment.data, marksStatus: 'draft' }))
-    await f.service.assessmentsWorkflow.configureGrading({ ...f.input, mode: 'mention-first' })
-    await f.drain()
-    const mark = await f.service.assessmentsWorkflow.recordAssessmentResult({ id: 'ar1', studentId: 'stu1', assessmentId: 'ass1', requestId: 'mention', expectedRevision: 0, designation: 'scored', mentionId: 'b' })
-    expect(mark.score).toBeUndefined()
-    expect(mark.originalEntry?.kind).toBe('mention')
-    expect(mark.calculation?.value).toBe(3)
-    await expect(f.service.assessmentsWorkflow.configureGrading({ ...f.input, requestId: 'numeric', expectedRevision: 2 })).rejects.toMatchObject({ code: 'GRADING_NUMERIC_EQUIVALENT_REQUIRED' })
-    await f.service.assessmentsWorkflow.configureGrading({ ...f.input, requestId: 'numeric', expectedRevision: 2, numericEquivalents: { '2:f': 0, '2:b': 2.8, '2:a': 4 } })
-    await f.drain()
-    const after = (await f.repositories.assessmentResults.findById('ar1'))!
-    expect(after.originalEntry).toEqual(mark.originalEntry)
-    expect(after.calculation?.value).toBe(2.8)
+    expect((await f.repositories.assessmentResults.findById('ar1'))?.calculation?.value).toBe(8)
   })
 })
 
@@ -127,7 +122,7 @@ test('a queued mark entered using an older policy revision is rejected', async (
   const f = await fixture()
   const assessment = (await f.repositories.assessments.findById('ass1'))!
   await f.repositories.assessments.save(new Assessment({ ...assessment.data, marksStatus: 'draft' }))
-  await f.service.assessmentsWorkflow.configureGrading({ ...f.input, mode: 'mention-first' })
+  await f.service.assessmentsWorkflow.configureGrading(f.input)
   await expect(f.service.assessmentsWorkflow.recordAssessmentResult({ id: 'ar1', studentId: 'stu1', assessmentId: 'ass1', requestId: 'old-offline', expectedRevision: 0, expectedGradingRevision: 0, score: 90 })).rejects.toMatchObject({ code: 'GRADING_REVISION_CONFLICT' })
   expect((await f.repositories.assessmentResults.findById('ar1'))?.score).toBe(80)
 })
@@ -257,22 +252,6 @@ test('changing scale identity creates a revision and rejects a stale scale edito
   expect((await f.policy()).revision).toBe(3)
   expect((await f.policy()).scale.id).toBe('alternate')
   expect((await f.results.findById('rc1'))?.grading?.scaleId).toBe('alternate')
-})
-
-test('staff correction details resolve mention identifiers using the reviewed grading revision', async () => {
-  const f = await fixture()
-  const sheet = (await f.repositories.assessments.findById('ass1'))!
-  await f.repositories.assessments.save(new Assessment({ ...sheet.data, marksStatus: 'draft' }))
-  await f.service.assessmentsWorkflow.configureGrading({ ...f.input, mode: 'mention-first' })
-  await f.drain()
-  await f.service.assessmentsWorkflow.recordAssessmentResult({ id: 'ar1', studentId: 'stu1', assessmentId: 'ass1', requestId: 'entry', expectedRevision: 0, designation: 'scored', mentionId: 'b' })
-  await f.service.assessmentsWorkflow.submitAssessmentMarks({ assessmentId: 'ass1', requestId: 'submit', expectedRevision: 1 })
-  const correction = await f.service.assessmentsWorkflow.requestAssessmentMarksCorrection({ requestId: 'mention-correction', assessmentId: 'ass1', expectedRevision: 2, expectedGradingRevision: 2, reason: 'Checked original work', changes: [{ resultId: 'ar1', proposed: { mentionId: 'a', score: null, designation: 'scored', notes: null } }] })
-  const scale = (await f.repositories.gradeScales.findById('points'))!
-  await f.repositories.gradeScales.save(new GradeScale(withShortName({ ...scale.data, ranges: scale.ranges.map(range => ({ ...range, letter: `New ${range.letter}` })) })))
-  await f.service.assessmentsWorkflow.configureGrading({ ...f.input, requestId: 'new-labels', expectedRevision: 2, mode: 'mention-first' })
-  const detail = await f.service.teacherCorrectionsWorkflow.detail({ correctionId: correction.id })
-  expect(detail.original).toMatchObject({ mentionLabels: { b: 'B · Good', a: 'A · Excellent' } })
 })
 
 test('ranking a later draft never rewrites an already published ranking', async () => {

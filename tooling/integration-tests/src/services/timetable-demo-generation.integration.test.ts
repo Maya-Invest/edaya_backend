@@ -1,5 +1,5 @@
 import { createStaffActorMetadata } from '@edaya/authorization'
-import { AcademicDiscipline, AcademicYear, ActivitySession, CalendarEvent, CalendarEventScopeKind, ClassGroup, ClassSubject, GradeLevel, LessonSession, PeriodDefinition, School, Subject, Teacher, TeacherAssignment, TimetableGenerationMode, withShortName } from '@edaya/core'
+import { AcademicDiscipline, AcademicYear, CalendarEvent, CalendarEventScopeKind, ClassGroup, ClassSubject, GradeLevel, LessonSession, PeriodDefinition, School, Subject, Teacher, TeacherAssignment, TimetableGenerationMode, withShortName } from '@edaya/core'
 import { demoCiDataset } from '@edaya/fixtures'
 import { expect, it } from 'bun:test'
 import { describeIntegration } from '../support/suite-runner'
@@ -28,7 +28,6 @@ describeIntegration('demo school timetable generation', () => {
     await repos.calendarEvents.batchSave(events)
     const weekday = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
     const preserved: LessonSession[] = []
-    const activities: ActivitySession[] = []
     for (let date = new Date(entities.academicYear.startDate); date <= new Date(entities.academicYear.endDate); date.setUTCDate(date.getUTCDate() + 1)) {
       const key = date.toISOString().slice(0, 10)
       for (const slot of extensions.schedulingSlots) {
@@ -41,20 +40,19 @@ describeIntegration('demo school timetable generation', () => {
         if ('classSubjectId' in schedule) {
           preserved.push(new LessonSession({ ...session, classSubjectId: schedule.classSubjectId }))
         }
-        else {
-          activities.push(new ActivitySession({ ...session, scheduleId: schedule.id, activityId: schedule.activityId }))
-        }
       }
     }
     expect(preserved.length).toBeGreaterThan(100)
-    await repos.activitySessions.batchSave(activities)
     await repos.lessonSessions.batchSave(preserved)
     const input = { academicYearId: entities.academicYear.id, startDate: new Date(entities.academicYear.startDate), endDate: new Date(entities.academicYear.endDate), options: { generationMode: TimetableGenerationMode.Weekly, enforceWorkloadFulfillment: true } }
     const result = await app.timetableGenerationWorkflow.generateSchoolTimetable(input)
     expect(result.classGroups).toHaveLength(5)
     expect(result.classGroups.flatMap(group => group.unmetWorkloads)).toEqual([])
+    const generatedCount = result.classGroups.reduce((total, group) => total + group.sessions.length, 0)
+    expect(generatedCount).toBeGreaterThan(0)
     expect(await repos.lessonSessions.findByIds(preserved.map(row => row.id))).toHaveLength(preserved.length)
     const firstCount = (await repos.lessonSessions.list()).length
+    expect(firstCount).toBe(preserved.length + generatedCount)
     const again = await app.timetableGenerationWorkflow.generateSchoolTimetable(input)
     expect(again.classGroups.flatMap(group => group.unmetWorkloads)).toEqual([])
     expect((await repos.lessonSessions.list()).length).toBe(firstCount)

@@ -9,6 +9,17 @@ import { redact, run } from '../../ops/runtime'
 import { Services } from '../../ops/services'
 import { paths, repoRoot } from '../lib/paths'
 
+/**
+ * An owned integration fixture processes the notifications and jobs that seeding queued before its
+ * tests run, once background work has resumed; otherwise the first later write sends the whole
+ * backlog in one long turn that blocks the in-process test database.
+ */
+async function settleOwnedFixture(apiUrl: string, token: string): Promise<void> {
+  const response = await fetch(new URL('/auth/edaya/testing/settle', apiUrl), { method: 'POST', headers: { 'x-edaya-fixture-token': token }, signal: AbortSignal.timeout(11 * 60_000) })
+  if (!response.ok)
+    throw new Error(`Fixture background work did not settle: HTTP ${response.status}`)
+}
+
 export async function dispatchSeedCommand(args: readonly string[]): Promise<number> {
   let interrupted = false
   const stop = () => {
@@ -64,6 +75,15 @@ export async function dispatchSeedCommand(args: readonly string[]): Promise<numb
         throw error
       }
     }
+    // Creation mail is delivered by the background runner. Admit the private
+    // fixture owner before pausing jobs for the bulk import.
+    if (target === 'local' && process.env.EDAYA_FIXTURE_SETTLE_TOKEN && parsed.kind === 'seed' && !parsed.clean && ['all', 'school-switching'].includes(parsed.scope)) {
+      const { HttpSeedClient, runHttpDevSeeds } = await import('@edaya/seeding/http')
+      const { bootstrapHttpCoreSession } = await import('@edaya/seeding/bootstrap')
+      const client = new HttpSeedClient({ baseUrl: process.env.SEED_API_URL!, appOrigin: process.env.SEED_APP_ORIGIN })
+      await bootstrapHttpCoreSession(client)
+      await runHttpDevSeeds({ client, scope: 'school-switching' })
+    }
     const code = await withSeedPause(begin, async () => {
       if (interrupted)
         return 130
@@ -95,6 +115,8 @@ export async function dispatchSeedCommand(args: readonly string[]): Promise<numb
     })
     if (code !== 0)
       console.error(`Seeding failed; background processing remains paused. Inspect bun repo ops status ${target} before resuming scheduler and jobs.`)
+    else if (target === 'local' && process.env.EDAYA_FIXTURE_SETTLE_TOKEN)
+      await settleOwnedFixture(process.env.SEED_API_URL || source.API_ORIGIN!, process.env.EDAYA_FIXTURE_SETTLE_TOKEN)
     return code
   }
   catch (error) {

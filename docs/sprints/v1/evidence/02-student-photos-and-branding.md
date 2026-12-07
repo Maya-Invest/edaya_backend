@@ -23,7 +23,7 @@ Gotenberg and Docker were not running on this machine. Official templates were c
 | [02-branded-schooling-certificate.html](02-branded-schooling-certificate.html) | Handlebars compile, issuing identity + logo + stamp + signature |
 | [02-branded-schooling-certificate.pdf](02-branded-schooling-certificate.pdf) | Chromium print of that HTML (not Gotenberg/Browser Run) |
 | [02-branded-schooling-certificate.png](02-branded-schooling-certificate.png) | Visual check of letterhead and footer marks |
-| [branded-samples/](branded-samples/) | All 18 official templates (`report-card`, `receipt`, ID card, invoices, certificates, operational sheets) |
+| [branded-samples/](branded-samples) | All 18 official templates (`report-card`, `receipt`, ID card, invoices, certificates, operational sheets) |
 
 Plan 06 should still inspect Gotenberg / Browser Run pagination. Stamp bitmaps are not cryptographic signatures.
 

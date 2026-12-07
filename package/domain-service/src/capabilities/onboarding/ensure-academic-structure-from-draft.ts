@@ -1,7 +1,8 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import { randomUUID } from 'node:crypto'
 import { AcademicPeriodType, BusinessRuleViolationError } from '@edaya/core'
+import { repositoriesOf } from '../shared/repositories'
 
 export interface EnsureAcademicStructureFromDraftInput {
   schoolId: string
@@ -28,6 +29,7 @@ function parseDateOnly(value: string): Date {
 }
 
 export async function ensureAcademicStructureFromDraft(application: OnboardingSchoolApplication, actor: ActorMetadata, input: EnsureAcademicStructureFromDraftInput): Promise<EnsureAcademicStructureFromDraftResult> {
+  const repositories = repositoriesOf(application, ['academicPeriods', 'academicYears'])
   const service = application.forActor(actor)
   const startDate = parseDateOnly(input.academicYearStart)
   const endDate = parseDateOnly(input.academicYearEnd)
@@ -47,14 +49,14 @@ export async function ensureAcademicStructureFromDraft(application: OnboardingSc
     if (index > 0 && definitions[index - 1]!.endDate >= period.startDate)
       throw new BusinessRuleViolationError('ACADEMIC_CALENDAR_INVALID', 'Academic periods must not overlap')
   }
-  const years = await application.repositories.academicYears.list({ schoolId: input.schoolId })
+  const years = await repositories.academicYears.list({ schoolId: input.schoolId })
   const matches = years.filter(year => year.name === input.academicYearLabel.trim())
   const existingYear = matches[0]
   if (matches.length > 1 || (existingYear && (existingYear.startDate.getTime() !== startDate.getTime() || existingYear.endDate.getTime() !== endDate.getTime())))
     throw new BusinessRuleViolationError('ACADEMIC_CALENDAR_CONFLICT', 'Existing academic year differs from the submitted calendar')
   const yearId = existingYear?.id ?? randomUUID()
   const type = input.periodType === 'semester' ? AcademicPeriodType.Semester : AcademicPeriodType.Trimester
-  const existing = existingYear ? await application.repositories.academicPeriods.list({ schoolId: input.schoolId, academicYearId: yearId }) : []
+  const existing = existingYear ? await repositories.academicPeriods.list({ schoolId: input.schoolId, academicYearId: yearId }) : []
   const ordered = [...existing].sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
   if (ordered.length && (ordered.length !== definitions.length || ordered.some((period, i) => {
     const definition = definitions[i]!

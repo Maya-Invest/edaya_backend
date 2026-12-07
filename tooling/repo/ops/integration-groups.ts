@@ -4,6 +4,11 @@ import { root, run, verificationPhase } from './runtime'
 export const integrationGroups = ['services', 'adapters-http', 'seed-native'] as const
 export type IntegrationGroup = typeof integrationGroups[number]
 
+/** Cross-repository journeys run in the frontend's mandatory browser qualification. */
+export const externalIntegrationOwners: Record<string, string> = {
+  'tooling/integration-tests/src/browser/admin-fixture.integration.test.ts': 'edaya_frontend:webadmin',
+}
+
 /** Exhaustive ownership: new integration locations require an explicit lane. */
 export function integrationOwner(path: string): IntegrationGroup | undefined {
   const owners: IntegrationGroup[] = []
@@ -28,7 +33,7 @@ export function integrationInventory(): Record<IntegrationGroup, string[]> {
   for (const path of candidates) {
     const central = path.startsWith('tooling/integration-tests/src/')
     const optional = path.startsWith('tooling/integration-tests/src/benchmarks/') || path === 'package/adaptor-r2/tests/r2-file-storage.integration.test.ts'
-    if (optional || (!central && !path.endsWith('.integration.test.ts')))
+    if (optional || externalIntegrationOwners[path] || (!central && !path.endsWith('.integration.test.ts')))
       continue
     const owner = integrationOwner(path)
     if (!owner)

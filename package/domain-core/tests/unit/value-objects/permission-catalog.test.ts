@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test'
 
 describe('canonical permission scope catalog', () => {
   test('every current permission has an explicit policy and assignment eligibility', () => {
-    expect(Object.keys(PERMISSION_CATALOG)).toHaveLength(90)
-    expect(Object.values(PERMISSION_CATALOG).filter(entry => entry.staffAssignable)).toHaveLength(82)
+    expect(Object.keys(PERMISSION_CATALOG)).toHaveLength(105)
+    expect(Object.values(PERMISSION_CATALOG).filter(entry => entry.staffAssignable)).toHaveLength(79)
     expect(Object.keys(PERMISSION_CATALOG).sort()).toEqual(Object.values(Permission).sort())
     for (const permission of Object.values(Permission)) {
       const definition = corePermissionDefinition(permission)
@@ -30,7 +30,7 @@ describe('canonical permission scope catalog', () => {
       { kind: 'all', grain: 'class_group' },
       { kind: 'class_group', classGroupId: 'a' },
     ])).toEqual([{ kind: 'all', grain: 'class_group' }])
-    expect(scopesForPermission(Permission.ASSESSMENT_READ, [{ kind: 'activity', activityId: 'a' }])).toEqual([])
+    expect(scopesForPermission(Permission.ASSESSMENT_READ, [{ kind: 'student', studentId: 's' }])).toEqual([])
   })
 
   test.each([Permission.ATTENDANCE_VALIDATE, Permission.CLASS_LOGBOOK_VALIDATE, Permission.DISCIPLINE_VALIDATE, Permission.REPORT_CARD_PUBLISH])('%s never gains automatic review authority', (permission) => {

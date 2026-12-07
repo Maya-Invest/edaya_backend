@@ -50,6 +50,7 @@ export class PostgresDurableWork implements DurableWorkPort {
     return this.query<ClaimedDurableWork>(sql`
       WITH candidates AS (
         SELECT id FROM command_outbox WHERE ${specificJob} AND kind IN (${kinds}) AND attempts < ${DURABLE_WORK_MAX_ATTEMPTS}
+          AND (kind = 'private-file.cleanup' OR (kind IN ('cron.execute','cron.dispatch') AND EXISTS (SELECT 1 FROM cron_occurrences occurrence WHERE occurrence.id=command_outbox.resource_id AND occurrence.job_key IN ('expireAccountInvitations','preparePrivateFileCleanup','reconcilePendingDeliveries'))) OR NOT EXISTS (SELECT 1 FROM administration_records p WHERE p.kind='school' AND p.id=command_outbox.school_id AND p.data->>'active'='false'))
           AND ((status IN ('pending', 'failed') AND (next_attempt_at IS NULL OR next_attempt_at <= clock_timestamp()))
             OR (status = 'running' AND lease_expires_at <= clock_timestamp()))
         ORDER BY created_at, id LIMIT ${input.limit} FOR UPDATE SKIP LOCKED

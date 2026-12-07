@@ -2,7 +2,7 @@
 
 See [API configuration and secrets](api-configuration.md) for JSONC settings, secrets-only files, and the `bun repo ops vars` commands.
 
-Run the **EDaya Core API** on your machine. Web frontends (`@edaya/webapp`, `@edaya/webadmin`) live in the sibling **[edaya_frontend](../../edaya_frontend/README.MD)** repo.
+Run the **EDaya Core API** on your machine. Web frontends (`@edaya/webapp`, `@edaya/webadmin`) live in the sibling **[edaya_frontend](../../../edaya_frontend/README.MD)** repo.
 
 The webapp is a **static SPA** (`ssr = false`) that calls the API from the browser via `@maya-invest/edaya-api-client`. Identity login targets the backend’s separate identity service; school requests carry its access JWT as a Bearer token.
 
@@ -50,8 +50,6 @@ cd edaya_frontend && bun --filter @edaya/webapp dev
 - **Browser client** — Identity login runs against `PUBLIC_API_URL` (`http://localhost:9999`); school requests use the returned Bearer JWT and never use identity cookies.
 - **API base URL** — `PUBLIC_API_URL` targets the school API (`http://localhost:9999` locally).
 - **Bootstrap** — The webapp obtains an identity access token, then loads `/core/authorization/effective-grants`.
-
-See [webapp-migration-plan.md](../sprints/archive/webapp-migration-plan.md) for the completed mock → API migration (edaya_frontend).
 
 ## API runtimes
 
@@ -264,7 +262,9 @@ bun repo ops seed --scope doctor                                                
 
 Use `bun run repo dev` for captured local email/WhatsApp/SMS verification. Password and Telegram endpoints are absent. `bun repo ops seed` exercises local OTP; remote staging fixtures use an explicitly generated `SEED_AUTH_SESSIONS_FILE`, never the development OTP endpoint.
 
-See [Account architecture and cutover](../proposals/three-repo-account-auth-architecture.md) for encryption keys, optional TOTP, provider replacement, and launch gates. Identity migrations: `AUTH_DATABASE_URL=... bun repo ops db migrate identity local`. Keep the identity database separate from the school database.
+Disposable integration fixtures issue and accept an invitation for each campus before pausing background delivery. For a fresh school outside those fixtures, accept a creation invitation as the seed owner and set `SEED_CREATION_INVITATION_ID`. For the second campus set `SEED_SECOND_CREATION_INVITATION_ID` to a separate accepted invitation. Existing memberships are reused. Set `SEED_PLATFORM_EMAIL` when a separate platform operator verifies the managed Spark client. Remote operator sessions must be included in the private session file. The seeder checks the active, read-only client created by onboarding and leaves its key unchanged.
+
+See [Account architecture and cutover](../archive/proposals/three-repo-account-auth-architecture.md) for encryption keys, optional TOTP, provider replacement, and launch gates. Identity migrations: `AUTH_DATABASE_URL=... bun repo ops db migrate identity local`. Keep the identity database separate from the school database.
 
 ## Test-only OTP access
 

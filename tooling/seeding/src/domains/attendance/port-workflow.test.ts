@@ -19,14 +19,14 @@ function createAttendanceSeedPortStub() {
       lessonSessions.push(input)
       return { lessonSessionId: `${input.scheduleId}:${input.date}` }
     },
-    recordAttendance: async (record) => {
-      records.push(record)
+    recordLessonCall: async (_lessonSessionId, marks) => {
+      records.push(...marks)
     },
     recordClassDailyAttendance: async (input) => {
       dailyDays.push(input)
     },
-    markJustificationPending: async (id, fallbackReason) => {
-      pending.push({ id, fallbackReason })
+    markJustificationPending: async (mark, fallbackReason) => {
+      pending.push({ id: mark.recordId, fallbackReason })
     },
   }
   return { port, lessonSessions, records, dailyDays, pending }

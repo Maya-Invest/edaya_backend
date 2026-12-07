@@ -1,8 +1,10 @@
 import type { SchoolApplication } from '../../services/school-application'
 import type { CronJobKey } from './cron-job-catalog'
 import type { CronJobResult, SchoolCronJobContext } from './cron-job-context'
-import { createSystemActorMetadata } from '@edaya/authorization'
+import { AdministrationPolicy } from '../administration/policy'
 import { preparePrivateFileCleanup } from '../files/private-file-cleanup'
+import { repositoriesOf } from '../shared/repositories'
+import { createSystemActorMetadata } from './access'
 import { CRON_JOB_KEYS } from './cron-job-catalog'
 import { advanceFamilyFeedbackCampaigns } from './jobs/advance-family-feedback-campaigns'
 import { expireAccountInvitations } from './jobs/expire-account-invitations'
@@ -41,6 +43,9 @@ export async function runCronJobForSchool(
     changedDeliveries?: Parameters<typeof reconcilePendingDeliveries>[1]
   },
 ): Promise<CronJobSchoolResult> {
+  const { administration } = repositoriesOf(application, ['administration'])
+  if (administration && !['expireAccountInvitations', 'preparePrivateFileCleanup', 'reconcilePendingDeliveries'].includes(options.jobKey) && !(await new AdministrationPolicy(administration).school(options.schoolId)).active)
+    return { schoolId: options.schoolId, jobKey: options.jobKey, result: { processed: 0, skipped: 1 } }
   const actor = createSystemActorMetadata({
     systemId: options.jobKey,
     schoolId: options.schoolId,
@@ -70,8 +75,9 @@ export async function runCronJobs(
     requestIdPrefix?: string
   },
 ): Promise<CronJobRunSummary> {
+  const repositories = repositoriesOf(application, ['schools'])
   const jobKeys = options.jobKeys ?? CRON_JOB_KEYS
-  const schools = await application.repositories.schools.list()
+  const schools = await repositories.schools.list()
   const results: CronJobSchoolResult[] = []
 
   for (const school of schools) {

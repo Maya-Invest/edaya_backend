@@ -17,8 +17,8 @@ export interface ServiceArgs {
   templateService?: NotificationTemplateService
   invitationDelivery?: InvitationDeliveryPort
   authContactResolver?: AuthContactResolverPort
-  /** Base URL for invitation accept links, e.g. https://app.edaya.com/invite */
-  inviteBaseUrl?: string
+  invitationSecurity?: import('../capabilities/invitations/invitation-code').InvitationSecurity
+
   /** When false, auto-invite and manual send are skipped at runtime. Defaults to true. */
   accountInvitationsEnabled?: boolean
   /** JPEG portrait admission cap. Defaults to 1 MiB. */

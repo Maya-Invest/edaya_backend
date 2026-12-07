@@ -1,5 +1,4 @@
 import type { AccessSeedPort } from '../domains/access/port'
-import type { ActivitiesSeedPort } from '../domains/activities/port'
 import type { AssessmentsSeedPort } from '../domains/assessments/port'
 import type { AttachmentsSeedPort } from '../domains/attachments/port'
 import type { AttendanceSeedPort } from '../domains/attendance/port'
@@ -28,7 +27,6 @@ import type { DevSchoolSeedResult } from './run-dev-school-seed'
 import { resolveDevSeedContext } from '@edaya/fixtures/meta/resolve-dev-seed-context'
 import { ownerSubjectIdFromAuthProvision } from '../bootstrap/dev-staff-auth-seed'
 import { createInProcessAccessSeedPort } from '../domains/access/adapters/in-process'
-import { createInProcessActivitiesSeedPort } from '../domains/activities/adapters/in-process'
 import { createInProcessAssessmentsSeedPort } from '../domains/assessments/adapters/in-process'
 import { createInProcessAttachmentsSeedPort } from '../domains/attachments/adapters/in-process'
 import { createInProcessAttendanceSeedPort } from '../domains/attendance/adapters/in-process'
@@ -95,8 +93,6 @@ export interface RunDevSeedsOptions {
   documentsPort?: DocumentsSeedPort
   /** Explicit family-feedback campaign adapter; defaults to the in-process application adapter. */
   familyFeedbackPort?: FamilyFeedbackSeedPort
-  /** Explicit extracurricular-activities adapter; defaults to the in-process application adapter. */
-  activitiesPort?: ActivitiesSeedPort
   /** Explicit calendar/incident adapter; defaults to the in-process application adapter. */
   schoolLifePort?: SchoolLifeSeedPort
   /** Explicit student-support adapter; defaults to the in-process application adapter. */
@@ -181,8 +177,6 @@ export async function runDevSeeds(options: RunDevSeedsOptions): Promise<RunDevSe
     ?? createInProcessDocumentsSeedPort(requireApplication('documentsPort'))
   const familyFeedbackPort = options.familyFeedbackPort
     ?? createInProcessFamilyFeedbackSeedPort(requireApplication('familyFeedbackPort'))
-  const activitiesPort = options.activitiesPort
-    ?? createInProcessActivitiesSeedPort(requireApplication('activitiesPort'))
   const schoolLifePort = options.schoolLifePort
     ?? createInProcessSchoolLifeSeedPort(requireApplication('schoolLifePort'))
   const studentSupportPort = options.studentSupportPort
@@ -232,7 +226,6 @@ export async function runDevSeeds(options: RunDevSeedsOptions): Promise<RunDevSe
       reportCardsPort,
       financePort,
       documentsPort,
-      activitiesPort,
       schoolLifePort,
       studentSupportPort,
       disciplinePort,
@@ -279,7 +272,6 @@ export async function runDevSeeds(options: RunDevSeedsOptions): Promise<RunDevSe
       reportCardsPort,
       financePort,
       documentsPort,
-      activitiesPort,
       schoolLifePort,
       studentSupportPort,
       disciplinePort,

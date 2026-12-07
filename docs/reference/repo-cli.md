@@ -292,6 +292,7 @@ Usage: bun repo ops <command>
 Manage data, configuration and operational state.
 
 Commands:
+  grant-operator-permissions Grant explicitly reviewed permissions to existing active operator IDs.
   scheduler                Configure schedules and manage scheduler handoffs.
   db                       Manage database schemas and data.
   seed                     Populate demo data while supervising background-work pauses.
@@ -310,6 +311,27 @@ Options:
 
 Examples:
   bun repo ops <command> --help
+
+Usage: bun repo ops grant-operator-permissions <local|staging|production> [options]
+
+Grant explicitly reviewed permissions to existing active operator IDs.
+
+Arguments:
+  target                   Values: local, staging, production.
+
+Options:
+  -h, --help               Show help for this command.
+  --request-id <id>
+      Stable idempotency identifier.
+  --operator-ids <ids>
+      Comma-separated reviewed operator IDs.
+  --permissions <permissions>
+      Comma-separated platform permissions.
+  --reason <reason>
+      Reason recorded in the platform audit.
+
+Examples:
+  bun repo ops grant-operator-permissions local --request-id rollout-2026-12 --operator-ids operator-id --permissions PLATFORM_SETTINGS_READ --reason "Reviewed admin rollout"
 
 Usage: bun repo ops scheduler <command>
 

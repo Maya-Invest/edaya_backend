@@ -23,10 +23,16 @@ edaya_backend/
 │   ├── domain-authorization/             @edaya/authorization — grants, policy, operations
 │   ├── domain-service/                   @edaya/service — workflows, entity configs, notifications, cron
 │   ├── adaptor-postgres/                 @edaya/adaptor-postgres — school schema, repos, SQL
-│   ├── adaptor-notify/                   @edaya/adaptor-notify — in-process email/push adapters
+│   ├── adaptor-notify/                   @edaya/adaptor-notify — in-process notification router (email, SMS, push)
+│   ├── adaptor-cloudflare-email/         @edaya/adaptor-cloudflare-email — Cloudflare email transport
+│   ├── adaptor-sms/                      @edaya/adaptor-sms — SMS router and providers
+│   ├── adaptor-whatsapp/                 @edaya/adaptor-whatsapp — WhatsApp delivery and template status
+│   ├── adaptor-fcm/                      @edaya/adaptor-fcm — Firebase Cloud Messaging push
 │   ├── adaptor-docs/                     @edaya/adaptor-docs — in-process PDF rendering
+│   ├── adaptor-import-format/            @edaya/adaptor-import-format — spreadsheet import parsing
 │   ├── adaptor-r2/                       @edaya/adaptor-r2 — R2 file storage adapter
 │   ├── adaptor-local-fs/                 @edaya/adaptor-local-fs — local dev file storage adapter
+│   ├── notification-templates/           @edaya/notification-templates — dependency-free template catalog
 │   └── api-client/                       @maya-invest/edaya-api-client — typed authentication and school API SDK
 └── tooling/
     ├── repo/                             @edaya/repo — CLI, CI, client generation, migrations, dev services
@@ -40,7 +46,7 @@ edaya_backend/
     └── test-support/                     shared Bun preload (no package.json)
 ```
 
-**Boundary rule:** `package/domain-core`, `package/domain-authorization`, `package/domain-service`, and adaptor packages never depend on `apps/` or `tooling/`. Account authentication and its replaceable Better Auth adapter live in this workspace. Flutter apps live in `edaya_mobile`; the former identity repository is no longer a build dependency. `tooling/repo/db/school` owns school migration CLI scripts; Worker host wiring (Hyperdrive, DI, request runtime cache) lives in `apps/api`.
+**Boundary rule:** `bun run repo check boundaries` enforces both import rules and the allowed workspace dependency graph (`tooling/repo/lib/dependency-graph.ts`). `package/domain-core`, `package/domain-authorization`, `package/domain-service`, and adaptor packages never depend on `apps/` or `tooling/`. Account authentication and its replaceable Better Auth adapter live in this workspace. Flutter apps live in `edaya_mobile`; the former identity repository is no longer a build dependency. `tooling/repo/db/school` owns school migration CLI scripts; Worker host wiring (Hyperdrive, DI, request runtime cache) lives in `apps/api`.
 
 ## Solution architecture
 
@@ -130,8 +136,18 @@ More detail: [docs/reference/runtime-boundaries.md](./docs/reference/runtime-bou
 | `@edaya/authorization` | `package/domain-authorization` | Grants, policy, operations, `AuthorizationRepositories` |
 | `@edaya/service` | `package/domain-service` | `SchoolService`, workflows, entity configs, notifications, cron |
 | `@edaya/adaptor-postgres` | `package/adaptor-postgres` | School Drizzle schema, SQL migrations, Postgres repository implementations |
-| `@edaya/adaptor-notify` | `package/adaptor-notify` | In-process email/push adapters |
+| `@edaya/account` | `package/domain-account` | Account and security policy, authentication ports |
+| `@edaya/adaptor-account` | `package/adaptor-account` | Account persistence and cryptography |
+| `@edaya/adaptor-auth` | `package/adaptor-auth` | Disposable Better Auth schema and migrations |
+| `@edaya/adaptor-auth-better-auth` | `package/adaptor-auth-better-auth` | Replaceable OTP provider |
+| `@edaya/adaptor-notify` | `package/adaptor-notify` | In-process notification router (email, SMS, push) |
+| `@edaya/adaptor-cloudflare-email` | `package/adaptor-cloudflare-email` | Cloudflare email transport |
+| `@edaya/adaptor-sms` | `package/adaptor-sms` | SMS router and provider implementations |
+| `@edaya/adaptor-whatsapp` | `package/adaptor-whatsapp` | WhatsApp delivery and template status |
+| `@edaya/adaptor-fcm` | `package/adaptor-fcm` | Firebase Cloud Messaging push |
 | `@edaya/adaptor-docs` | `package/adaptor-docs` | In-process PDF rendering |
+| `@edaya/adaptor-import-format` | `package/adaptor-import-format` | Spreadsheet import parsing |
+| `@edaya/notification-templates` | `package/notification-templates` | Dependency-free notification template catalog |
 | `@edaya/adaptor-r2` | `package/adaptor-r2` | Worker `FileStoragePort` adapter |
 | `@edaya/adaptor-local-fs` | `package/adaptor-local-fs` | Local-dev `FileStoragePort` adapter |
 | `@maya-invest/edaya-api-client` | `package/api-client` | Type-safe client for entities, commands, queries (generated bindings) |
@@ -179,7 +195,7 @@ bun run repo dev
 
 Webapp (port 5173) runs from **edaya_frontend** — see [edaya_frontend README](../edaya_frontend/README.md).
 
-`bun run repo dev` starts identity, the school API, and the local file server (required for uploads). Run `bun --filter @edaya/api dev` to start only the API.
+`bun run repo dev` starts the API (school and in-process Account routes) and the local file server (required for uploads). Run `bun --filter @edaya/api dev` to start only the API.
 
 **worker smoke** (Miniflare — optional, hits remote Neon/R2):
 
@@ -233,6 +249,8 @@ Then `bun run verify` before opening a PR. Webapp tests run from **edaya_fronten
 
 ## Testing
 
+The archived [draft backend testing specification](./docs/archive/proposals/backend-testing.md) sets a time budget for integration (about 5 minutes in CI today, target 2), how coverage is shown to be preserved, the proposed adaptor contracts and environment checks, and how existing suites will move.
+
 Tests are split by layer. **`bun run test`** runs Turbo unit tests only. **`bun run test:integration`** runs package SQL/composition tests plus service, HTTP, seed and native PostgreSQL slices (see [test-pyramid-plan.md](./docs/sprints/test-pyramid-plan.md)).
 
 | Layer | Package / path | What to test here |
@@ -265,4 +283,4 @@ Seeding uses per-school `seedingApiKey` values from `@edaya/fixtures` — no API
 
 Webapp env vars live in the **edaya_frontend** repo (`apps/webapp/.env` there).
 
-SMS routing is provided by `@edaya/messaging` with provider implementations in `@edaya/adaptor-sms`. OTP and school notifications share environment-specific `sms_routes`; see [phone verification operations](docs/reference/phone-verification.md).
+The SMS router and provider implementations live in `@edaya/adaptor-sms`. OTP and school notifications share environment-specific `sms_routes`; see [phone verification operations](docs/reference/phone-verification.md).

@@ -1,7 +1,7 @@
 import type { MessageDeliveryStatus } from '@edaya/core'
 import type { CronJobKey, CronJobSchedule, SchoolSchedulingPort, SchoolSignal } from '@edaya/service'
 import type { SQL } from 'drizzle-orm'
-import { computeNextRunAt } from '@edaya/service'
+import { computeNextRunAt } from '@edaya/core'
 import { sql } from 'drizzle-orm'
 import { transactionContext } from '../lib/transaction'
 import { deliveryMismatches, schoolJobWindows } from './cron-due-schools'
@@ -64,30 +64,22 @@ export class SchoolSchedulerSignals implements SchoolSchedulingPort {
       FROM (${deliveryMismatches}) d WHERE school_id=${school} ORDER BY id LIMIT 500`)
   }
 
-  async readySources(at: Date) {
-    const now = at.toISOString()
-    return this.rows<{ kind: string, sourceId: string }>(sql`
-      SELECT 'outbox' AS kind,id AS "sourceId" FROM command_outbox
-      WHERE (status IN ('failed','pending') AND (next_attempt_at IS NULL OR next_attempt_at<=${now}))
-         OR (status='running' AND lease_expires_at<=${now})
-      UNION ALL SELECT 'notification',idempotency_key FROM notify.jobs
-      WHERE job_kind IN ('school','invitation') AND status IN ('pending','failed','sending')
-        AND (next_attempt_at IS NULL OR next_attempt_at<=${now}) AND (lease_expires_at IS NULL OR lease_expires_at<=${now})`)
-  }
-
   async source(signal: SchoolSignal) {
     const id = signal.sourceId
     if (signal.kind === 'notification') {
       return (
-        await this.rows<Source>(sql`SELECT 'notification.'||job_kind AS kind,status,attempts,
-        CASE WHEN failure_reason IN ('SMS_DELIVERY_UNCERTAIN','SMS_REJECTED','NOTIFY_VERSION_UNSUPPORTED','NOTIFY_ATTEMPTS_EXHAUSTED')
+        await this.rows<Source>(sql`SELECT tenant AS "schoolId", 'notification.'||job_kind AS kind,
+        CASE WHEN delivery_events_due_at IS NOT NULL AND status NOT IN ('pending','failed','sending') THEN 'pending' ELSE status END AS status,attempts,
+        CASE WHEN failure_reason IN ('SMS_DELIVERY_UNCERTAIN','WHATSAPP_DELIVERY_UNCERTAIN','EMAIL_DELIVERY_UNCERTAIN','PUSH_DELIVERY_UNCERTAIN','DELIVERY_UNCERTAIN','SMS_REJECTED','NOTIFY_VERSION_UNSUPPORTED','NOTIFY_ATTEMPTS_EXHAUSTED')
           THEN failure_reason END AS "failureCode",
-        (extract(epoch FROM greatest(next_attempt_at,lease_expires_at,created_at))*1000)::float8 AS due
+        (extract(epoch FROM least(delivery_events_due_at,
+          CASE WHEN delivery_events_due_at IS NULL OR status IN ('pending','failed','sending')
+            THEN greatest(next_attempt_at,lease_expires_at,created_at) END))*1000)::float8 AS due
         FROM notify.jobs WHERE idempotency_key=${id} AND job_kind IN ('school','invitation')`)
       )[0]
     }
     return (
-      await this.rows<Source>(sql`SELECT kind,status,attempts,failure_code AS "failureCode",
+      await this.rows<Source>(sql`SELECT school_id AS "schoolId", EXISTS(SELECT 1 FROM cron_occurrences occurrence WHERE occurrence.id=command_outbox.resource_id AND occurrence.job_key IN ('expireAccountInvitations','preparePrivateFileCleanup','reconcilePendingDeliveries')) AS housekeeping,kind,status,attempts,failure_code AS "failureCode",
       (extract(epoch FROM coalesce(CASE WHEN status='running' THEN lease_expires_at ELSE next_attempt_at END,created_at))*1000)::float8 AS due
       FROM command_outbox WHERE id=${id}`)
     )[0]
@@ -147,6 +139,8 @@ export class SchoolSchedulerSignals implements SchoolSchedulingPort {
   }
 }
 interface Source {
+  housekeeping?: boolean
+  schoolId: string
   failureCode: string | null
   kind: string
   status: string

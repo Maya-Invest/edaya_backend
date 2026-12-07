@@ -1,9 +1,10 @@
-import type { ActorMetadata } from '@edaya/authorization'
+import type { ActorMetadata } from './access'
 import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingStaffInviteRoleKey } from './staff-invite-roles'
-import { AuthorizationError, AuthorizationErrorCode } from '@edaya/authorization'
 import { AccountInvitationContactChannel, AccountInvitationKind, BusinessRuleViolationError, presetScopeSelections } from '@edaya/core'
 import { ensureSchoolPermissionProfiles } from '../access-control/seed-staff-permission-profiles'
+import { repositoriesOf } from '../shared/repositories'
+import { AuthorizationError, AuthorizationErrorCode } from './access'
 import { getStaffInvitePermissionPreset } from './default-access-roles'
 import { ACCESS_ROLE_ID_BY_INVITE_ROLE, isOnboardingStaffInviteRoleKey } from './staff-invite-roles'
 
@@ -19,7 +20,7 @@ export interface InviteStaffMembersInput {
 
 export interface InviteStaffMembersOptions {
   registrationActor?: ActorMetadata
-  inviteBaseUrl?: string
+
 }
 
 export interface InviteStaffMembersResult {
@@ -81,7 +82,7 @@ function namesFromInviteEmail(email: string): { firstName: string, lastName: str
 
   return {
     firstName: capitalize(parts[0] ?? 'Invité'),
-    lastName: '—',
+    lastName: '-',
   }
 }
 
@@ -89,7 +90,8 @@ async function assertCanManageOnboardingInvites(
   application: OnboardingSchoolApplication,
   actor: Extract<ActorMetadata, { kind: 'staff' }>,
 ): Promise<void> {
-  const staff = await application.repositories.staffMembers.findOne({
+  const repositories = repositoriesOf(application, ['schools', 'staffMembers'])
+  const staff = await repositories.staffMembers.findOne({
     subjectId: actor.subjectId,
     schoolId: actor.schoolId,
   })
@@ -100,7 +102,7 @@ async function assertCanManageOnboardingInvites(
     )
   }
 
-  const school = await application.repositories.schools.findById(actor.schoolId)
+  const school = await repositories.schools.findById(actor.schoolId)
   if (school?.ownerSubjectId === actor.subjectId) {
     return
   }
@@ -114,17 +116,18 @@ async function rejectOwnerEmailInvites(
   invites: InviteStaffMemberInput[],
   actor: Extract<ActorMetadata, { kind: 'staff' }>,
 ): Promise<void> {
+  const repositories = repositoriesOf(application, ['schools', 'staffMembers'])
   const blockedEmails = new Set<string>()
 
-  const callerStaff = await application.repositories.staffMembers.findById(actor.staffMemberId)
+  const callerStaff = await repositories.staffMembers.findById(actor.staffMemberId)
   const callerEmail = callerStaff?.email?.trim().toLowerCase()
   if (callerEmail) {
     blockedEmails.add(callerEmail)
   }
 
-  const school = await application.repositories.schools.findById(schoolId)
+  const school = await repositories.schools.findById(schoolId)
   if (school?.ownerSubjectId) {
-    const ownerStaff = await application.repositories.staffMembers.findOne({
+    const ownerStaff = await repositories.staffMembers.findOne({
       subjectId: school.ownerSubjectId,
       schoolId,
     })
@@ -150,6 +153,7 @@ export async function inviteStaffMembers(
   input: InviteStaffMembersInput,
   options: InviteStaffMembersOptions = {},
 ): Promise<InviteStaffMembersResult> {
+  const repositories = repositoriesOf(application, ['academicYears', 'staffPermissionAssignments', 'staffPermissionProfiles'])
   const invites = parseInvites(input)
   if (!invites.length) {
     return { invitedCount: 0, permissionAssignmentsEnsured: 0 }
@@ -162,25 +166,18 @@ export async function inviteStaffMembers(
   await assertCanManageOnboardingInvites(application, actor)
   await rejectOwnerEmailInvites(application, actor.schoolId, invites, actor)
 
-  if (!options.inviteBaseUrl) {
-    throw new BusinessRuleViolationError(
-      'INVITE_BASE_URL_MISSING',
-      'Invitation links are not configured for this environment',
-    )
-  }
-
   const schoolId = actor.schoolId
   const service = application.forActor(actor)
 
-  const academicYears = await application.repositories.academicYears.list({ schoolId })
+  const academicYears = await repositories.academicYears.list({ schoolId })
   const academicYear = academicYears.find(year => year.status === 'published') ?? academicYears[0]
 
   let permissionAssignmentsEnsured = 0
   let invitedCount = 0
 
   await service.baseService.atomicExecution.execute(async () => {
-    await ensureSchoolPermissionProfiles(application.repositories, schoolId)
-    const schoolProfiles = await application.repositories.staffPermissionProfiles.list({ schoolId })
+    await ensureSchoolPermissionProfiles(repositories, schoolId)
+    const schoolProfiles = await repositories.staffPermissionProfiles.list({ schoolId })
     const profilesBySourceKey = new Map(
       schoolProfiles.filter(profile => profile.sourceKey).map(profile => [profile.sourceKey!, profile]),
     )
@@ -231,13 +228,13 @@ export async function inviteStaffMembers(
           useDefaultScopes: false,
         })
       }
-      permissionAssignmentsEnsured += (await application.repositories.staffPermissionAssignments.list({ staffId })).length
+      permissionAssignmentsEnsured += (await repositories.staffPermissionAssignments.list({ staffId })).length
 
       await service.accountInvitationWorkflow.sendAccountInvitation({
         kind: AccountInvitationKind.Staff,
         targetId: staffId,
         contactChannel: AccountInvitationContactChannel.Email,
-        inviteBaseUrl: options.inviteBaseUrl!,
+        contactValue: invite.email,
       })
 
       invitedCount += 1

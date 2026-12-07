@@ -5,7 +5,6 @@ import { parseDomain, zodDate } from '../shared/utils'
 export enum AccountInvitationKind {
   Staff = 'staff',
   Guardian = 'guardian',
-  Student = 'student',
   Teacher = 'teacher',
 }
 
@@ -16,6 +15,7 @@ export enum AccountInvitationContactChannel {
 
 export enum AccountInvitationStatus {
   Pending = 'pending',
+  ReissueRequired = 'reissue_required',
   Accepted = 'accepted',
   Revoked = 'revoked',
   Expired = 'expired',
@@ -24,10 +24,13 @@ export enum AccountInvitationStatus {
 export const accountInvitationSchema = z.object({
   id: z.string().trim().min(1, 'id must not be blank'),
   schoolId: z.string().trim().min(1, 'schoolId must not be blank'),
-  kind: z.nativeEnum(AccountInvitationKind),
+  // Retired student invitations remain readable in school history.
+  kind: z.union([z.nativeEnum(AccountInvitationKind), z.literal('student')]),
   targetId: z.string().trim().min(1, 'targetId must not be blank'),
+  phoneMethod: z.enum(['sms', 'whatsapp']).optional(),
   contactChannel: z.nativeEnum(AccountInvitationContactChannel),
   contactValue: z.string().trim().min(1, 'contactValue must not be blank'),
+  deliveryStatus: z.enum(['queued', 'submitted', 'failed', 'uncertain', 'skipped']).default('queued'),
   tokenHash: z.string().trim().min(1, 'tokenHash must not be blank'),
   status: z.nativeEnum(AccountInvitationStatus).default(AccountInvitationStatus.Pending),
   expiresAt: zodDate(),
@@ -53,6 +56,7 @@ export class AccountInvitation {
   get schoolId() { return this.data.schoolId }
   get kind() { return this.data.kind }
   get targetId() { return this.data.targetId }
+  get phoneMethod() { return this.data.phoneMethod }
   get contactChannel() { return this.data.contactChannel }
   get contactValue() { return this.data.contactValue }
   get tokenHash() { return this.data.tokenHash }
@@ -77,9 +81,14 @@ export type PublicAccountInvitationData = Omit<AccountInvitationData, 'tokenHash
 
 export function toPublicAccountInvitationData(data: AccountInvitationData): PublicAccountInvitationData {
   const { tokenHash: _tokenHash, ...publicData } = data
-  return publicData
+  return { ...publicData, contactValue: maskInvitationContact(data.contactValue) }
 }
 
 export function toPublicAccountInvitation(invitation: AccountInvitation): PublicAccountInvitationData {
   return toPublicAccountInvitationData(invitation.data)
+}
+
+export function maskInvitationContact(value: string): string {
+  const at = value.lastIndexOf('@')
+  return at > 0 ? `${value[0]}•••${value.slice(at)}` : `•••${value.slice(-4)}`
 }

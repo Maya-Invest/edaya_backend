@@ -3,6 +3,7 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { resolveOnboardingDataset } from '../../../../../tooling/fixtures/src/onboarding/registry'
 import { applyStructureTemplate } from '../../../src/capabilities/onboarding/apply-structure-template'
 import { ensureAcademicStructureFromDraft } from '../../../src/capabilities/onboarding/ensure-academic-structure-from-draft'
+import { applyOnboardingStructure } from '../../../src/capabilities/onboarding/onboarding-steps'
 import { createTestApp } from '../../support/create-test-app'
 import { createOnboardingTestDataset } from '../../support/onboarding-dataset'
 
@@ -52,10 +53,8 @@ describe('canonical dataset application', () => {
       for (const definition of template.gradeLevels) {
         const grade = grades.find(row => row.name === definition.name && row.cycle === template.cycle)!
         const policy = grade.gradingPolicyFor(f.year.id)!
-        expect(policy.mode).toBe('numeric-first')
         expect(policy.status).toBe('completed')
         expect(policy.revision).toBe(1)
-        expect(policy.aggregateLabel).toBe('Moyenne générale')
         expect(policy.scale.id).toBe(scale.id)
         expect(policy.scale.decimalPlaces).toBe(2)
         expect(policy.scale.roundingMode).toBe('nearest')
@@ -87,6 +86,20 @@ describe('canonical dataset application', () => {
     await applyStructureTemplate(f.application, f.actor, { ...input(), academicYearId: f.year.id })
     expect((await f.schoolRepositories.academicPeriods.list({ academicYearId: f.year.id })).map(row => row.type)).toEqual([AcademicPeriodType.Semester, AcademicPeriodType.Semester])
     expect((await f.schoolRepositories.gradeScales.list({ schoolId: f.schoolId })).filter(row => row.isDefault).map(row => row.id)).toEqual(['existing-scale'])
+  })
+
+  test('a failed progress update rolls back the structure and permits retry', async () => {
+    const f = await context()
+    const step = () => applyOnboardingStructure(f.application, f.actor, input())
+    await f.db.exec('ALTER TABLE staff_members ADD CONSTRAINT test_progress_failure CHECK (onboarding_max_reached_step < 3)')
+    try {
+      await expect(step()).rejects.toThrow()
+      expect(await f.schoolRepositories.gradeLevels.count({ schoolId: f.schoolId })).toBe(0)
+    }
+    finally {
+      await f.db.exec('ALTER TABLE staff_members DROP CONSTRAINT test_progress_failure')
+    }
+    expect((await step()).gradeLevelCount).toBeGreaterThan(0)
   })
 
   test('rolls back catalogs, calendar, curriculum, scales and modules after a late failure', async () => {

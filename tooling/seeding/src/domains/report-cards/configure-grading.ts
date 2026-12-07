@@ -15,7 +15,7 @@ export async function configureSeedGrading(
   for (let attempt = 0; attempt < 240; attempt++) {
     const policy = await operations.read()
     if (policy) {
-      if (policy.scale.id !== record.scaleId || policy.mode !== record.mode || policy.aggregateLabel !== record.aggregateLabel)
+      if (policy.scale.id !== record.scaleId)
         throw new Error(`Seed grading differs from the existing policy for ${record.gradeLevelId}/${record.academicYearId}`)
       if (policy.status === 'completed')
         return

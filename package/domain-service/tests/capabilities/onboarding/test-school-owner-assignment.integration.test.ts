@@ -1,6 +1,6 @@
 import { EDAYA_SPARK_S2S_CLIENT_ID, encodeS2sApiKey, localEdayaSparkS2sApiKey } from '@edaya/authorization'
 import { noOpFileStorage, noOpNotificationGateway } from '@edaya/core'
-import { registerSchoolWithOwner, SchoolApplication } from '@edaya/service'
+import { initializePlatformSettings, legacyPlatformSettings, registerSchoolWithOwner, SchoolApplication } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
 import { usePooledDatabases } from '../../../../adaptor-postgres/tests/support/pooled-database'
@@ -11,9 +11,10 @@ describe('school registration with a central identity owner', () => {
   let fixture: Awaited<ReturnType<typeof createAuthorizationDatabase>>
   let application: SchoolApplication
   const session = { user: { id: 'new-owner', email: 'owner@example.com', name: 'New Owner' } }
-  const input = { id: 'new-school', name: 'New school', timeZone: 'UTC', ownerStaffId: 'new-staff', requestId: 'onboarding' }
+  const input = { trustedAdmission: true as const, id: 'new-school', name: 'New school', timeZone: 'UTC', ownerStaffId: 'new-staff', requestId: 'onboarding' }
   beforeEach(async () => {
     fixture = await createAuthorizationDatabase()
+    await initializePlatformSettings(fixture.repositories.administration, fixture.atomic, legacyPlatformSettings({}))
     application = new SchoolApplication({ commandJournal: new PostgresCommandJournal(), repositories: fixture.repositories, atomicExecution: fixture.atomic, notificationGateway: noOpNotificationGateway, fileStorage: noOpFileStorage, accountInvitationsEnabled: false })
   })
   afterEach(async () => {

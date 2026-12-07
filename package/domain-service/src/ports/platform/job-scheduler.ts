@@ -43,8 +43,6 @@ export interface SchedulerPort {
   begin: (message: SchedulerMessage, now: number) => Promise<SchedulerWork | undefined>
   finish: (work: SchedulerWork, next: number | null) => Promise<boolean>
   fail: (work: SchedulerWork, now: number, code: string) => Promise<void>
-  dueBusiness: (now: number) => Promise<{ ref: string, kind: string }[]>
-  advanceShadowRecovery: (expected: SchedulerWork, next: number | null) => Promise<void>
 }
 
 export interface SchoolSignal {
@@ -59,7 +57,6 @@ export interface SchoolSignal {
 /** Transactional business facts needed to project deadlines and recheck delivery. */
 export interface SchoolSchedulingPort {
   definitions: () => Promise<ScheduleDefinition[]>
-  readySources: (at: Date) => Promise<{ kind: string, sourceId: string }[]>
   pending: () => Promise<{ ref: string }[]>
   read: (ref: string, lock?: boolean) => Promise<SchoolSignal | undefined>
   published: (signal: SchoolSignal) => Promise<void>
@@ -67,7 +64,7 @@ export interface SchoolSchedulingPort {
   advance: (signal: SchoolSignal, at: number, ifUnchanged?: boolean) => Promise<void>
   source: (
     signal: SchoolSignal,
-  ) => Promise<{ kind: string, status: string, attempts: number, failureCode: string | null, due: number } | undefined>
+  ) => Promise<{ schoolId?: string, housekeeping?: boolean, kind: string, status: string, attempts: number, failureCode: string | null, due: number } | undefined>
   replayDead: (signal: SchoolSignal) => Promise<void>
   eligible: (signal: SchoolSignal, at: number) => Promise<boolean>
   deadline: (

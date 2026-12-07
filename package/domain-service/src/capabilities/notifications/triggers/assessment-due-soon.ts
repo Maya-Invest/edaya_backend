@@ -1,7 +1,9 @@
 import type { Assessment } from '@edaya/core'
+import type { DeliverNotificationDeps } from '../delivery/deliver-notification'
 import type { NotificationTriggerRegistration } from '../notification-trigger-registry'
-import { AssessmentKind, MessageDeliveryRecipientKind } from '@edaya/core'
+import { ASSESSMENT_DUE_SOON_EVENT_KEY, ASSESSMENT_DUE_SOON_LEAD_DAYS, AssessmentKind, MessageDeliveryRecipientKind } from '@edaya/core'
 import { assessmentDate } from '../../academics/marks-state'
+import { accessRepositoriesOf } from '../../shared/repositories'
 import { loadParticipation, subjectRoster } from '../../subject-enrollment/participation'
 import { cancelNotificationDeliveries } from '../delivery/deliver-notification'
 import { formatNotificationDueLabel } from '../templates/format-notification-variables'
@@ -12,8 +14,7 @@ import {
 } from '../templates/resolve-notification-labels'
 import { resolveSchoolContext } from '../templates/resolve-school-context'
 
-export const ASSESSMENT_DUE_SOON_EVENT_KEY = 'assessment.due_soon'
-export const ASSESSMENT_DUE_SOON_LEAD_DAYS = 3
+export { ASSESSMENT_DUE_SOON_EVENT_KEY, ASSESSMENT_DUE_SOON_LEAD_DAYS } from '@edaya/core'
 
 export function assessmentDueSoonIdempotencyKey(assessmentId: string): string {
   return `${ASSESSMENT_DUE_SOON_EVENT_KEY}:${assessmentId}`
@@ -55,16 +56,17 @@ export const assessmentDueSoonTrigger: NotificationTriggerRegistration<Assessmen
   entityKey: 'assessments',
   predicate: assessmentDueSoonPredicate,
   resolver: async (entity, existing, context) => {
+    const contextRepositories = accessRepositoriesOf(context, ['accountNotificationLocales'])
     if (entity.kind !== AssessmentKind.Homework && existing?.kind !== AssessmentKind.Homework) {
       return null
     }
     const idempotencyKey = assessmentDueSoonIdempotencyKey(entity.id)
-    const deps = {
+    const deps: DeliverNotificationDeps = {
       notificationGateway: context.notificationGateway,
-      repositories: context.repositories,
+      repositories: contextRepositories,
     }
 
-    const classGroup = await context.repositories.classGroups.findById(entity.classGroupId)
+    const classGroup = await contextRepositories.classGroups.findById(entity.classGroupId)
     if (!classGroup || classGroup.schoolId !== context.actor.schoolId) {
       return null
     }
@@ -74,7 +76,7 @@ export const assessmentDueSoonTrigger: NotificationTriggerRegistration<Assessmen
       return null
     }
 
-    const roster = subjectRoster(await loadParticipation(context.repositories, [entity.classGroupId]), entity.classSubjectId, await assessmentDate(entity, context.repositories))
+    const roster = subjectRoster(await loadParticipation(contextRepositories, [entity.classGroupId]), entity.classSubjectId, await assessmentDate(entity, contextRepositories))
     const recipients = roster.map(studentId => ({ kind: MessageDeliveryRecipientKind.Student, id: studentId }))
 
     if (existing?.dueAt?.getTime() === entity.dueAt.getTime()) {
@@ -85,23 +87,23 @@ export const assessmentDueSoonTrigger: NotificationTriggerRegistration<Assessmen
       return null
     }
 
-    const { schoolName, timeZone } = await resolveSchoolContext(context.repositories, classGroup.schoolId)
+    const { schoolName, timeZone } = await resolveSchoolContext(contextRepositories, classGroup.schoolId)
     const [classGroupName, subjectName] = await Promise.all([
-      resolveClassGroupName(context.repositories, entity.classGroupId),
-      resolveSubjectNameFromClassSubject(context.repositories, entity.classSubjectId),
+      resolveClassGroupName(contextRepositories, entity.classGroupId),
+      resolveSubjectNameFromClassSubject(contextRepositories, entity.classSubjectId),
     ])
-    const dueDateLabel = formatNotificationDueLabel(entity.dueAt, timeZone)
+    const dueAt = entity.dueAt
     const content = await renderNotificationEnqueueContent(context.templateService, {
       schoolId: classGroup.schoolId,
       templateKey: ASSESSMENT_DUE_SOON_EVENT_KEY,
-      variables: {
+      variables: locale => ({
         schoolName,
         assessmentTitle: entity.title,
-        dueDate: dueDateLabel,
-        dueDateLabel,
+        dueDate: formatNotificationDueLabel(dueAt, timeZone, locale),
+        dueDateLabel: formatNotificationDueLabel(dueAt, timeZone, locale),
         classGroupName,
         subjectName,
-      },
+      }),
     })
 
     return {

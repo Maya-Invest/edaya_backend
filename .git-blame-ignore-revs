@@ -1,0 +1,6 @@
+# Commits that only reformat code. `git blame` skips them: GitHub reads this file
+# automatically, and `bun install` sets blame.ignoreRevsFile for local clones.
+# Add one full commit hash per line, with a comment saying what it was.
+
+# Repo-wide formatting: one ESLint style for every package
+f3386bb47a05a375cedc524df78677047b4c3d70

@@ -2,7 +2,6 @@ import type { AttendanceRecord, CoreEntityKey, CoreEntityMap, LessonSession, Pay
 import type { AccessPolicies, ActionSelection } from './access-policies'
 import { assertCommentOnlyReportCardUpdate, AttendanceJustificationStatus, ChargeStatus, collectCommentChanges, OccurrenceStatus, PaymentStatus, Permission, ServiceEnrollmentStatus } from '@edaya/core'
 
-import { assertActivityPlacements } from './activity-placements'
 import { assertCurriculumPlacements } from './curriculum-placements'
 import { denied } from './facts'
 import { incidentWriteAction } from './incident-changes'
@@ -17,6 +16,7 @@ interface EntityRule<K extends CoreEntityKey> {
 const entityRules: { [K in CoreEntityKey]: EntityRule<K> } = {
   academicDisciplines: { read: [Permission.ACADEMIC_CATALOG_READ, Permission.ACADEMIC_CATALOG_MANAGE, Permission.ACADEMIC_PROGRAM_READ, Permission.ACADEMIC_PROGRAM_MANAGE, Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ, Permission.ACCESS_CONTROL_MANAGE], write: Permission.ACADEMIC_CATALOG_MANAGE, delete: Permission.ACADEMIC_CATALOG_MANAGE },
   placementStatuses: { read: [Permission.ACADEMIC_CATALOG_READ, Permission.ACADEMIC_CATALOG_MANAGE, Permission.STUDENT_READ, Permission.STUDENT_MANAGE], write: Permission.ACADEMIC_CATALOG_MANAGE, delete: Permission.ACADEMIC_CATALOG_MANAGE },
+  staffRoles: { read: [Permission.ACADEMIC_CATALOG_READ, Permission.ACADEMIC_CATALOG_MANAGE, Permission.STAFF_READ, Permission.STAFF_MANAGE], write: [Permission.ACADEMIC_CATALOG_MANAGE, Permission.STAFF_MANAGE], delete: [Permission.ACADEMIC_CATALOG_MANAGE, Permission.STAFF_MANAGE] },
   studentAcademicYearProfiles: { read: Permission.STUDENT_READ, write: Permission.STUDENT_MANAGE, delete: Permission.STUDENT_MANAGE },
   teacherAcademicYearProfiles: { read: [Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ], write: Permission.ACCESS_CONTROL_MANAGE, delete: Permission.ACCESS_CONTROL_MANAGE },
   classSubjectMatters: { read: [Permission.ACADEMIC_PROGRAM_READ, Permission.GRADE_MANAGE, Permission.ATTENDANCE_RECORD, Permission.CLASS_LOGBOOK_READ, Permission.CLASS_LOGBOOK_MANAGE, Permission.DISCIPLINE_CREATE], write: Permission.ACADEMIC_PROGRAM_MANAGE, delete: Permission.ACADEMIC_PROGRAM_MANAGE },
@@ -39,9 +39,8 @@ const entityRules: { [K in CoreEntityKey]: EntityRule<K> } = {
   announcements: { read: [Permission.COMMUNICATION_READ, Permission.PERSONAL_COMMUNICATIONS_READ], write: (entity, existing) => existing && !existing.isPublished && entity.isPublished ? Permission.COMMUNICATION_SEND : existing ? Permission.COMMUNICATION_DRAFT_MANAGE : Permission.COMMUNICATION_DRAFT_MANAGE, delete: Permission.COMMUNICATION_DRAFT_MANAGE },
   messageDeliveries: { read: [Permission.COMMUNICATION_READ, Permission.PERSONAL_COMMUNICATIONS_READ], write: Permission.COMMUNICATION_DRAFT_MANAGE, delete: Permission.COMMUNICATION_DRAFT_MANAGE },
   schoolNotificationTemplates: { read: [Permission.SCHOOL_LIFECYCLE_MANAGE], write: [] },
-  activitySessions: { read: [Permission.TIMETABLE_READ, Permission.ACTIVITY_MANAGE, Permission.GRADE_MANAGE, Permission.ATTENDANCE_RECORD, Permission.CLASS_LOGBOOK_MANAGE, Permission.DISCIPLINE_CREATE], write: Permission.ACTIVITY_MANAGE, delete: Permission.ACTIVITY_MANAGE },
   attendance: { read: [Permission.ATTENDANCE_READ, Permission.ATTENDANCE_RECORD, Permission.ATTENDANCE_MANAGE], write: attendanceWriteAction, delete: Permission.ATTENDANCE_MANAGE },
-  attendances: { read: [Permission.ATTENDANCE_READ, Permission.ATTENDANCE_RECORD], write: Permission.ATTENDANCE_RECORD, delete: Permission.ATTENDANCE_MANAGE },
+  attendanceSheets: { read: [Permission.ATTENDANCE_READ, Permission.ATTENDANCE_RECORD], write: Permission.ATTENDANCE_RECORD, delete: Permission.ATTENDANCE_MANAGE },
   calendarEvents: { read: [Permission.TIMETABLE_READ], write: Permission.SCHOOL_CONFIGURE },
   lessonSessions: { read: [Permission.TIMETABLE_READ, Permission.TIMETABLE_MANAGE, Permission.GRADE_MANAGE, Permission.ATTENDANCE_RECORD, Permission.CLASS_LOGBOOK_READ, Permission.CLASS_LOGBOOK_MANAGE, Permission.DISCIPLINE_CREATE], write: resolveLessonSessionWriteAction, delete: Permission.TIMETABLE_MANAGE },
   periodDefinitions: { read: [Permission.WORKSPACE_ACCESS], write: [Permission.SCHOOL_CONFIGURE] },
@@ -65,9 +64,6 @@ const entityRules: { [K in CoreEntityKey]: EntityRule<K> } = {
   teacherAssignments: { read: [Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ], write: Permission.ACCESS_CONTROL_MANAGE },
   teacherUnavailabilities: { read: [Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ], write: Permission.ACCESS_CONTROL_MANAGE },
   teachers: { read: [Permission.STAFF_READ, Permission.ACCESS_CONTROL_READ], write: Permission.ACCESS_CONTROL_MANAGE },
-  activityEnrollments: { read: [Permission.ACTIVITY_READ, Permission.TIMETABLE_READ], write: Permission.ACTIVITY_ENROLLMENT_MANAGE, delete: Permission.ACTIVITY_ENROLLMENT_MANAGE },
-  activities: { read: [Permission.ACTIVITY_READ], write: (_entity, existing) => existing ? Permission.ACTIVITY_MANAGE : Permission.ACTIVITY_CREATE, delete: Permission.ACTIVITY_MANAGE },
-  classActivityEnrollments: { read: [Permission.ACTIVITY_READ, Permission.TIMETABLE_READ, Permission.ACTIVITY_MANAGE, Permission.GRADE_MANAGE, Permission.ATTENDANCE_RECORD, Permission.CLASS_LOGBOOK_MANAGE, Permission.DISCIPLINE_CREATE], write: Permission.ACTIVITY_MANAGE, delete: Permission.ACTIVITY_MANAGE },
   disciplinaryActions: { read: [Permission.DISCIPLINE_READ], write: [Permission.DISCIPLINE_VALIDATE] },
   guardianLinks: { read: [Permission.PARENT_READ, Permission.GUARDIAN_SELF_READ], write: Permission.PARENT_MANAGE, delete: Permission.PARENT_MANAGE },
   guardians: { read: [Permission.PARENT_READ, Permission.GUARDIAN_SELF_READ], write: (entity, existing) => !existing ? Permission.PARENT_MANAGE : existing.hasAccess && !entity.hasAccess ? Permission.PARENT_MANAGE : Permission.PARENT_MANAGE, delete: Permission.PARENT_MANAGE },
@@ -96,7 +92,7 @@ export class EntityAccessPolicy<K extends CoreEntityKey> {
   async readScope() {
     const scope = await this.access.scope(this.rule.read, this.resource)
     // Catalogue options are school-local reference data, also usable by scoped editors.
-    if (this.resource === 'academicDisciplines' || this.resource === 'placementStatuses')
+    if (this.resource === 'academicDisciplines' || this.resource === 'placementStatuses' || this.resource === 'staffRoles')
       return { ...scope, clauses: scope.clauses.map(() => ({ target: { kind: 'school' as const } })) }
     return scope
   }
@@ -153,8 +149,6 @@ export class EntityAccessPolicy<K extends CoreEntityKey> {
       denied('Staff members cannot delete their own account')
     const action = this.rule.delete ?? (typeof this.rule.write === 'function' ? [] : this.rule.write)
     const scope = await this.access.assertResources(action, this.resource, ids, 'write', 'delete')
-    if (this.resource === 'activities')
-      await assertActivityPlacements(this.access, scope, ids)
     if (['subjects', 'subjectMatters'].includes(this.resource)) {
       const records = await this.access.repositories[this.resource].forAccess(scope).findByIds([...ids])
       await assertCurriculumPlacements(this.access, action, this.resource, records)
@@ -240,8 +234,7 @@ function resolveLessonSessionWriteAction(
 function attendanceWriteAction(entity: AttendanceRecord, existing: AttendanceRecord | undefined): Permission {
   if (!existing)
     return Permission.ATTENDANCE_RECORD
-  if (entity.studentId !== existing.studentId || entity.anchorKey !== existing.anchorKey
-    || entity.date.getTime() !== existing.date.getTime() || entity.status !== existing.status) {
+  if (entity.studentId !== existing.studentId || entity.sheetId !== existing.sheetId || entity.status !== existing.status) {
     return Permission.ATTENDANCE_MANAGE
   }
   if (entity.justificationStatus !== existing.justificationStatus || entity.reason !== existing.reason

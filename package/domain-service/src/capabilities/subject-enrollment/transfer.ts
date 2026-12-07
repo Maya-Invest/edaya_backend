@@ -1,10 +1,11 @@
-import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { StudentClassEnrollment } from '@edaya/core'
 import type { SchoolRepositories } from '../../ports/school-repositories'
+import type { SchoolScopedActorMetadata } from './access'
+import type { SubjectParticipationRepositories } from './repositories'
 import { StudentSubjectEnrollment } from '@edaya/core'
 import { enrollmentBounds, persistSubjectEnrollment } from './persistence'
 
-export async function subjectTransferImpact(repositories: SchoolRepositories, placement: StudentClassEnrollment, nextClassGroupId: string, at: Date) {
+export async function subjectTransferImpact(repositories: Pick<SchoolRepositories, 'classGroups' | 'classSubjects' | 'subjectEnrollments' | 'subjects'>, placement: StudentClassEnrollment, nextClassGroupId: string, at: Date) {
   const target = await repositories.classGroups.findById(nextClassGroupId)
   const rows = (await repositories.subjectEnrollments.list({ studentClassEnrollmentId: placement.id })).filter(row => row.overlaps(at, row.endedAt ?? new Date(8640000000000000)))
   const offerings = await repositories.classSubjects.findByIds([...new Set(rows.map(row => row.classSubjectId))])
@@ -18,7 +19,7 @@ export async function subjectTransferImpact(repositories: SchoolRepositories, pl
   })
 }
 
-export async function carrySubjectChoices(repositories: SchoolRepositories, impact: Awaited<ReturnType<typeof subjectTransferImpact>>, successor: StudentClassEnrollment, _actor: SchoolScopedActorMetadata) {
+export async function carrySubjectChoices(repositories: SubjectParticipationRepositories, impact: Awaited<ReturnType<typeof subjectTransferImpact>>, successor: StudentClassEnrollment, _actor: SchoolScopedActorMetadata) {
   for (const choice of impact) {
     if (!choice.destinationClassSubjectId)
       continue

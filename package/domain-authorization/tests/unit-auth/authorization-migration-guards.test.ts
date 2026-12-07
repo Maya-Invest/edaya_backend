@@ -35,13 +35,19 @@ function authorizationConfigSource(source: { path: string, text: string }): stri
   return configStart === -1 ? '' : source.text.slice(configStart)
 }
 
+/** Workflow modules: every `*-workflow.ts` plus the helpers that moved out of `services/workflows`. */
+const WORKFLOW_HELPERS = ['academics/configuration-editors.ts', 'academics/report-card-aggregation.ts', 'academics/subject-sync.ts', 'attendance/legacy-staff-marks.ts', 'attendance/marks.ts', 'notifications/notification-preview.ts', 'scheduling/schedule-conflicts.ts', 'scheduling/teacher-unavailability.ts', 'shared/base-service-workflow.ts', 'students/intake.ts', 'family-feedback/audience.ts', 'family-feedback/campaigns.ts', 'family-feedback/context.ts', 'family-feedback/family-feedback-reads.ts', 'family-feedback/responses.ts', 'family-feedback/scheduler.ts', 'family-feedback/templates.ts']
+async function readWorkflowSources() {
+  const sources = await readSourceUnder(schoolServiceRoot, ['src/capabilities'])
+  return sources.filter(source => source.path.endsWith('-workflow.ts') || WORKFLOW_HELPERS.some(helper => source.path.endsWith(`src/capabilities/${helper}`)))
+}
+
 describe('authorization migration guards', () => {
   test('entity configs and workflows do not reintroduce legacy action strings', async () => {
-    const sources = await readSourceUnder(schoolServiceRoot, [
-      'src/services/entities/config',
-      'src/services/workflows',
-      'src/services/entities/entity-config',
-    ])
+    const sources = [
+      ...await readSourceUnder(schoolServiceRoot, ['src/services/entities/config', 'src/services/entities/entity-config']),
+      ...await readWorkflowSources(),
+    ]
     const legacyActionPattern = /['"`][a-z]+(?:_[a-z]+)*\.[a-z_]+['"`]/
     const offenders = sources
       .filter(source => legacyActionPattern.test(authorizationConfigSource(source)))
@@ -60,10 +66,10 @@ describe('authorization migration guards', () => {
   })
 
   test('entity configs and workflows do not use permissionAction', async () => {
-    const sources = await readSourceUnder(schoolServiceRoot, [
-      'src/services/entities/config',
-      'src/services/workflows',
-    ])
+    const sources = [
+      ...await readSourceUnder(schoolServiceRoot, ['src/services/entities/config']),
+      ...await readWorkflowSources(),
+    ]
     const offenders = sources
       .filter(source => /\bpermissionAction\b/.test(authorizationConfigSource(source)))
       .map(source => source.path)

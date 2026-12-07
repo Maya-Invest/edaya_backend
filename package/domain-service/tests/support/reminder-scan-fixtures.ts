@@ -1,9 +1,10 @@
-import type { Activity, CalendarEvent } from '@edaya/core'
+import type { CalendarEvent } from '@edaya/core'
 import { createSystemActorMetadata } from '@edaya/authorization'
-import { AcademicYear, ActivityEnrollment, ActivityEnrollmentStatus, ClassGroup, GradeLevel, Guardian, GuardianStudentLink, RecordingNotificationGateway, School, Student, StudentClassEnrollment, withShortName } from '@edaya/core'
+import { AcademicYear, ClassGroup, GradeLevel, Guardian, GuardianStudentLink, School, Student, StudentClassEnrollment, withShortName } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { createTestApp } from './create-test-app'
 
-export async function createReminderCronContext(options: { asOf: Date, calendarEvents?: CalendarEvent[], activities?: Activity[] }) {
+export async function createReminderCronContext(options: { asOf: Date, calendarEvents?: CalendarEvent[] }) {
   const gateway = new RecordingNotificationGateway()
   const actor = createSystemActorMetadata({ systemId: 'processDueNotifications', schoolId: 'school-1', requestId: 'reminder', reason: 'Reminder scan' })
   const fixture = await createTestApp(actor, { notificationGateway: gateway })
@@ -18,10 +19,5 @@ export async function createReminderCronContext(options: { asOf: Date, calendarE
   await repositories.guardianLinks.save(new GuardianStudentLink({ id: 'link', schoolId: 'school-1', studentId: 'stu1', guardianId: 'gua1', relationship: 'parent', isPrimary: true, receivesAcademicReports: true }))
   await repositories.enrollments.save(new StudentClassEnrollment({ id: 'enrollment', studentId: 'stu1', classGroupId: 'cg1', academicYearId: 'y1', enrollmentIndex: 1 }))
   for (const event of options.calendarEvents ?? []) await repositories.calendarEvents.save(event)
-  for (const activity of options.activities ?? []) {
-    await repositories.activities.save(activity)
-    if (activity.schoolId === 'school-1')
-      await repositories.activityEnrollments.save(new ActivityEnrollment({ id: `enrollment-${activity.id}`, activityId: activity.id, studentId: 'stu1', status: ActivityEnrollmentStatus.Approved }))
-  }
   return { context: { asOf: options.asOf, actor, service: fixture.app }, gateway }
 }

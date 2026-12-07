@@ -150,7 +150,7 @@ export async function runHttpSeedValidation(
 ): Promise<HttpSeedValidationResult> {
   assertSeedManifestComplete()
 
-  if (options.useStaffSession !== false && !options.serviceAccountApiKey) {
+  if (options.useStaffSession !== false && (!options.serviceAccountApiKey || !options.client.cookieHeader())) {
     const context = resolveDevSeedContext()
     await signInViaHttp(options.client, {
       email: context.minimalStaffEmail,
@@ -164,9 +164,17 @@ export async function runHttpSeedValidation(
     requestId: options.requestId ?? 'http-seed-validate',
     skipProfilePhotos: options.skipProfilePhotos,
   }
+  const humanOnlyRequestOptions: CoreHttpRequestOptions & { skipProfilePhotos?: boolean } = {
+    client: options.client,
+    requestId: options.requestId ?? 'http-seed-validate',
+    skipProfilePhotos: options.skipProfilePhotos,
+  }
 
   const entityResults = await Promise.all(
-    buildSeedValidationTargets().map(target => validateEntityTarget(requestOptions, target)),
+    buildSeedValidationTargets().map(target => validateEntityTarget(
+      target.serviceName === 'studentHealthProfiles' ? humanOnlyRequestOptions : requestOptions,
+      target,
+    )),
   )
 
   const queryResults = await Promise.all(

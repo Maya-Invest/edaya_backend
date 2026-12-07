@@ -8,8 +8,11 @@ Web frontends live in the sibling **[edaya_frontend](../edaya_frontend)** repo. 
 
 - **Ports and adapters** — domain types and ports in `@edaya/core`; business access policies in `@edaya/authorization`; school orchestration (workflows, entity configs, notifications, cron) in `@edaya/service`; Postgres in `@edaya/adaptor-postgres`; Account policy in `package/domain-account`, durable identity persistence in `package/adaptor-account`, Better Auth in `package/adaptor-auth-better-auth`, and identity HTTP composition in `apps/api/src/identity`; school JWT/directory access through typed in-process Account ports; in-process notification adapters in `@edaya/adaptor-notify`; in-process document rendering in `@edaya/adaptor-docs`; migration and local-dev commands in `@edaya/repo` (`tooling/repo/db/` and `tooling/repo/dev/`); HTTP/runtime wiring in `apps/api`.
 - **Domain dependency direction** — `@edaya/service` → `@edaya/authorization` → `@edaya/core`. Production `src/` in core must not import `@edaya/authorization` or `@edaya/service`; authorization `src/` must not import `@edaya/service`. `Permission` and staff grant scope validation live in `@edaya/core`.
-- **Boundary rule** — `package/domain-core`, `package/domain-authorization`, `package/domain-service`, `package/adaptor-postgres`, and adaptor packages never depend on `apps/` or `tooling/`.
-- **Package READMEs** — describe **this** package’s folders only. The monorepo map lives in [README.md](README.md) and [docs/reference/integrations-restructure.md](docs/reference/integrations-restructure.md).
+- **Boundary rule** — `package/*` never depends on `apps/` or `tooling/`. Allowed workspace edges are listed in `tooling/repo/lib/dependency-graph.ts`; add an edge there deliberately, never through an undeclared import. `KNOWN_DEPENDENCY_EXCEPTIONS` may only shrink.
+- **Port ownership** — a port lives with its consumer: ports that school use cases call belong to `@edaya/service`, ports that domain entities need belong to `@edaya/core`. Adaptors import types only from those ports and no runtime values from `@edaya/service` or `@edaya/authorization`.
+- **New service code** — follows the target layout and migration order in [the multi-region & open platform proposal](docs/proposals/multi-region-and-open-platform.md) (see archived [November 2026 architecture review](docs/archive/proposals/backend-architecture-review-2026-11.md) for historical context). Command and query input schemas belong with the use case; the API only adds OpenAPI metadata.
+- **Package READMEs** — describe **this** package’s folders only. The monorepo map lives in [README.md](README.md).
+- **Client-facing changes** — any change that removes or renames a route, command, query or field, or that requires the web or mobile apps to call something new, documents its client contract impact (see archived [client-alignment.md](docs/archive/proposals/client-alignment.md) for historical tracking).
 
 ## Portal authorization
 
@@ -31,6 +34,8 @@ After permission, relationship, or seed changes, verify teacher and family porta
 | Cross-repo OpenAPI workflow | [docs/reference/cross-repo-workflow.md](docs/reference/cross-repo-workflow.md) |
 | Unit test coverage | [docs/reference/unit-test-coverage.md](docs/reference/unit-test-coverage.md) |
 | Package boundaries | [docs/reference/integrations-restructure.md](docs/reference/integrations-restructure.md) |
+| Multi-region & open platform proposal | [docs/proposals/multi-region-and-open-platform.md](docs/proposals/multi-region-and-open-platform.md) |
+| Archived proposals | [docs/archive/README.md](docs/archive/README.md) |
 | Notification router | [docs/architecture/notification-router.md](docs/architecture/notification-router.md) |
 | Document renderer | [docs/architecture/document-renderer.md](docs/architecture/document-renderer.md) |
 | Platform actors and S2S keys | [docs/architecture/platform-actors-and-s2s-keys.md](docs/architecture/platform-actors-and-s2s-keys.md) |

@@ -61,7 +61,7 @@ export async function assembleAnnualTranscript(
         classLabel: classGroup.name,
         schoolYear: year.name,
         date: formatDocumentDate(new Date(), locale, timeZone),
-        columns: [locale.startsWith('en') ? 'Period' : 'Période', result.aggregateLabel ?? (locale.startsWith('en') ? 'Average' : 'Moyenne')],
+        columns: [locale.startsWith('en') ? 'Period' : 'Période', locale.startsWith('en') ? 'Overall average' : 'Moyenne générale'],
         rows,
       },
       sourceVersion,

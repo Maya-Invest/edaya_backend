@@ -1,11 +1,11 @@
 /* eslint dot-notation: "off" -- Import snapshots are index-signature records. */
 import type { ClaimedDurableWork, ImportExecutionOutcome, ImportIdentity, ImportRecord, ImportRow } from '@edaya/core'
 import type { SchoolApplication } from '../../services/school-application'
-import { resolveImportActor } from '@edaya/authorization'
 import { IMPORT_COMPLETED_OUTCOMES, StudentClassEnrollmentStatus } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
 import { schoolCommandScope } from '../../services/commands/school-command-scope'
 import { DurableWorkFailure, runDurableWorkBatch } from '../scheduling-jobs/durable-work'
+import { resolveImportActor } from './access'
 import { executeImportRow, ImportBusinessContext, prepareImportRow } from './business'
 import { collectionSnapshot, removeUnmentionedLinks } from './collections'
 import { importLocks, SCHOOL_IMPORT_WORK_KIND } from './import-service'

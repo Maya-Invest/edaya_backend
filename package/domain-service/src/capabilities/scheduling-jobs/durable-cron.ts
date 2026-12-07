@@ -1,6 +1,7 @@
 import type { ClaimedDurableWork } from '@edaya/core'
 import type { CronJobDispatcherPort, CronOccurrence } from '../../ports/platform'
 import type { SchoolApplication } from '../../services/school-application'
+import { repositoriesOf } from '../shared/repositories'
 import { CRON_JOB_KEYS } from './cron-job-catalog'
 import { runCronJobForSchool } from './cron-job-runner'
 import { DurableWorkFailure, runDurableWorkBatch } from './durable-work'
@@ -11,21 +12,23 @@ export const CRON_DISPATCH_KIND = 'cron.dispatch'
 export const cronExecutionId = (occurrenceId: string): string => `cron-execute:${occurrenceId}`
 
 async function loadOccurrence(application: DurableCronApplication, work: ClaimedDurableWork): Promise<CronOccurrence> {
+  const repositories = repositoriesOf(application, ['cronJobSchedules', 'schools'])
   if (work.version !== 1 || work.resourceType !== 'cron-occurrence')
     throw new DurableWorkFailure('CRON_VERSION_UNSUPPORTED', true)
-  const occurrence = await application.repositories.cronJobSchedules.findOccurrence(work.resourceId)
+  const occurrence = await repositories.cronJobSchedules.findOccurrence(work.resourceId)
   if (!occurrence || occurrence.schoolId !== work.schoolId)
     throw new DurableWorkFailure('CRON_OCCURRENCE_INVALID', true)
   if (occurrence.version !== 1 || !CRON_JOB_KEYS.includes(occurrence.jobKey))
     throw new DurableWorkFailure('CRON_VERSION_UNSUPPORTED', true)
-  if (!await application.repositories.schools.findById(occurrence.schoolId))
+  if (!await repositories.schools.findById(occurrence.schoolId))
     throw new DurableWorkFailure('CRON_SCHOOL_UNAVAILABLE', true)
   return occurrence
 }
 
 /** Provider calls happen after the occurrence and its work have committed. */
 export async function dispatchCronOccurrences(application: DurableCronApplication, dispatcher: CronJobDispatcherPort) {
-  await application.repositories.cronJobSchedules.recoverDeliveries()
+  const repositories = repositoriesOf(application, ['cronJobSchedules'])
+  await repositories.cronJobSchedules.recoverDeliveries()
   const dispatches: { jobId: string }[] = []
   const delivery = await runDurableWorkBatch(application.durableWork, {
     [CRON_DISPATCH_KIND]: {

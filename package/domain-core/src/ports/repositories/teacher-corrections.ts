@@ -19,7 +19,6 @@ export interface ActiveReportComment {
 export interface TeacherCorrectionsPort {
   visibleReportSnapshots: (schoolId: string, reportIds: readonly string[]) => Promise<Array<{ reportId: string, snapshot: unknown }>>
   activeReportComments: (schoolId: string, classGroupId: string, authorSubjectId: string, reportIds: readonly string[]) => Promise<ActiveReportComment[]>
-  dailyAttendanceSubmitted: (schoolId: string, workflowKey: string, attendanceId: string) => Promise<boolean>
   attendanceLessonStates: (schoolId: string, lessonIds: readonly string[], studentId?: string) => Promise<Array<{ lessonId: string, locked: boolean, includesStudent: boolean }>>
   referencedLessonSessionIds: (schoolId: string, sessionIds: readonly string[]) => Promise<string[]>
   find: (schoolId: string, id: string) => Promise<TeacherCorrection | undefined>

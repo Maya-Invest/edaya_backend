@@ -1,8 +1,8 @@
 import { AcademicPeriod, assertAnnualReportCardSources, reportCardAcademicVersion, ReportCardAggregationSource, ReportCardResult, ReportCardResultSection, ReportCardResultSectionKind, ReportCardResultStatus, School, Student, withShortName } from '@edaya/core'
 import { describe, expect, test } from 'bun:test'
+import { buildSubjectAverageFromPriorReportCards } from '../../src/capabilities/academics/report-card-aggregation'
 import { applyReportCommentRevision } from '../../src/capabilities/academics/report-comment-revisions'
 import { buildAnnualReportCardV1Payload } from '../../src/capabilities/documents/build-annual-report-card-v1-payload'
-import { buildSubjectAverageFromPriorReportCards } from '../../src/services/workflows/report-card-aggregation'
 
 const period = (id: string, month: string) => new AcademicPeriod(withShortName({ id, schoolId: 'school', academicYearId: 'year', name: id, startDate: new Date(`2026-${month}-01`), endDate: new Date(`2026-${month}-28`), isPublished: true }))
 const leaf = (id: string, classSubjectId: string, average?: number) => new ReportCardResultSection({ sectionId: id, sectionKind: ReportCardResultSectionKind.Subject, name: 'A very long subject name with a changed class subject record', classSubjectId, average, coefficient: 3, weight: average === undefined ? 0 : 3, rank: 2, participantCount: 18, comment: 'Annual feedback', subResults: [] })

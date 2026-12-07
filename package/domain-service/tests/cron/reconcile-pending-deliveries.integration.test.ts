@@ -1,5 +1,6 @@
 import { AuthorizationError, createSystemActorMetadata } from '@edaya/authorization'
-import { MessageDelivery, MessageDeliveryRecipientKind, MessageDeliveryStatus, noOpNotificationGateway, RecordingNotificationGateway } from '@edaya/core'
+import { MessageDelivery, MessageDeliveryRecipientKind, MessageDeliveryStatus, noOpNotificationGateway } from '@edaya/core'
+import { RecordingNotificationGateway } from '@edaya/core/testing'
 import { SchoolApplication } from '@edaya/service'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { PostgresCommandJournal } from '../../../adaptor-postgres/src/stores/command-journal-store'

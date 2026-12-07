@@ -1,10 +1,10 @@
-export interface FamilyFeedbackSubjectAssignmentSeedRecord {
+export interface FamilyFeedbackClassGroupSeedRecord {
   id: string
-  teacherId: string
 }
 
-export interface FamilyFeedbackStaffSeedRecord {
+export interface FamilyFeedbackTemplateSeedRecord {
   id: string
+  isDefault: boolean
 }
 
 export interface FamilyFeedbackCampaignSeedRecord {
@@ -12,25 +12,30 @@ export interface FamilyFeedbackCampaignSeedRecord {
   status: string
 }
 
+export interface CreateFamilyFeedbackTemplateSeedRecord {
+  requestId: string
+  id: string
+  title: string
+  description?: string
+  questions: Array<{ id: string, label: string, description?: string, order: number }>
+  allowComment: boolean
+  isDefault: boolean
+}
+
 export interface CreateFamilyFeedbackCampaignSeedRecord {
   requestId: string
   id: string
+  title: string
   academicYearId: string
-  academicPeriodId: string
-  teacherAssignmentId: string
-  moderatorStaffId?: string
-}
-
-export interface AssignFamilyFeedbackModeratorSeedRecord {
-  requestId: string
-  id: string
-  moderatorStaffId: string
+  academicPeriodId?: string
+  templateId: string
+  classGroupIds: string[]
 }
 
 export interface FamilyFeedbackSeedPort {
-  listSubjectAssignments: (academicYearId: string) => Promise<FamilyFeedbackSubjectAssignmentSeedRecord[]>
-  listStaffMembers: () => Promise<FamilyFeedbackStaffSeedRecord[]>
+  listClassGroups: (academicYearId: string) => Promise<FamilyFeedbackClassGroupSeedRecord[]>
+  listTemplates: () => Promise<FamilyFeedbackTemplateSeedRecord[]>
+  createTemplate: (record: CreateFamilyFeedbackTemplateSeedRecord) => Promise<void>
   listCampaigns: () => Promise<FamilyFeedbackCampaignSeedRecord[]>
   createCampaign: (record: CreateFamilyFeedbackCampaignSeedRecord) => Promise<void>
-  assignModerator: (record: AssignFamilyFeedbackModeratorSeedRecord) => Promise<void>
 }

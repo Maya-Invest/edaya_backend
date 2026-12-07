@@ -1,5 +1,5 @@
-import type { ActorMetadata, EdayaSparkS2sKeyMode } from '@edaya/authorization'
 import type { CommandJson } from '@edaya/core'
+import type { ActorMetadata, EdayaSparkS2sKeyMode } from './access'
 import type { ApplyStructureTemplateResult } from './apply-structure-template'
 import type { InviteStaffMembersResult } from './invite-staff-members'
 import type { OnboardingAccountStatus } from './onboarding-account-state'
@@ -7,9 +7,11 @@ import type { OnboardingSchoolApplication } from './onboarding-application'
 import type { OnboardingDataset } from './onboarding-dataset'
 import type { RegisterSchoolOwnerSession } from './register-school-with-owner'
 import type { OnboardingStaffInviteRoleKey } from './staff-invite-roles'
-import { ActorAssuranceLevel, createSchoolBootstrapActor, createStaffActorMetadata } from '@edaya/authorization'
 import { BusinessRuleViolationError } from '@edaya/core'
 import { digestCommandRequest } from '../../services/commands/command-execution'
+import { AdministrationPolicy } from '../administration/policy'
+import { repositoriesOf } from '../shared/repositories'
+import { ActorAssuranceLevel, createSchoolBootstrapActor, createStaffActorMetadata } from './access'
 import { applyStructureTemplate, resolveDatasetStructure } from './apply-structure-template'
 import { ensureAcademicStructureFromDraft } from './ensure-academic-structure-from-draft'
 import { inviteStaffMembers } from './invite-staff-members'
@@ -62,6 +64,7 @@ export interface ProvisionOnboardingInviteInput {
 }
 
 export interface ProvisionOnboardingInput {
+  creationInvitationId?: string
   ownerIdentifier?: string | null
   schoolId: string
   requestId: string
@@ -217,7 +220,8 @@ async function resolveOwnerActorAfterRegister(
   schoolId: string,
   requestId: string,
 ): Promise<ActorMetadata> {
-  const staff = await application.repositories.staffMembers.findOne({
+  const repositories = repositoriesOf(application, ['staffMembers'])
+  const staff = await repositories.staffMembers.findOne({
     subjectId: session.user.id,
     schoolId,
   })
@@ -244,11 +248,12 @@ async function assertProvisionCallerAvailable(
   subjectId: string,
   schoolId: string,
 ): Promise<void> {
+  const repositories = repositoriesOf(application, ['guardians', 'staffMembers', 'students', 'teachers'])
   const [staff, guardian, student, teacher] = await Promise.all([
-    application.repositories.staffMembers.findOne({ subjectId }),
-    application.repositories.guardians.findOne({ subjectId }),
-    application.repositories.students.findOne({ subjectId }),
-    application.repositories.teachers.findOne({ subjectId }),
+    repositories.staffMembers.findOne({ subjectId }),
+    repositories.guardians.findOne({ subjectId }),
+    repositories.students.findOne({ subjectId }),
+    repositories.teachers.findOne({ subjectId }),
   ])
 
   if (staff && staff.schoolId === schoolId) {
@@ -269,12 +274,14 @@ async function executeProvision(
   input: ProvisionOnboardingInput,
   options: {
     existingActor?: ActorMetadata
-    inviteBaseUrl?: string
+
+    trustedAdmission?: true
     edayaSparkS2sKeyMode?: EdayaSparkS2sKeyMode
   },
   schoolId: string,
   requestId: string,
 ): Promise<ProvisionOnboardingResult> {
+  const repositories = repositoriesOf(application, ['academicYears', 'advanceOnboardingProgress', 'gradeLevels', 'schools', 'staffMembers'])
   const phases: Array<{ phase: string, ms: number }> = []
   const track = async <T>(phase: string, run: () => Promise<T>): Promise<T> => {
     const phaseStarted = performance.now()
@@ -297,6 +304,8 @@ async function executeProvision(
     await track('registerSchool', async () => {
       return registerSchoolWithOwner(application, toOwnerSession(session), {
         id: schoolId,
+        creationInvitationId: input.creationInvitationId,
+        trustedAdmission: options.trustedAdmission,
         name: input.school.name,
         shortName: input.school.shortName,
         ownerIdentifier: input.ownerIdentifier,
@@ -354,14 +363,14 @@ async function executeProvision(
   if (invites.length > 0) {
     staff = await track('inviteStaffMembers', async () => {
       return inviteStaffMembers(application, actor, { invites }, {
-        inviteBaseUrl: options.inviteBaseUrl,
+
         registrationActor: createSchoolBootstrapActor({ schoolId, requestId, onBehalfOfSubjectId: session.user.id }),
       })
     })
   }
 
   const status = await track('completeWizard', async () => {
-    return completeOnboardingWizard(application.repositories, actor)
+    return completeOnboardingWizard(repositories, actor)
   })
 
   return {
@@ -382,12 +391,14 @@ export async function provisionOnboarding(
   options: {
     requestId?: string
     existingActor?: ActorMetadata
-    inviteBaseUrl?: string
+
     allowPublicSchoolRegistration: boolean
+    trustedAdmission?: true
     edayaSparkS2sKeyMode?: EdayaSparkS2sKeyMode
   },
 ): Promise<ProvisionOnboardingResult> {
-  if (!options.allowPublicSchoolRegistration && options.existingActor?.kind !== 'staff') {
+  const repositories = repositoriesOf(application, ['schools', 'administration'])
+  if (!input.creationInvitationId && !options.trustedAdmission && options.existingActor?.kind !== 'staff') {
     throw new BusinessRuleViolationError(
       'PUBLIC_SCHOOL_REGISTRATION_DISABLED',
       'Public school registration is disabled',
@@ -418,6 +429,7 @@ export async function provisionOnboarding(
       schoolId,
       requestId,
       school: input.school,
+      creationInvitationId: input.creationInvitationId,
       ownerIdentifier: input.ownerIdentifier,
       structure: {
         templates: input.structure.templates,
@@ -429,10 +441,15 @@ export async function provisionOnboarding(
     resultMode: 'ordinary',
     lockKeys: [`school-owner:${subjectId}`, `onboarding-provision:${schoolId}`],
     authorize: async () => {
-      await assertProvisionCallerAvailable(application, subjectId, schoolId)
+      // The target can differ from the currently selected school or platform actor.
+      // Recheck on receipt replay as well as before new provisioning work.
+      if (repositories.administration)
+        await new AdministrationPolicy(repositories.administration).assertActive(schoolId)
+      if (!input.creationInvitationId)
+        await assertProvisionCallerAvailable(application, subjectId, schoolId)
     },
     replay: async (stored: StoredProvisionResult) => {
-      const school = await application.repositories.schools.findById(stored.schoolId)
+      const school = await repositories.schools.findById(stored.schoolId)
       if (!school || school.ownerSubjectId !== subjectId) {
         throw new BusinessRuleViolationError(
           'COMMAND_REPLAY_CONFLICT',

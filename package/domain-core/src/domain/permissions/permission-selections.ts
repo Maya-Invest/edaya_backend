@@ -8,8 +8,6 @@ export const permissionScopeSelectionsSchema = z.array(userScopeSelectionSchema)
   const keys = scopes.map(scope => JSON.stringify(scope))
   if (new Set(keys).size !== keys.length)
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Scope selections must be unique' })
-  if (scopes.some(scope => scope.kind === 'activity' && !scope.activityId && !scope.classGroupId))
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Activity scope requires an activity or class' })
 })
 
 export const permissionResolutionWarningSchema = z.object({

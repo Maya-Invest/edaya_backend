@@ -1,7 +1,7 @@
 import type { SchoolScopedActorMetadata } from '@edaya/authorization'
 import type { GrantScope } from '@edaya/core'
 import { ActorAssuranceLevel, AuthorizationError, createGuardianActorMetadata, createServiceStaffActorMetadata, createStaffActorMetadata, createStudentActorMetadata, createTeacherActorMetadata } from '@edaya/authorization'
-import { Activity, ActivityCategory, ActivityEnrollment, ActivityEnrollmentStatus, ClassActivityEnrollment, corePermissionDefinition, noOpNotificationGateway, Permission, StaffMember, StaffPermissionAssignment, StudentHealthProfile, Subject, SubjectMatter, Teacher, TeacherAssignment, TeacherAssignmentKind, TeacherUnavailability, TeacherUnavailabilityRecurrence, withShortName } from '@edaya/core'
+import { corePermissionDefinition, noOpNotificationGateway, Permission, StaffMember, StaffPermissionAssignment, StudentHealthProfile, Subject, SubjectMatter, Teacher, TeacherUnavailability, TeacherUnavailabilityRecurrence, withShortName } from '@edaya/core'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { saveHumanFixture } from '../../../../../tooling/test-support/human-fixtures'
 import { PostgresCommandJournal } from '../../../../adaptor-postgres/src/stores/command-journal-store'
@@ -36,13 +36,9 @@ describe('remaining resource policies against native SQL and transactions', () =
     const before = (await fixture.repositories.staffPermissionAssignments.findById(permission))!
     await fixture.repositories.staffPermissionAssignments.save(new StaffPermissionAssignment({ ...before.data, endsAt: new Date('2000-01-01') }))
   }
-  async function activities() {
-    for (const id of ['club', 'other-club', 'foreign-club'])
-      await fixture.repositories.activities.save(new Activity(withShortName({ id, schoolId: id === 'foreign-club' ? 'school-b' : 'school-a', name: id, category: ActivityCategory.Arts, coach: 'Coach', schedule: 'Friday', participants: 0, capacity: 20, description: id, startDate: new Date('2026-01-01'), endDate: new Date('2026-12-31') })))
-  }
   async function health() {
     for (const [id, studentId, schoolId] of [['health-a', 'student-a', 'school-a'], ['health-other', 'student-other', 'school-a'], ['health-b', 'student-b', 'school-b']])
-      await fixture.repositories.studentHealthProfiles.save(new StudentHealthProfile({ id: id!, studentId: studentId!, schoolId: schoolId!, clinicalNotes: 'Private' }))
+      await fixture.repositories.studentHealthProfiles.save(new StudentHealthProfile({ id: id!, studentId: studentId!, schoolId: schoolId!, emergencyProtocols: 'Private' }))
   }
   async function availability() {
     await saveHumanFixture(fixture.repositories.teachers, new Teacher({ id: 'teacher-other', schoolId: 'school-a', firstName: 'Other', lastName: 'Teacher' }))
@@ -62,9 +58,9 @@ describe('remaining resource policies against native SQL and transactions', () =
     expect((await entities.list({ $offset: 1, $limit: 1 })).map(row => row.id)).toEqual(['health-other'])
     expect(await entities.findById('health-b')).toBeUndefined()
     const before = (await fixture.repositories.studentHealthProfiles.findById('health-a'))!
-    await expect(entities.save(new StudentHealthProfile({ ...before.data, clinicalNotes: 'Changed' }))).rejects.toBeInstanceOf(AuthorizationError)
+    await expect(entities.save(new StudentHealthProfile({ ...before.data, emergencyProtocols: 'Changed' }))).rejects.toBeInstanceOf(AuthorizationError)
     await grant(Permission.STUDENT_HEALTH_UPDATE)
-    await entities.save(new StudentHealthProfile({ ...before.data, clinicalNotes: 'Changed' }))
+    await entities.save(new StudentHealthProfile({ ...before.data, emergencyProtocols: 'Changed' }))
     await expire(Permission.STUDENT_HEALTH_UPDATE)
     await expect(entities.delete(before.id)).rejects.toBeInstanceOf(AuthorizationError)
   })
@@ -88,8 +84,8 @@ describe('remaining resource policies against native SQL and transactions', () =
     const before = (await fixture.repositories.studentHealthProfiles.findById('health-a'))!
     for (const proposal of [{ ...before.data, studentId: 'student-b' }, { ...before.data, studentId: 'student-other' }])
       await expect(entities.save(new StudentHealthProfile(proposal))).rejects.toBeInstanceOf(AuthorizationError)
-    await expect(entities.batchSave([new StudentHealthProfile({ ...before.data, clinicalNotes: 'Changed' }), new StudentHealthProfile({ id: 'new', schoolId: 'school-a', studentId: 'student-b' })])).rejects.toBeInstanceOf(AuthorizationError)
-    expect((await fixture.repositories.studentHealthProfiles.findById(before.id))?.clinicalNotes).toBe('Private')
+    await expect(entities.batchSave([new StudentHealthProfile({ ...before.data, emergencyProtocols: 'Changed' }), new StudentHealthProfile({ id: 'new', schoolId: 'school-a', studentId: 'student-b' })])).rejects.toBeInstanceOf(AuthorizationError)
+    expect((await fixture.repositories.studentHealthProfiles.findById(before.id))?.emergencyProtocols).toBe('Private')
     await expect(service({ ...staff, academicYearId: 'year-old' }).baseService.entities.studentHealthProfiles.list()).rejects.toBeInstanceOf(AuthorizationError)
   })
 
@@ -133,31 +129,6 @@ describe('remaining resource policies against native SQL and transactions', () =
     expect((await fixture.repositories.teacherUnavailabilities.findById('own'))?.reason).toBe('Changed')
     await expire(Permission.ACCESS_CONTROL_MANAGE)
     await expect(entities.delete('own')).rejects.toBeInstanceOf(AuthorizationError)
-  })
-
-  test.each([guardian, student])('$kind activity visibility follows approved enrollment and current family links', async (actor) => {
-    await activities()
-    await fixture.db.exec('UPDATE schools SET owner_subject_id = \'person-a\' WHERE id = \'school-a\'')
-    for (const action of [Permission.ACTIVITY_ENROLLMENT_MANAGE])
-      await grant(action, [{ kind: 'all', grain: 'activity' }])
-    for (const [id, activityId, studentId, status] of [['own', 'club', 'student-a', ActivityEnrollmentStatus.Approved], ['pending', 'other-club', 'student-a', ActivityEnrollmentStatus.Pending], ['other', 'other-club', 'student-other', ActivityEnrollmentStatus.Approved]] as const)
-      await fixture.repositories.activityEnrollments.save(new ActivityEnrollment({ id, activityId, studentId, status }))
-    const entities = service(actor).baseService.entities
-    expect((await entities.activities.list()).map(row => row.id)).toEqual(['club'])
-    expect(await entities.activities.count()).toBe(1)
-    expect(await entities.activities.findById('other-club')).toBeUndefined()
-    expect(await entities.activities.findById('foreign-club')).toBeUndefined()
-    expect((await entities.activityEnrollments.list()).map(row => row.id)).toEqual(['own', 'pending'])
-    expect(await entities.activityEnrollments.count()).toBe(2)
-    expect(await entities.activityEnrollments.list({ $offset: 2, $limit: 1 })).toEqual([])
-    const own = (await fixture.repositories.activityEnrollments.findById('own'))!
-    await expect(entities.activityEnrollments.save(new ActivityEnrollment({ ...own.data, status: ActivityEnrollmentStatus.Denied }))).rejects.toBeInstanceOf(AuthorizationError)
-    await fixture.repositories.activityEnrollments.save(new ActivityEnrollment({ ...own.data, status: ActivityEnrollmentStatus.Denied }))
-    expect(await entities.activities.count()).toBe(0)
-    if (actor.kind === 'guardian') {
-      await fixture.repositories.guardianLinks.delete('guardian-link')
-      expect(await entities.activityEnrollments.count()).toBe(0)
-    }
   })
 
   test('teacher logbook pages visible notes and chapters in the current offering', async () => {
@@ -276,142 +247,6 @@ describe('remaining resource policies against native SQL and transactions', () =
     await expect(app.getIncidentLessonOptions({ ...input, cursor: first.nextCursor! })).rejects.toBeInstanceOf(AuthorizationError)
   })
 
-  test('staff activity pages and exports count only memberships visible in the selected grant', async () => {
-    await activities()
-    const app = service()
-    const filter = { category: 'Arts' }
-    await expect(app.getStaffActivityList(filter)).rejects.toBeInstanceOf(AuthorizationError)
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'activity', activityId: 'club', classGroupId: 'class-a' }])
-    for (const classGroupId of ['class-a', 'class-other'])
-      await fixture.repositories.classActivityEnrollments.save(new ClassActivityEnrollment({ id: classGroupId, activityId: 'club', classGroupId }))
-    for (const [id, studentId, status] of [['own', 'student-a', ActivityEnrollmentStatus.Pending], ['other', 'student-other', ActivityEnrollmentStatus.Denied]] as const)
-      await fixture.repositories.activityEnrollments.save(new ActivityEnrollment({ id, activityId: 'club', studentId, status }))
-    const page = await app.getStaffActivityList(filter)
-    expect(page).toEqual({ items: [expect.objectContaining({ id: 'club', enrollmentCount: 1 })], total: 1, nextCursor: null })
-    expect((await app.getStaffActivityProfile({ activityId: 'club' })).activity).toEqual(page.items[0]!)
-    expect((await app.getStaffActivityProfile({ activityId: 'other-club' })).activity).toBeNull()
-    expect((await app.getStaffActivityProfile({ activityId: 'foreign-club' })).activity).toBeNull()
-    const { membership } = await app.getActivityRoster({ activityId: 'club', includeMemberships: true })
-    expect(membership).toEqual({ enrollments: [{ id: 'own', studentId: 'student-a', status: ActivityEnrollmentStatus.Pending }], linkedClassIds: ['class-a'] })
-    expect(await app.getActivityRoster({ activityId: 'club' })).not.toHaveProperty('membership')
-    await grant(Permission.TIMETABLE_READ, [{ kind: 'class_group', classGroupId: 'class-other' }])
-    const mixed = await app.getActivityRoster({ activityId: 'club', includeMemberships: true })
-    const entities = app.baseService.entities
-    expect(mixed.membership?.enrollments.map(r => r.id)).toEqual((await entities.activityEnrollments.list({ activityId: 'club' })).map(r => r.id))
-    expect(mixed.membership?.linkedClassIds).toEqual((await entities.classActivityEnrollments.list({ activityId: 'club' })).map(r => r.classGroupId))
-    expect(mixed.students.some(r => r.id === 'student-other')).toBe(false)
-    const members = await app.getStaffActivityMembers({ activityId: 'club', selectedId: 'other' })
-    expect(members.total).toBe(2)
-    expect(members.selected).toMatchObject({ id: 'other', student: null })
-    expect(members.items.find(row => row.id === 'own')?.student).toMatchObject({ id: 'student-a', classGroupId: null })
-    expect(members.canAdd).toBe(false)
-    await expect(service(guardian).getStaffActivityMembers({ activityId: 'club' })).rejects.toBeInstanceOf(AuthorizationError)
-    await expire(Permission.TIMETABLE_READ)
-    expect((await app.getStaffActivityListExport(filter)).items).toEqual(page.items)
-    expect((await app.getStaffActivityList({ q: 'other-club' })).total).toBe(0)
-    await expect(app.getStaffActivityList({ cursor: '' })).rejects.toThrow('cursor')
-    await expire(Permission.ACTIVITY_READ)
-    await expect(app.getStaffActivityListExport(filter)).rejects.toBeInstanceOf(AuthorizationError)
-    await expect(service(guardian).getStaffActivityList(filter)).rejects.toBeInstanceOf(AuthorizationError)
-  })
-
-  test('activity roster exposes bounded identities and eligible students without dossier authority', async () => {
-    await activities()
-    for (const [id, activityId, classGroupId] of [['a', 'club', 'class-a'], ['other', 'club', 'class-other'], ['b', 'other-club', 'class-other']] as const)
-      await fixture.repositories.classActivityEnrollments.save(new ClassActivityEnrollment({ id, activityId, classGroupId }))
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'activity', activityId: 'club', classGroupId: 'class-a' }])
-    await grant(Permission.ACTIVITY_ENROLLMENT_MANAGE, [{ kind: 'activity', activityId: 'club', classGroupId: 'class-a' }, { kind: 'activity', activityId: 'other-club', classGroupId: 'class-other' }])
-    const roster = await service().getActivityRoster({ activityId: 'club' })
-    expect(roster.eligibleStudentIds).toEqual(['student-a'])
-    expect(roster.classes.map(row => row.id)).toEqual(['class-a'])
-    const input = { activityId: 'club' }
-    const options = await service().getStaffActivityPupilOptions(input)
-    expect(options.classGroupIds).toEqual(['class-a'])
-    expect(options.items.map(row => row.id)).toEqual(['student-a'])
-    expect((await service().getStaffActivityPupilOptions({ ...input, classGroupId: 'class-other' })).items).toEqual([])
-    expect((await service().getStaffActivityMembers(input)).canAdd).toBe(true)
-    await expect(service(teacher).getStaffActivityPupilOptions(input)).rejects.toBeInstanceOf(AuthorizationError)
-    expect(roster.students).toEqual([{ id: 'student-a', firstName: expect.any(String), lastName: expect.any(String), identifier: 'STUDENT-A', classGroupId: 'class-a' }])
-    await expect(service().baseService.entities.students.findById('student-a')).rejects.toBeInstanceOf(AuthorizationError)
-    await expect(service().getActivityRoster({ activityId: 'foreign-club' })).rejects.toBeInstanceOf(AuthorizationError)
-    await expire(Permission.ACTIVITY_ENROLLMENT_MANAGE)
-    expect((await service().getActivityRoster({ activityId: 'club' })).eligibleStudentIds).toEqual([])
-    expect(await service().getStaffActivityPupilOptions(input)).toEqual({ items: [], classGroupIds: [], nextClassCursor: null, nextCursor: null })
-    expect((await service().getStaffActivityMembers(input)).canAdd).toBe(false)
-    await expire(Permission.ACTIVITY_READ)
-    await expect(service().getActivityRoster({ activityId: 'club' })).rejects.toBeInstanceOf(AuthorizationError)
-  })
-
-  test('student activity enrollment separates reads from enrollment management and rejects foreign batches', async () => {
-    await activities()
-    const entities = service().baseService.entities.activityEnrollments
-    const own = new ActivityEnrollment({ id: 'own', activityId: 'club', studentId: 'student-a', status: ActivityEnrollmentStatus.Pending })
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'activity', activityId: 'club' }])
-    await expect(entities.save(own)).rejects.toBeInstanceOf(AuthorizationError)
-    await grant(Permission.ACTIVITY_ENROLLMENT_MANAGE, [{ kind: 'activity', activityId: 'club' }])
-    await entities.save(own)
-    await grant(Permission.ACTIVITY_ENROLLMENT_MANAGE, [{ kind: 'activity', activityId: 'club' }])
-    await entities.save(new ActivityEnrollment({ ...own.data, status: ActivityEnrollmentStatus.Approved }))
-    await expect(entities.batchSave([new ActivityEnrollment({ ...own.data, id: 'valid-new' }), new ActivityEnrollment({ ...own.data, id: 'foreign', studentId: 'student-b' })])).rejects.toBeInstanceOf(AuthorizationError)
-    expect(await entities.count()).toBe(1)
-    await expect(entities.save(new ActivityEnrollment({ ...own.data, activityId: 'foreign-club' }))).rejects.toBeInstanceOf(AuthorizationError)
-    await grant(Permission.ACTIVITY_ENROLLMENT_MANAGE, [{ kind: 'activity', activityId: 'club' }])
-    await entities.delete(own.id)
-    expect(await entities.count()).toBe(0)
-  })
-
-  test('class activity placement constrains reads and every old/proposed write without action mixing', async () => {
-    await activities()
-    for (const [id, classGroupId, activityId] of [['own', 'class-a', 'club'], ['other', 'class-other', 'club'], ['foreign', 'class-b', 'foreign-club']] as const)
-      await fixture.repositories.classActivityEnrollments.save(new ClassActivityEnrollment({ id, classGroupId, activityId }))
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'class_group', classGroupId: 'class-a' }])
-    await grant(Permission.ACTIVITY_MANAGE, [{ kind: 'activity', classGroupId: 'class-other' }])
-    const entities = service().baseService.entities.classActivityEnrollments
-    expect((await entities.list()).map(row => row.id)).toEqual(['other', 'own'])
-    expect(await entities.count()).toBe(2)
-    expect(await entities.findById('foreign')).toBeUndefined()
-    const own = (await fixture.repositories.classActivityEnrollments.findById('own'))!
-    await expect(entities.save(new ClassActivityEnrollment({ ...own.data, classGroupId: 'class-other' }))).rejects.toBeInstanceOf(AuthorizationError)
-    await grant(Permission.ACTIVITY_MANAGE, [{ kind: 'activity', classGroupId: 'class-a' }])
-    await expect(entities.save(new ClassActivityEnrollment({ ...own.data, classGroupId: 'class-other' }))).rejects.toBeInstanceOf(AuthorizationError)
-    await expect(entities.save(new ClassActivityEnrollment({ ...own.data, classGroupId: 'class-old' }))).rejects.toBeInstanceOf(AuthorizationError)
-    await grant(Permission.ACTIVITY_MANAGE, [{ kind: 'activity', classGroupId: 'class-a' }])
-    await expect(entities.batchSave([new ClassActivityEnrollment({ id: 'new', activityId: 'other-club', classGroupId: 'class-a' }), new ClassActivityEnrollment({ id: 'bad', activityId: 'foreign-club', classGroupId: 'class-a' })])).rejects.toBeInstanceOf(AuthorizationError)
-    expect(await fixture.repositories.classActivityEnrollments.findById('new')).toBeUndefined()
-  })
-
-  test('homeroom and family class activity reads differ from subject-only teaching and revoke immediately', async () => {
-    await activities()
-    const activity = (await fixture.repositories.activities.findById('club'))!
-    await fixture.repositories.activities.save(new Activity(withShortName({ ...activity.data, id: 'private-club' })))
-    await fixture.repositories.activities.save(new Activity(withShortName({ ...activity.data, id: 'old-club' })))
-    await fixture.repositories.classActivityEnrollments.save(new ClassActivityEnrollment({ id: 'old', classGroupId: 'class-old', activityId: 'old-club' }))
-    for (const [id, classGroupId] of [['own', 'class-a'], ['other', 'class-other']] as const)
-      await fixture.repositories.classActivityEnrollments.save(new ClassActivityEnrollment({ id, classGroupId, activityId: id === 'own' ? 'club' : 'private-club' }))
-    expect(await service(teacher).baseService.entities.classActivityEnrollments.count()).toBe(0)
-    await fixture.repositories.teacherAssignments.save(new TeacherAssignment({ id: 'homeroom', teacherId: 'teacher-a', academicYearId: 'year-a', kind: TeacherAssignmentKind.Homeroom, classGroupId: 'class-a' }))
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'class_group', classGroupId: 'class-a' }])
-    for (const actor of [teacher, staff]) {
-      const activities = service(actor).baseService.entities.activities
-      expect((await activities.list()).map(row => row.id)).toEqual(['club', 'other-club'])
-      expect(await activities.count()).toBe(2)
-      expect(await activities.findById('private-club')).toBeUndefined()
-      expect(await activities.findById('foreign-club')).toBeUndefined()
-    }
-    for (const actor of [teacher, guardian, student]) {
-      const entities = service(actor).baseService.entities.classActivityEnrollments
-      expect((await entities.list()).map(row => row.id)).toEqual(['own'])
-      await expect(entities.delete('own')).rejects.toBeInstanceOf(AuthorizationError)
-    }
-    await fixture.repositories.teacherAssignments.delete('homeroom')
-    expect(await service(teacher).baseService.entities.classActivityEnrollments.count()).toBe(0)
-    expect(await service(teacher).baseService.entities.activities.count()).toBe(0)
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'all', grain: 'class_group' }])
-    expect((await service().baseService.entities.activities.list()).map(row => row.id)).toEqual(['club', 'other-club', 'private-club'])
-    await grant(Permission.ACTIVITY_READ, [{ kind: 'class_group', classGroupId: 'missing-class' }])
-    expect(await service().baseService.entities.activities.count()).toBe(0)
-  })
-
   async function curriculum() {
     for (const [id, subjectId] of [['matter', 'math'], ['other-matter', 'math'], ['foreign-matter', 'foreign-math']] as const)
       await fixture.repositories.subjectMatters.save(new SubjectMatter(withShortName({ id, subjectId, name: id, sequenceOrder: 1 })))
@@ -509,7 +344,7 @@ describe('remaining resource policies against native SQL and transactions', () =
     expect(await fixture.repositories.subjectMatters.findById('new')).toBeUndefined()
   })
 
-  test('a service account uses explicit health grants and cannot infer authority from the owner login', async () => {
+  test('a service account cannot access emergency health profiles even with an explicit grant or owner login', async () => {
     await health()
     await fixture.db.exec('UPDATE schools SET owner_subject_id = \'person-a\' WHERE id = \'school-a\'')
     const before = (await fixture.repositories.staffMembers.findById('staff-a'))!
@@ -517,9 +352,8 @@ describe('remaining resource policies against native SQL and transactions', () =
     const entities = service(createServiceStaffActorMetadata({ ...identity, staffMemberId: 'staff-a' })).baseService.entities.studentHealthProfiles
     await expect(entities.list()).rejects.toBeInstanceOf(AuthorizationError)
     await grant(Permission.STUDENT_HEALTH_READ)
-    expect(await entities.count()).toBe(2)
-    expect(await entities.findById('health-b')).toBeUndefined()
-    await expire(Permission.STUDENT_HEALTH_READ)
     await expect(entities.list()).rejects.toBeInstanceOf(AuthorizationError)
+    await expect(entities.count()).rejects.toBeInstanceOf(AuthorizationError)
+    await expect(entities.findById('health-a')).rejects.toBeInstanceOf(AuthorizationError)
   })
 })

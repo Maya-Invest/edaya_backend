@@ -409,19 +409,7 @@ export function buildTimetableSpace(
   input: ResolveTimetableSpaceInput,
   options: { excludeBreakSlots?: boolean } = {},
 ): ResolvedTimetableCell[] {
-  const nonSchoolDates = new Set<string>()
-  for (const event of events) {
-    if (!calendarEventBlocksTimetable(event) || !calendarEventAppliesToClass(event, classGroup)) {
-      continue
-    }
-    let current = normalizeDate(event.startDate)
-    const last = normalizeDate(event.endDate)
-    while (current <= last) {
-      nonSchoolDates.add(dateKey(current))
-      current = nextDate(current)
-    }
-  }
-
+  const nonSchoolDates = blockedTimetableDates(events, classGroup)
   const cells: ResolvedTimetableCell[] = []
   let current = normalizeDate(input.startDate)
   const last = normalizeDate(input.endDate)
@@ -495,13 +483,17 @@ export function weekKeysInRange(startDate: Date, endDate: Date): string[] {
 }
 
 export async function collectNonSchoolDates(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'calendarEvents'>,
   classGroup: ClassGroup,
   academicYearId: string,
   _startDate: Date,
   _endDate: Date,
 ): Promise<Set<string>> {
   const events = await repositories.calendarEvents.list({ academicYearId })
+  return blockedTimetableDates(events, classGroup)
+}
+
+export function blockedTimetableDates(events: readonly CalendarEvent[], classGroup: ClassGroup): Set<string> {
   const nonSchoolDates = new Set<string>()
   for (const event of events) {
     if (!calendarEventBlocksTimetable(event) || !calendarEventAppliesToClass(event, classGroup)) {
@@ -523,7 +515,7 @@ function formatTimetableWorkloadViolation(first: UnmetTimetableWorkload): string
 }
 
 export async function resolveWeeklyTemplateSpace(
-  repositories: SchoolRepositories,
+  repositories: Pick<SchoolRepositories, 'periodDefinitions'>,
   academicYearId: string,
   options: { excludeBreakSlots?: boolean } = {},
 ): Promise<ResolvedTimetableCell[]> {

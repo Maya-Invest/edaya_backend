@@ -31,13 +31,13 @@ export class SchoolNotificationTemplates {
   get id() { return this.data.schoolId }
   get schoolId() { return this.data.schoolId }
   get invitationSmsEnabled() { return this.data.invitationSmsEnabled }
+  get defaultLocale() { return this.data.defaultLocale }
   get announcementPublished() { return this.data.announcementPublished }
   get reportCardPublished() { return this.data.reportCardPublished }
   get attendanceRecorded() { return this.data.attendanceRecorded }
   get assessmentResultRecorded() { return this.data.assessmentResultRecorded }
   get incidentRecorded() { return this.data.incidentRecorded }
   get assessmentDueSoon() { return this.data.assessmentDueSoon }
-  get activityReminder() { return this.data.activityReminder }
   get calendarEventReminder() { return this.data.calendarEventReminder }
   get studentPhotoApproved() { return this.data.studentPhotoApproved }
   get studentPhotoRejected() { return this.data.studentPhotoRejected }
