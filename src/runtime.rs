@@ -460,23 +460,32 @@ async fn discover(env: &Env, principal: domain::Principal) -> Result<Response> {
         return Ok(response);
     }
     let candidates: Vec<SchoolId> = response.json().await?;
+    // Candidate schools are independent routing hints. Keep a bounded number
+    // of reads in flight and consume replies in the same order as the index.
+    let mut replies = futures_util::stream::iter(candidates)
+        .map(|school| {
+            let request = SchoolRequest {
+                policy: None,
+                school,
+                principal: principal.clone(),
+                actor: None,
+                kind: None,
+                year: None,
+                path: path.into(),
+                method: "GET".into(),
+                body: Value::Null,
+            };
+            async move {
+                let stub = env
+                    .durable_object("SCHOOLS")?
+                    .get_by_name(request.school.as_str())?;
+                internal(stub, serde_json::to_string(&request)?).await
+            }
+        })
+        .buffered(4);
     let mut profiles = vec![];
-    for school in candidates {
-        let stub = env
-            .durable_object("SCHOOLS")?
-            .get_by_name(school.as_str())?;
-        let request = SchoolRequest {
-            policy: None,
-            school,
-            principal: principal.clone(),
-            actor: None,
-            kind: None,
-            year: None,
-            path: path.into(),
-            method: "GET".into(),
-            body: Value::Null,
-        };
-        let mut school_response = internal(stub, serde_json::to_string(&request)?).await?;
+    while let Some(response) = replies.next().await {
+        let mut school_response = response?;
         match school_response.status_code() {
             200 => profiles.extend(school_response.json::<Vec<domain::Identity>>().await?),
             403 => continue,

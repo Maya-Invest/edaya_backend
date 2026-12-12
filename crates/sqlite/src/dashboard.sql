@@ -18,13 +18,22 @@ active AS (
          OR student IN (SELECT value FROM json_each(?5,'$.enrollmentIds')))
 ),
 staff AS (SELECT * FROM staff_members WHERE ?5->>'$.staff' AND doc->>'$.accountKind'='human'),
-marks AS (
-  SELECT m.student, m.doc->>'$.status' AS status, m.doc->>'$.justificationStatus' AS justification,
-         date(s.day) AS day
-  FROM attendance_marks m JOIN attendance_sheets s ON m.sheet=s.id CROSS JOIN dates d
-  WHERE date(s.day) BETWEEN d.start AND d.end
-    AND (date(s.day)=?3 OR m.doc->>'$.justificationStatus'='pending')
-    AND (?5->>'$.attendance' OR s.class IN (SELECT value FROM json_each(?5,'$.attendanceClasses'))
+-- Start with today's sheets, plus just the pending marks from other days.
+-- Keep both branches disjoint so a pending mark today is counted once.
+candidates AS (
+  SELECT m.student,m.doc,s.class,date(s.day) AS day
+  FROM attendance_sheets s CROSS JOIN attendance_marks m ON m.sheet=s.id
+  WHERE date(s.day)=?3
+  UNION ALL
+  SELECT m.student,m.doc,s.class,date(s.day) AS day
+  FROM attendance_marks m JOIN attendance_sheets s ON m.sheet=s.id
+  WHERE m.doc->>'$.justificationStatus'='pending' AND date(s.day)<>?3
+),
+marks AS MATERIALIZED (
+  SELECT m.student, m.doc->>'$.status' AS status, m.doc->>'$.justificationStatus' AS justification, m.day
+  FROM candidates m CROSS JOIN dates d
+  WHERE m.day BETWEEN d.start AND d.end
+    AND (?5->>'$.attendance' OR m.class IN (SELECT value FROM json_each(?5,'$.attendanceClasses'))
          OR m.student IN (SELECT value FROM json_each(?5,'$.attendanceIds')))
 ),
 today AS (SELECT * FROM marks WHERE day=?3),

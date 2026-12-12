@@ -1,8 +1,4 @@
-, placements AS (
-  SELECT e.*,row_number() OVER(PARTITION BY e.student ORDER BY status,ordinal DESC,id) AS rank
-  FROM allowed_placements e WHERE (status='active' OR ?1->>'$.history')
-    AND (?1->>'$.class' IS NULL OR e.class=?1->>'$.class')
-), ranked AS (
+, ranked AS (
   SELECT s.*,e.class,e.id AS enrollment,
     coalesce(CASE WHEN c.id IN (SELECT value FROM json_each(?1,'$.labels'))
       THEN c.label_key ELSE c.id_key END,'') AS label,
@@ -25,7 +21,15 @@
              WHERE g.class=cl.id AND (a.value->>'$.all' OR s.id IN (SELECT value FROM json_each(a.value,'$.ids'))
                OR g.class IN (SELECT value FROM json_each(a.value,'$.classes')))))
     END AS average
-  FROM matching s LEFT JOIN placements e ON e.student=s.id AND e.rank=1
+  FROM matching s
+  -- Select at most one authorized placement per candidate. Historical views
+  -- prefer the active placement, then the most recent closed enrollment.
+  LEFT JOIN enrollments e ON e.id=(
+    SELECT p.id FROM allowed_placements p
+    WHERE p.student=s.id AND (p.status='active' OR ?1->>'$.history')
+      AND (?1->>'$.class' IS NULL OR p.class=?1->>'$.class')
+    ORDER BY p.status,p.ordinal DESC,p.id LIMIT 1
+  )
   LEFT JOIN classes c ON c.id=e.class AND e.status='active'
 ), page AS (
   SELECT * FROM ranked ORDER BY /*order*/ LIMIT (?1->>'$.limit') OFFSET (?1->>'$.offset')

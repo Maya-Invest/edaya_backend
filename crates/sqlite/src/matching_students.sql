@@ -3,13 +3,16 @@ WITH allowed_placements AS (
       SELECT 1 FROM json_each(?1,'$.placements') a WHERE a.value->>'$.id'=e.doc->>'$.academicYearId'
         AND (a.value->>'$.all' OR e.student IN (SELECT value FROM json_each(a.value,'$.ids'))
           OR e.class IN (SELECT value FROM json_each(a.value,'$.classes'))))
-), assigned AS (
-    SELECT e.student,e.class FROM enrollments e JOIN classes c ON c.id=e.class
-    WHERE e.status='active' AND c.year=?1->>'$.year'
+), student_homes AS (
+    -- one_active guarantees at most one home class. Resolve it only for rows
+    -- whose visibility or returned fields actually require the class.
+    SELECT s.*,(SELECT e.class FROM enrollments e JOIN classes c ON c.id=e.class
+        WHERE e.student=s.id AND e.status='active' AND c.year=?1->>'$.year') AS home
+    FROM students s
 ), visible AS (
-    SELECT s.*,a.class AS home FROM students s LEFT JOIN assigned a ON a.student=s.id
+    SELECT s.* FROM student_homes s
     WHERE ?1->>'$.all' OR s.id IN (SELECT value FROM json_each(?1,'$.ids'))
-       OR a.class IN (SELECT value FROM json_each(?1,'$.classes'))
+       OR s.home IN (SELECT value FROM json_each(?1,'$.classes'))
 ), matching AS (
     SELECT s.* FROM visible s WHERE
       (?1->>'$.status' IS NULL OR s.doc->>'$.status'=?1->>'$.status')

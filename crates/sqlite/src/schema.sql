@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS students (
     doc TEXT NOT NULL CHECK(json_valid(doc)),
     id TEXT GENERATED ALWAYS AS (json_extract(doc,'$.id')) STORED NOT NULL UNIQUE
 );
+-- Stable page order for roster and French name sorts, including the id tie-breaker.
+CREATE INDEX IF NOT EXISTS student_roster_order ON students(doc->>'$.lastName',doc->>'$.firstName',id);
+CREATE INDEX IF NOT EXISTS student_name_order ON students(sort_key,id);
 CREATE TABLE IF NOT EXISTS enrollments (
     doc TEXT NOT NULL CHECK(json_valid(doc)),
     id TEXT GENERATED ALWAYS AS (json_extract(doc,'$.id')) STORED NOT NULL UNIQUE,
@@ -80,6 +83,8 @@ CREATE TABLE IF NOT EXISTS attendance_marks(
     UNIQUE(sheet,student)
 );
 CREATE INDEX IF NOT EXISTS student_attendance ON attendance_marks(student,sheet);
+CREATE INDEX IF NOT EXISTS pending_justifications ON attendance_marks(sheet)
+    WHERE doc->>'$.justificationStatus'='pending';
 CREATE TABLE IF NOT EXISTS command_receipts(
     scope TEXT PRIMARY KEY NOT NULL, digest TEXT NOT NULL, result TEXT NOT NULL CHECK(json_valid(result))
 );
@@ -149,6 +154,8 @@ CREATE TABLE IF NOT EXISTS grade_scores(
     max_score REAL NOT NULL, coefficient REAL NOT NULL,
     PRIMARY KEY(assessment,student), FOREIGN KEY(assessment,student) REFERENCES dashboard_grading(assessment,student)
 );
+-- Grade summaries look up one student's scores across assessments.
+CREATE INDEX IF NOT EXISTS scores_by_student ON grade_scores(student);
 CREATE INDEX IF NOT EXISTS grading_period ON dashboard_grading(period,class);
 CREATE TABLE IF NOT EXISTS dashboard_reports(
     id TEXT PRIMARY KEY NOT NULL, period TEXT NOT NULL REFERENCES academic_periods(id),
