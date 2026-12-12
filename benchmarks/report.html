@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDaya · Backend performance</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f5;color:#162b32;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1120px;margin:auto;padding:42px 26px 64px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,5vw,55px);line-height:1.12;letter-spacing:-.052em;margin:20px 0 14px}h2{letter-spacing:-.035em;font-size:25px}
+header p{max-width:820px;font-size:17px}p,li{color:#435860}.tag,small,th{font-size:12px;color:#475f68}.tag{font-weight:700;letter-spacing:.11em;text-transform:uppercase}
+nav,.row,.key{display:flex;align-items:center;flex-wrap:wrap;gap:18px}nav{justify-content:space-between;padding:15px 0 14px;position:sticky;top:0;z-index:2;background:#f4f5f5ef;backdrop-filter:blur(8px);border-bottom:1px solid #ccd7d9;margin:12px 0 24px}
+.key{font-size:14px;font-weight:650;gap:10px}i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.ts{background:#4054b5}.rust{background:#b34a24}button{font:inherit;border:1px solid #b4c3c6;padding:6px 16px;cursor:pointer;background:white;color:#253d42}
+button+button{margin-left:-1px}button:first-child{border-radius:8px 0 0 8px}button:last-child{border-radius:0 8px 8px 0}button[aria-pressed=true]{background:#133e44;color:white}
+section,.tile{background:white;border:1px solid #dce1e1;border-radius:16px;padding:24px;margin-bottom:22px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.tile{padding:18px}.tile strong{display:block;font-size:25px;letter-spacing:-.04em;margin:6px 0}
+section>p{margin:4px 0 12px;max-width:900px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{padding:11px 10px;text-align:right;border-bottom:1px solid #e6ecec}th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:610}tr:last-child td{border:0}th{font-weight:550}
+.bar{width:25%;min-width:120px}.bar span{display:block;height:7px;border-radius:2px;min-width:1px;margin:4px 0}
+.warn{color:#8c4511;background:#fff3df;border-radius:6px;padding:2px 5px;font-size:12px}.good{color:#12624a}.bad{color:#9c3314}details{margin-top:14px}summary{cursor:pointer;font-weight:600}
+aside{padding:16px 20px;margin:4px 0 22px;border-left:4px solid #687d81;background:#e6ecec}li{margin:6px 0}code{overflow-wrap:anywhere}
+@media(max-width:720px){main{padding:22px 12px}.tiles{grid-template-columns:1fr;gap:0}section{padding:15px}.tile{margin-bottom:10px}.tile strong{display:inline-block;margin:0 15px}nav{gap:8px}.key{font-size:12px}button{padding:4px 9px}}
+@media print{nav{position:static}button{display:none}body{background:#fff}section{break-inside:avoid}th,td{font-size:11px;padding:6px}.bar{min-width:50px}*{print-color-adjust:exact}}
+</style>
+<main>
+<header><div id="label" class="tag"></div><h1>Backend performance</h1><p id="intro"></p></header>
+<nav><div class="key"><i class="ts"></i>V1 · TypeScript <i class="rust"></i>Rust · Worker</div><div class="row">Latency <div id="selector"><button aria-pressed="true">p50</button><button>p95</button><button>p99</button></div></div></nav>
+<div id="result"></div>
+</main>
+<script>
+const data=/* DATA */
+const $=id=>document.getElementById(id)
+const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:2}):'—'
+const {meta}=data
+const local=meta.mode==='local'
+$('label').textContent='EDaya     /     '+meta.mode+'     /     '+meta.started.slice(0,10)
+$('intro').textContent=local?'One school, two local integration stacks. Staff pages in Chromium, teacher and guardian workflows through the Dart client, and authenticated API calls under load.':'Bounded read-only staging check on the demo school. Each arm uses its own pre-issued tokens.'
+function table(head,rows){
+  return '<div class="scroll"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td'+(String(x).startsWith('<span class="ts"')?' class="bar"':'')+'>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
+const pair=(r,field)=>fmt(r.ts[field])+' / '+fmt(r.rust[field])
+const bar=(a,b)=>[a,b].map((n,i)=>'<span class="'+(i?'rust':'ts')+'" style="width:'+(n?100*n/Math.max(a,b):0)+'%"></span>').join('')
+function delta(a,b){
+  if(!(a>0&&b>0))return '—'
+  const diff=(b/a-1)*100
+  return '<span class="'+(diff<0?'good':'bad')+'">'+(diff>0?'+':'')+fmt(diff)+'%</span>'
+}
+const pane=(title,sub,body)=>'<section><h2>'+title+'</h2><p>'+sub+'</p>'+body+'</section>'
+function render(metric){
+  for(const button of document.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.textContent===metric))
+  const latency=(rows,bytes=false)=>table(['Workflow','V1 ms','Rust ms','Relative within row','Rust Δ','Successes¹','Failures¹',...(bytes?['Body bytes¹']:[])],rows.map(r=>{
+    const a=r.ts[metric],b=r.rust[metric]
+    const diff=bytes&&JSON.stringify(r.ts.marks)!==JSON.stringify(r.rust.marks)
+    return [r.name+(diff?' <span class="warn">data differs</span>':''),fmt(a),fmt(b),a&&b?bar(a,b):'—',r.ts.failed||r.rust.failed||diff?'—':delta(a,b),pair(r,'ok'),pair(r,'failed'),...(bytes?[pair(r,'bytes')]:[])]
+  }))
+  const tile=(label,r,field,unit)=>'<div class="tile"><div class="tag">'+label+'</div><strong>'+pair(r,field)+'</strong><small>V1 / Rust · '+unit+'</small></div>'
+  const page=data.web[0]
+  const peak=data.load.at(-1)
+  const failures=[...data.web,...data.mobile,...data.api,...data.load,...data.scale,...data.register].reduce((n,x)=>n+x.ts.failed+x.rust.failed,0)
+  let html='<div class="tiles">'+(page?tile('First dashboard',page,'p50','median ms'):'')+tile('All API calls',data.all,'p50','median ms')+(peak?tile(peak.c+' in flight',peak,'rps','successful requests/s'):'')+'</div>'
+  html+='<aside>¹ Paired values show V1 first, then Rust. Negative latency change means Rust finished sooner. Each bar is scaled to its own row. '+fmt(failures)+' failed samples. '+(metric==='p99'?'p99 requires at least 100 successes.':'Short series have noisy tails. Summary cards always show medians and throughput.')+'</aside>'
+  if(data.range[1]>meta.cores*2)html+='<aside><b>Shared machine under heavy load.</b> During API tests the one-minute system load at the start of each block ranged from '+fmt(data.range[0])+' to '+fmt(data.range[1])+' on '+meta.cores+' cores. Use the paired results below to check consistency. Absolute timings and tail latency are sensitive to other work on the machine.</aside>'
+  if(page)html+=pane('Staff webapp','Full navigation to visible content, including session restoration and data loading. Each round begins with a clean browser context and existing sign-in cookies. Subsequent pages can reuse static assets.',latency(data.web))
+  if(data.mobile.length)html+=pane('Mobile client','Each journey includes three sequential calls with a reused Dart HTTP client. Validation requires two teacher events and five student events. Teacher opens assignments, roster and a two-day timetable. Guardian opens children, home and timetable. Device rendering and login are excluded.',latency(data.mobile))
+  html+=pane('Individual API operations','One request at a time. Timed through receipt of the entire body. Validation and parsing by the benchmark are excluded. Body sizes are median decoded bytes. A data flag indicates different result counts.',latency(data.api,true))
+  if(peak){
+    html+=pane('Concurrency','Closed loop with one synthetic school and three identities. Each level has two blocks per backend in opposite order. Throughput includes only successful responses. Mixed reads cover '+data.mix.join(', ')+'.',
+      table(['In flight','V1 req/s','Rust req/s','Throughput','V1 '+metric+' ms','Rust '+metric+' ms','Attempts¹','Failures¹'],data.load.map(r=>[r.c,fmt(r.ts.rps),fmt(r.rust.rps),bar(r.ts.rps,r.rust.rps),fmt(r.ts[metric]),fmt(r.rust[metric]),pair(r,'n'),pair(r,'failed')]))+
+      '<details><summary>Process observations</summary><p>CPU milliseconds per attempt and largest end-of-block resident set in MiB, including child processes. Short blocks and shared pages limit precision. Local runtime overhead is included.</p>'+
+      table(['In flight','V1 CPU','Rust CPU','V1 RSS','Rust RSS'],data.load.map(r=>[r.c,fmt(r.ts.cpu),fmt(r.rust.cpu),fmt(r.ts.rss),fmt(r.rust.rss)]))+'</details>')
+  }
+  if(data.scale.length)html+=pane('Directory size','The roster remains at 30 enrolled students. Additional records use the student registration command without classroom enrollment. Directory queries keep the same first-page limit and search term.',latency([...data.scale,...data.register],true))
+  const matched=[...data.web,...data.mobile,...data.api].map(r=>{
+    const pairs=r.ts.medians.map((ts,i)=>[ts,r.rust.medians[i]]).filter(([a,b])=>a>0&&b>0)
+    const wins=pairs.filter(([a,b])=>a>b).length
+    const ratios=pairs.map(([a,b])=>b/a).sort((a,b)=>a-b)
+    return [r.name,pairs.length,wins,fmt(ratios[0]),fmt(ratios.at(-1))]
+  })
+  html+=pane('Consistency across pairs','A pair is one browser or mobile round, or the two medians from the same API block. The last columns give the smallest and largest Rust / V1 latency ratio. Values below 1 favor Rust. A range spanning 1 signals a reversal.',table(['Task','Valid pairs','Rust faster','Low ratio','High ratio'],matched))
+  const errors=[...data.web,...data.mobile,...data.api,...data.load,...data.scale,...data.register].filter(r=>r.ts.failed||r.rust.failed)
+  if(errors.length) html+=pane('Failed samples','Failures contribute to error counts and elapsed time. Latency percentiles use successes only.', table(['Task','V1 error counts','Rust error counts'],errors.map(r=>[r.name??r.c+' in flight',JSON.stringify(r.ts.errors),JSON.stringify(r.rust.errors)])))
+  let notes='<ul><li>Median p50 and nearest-rank p95 and p99. One preflight pass precedes the API samples. The backend order reverses between blocks. The combined API median weights each operation equally by attempt count.</li>'
+  if(local)notes+='<li>V1 runs Bun '+meta.bun+' with PGlite. Rust uses the release WASM fixture via Miniflare, a Node HTTP bridge and SQLite Durable Objects. Both run on loopback. The host is shared. API block starts saw one-minute system load from '+data.range.map(fmt).join(' to ')+'.</li><li>Both seeders populate Cocody independently. Staff membership, calendar, history, photos and response sizes may differ. Matching counts alone cannot establish full response equivalence.</li><li>Warm services throughout. No production network, cold Worker starts, hosted PostgreSQL, billing or deployment cost was measured.</li><li>Chromium '+data.chromium+' · '+meta.dart+' · '+meta.cpu+' · '+meta.memoryGiB+' GiB · Node '+meta.node+'</li>'
+  html+=pane('Reading the results','Use the series to choose follow-up tests. Small differences may reflect run-to-run variation.',notes+'</ul>')
+  $('result').innerHTML=html
+}
+$('selector').onclick=e=>{if(e.target.tagName==='BUTTON')render(e.target.textContent)}
+render('p50')
+</script>
+</html>

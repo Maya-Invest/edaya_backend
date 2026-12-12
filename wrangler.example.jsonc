@@ -1,0 +1,67 @@
+{
+  "name": "edaya-backend-rust",
+  "main": "build/index.js",
+  "compatibility_date": "2026-10-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "build": {
+    "command": "worker-build --release --no-opt . --locked"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SCHOOLS",
+        "class_name": "School"
+      },
+      {
+        "name": "PLATFORM",
+        "class_name": "Platform"
+      },
+      {
+        "name": "IDENTITY_DB",
+        "class_name": "Identity"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "School",
+        "Platform",
+        "Identity"
+      ]
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "edaya-private-files"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "vars": {
+    "EDAYA_ISSUER": "https://api.example.invalid",
+    "EDAYA_AUDIENCE": "https://api.example.invalid",
+    "EDAYA_PUBLIC_ORIGIN": "https://api.example.invalid",
+    "EDAYA_ORIGINS": "https://staff.example.invalid,https://admin.example.invalid",
+    "EDAYA_PHONE_METHODS": "{\"business\":[],\"invitation\":[]}",
+    "ACCOUNT_SECURITY_KEY_VERSION": "v1",
+    "AUTH_TERMS_MODE": "live",
+    "ALLOW_PUBLIC_ACCOUNT_REGISTRATION": "false",
+    "WEBAPP_ORIGIN": "https://staff.example.invalid",
+    "EMAIL_FROM": "noreply@example.invalid"
+  },
+  "browser": {
+    "binding": "BROWSER"
+  },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ]
+}

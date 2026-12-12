@@ -1,0 +1,99 @@
+use super::{Sql, Store, encode};
+use edaya_application::scheduling::Scheduling;
+use edaya_domain::{calendar::LessonSession, scheduling::*, *};
+impl<D: Sql> Scheduling for Store<D> {
+    fn lessons_between(&self, start: Instant, end: Instant) -> Result<Vec<LessonSession>> {
+        self.query("SELECT doc FROM lessons WHERE julianday(doc->>'$.startsAt')<julianday(?2) AND julianday(doc->>'$.endsAt')>julianday(?1) ORDER BY id",&[&start.to_rfc3339(),&end.to_rfc3339()])
+    }
+    fn assessments_between(&self, start: Instant, end: Instant) -> Result<Vec<assessments::Sheet>> {
+        self.query("SELECT doc FROM assessment_events WHERE julianday(doc->>'$.startsAt')<julianday(?2) AND julianday(doc->>'$.endsAt')>julianday(?1) ORDER BY id",&[&start.to_rfc3339(),&end.to_rfc3339()])
+    }
+    fn protected_sessions(&self, ids: &[LessonId]) -> Result<Vec<LessonId>> {
+        self.query("SELECT json_quote(value) AS doc FROM json_each(?1) AS candidate WHERE
+           EXISTS(SELECT 1 FROM attendance_sheets WHERE doc->>'$.lessonSessionId'=candidate.value)
+        OR EXISTS(SELECT 1 FROM class_subject_progress WHERE lesson=candidate.value)
+        OR EXISTS(SELECT 1 FROM assessment_events WHERE doc->>'$.lessonSessionId'=candidate.value)
+        OR EXISTS(SELECT 1 FROM incidents WHERE lesson=candidate.value)
+        OR EXISTS(SELECT 1 FROM staff_assignments WHERE lesson=candidate.value)
+        OR EXISTS(SELECT 1 FROM resource_allocations WHERE lesson=candidate.value)
+        OR EXISTS(SELECT 1 FROM teacher_workflow_states WHERE target=candidate.value)
+        OR EXISTS(SELECT 1 FROM teacher_corrections WHERE target=candidate.value OR doc->>'$.lessonSessionId'=candidate.value OR snapshot->>'$.lessonSessionId'=candidate.value)",&[&encode(&ids)?])
+    }
+    fn discard_generated(&self, ids: &[LessonId]) -> Result<()> {
+        self.0.execute("DELETE FROM lessons WHERE id IN (SELECT value FROM json_each(?)) AND doc->>'$.timetableGenerated'=1 AND doc->>'$.status'='pending' AND doc->>'$.isException'=0",&[&encode(&ids)?])
+    }
+    fn schedules(&self) -> Result<Vec<Schedule>> {
+        self.query("SELECT doc FROM schedules ORDER BY id", &[])
+    }
+    fn schedule(&self, id: &str) -> Result<Option<Schedule>> {
+        Ok(self
+            .query("SELECT doc FROM schedules WHERE id=?", &[id])?
+            .pop())
+    }
+    fn save_schedule(&self, v: &Schedule) -> Result<()> {
+        self.0.execute(
+            "INSERT INTO schedules(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",
+            &[&encode(v)?],
+        )
+    }
+    fn drop_schedule(&self, id: &str) -> Result<()> {
+        self.0.execute("DELETE FROM schedules WHERE id=?", &[id])
+    }
+
+    fn resources(&self) -> Result<Vec<Resource>> {
+        self.query("SELECT doc FROM school_resources ORDER BY id", &[])
+    }
+    fn resource(&self, id: &str) -> Result<Option<Resource>> {
+        Ok(self
+            .query("SELECT doc FROM school_resources WHERE id=?", &[id])?
+            .pop())
+    }
+    fn save_resource(&self, v: &Resource) -> Result<()> {
+        self.0.execute("INSERT INTO school_resources(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",&[&encode(v)?])
+    }
+    fn drop_resource(&self, id: &str) -> Result<()> {
+        self.0
+            .execute("DELETE FROM school_resources WHERE id=?", &[id])
+    }
+
+    fn allocations(&self) -> Result<Vec<Allocation>> {
+        self.query("SELECT doc FROM resource_allocations ORDER BY id", &[])
+    }
+    fn resource_assignment(&self, id: &str) -> Result<Option<Allocation>> {
+        Ok(self
+            .query("SELECT doc FROM resource_allocations WHERE id=?", &[id])?
+            .pop())
+    }
+    fn save_resource_assignment(&self, v: &Allocation) -> Result<()> {
+        self.0.execute("INSERT INTO resource_allocations(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",&[&encode(v)?])
+    }
+    fn drop_resource_assignment(&self, id: &str) -> Result<()> {
+        self.0
+            .execute("DELETE FROM resource_allocations WHERE id=?", &[id])
+    }
+
+    fn absences(&self) -> Result<Vec<Absence>> {
+        self.query("SELECT doc FROM teacher_absences ORDER BY id", &[])
+    }
+    fn absence(&self, id: &str) -> Result<Option<Absence>> {
+        Ok(self
+            .query("SELECT doc FROM teacher_absences WHERE id=?", &[id])?
+            .pop())
+    }
+    fn save_absence(&self, v: &Absence) -> Result<()> {
+        self.0.execute("INSERT INTO teacher_absences(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",&[&encode(v)?])
+    }
+    fn drop_absence(&self, id: &str) -> Result<()> {
+        self.0
+            .execute("DELETE FROM teacher_absences WHERE id=?", &[id])
+    }
+    fn scheduled_lesson(&self, id: &LessonId) -> Result<Option<LessonSession>> {
+        Ok(self
+            .query("SELECT doc FROM lessons WHERE id=?", &[id.as_str()])?
+            .pop())
+    }
+    fn insert_session(&self, v: &LessonSession) -> Result<()> {
+        self.0
+            .execute("INSERT INTO lessons(doc) VALUES(?)", &[&encode(v)?])
+    }
+}

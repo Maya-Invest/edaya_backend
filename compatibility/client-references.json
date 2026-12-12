@@ -1,0 +1,1983 @@
+{
+  "GET /": {},
+  "GET /.well-known/jwks.json": {},
+  "GET /auth/edaya/methods": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:56",
+    "staff": "apps/webapp/src/lib/auth/login-discovery.ts:9",
+    "web-shared": "packages/web-auth/src/account-client.ts:48"
+  },
+  "GET /auth/edaya/terms": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:56",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/login_controller.dart:120",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:53",
+    "web-shared": "packages/web-auth/src/account-client.ts:37"
+  },
+  "GET /auth/edaya/whatsapp/webhook": {},
+  "GET /core/authorization/effective-grants": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/app_session_controller.dart:325",
+    "staff": "apps/webapp/src/lib/auth/bootstrap.ts:141"
+  },
+  "GET /core/authorization/permission-catalog": {
+    "admin": "apps/webadmin/src/lib/api/platform-transport.ts:16",
+    "staff": "apps/webapp/src/lib/api/staff-permission-assignments-data.ts:44"
+  },
+  "GET /core/authorization/profiles": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/app_session_controller.dart:360",
+    "staff": "apps/webapp/src/lib/auth/bootstrap.ts:111"
+  },
+  "GET /core/directory/class-roster/member-ids": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/students/class-students-page.svelte.ts:69"
+  },
+  "GET /core/directory/guardians": {
+    "staff": "apps/webapp/src/lib/api/browser-transport.ts:40"
+  },
+  "GET /core/directory/staff": {
+    "staff": "apps/webapp/src/lib/api/browser-transport.ts:40"
+  },
+  "GET /core/directory/students": {
+    "staff": "apps/webapp/src/lib/api/browser-transport.ts:40"
+  },
+  "GET /core/directory/teachers": {
+    "staff": "apps/webapp/src/lib/api/browser-transport.ts:40"
+  },
+  "GET /core/entities/academic-disciplines/{id}": {},
+  "GET /core/entities/academic-periods/{id}": {
+    "guardian": "apps/guardian/lib/features/scolarite/report_card_controller.dart:185",
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:160"
+  },
+  "GET /core/entities/academic-years/{id}": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:135"
+  },
+  "GET /core/entities/account-invitations/{id}": {},
+  "GET /core/entities/announcement-targets/{id}": {},
+  "GET /core/entities/announcements/{id}": {},
+  "GET /core/entities/assessment-results/{id}": {
+    "guardian": "apps/guardian/lib/features/scolarite/legacy_result_link.dart:72"
+  },
+  "GET /core/entities/assessments/{id}": {
+    "guardian": "apps/guardian/lib/features/calendar/session_detail_controller.dart:292",
+    "staff": "apps/webapp/src/lib/api/mutations/evaluation.mutations.ts:93",
+    "teacher": "apps/teacher/lib/features/evaluations/gradebook_marks_view.dart:153"
+  },
+  "GET /core/entities/attachments/{id}": {},
+  "GET /core/entities/attendance-records/{id}": {
+    "staff": "apps/webapp/src/lib/smart-components/attendance-review/attendance-review-state.svelte.ts:13"
+  },
+  "GET /core/entities/attendance-sheets/{id}": {
+    "staff": "apps/webapp/src/lib/api/attendance-data.ts:159"
+  },
+  "GET /core/entities/calendar-events/{id}": {
+    "staff": "apps/webapp/src/routes/(app)/school/calendar/lib/calendar-mutations.ts:140"
+  },
+  "GET /core/entities/catalog-services/{id}": {},
+  "GET /core/entities/class-groups/{id}": {
+    "guardian": "apps/guardian/lib/features/scolarite/grades_data.dart:68",
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:291",
+    "teacher": "apps/teacher/lib/features/classes/live_roster_controller.dart:113"
+  },
+  "GET /core/entities/class-subject-matters/{id}": {},
+  "GET /core/entities/class-subject-progress/{id}": {},
+  "GET /core/entities/class-subjects/{id}": {
+    "guardian": "apps/guardian/lib/features/scolarite/legacy_result_link.dart:81",
+    "staff": "apps/webapp/src/lib/api/mutations/subject-matter.mutations.ts:35",
+    "teacher": "apps/teacher/lib/features/evaluations/live_marks_controller.dart:227"
+  },
+  "GET /core/entities/disciplinary-actions/{id}": {},
+  "GET /core/entities/document-issuances/{id}": {},
+  "GET /core/entities/enrollments/{id}": {},
+  "GET /core/entities/grade-levels/{id}": {
+    "guardian": "apps/guardian/lib/features/scolarite/grades_data.dart:69",
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/levels/grade-levels-page.svelte.ts:106"
+  },
+  "GET /core/entities/grade-scales/{id}": {},
+  "GET /core/entities/guardian-links/{id}": {},
+  "GET /core/entities/guardians/{id}": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/account_profile_data.dart:13",
+    "staff": "apps/webapp/src/lib/api/account-data.ts:41"
+  },
+  "GET /core/entities/incidents/{id}": {
+    "staff": "apps/webapp/src/lib/api/school-life-data.ts:311",
+    "teacher": "apps/teacher/lib/features/classes/new_record_form.dart:186"
+  },
+  "GET /core/entities/lesson-sessions/{id}": {
+    "guardian": "apps/guardian/lib/features/calendar/session_detail_controller.dart:296",
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:63",
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:59",
+    "teacher": "apps/teacher/lib/features/calendar/live_calendar_controller.dart:307"
+  },
+  "GET /core/entities/message-deliveries/{id}": {
+    "staff": "apps/webapp/src/routes/(app)/account/inbox/lib/inbox-queries.ts:28"
+  },
+  "GET /core/entities/payments/{id}": {},
+  "GET /core/entities/period-definitions/{id}": {},
+  "GET /core/entities/placement-statuses/{id}": {},
+  "GET /core/entities/report-modules/{id}": {},
+  "GET /core/entities/resource-assignments/{id}": {},
+  "GET /core/entities/resources/{id}": {},
+  "GET /core/entities/results/{id}": {
+    "guardian": "apps/guardian/lib/features/scolarite/legacy_result_link.dart:71",
+    "staff": "apps/webapp/src/lib/api/report-cards-data.ts:265"
+  },
+  "GET /core/entities/schedules/{id}": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:215"
+  },
+  "GET /core/entities/school-notification-templates/{id}": {},
+  "GET /core/entities/schools/{id}": {
+    "staff": "apps/webapp/src/lib/api/school-data.ts:81",
+    "teacher": "apps/teacher/lib/features/context/teacher_context_controller.dart:409"
+  },
+  "GET /core/entities/staff-assignments/{id}": {},
+  "GET /core/entities/staff-manual-permission-assignments/{id}": {},
+  "GET /core/entities/staff-members/{id}": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/account_profile_data.dart:32",
+    "staff": "apps/webapp/src/lib/api/account-data.ts:65"
+  },
+  "GET /core/entities/staff-permission-assignments/{id}": {},
+  "GET /core/entities/staff-permission-profile-bindings/{id}": {},
+  "GET /core/entities/staff-permission-profiles/{id}": {},
+  "GET /core/entities/staff-permission-scope-defaults/{id}": {},
+  "GET /core/entities/staff-roles/{id}": {},
+  "GET /core/entities/student-academic-year-profiles/{id}": {},
+  "GET /core/entities/student-charges/{id}": {
+    "guardian": "apps/guardian/lib/features/fees/fee_detail_controller.dart:39"
+  },
+  "GET /core/entities/student-disciplinary-actions/{id}": {},
+  "GET /core/entities/student-health-profiles/{id}": {},
+  "GET /core/entities/student-incident-involvements/{id}": {},
+  "GET /core/entities/student-notes/{id}": {},
+  "GET /core/entities/student-photo-submissions/{id}": {},
+  "GET /core/entities/student-service-enrollments/{id}": {
+    "staff": "apps/webapp/src/routes/(app)/finance/billing/billing-page.svelte.ts:52"
+  },
+  "GET /core/entities/student-year-accounts/{id}": {},
+  "GET /core/entities/students/{id}": {
+    "staff": "apps/webapp/src/lib/api/announcements-data.ts:137",
+    "teacher": "apps/teacher/lib/features/report_cards/live_report_cards_controller.dart:379"
+  },
+  "GET /core/entities/subject-categories/{id}": {},
+  "GET /core/entities/subject-enrollments/{id}": {},
+  "GET /core/entities/subject-matters/{id}": {},
+  "GET /core/entities/subjects/{id}": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/subjects/lib/subjects-queries.ts:22",
+    "teacher": "apps/teacher/lib/features/evaluations/live_marks_controller.dart:229"
+  },
+  "GET /core/entities/teacher-academic-year-profiles/{id}": {},
+  "GET /core/entities/teacher-assignments/{id}": {},
+  "GET /core/entities/teacher-unavailabilities/{id}": {},
+  "GET /core/entities/teachers/{id}": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/account_profile_data.dart:41",
+    "staff": "apps/webapp/src/lib/api/teachers-data.ts:124",
+    "teacher": "apps/teacher/lib/features/account/teacher_portrait.dart:59"
+  },
+  "GET /core/files/memory/{storageKey}": {},
+  "GET /core/files/{attachmentId}/content": {},
+  "GET /core/files/{attachmentId}/download-url": {
+    "guardian": "apps/guardian/lib/features/scolarite/report_card_controller.dart:108",
+    "mobile-shared": "packages/edaya_shared/lib/src/ui/person_avatar.dart:96",
+    "teacher": "apps/teacher/lib/features/signature/teacher_signature_controller.dart:112"
+  },
+  "GET /core/guardian/calendar/occurrence": {
+    "guardian": "apps/guardian/lib/features/calendar/session_detail_controller.dart:106"
+  },
+  "GET /core/guardian/child-choices": {
+    "guardian": "apps/guardian/lib/features/context/child_picker.dart:85"
+  },
+  "GET /core/guardian/child/papers": {
+    "guardian": "apps/guardian/lib/features/child_profile/child_profile_controller.dart:184"
+  },
+  "GET /core/guardian/child/photo": {
+    "guardian": "apps/guardian/lib/features/child_profile/child_profile_controller.dart:148"
+  },
+  "GET /core/guardian/feedback/campaigns": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/family_feedback.dart:291"
+  },
+  "GET /core/guardian/fees/summary": {
+    "guardian": "apps/guardian/lib/features/fees/fees_controller.dart:181"
+  },
+  "GET /core/guardian/home/highlights": {
+    "guardian": "apps/guardian/lib/features/home/dashboard_controller.dart:175"
+  },
+  "GET /core/guardian/payment": {
+    "guardian": "apps/guardian/lib/features/fees/payment_detail_controller.dart:72"
+  },
+  "GET /core/guardian/results/overview": {
+    "guardian": "apps/guardian/lib/features/scolarite/period_results_controller.dart:95"
+  },
+  "GET /core/guardian/results/subject": {
+    "guardian": "apps/guardian/lib/features/scolarite/period_results_controller.dart:97"
+  },
+  "GET /core/guardian/settlements": {
+    "guardian": "apps/guardian/lib/features/fees/fees_controller.dart:202"
+  },
+  "GET /core/inbox/deliveries": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/recipient_inbox_controller.dart:167"
+  },
+  "GET /core/inbox/unread-conversations": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/recipient_inbox_controller.dart:124"
+  },
+  "GET /core/inbox/unresolved-count": {
+    "staff": "apps/webapp/src/lib/shell/message-count.svelte.ts:35"
+  },
+  "GET /core/me/messaging": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/business_preferences_page.dart:86"
+  },
+  "GET /core/onboarding/account-status": {
+    "staff": "apps/webapp/src/lib/onboarding/sync-account-status.ts:7"
+  },
+  "GET /core/onboarding/datasets": {},
+  "GET /core/onboarding/datasets/{id}/{version}": {},
+  "GET /core/onboarding/structure-templates": {},
+  "GET /core/platform-users": {
+    "admin": "apps/webadmin/src/routes/users/state.svelte.ts:36"
+  },
+  "GET /core/platform/me": {
+    "admin": "apps/webadmin/src/lib/api/client.ts:36"
+  },
+  "GET /core/reports/class-roster": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/report-cards/lib/report-cards-queries.ts:23",
+    "teacher": "apps/teacher/lib/features/report_cards/live_report_cards_controller.dart:138"
+  },
+  "GET /core/s2s-clients": {},
+  "GET /core/service-accounts": {},
+  "GET /core/staff/feedback/campaigns": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:173"
+  },
+  "GET /core/staff/feedback/history": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-history.svelte.ts:23"
+  },
+  "GET /core/staff/feedback/history/export": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-history.svelte.ts:27"
+  },
+  "GET /core/staff/feedback/options": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:182"
+  },
+  "GET /core/staff/feedback/teacher-targets": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:194"
+  },
+  "GET /core/staff/incidents/lesson-options": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/events-page.svelte.ts:26"
+  },
+  "GET /core/students/history/attendance": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/attendance/student-attendance-tab.svelte.ts:14"
+  },
+  "GET /core/students/history/grades": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/grades/student-grades-tab.svelte.ts:14"
+  },
+  "GET /core/teacher/feedback/summaries": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/family_feedback.dart:347"
+  },
+  "GET /core/teacher/home/daily-attendance-status": {
+    "teacher": "apps/teacher/lib/features/home/workspace_home.dart:84"
+  },
+  "GET /core/teacher/incidents": {
+    "teacher": "apps/teacher/lib/features/classes/teacher_discipline_page.dart:118"
+  },
+  "GET /core/teacher/incidents/detail": {
+    "teacher": "apps/teacher/lib/features/classes/teacher_discipline_page.dart:66"
+  },
+  "GET /core/teacher/logbook": {
+    "teacher": "apps/teacher/lib/features/teaching/teaching_data.dart:202"
+  },
+  "GET /core/teachers/{teacherId}/quick-login-code": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/[[id]]/(tabs)/profile/teacher-quick-login-state.svelte.ts:49"
+  },
+  "GET /public/me/invitations": {
+    "guardian": "apps/guardian/lib/features/waiting/waiting_for_students_controller.dart:73"
+  },
+  "PATCH /core/service-accounts/{id}": {},
+  "POST /auth/edaya/access-token": {
+    "admin": "apps/webadmin/src/lib/api/client.ts:19",
+    "mobile-shared": "packages/edaya_shared/lib/src/access/school_client.dart:48",
+    "staff": "apps/webapp/src/lib/auth/bearer-fetch.ts:9"
+  },
+  "POST /auth/edaya/identifiers/messaging-primary": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/account_security_page.dart:176",
+    "staff": "apps/webapp/src/lib/smart-components/account-security/security-page.svelte.ts:137",
+    "web-shared": "packages/web-auth/src/account-client.ts:59"
+  },
+  "POST /auth/edaya/identifiers/start": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/account_security_page.dart:118",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:242",
+    "web-shared": "packages/web-auth/src/account-client.ts:58"
+  },
+  "POST /auth/edaya/identifiers/unlink": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/account_security_page.dart:192",
+    "staff": "apps/webapp/src/lib/smart-components/account-security/security-page.svelte.ts:158",
+    "web-shared": "packages/web-auth/src/account-client.ts:60"
+  },
+  "POST /auth/edaya/notification-language": {
+    "staff": "apps/webapp/src/lib/smart-components/account-notifications/notification-language.svelte.ts:46",
+    "web-shared": "packages/web-auth/src/account-client.ts:40"
+  },
+  "POST /auth/edaya/notification-language/select": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/business_preferences_page.dart:108",
+    "staff": "apps/webapp/src/lib/smart-components/account-notifications/notification-language.svelte.ts:68",
+    "web-shared": "packages/web-auth/src/account-client.ts:41"
+  },
+  "POST /auth/edaya/otp/resend": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:232",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/account_security_page.dart:160",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:249",
+    "web-shared": "packages/web-auth/src/account-client.ts:50"
+  },
+  "POST /auth/edaya/otp/start": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:135",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/login_controller.dart:308",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:242",
+    "web-shared": "packages/web-auth/src/account-client.ts:51"
+  },
+  "POST /auth/edaya/otp/status": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:200",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/otp_delivery_state.dart:250",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:210",
+    "web-shared": "packages/web-auth/src/account-client.ts:49"
+  },
+  "POST /auth/edaya/otp/verify": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:152",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/account_security_page.dart:117",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:124",
+    "web-shared": "packages/web-auth/src/account-client.ts:53"
+  },
+  "POST /auth/edaya/recovery": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:182",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:127",
+    "web-shared": "packages/web-auth/src/account-client.ts:55"
+  },
+  "POST /auth/edaya/registration/complete": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:163",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/login_controller.dart:434",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:90",
+    "web-shared": "packages/web-auth/src/account-client.ts:52"
+  },
+  "POST /auth/edaya/security": {
+    "admin": "apps/webadmin/src/routes/account/state.svelte.ts:17",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/account_security_page.dart:63",
+    "staff": "apps/webapp/src/lib/smart-components/account-security/security-page.svelte.ts:63",
+    "web-shared": "packages/web-auth/src/account-client.ts:38"
+  },
+  "POST /auth/edaya/session": {
+    "admin": "apps/webadmin/src/lib/api/client.ts:35",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/app_session_controller.dart:149",
+    "staff": "apps/webapp/src/lib/auth/bootstrap.ts:297",
+    "web-shared": "packages/web-auth/src/account-client.ts:43"
+  },
+  "POST /auth/edaya/sign-out": {
+    "admin": "apps/webadmin/src/lib/api/client.ts:38",
+    "guardian": "apps/guardian/lib/features/account/account_controller.dart:45",
+    "mobile-shared": "packages/edaya_shared/lib/src/common/widgets/account_sheet_body.dart:90",
+    "staff": "apps/webapp/src/lib/auth/invitation-claims.ts:10",
+    "teacher": "apps/teacher/lib/features/account/account_page.dart:108",
+    "web-shared": "packages/web-auth/src/account-client.ts:46"
+  },
+  "POST /auth/edaya/sign-out-all": {},
+  "POST /auth/edaya/teacher-code": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/auth/login_controller.dart:231"
+  },
+  "POST /auth/edaya/totp/confirm": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:178",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:126",
+    "web-shared": "packages/web-auth/src/account-client.ts:57"
+  },
+  "POST /auth/edaya/totp/disable": {
+    "web-shared": "packages/web-auth/src/account-client.ts:42"
+  },
+  "POST /auth/edaya/totp/enroll": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:92",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:122",
+    "web-shared": "packages/web-auth/src/account-client.ts:56"
+  },
+  "POST /auth/edaya/totp/verify": {
+    "admin": "apps/webadmin/src/routes/login/state.svelte.ts:183",
+    "staff": "apps/webapp/src/lib/smart-components/passwordless-panel/passwordless-panel-state.svelte.ts:127",
+    "web-shared": "packages/web-auth/src/account-client.ts:54"
+  },
+  "POST /auth/edaya/whatsapp/webhook": {},
+  "POST /core/authorization/scope-selections/render": {
+    "staff": "apps/webapp/src/lib/api/permission-scope-labels.ts:35"
+  },
+  "POST /core/authorization/scope/render": {
+    "staff": "apps/webapp/src/lib/api/staff-permission-assignments-data.ts:78"
+  },
+  "POST /core/commands/activate-catalog-service": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:101"
+  },
+  "POST /core/commands/add-student-involvement": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/lib/incident-detail-mutations.ts:106",
+    "teacher": "apps/teacher/lib/features/classes/new_record_form.dart:199"
+  },
+  "POST /core/commands/add-target": {
+    "staff": "apps/webapp/src/lib/modal/route-modal-catalog.ts:140"
+  },
+  "POST /core/commands/adjust-student-charge": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:18"
+  },
+  "POST /core/commands/adjust-student-fee": {},
+  "POST /core/commands/allocate-account-balance": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:101"
+  },
+  "POST /core/commands/append-incident-follow-up": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:157",
+    "teacher": "apps/teacher/lib/features/classes/teacher_discipline_page.dart:181"
+  },
+  "POST /core/commands/apply-delivery-event": {},
+  "POST /core/commands/apply-disciplinary-action": {},
+  "POST /core/commands/apply-staff-permission-profile": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-profiles.mutations.ts:58"
+  },
+  "POST /core/commands/approve-assessment-marks-correction": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/evaluations-page.svelte.ts:492"
+  },
+  "POST /core/commands/approve-teacher-correction": {
+    "staff": "apps/webapp/src/routes/(app)/school/corrections/corrections-page.svelte.ts:87"
+  },
+  "POST /core/commands/archive-academic-year": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:179"
+  },
+  "POST /core/commands/archive-announcement": {
+    "staff": "apps/webapp/src/routes/(app)/school/announcements/[[id]]/components/AnnouncementDetail.svelte:91"
+  },
+  "POST /core/commands/archive-catalog-service": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:116"
+  },
+  "POST /core/commands/archive-family-feedback-campaign": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-detail-mutations.ts:192"
+  },
+  "POST /core/commands/archive-family-feedback-template": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:125"
+  },
+  "POST /core/commands/assign-fee-to-student": {},
+  "POST /core/commands/assign-resource-to-class": {},
+  "POST /core/commands/assign-resource-to-lesson-session": {},
+  "POST /core/commands/assign-staff": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-assignments.mutations.ts:49"
+  },
+  "POST /core/commands/assign-staff-permission": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-assignments.mutations.ts:42"
+  },
+  "POST /core/commands/assign-staff-to-class": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-assignments.mutations.ts:39"
+  },
+  "POST /core/commands/assign-staff-to-class-subject": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-assignments.mutations.ts:17"
+  },
+  "POST /core/commands/assign-staff-to-lesson-session": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-assignments.mutations.ts:28"
+  },
+  "POST /core/commands/assign-teacher": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/classes/classes-page.svelte.ts:217"
+  },
+  "POST /core/commands/cancel-family-feedback-campaign": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-detail-mutations.ts:184"
+  },
+  "POST /core/commands/cancel-lesson-session": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:253"
+  },
+  "POST /core/commands/cancel-payment": {},
+  "POST /core/commands/cancel-service-enrollment": {},
+  "POST /core/commands/cancel-student-charge": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:61"
+  },
+  "POST /core/commands/cancel-student-fee": {},
+  "POST /core/commands/clear-school-issuance-asset": {
+    "staff": "apps/webapp/src/lib/api/mutations/issuance-asset.mutations.ts:88"
+  },
+  "POST /core/commands/clear-teacher-signature": {
+    "teacher": "apps/teacher/lib/features/signature/teacher_signature_controller.dart:252"
+  },
+  "POST /core/commands/close-enrollment": {
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:103"
+  },
+  "POST /core/commands/close-family-feedback-campaign": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-detail-mutations.ts:180"
+  },
+  "POST /core/commands/complete-assessment": {
+    "staff": "apps/webapp/src/lib/api/mutations/evaluation.mutations.ts:167",
+    "teacher": "apps/teacher/lib/features/evaluations/live_evaluations_controller.dart:557"
+  },
+  "POST /core/commands/complete-profile-photo-upload": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/profile_photo/profile_photo_upload.dart:91",
+    "staff": "apps/webapp/src/lib/api/profile-photo-upload.ts:67"
+  },
+  "POST /core/commands/complete-school-issuance-asset-upload": {
+    "staff": "apps/webapp/src/lib/api/mutations/issuance-asset.mutations.ts:60"
+  },
+  "POST /core/commands/complete-teacher-signature-upload": {
+    "teacher": "apps/teacher/lib/features/signature/teacher_signature_controller.dart:212"
+  },
+  "POST /core/commands/configure-academic-discipline": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:53"
+  },
+  "POST /core/commands/configure-class-subject-timetable": {},
+  "POST /core/commands/configure-disciplinary-action": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/other/discipline/discipline-page.svelte.ts:122"
+  },
+  "POST /core/commands/configure-grade-level": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/levels/grade-levels-page.svelte.ts:167"
+  },
+  "POST /core/commands/configure-grade-scale": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/grade-scales/grade-scales-page.svelte.ts:102"
+  },
+  "POST /core/commands/configure-grading": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/levels/components/GradeLevelFormModal.svelte:150"
+  },
+  "POST /core/commands/configure-period-definition": {
+    "staff": "apps/webapp/src/lib/api/mutations/period-definition.mutations.ts:54"
+  },
+  "POST /core/commands/configure-permission-profile": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-profiles.mutations.ts:25"
+  },
+  "POST /core/commands/configure-placement-status": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:55"
+  },
+  "POST /core/commands/configure-report-modules": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/subjects/subjects-page.svelte.ts:49"
+  },
+  "POST /core/commands/configure-report-settings": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/subjects/subjects-page.svelte.ts:54"
+  },
+  "POST /core/commands/configure-resource": {},
+  "POST /core/commands/configure-staff-permission-scope-defaults": {
+    "staff": "apps/webapp/src/routes/(app)/school/staff/staff-page.svelte.ts:540"
+  },
+  "POST /core/commands/configure-staff-role": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:56"
+  },
+  "POST /core/commands/configure-subject": {
+    "staff": "apps/webapp/src/lib/subjects/create-subject-for-class.ts:38"
+  },
+  "POST /core/commands/configure-subject-category": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/other/subject-categories/subject-categories-page.svelte.ts:110"
+  },
+  "POST /core/commands/configure-subject-matter": {
+    "staff": "apps/webapp/src/lib/api/mutations/subject-matter.mutations.ts:112"
+  },
+  "POST /core/commands/correct-attendance-mark": {
+    "staff": "apps/webapp/src/lib/api/attendance-call.ts:78"
+  },
+  "POST /core/commands/correct-document-issuance": {},
+  "POST /core/commands/correct-human-identifier": {
+    "staff": "apps/webapp/src/lib/smart-components/human-identifier/identifier-correction-state.svelte.ts:36"
+  },
+  "POST /core/commands/create-academic-period": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:80"
+  },
+  "POST /core/commands/create-academic-year": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:70"
+  },
+  "POST /core/commands/create-announcement": {
+    "staff": "apps/webapp/src/routes/(app)/school/announcements/components/AnnouncementFormModal.svelte:63"
+  },
+  "POST /core/commands/create-assessment": {
+    "staff": "apps/webapp/src/lib/api/mutations/evaluation.mutations.ts:53",
+    "teacher": "apps/teacher/lib/features/evaluations/live_evaluations_controller.dart:507"
+  },
+  "POST /core/commands/create-calendar-event": {
+    "staff": "apps/webapp/src/routes/(app)/school/calendar/components/CalendarEventFormModal.svelte:180"
+  },
+  "POST /core/commands/create-catalog-service": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:47"
+  },
+  "POST /core/commands/create-class-group": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:209"
+  },
+  "POST /core/commands/create-family-feedback-campaign": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:279"
+  },
+  "POST /core/commands/create-family-feedback-template": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:81"
+  },
+  "POST /core/commands/create-fee": {},
+  "POST /core/commands/create-grade-scale": {},
+  "POST /core/commands/create-profile-photo-upload": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/profile_photo/profile_photo_upload.dart:53",
+    "staff": "apps/webapp/src/lib/api/profile-photo-upload.ts:47"
+  },
+  "POST /core/commands/create-schedule": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:97"
+  },
+  "POST /core/commands/create-school-issuance-asset-upload": {
+    "staff": "apps/webapp/src/lib/api/mutations/issuance-asset.mutations.ts:44"
+  },
+  "POST /core/commands/create-student-note": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:487"
+  },
+  "POST /core/commands/create-teacher-signature-upload": {
+    "teacher": "apps/teacher/lib/features/signature/teacher_signature_controller.dart:179"
+  },
+  "POST /core/commands/edit-teacher-incident": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:156",
+    "teacher": "apps/teacher/lib/features/classes/teacher_discipline_page.dart:169"
+  },
+  "POST /core/commands/enroll-student": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/students/lib/class-students-list-mutations.ts:41"
+  },
+  "POST /core/commands/enroll-student-in-service": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:135"
+  },
+  "POST /core/commands/enroll-students-in-service": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:157"
+  },
+  "POST /core/commands/generate-class-group-timetable": {
+    "staff": "apps/webapp/src/lib/api/mutations/timetable-generation.client.ts:29"
+  },
+  "POST /core/commands/generate-report-card-result": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/report-cards/report-cards-page.svelte.ts:150"
+  },
+  "POST /core/commands/generate-school-timetable": {
+    "staff": "apps/webapp/src/lib/api/mutations/timetable-generation.client.ts:30"
+  },
+  "POST /core/commands/get-auto-billing-options": {
+    "staff": "apps/webapp/src/routes/(app)/finance/fees/lib/auto-billing-state.svelte.ts:44"
+  },
+  "POST /core/commands/get-fee-auto-billing": {
+    "staff": "apps/webapp/src/routes/(app)/finance/fees/lib/auto-billing-state.svelte.ts:67"
+  },
+  "POST /core/commands/graduate-student": {
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:82"
+  },
+  "POST /core/commands/link-actor-subject": {},
+  "POST /core/commands/link-guardian-to-student": {
+    "staff": "apps/webapp/src/lib/guardians/register-and-link-guardian.ts:63"
+  },
+  "POST /core/commands/list-class-subject-assessment-results-for-period": {},
+  "POST /core/commands/manage-student-subject-enrollments": {
+    "staff": "apps/webapp/src/lib/smart-components/subject-enrollment/subject-enrollment-state.svelte.ts:30"
+  },
+  "POST /core/commands/mark-conversation-read": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/conversation_controller.dart:162",
+    "staff": "apps/webapp/src/routes/(app)/school/messages/messages-page.svelte.ts:216"
+  },
+  "POST /core/commands/mark-delivery-read": {
+    "guardian": "apps/guardian/lib/features/inbox/message_detail_controller.dart:59",
+    "staff": "apps/webapp/src/lib/api/mutations/notifications.mutations.ts:52",
+    "teacher": "apps/teacher/lib/features/inbox/message_detail_controller.dart:57"
+  },
+  "POST /core/commands/materialize-deliveries": {},
+  "POST /core/commands/materialize-one-time-charge": {},
+  "POST /core/commands/materialize-schedule": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:113"
+  },
+  "POST /core/commands/open-family-feedback-campaign": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-detail-mutations.ts:176"
+  },
+  "POST /core/commands/preview-document": {},
+  "POST /core/commands/promote-student": {
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:59"
+  },
+  "POST /core/commands/publish-academic-period": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:183"
+  },
+  "POST /core/commands/publish-academic-year": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:175"
+  },
+  "POST /core/commands/publish-announcement": {
+    "staff": "apps/webapp/src/routes/(app)/school/announcements/[[id]]/components/AnnouncementDetail.svelte:83"
+  },
+  "POST /core/commands/publish-family-feedback-campaign": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-detail-mutations.ts:188"
+  },
+  "POST /core/commands/publish-report-card-result": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/report-cards/report-cards-page.svelte.ts:261"
+  },
+  "POST /core/commands/publish-report-comment-correction": {
+    "staff": "apps/webapp/src/routes/(app)/school/corrections/corrections-page.svelte.ts:74"
+  },
+  "POST /core/commands/publish-student-photo": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:306"
+  },
+  "POST /core/commands/record-assessment-result": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:178",
+    "staff": "apps/webapp/src/lib/api/mutations/evaluation.mutations.ts:138",
+    "teacher": "apps/teacher/lib/features/evaluations/live_marks_controller.dart:827"
+  },
+  "POST /core/commands/record-assessment-result-compliance": {
+    "staff": "apps/webapp/src/lib/api/mutations/evaluation.mutations.ts:188"
+  },
+  "POST /core/commands/record-assessment-results": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:173",
+    "teacher": "apps/teacher/lib/features/evaluations/live_marks_controller.dart:573"
+  },
+  "POST /core/commands/record-attendance-arrival": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/attendance_call.dart:10"
+  },
+  "POST /core/commands/record-attendance-departure": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/attendance_call.dart:11"
+  },
+  "POST /core/commands/record-delivery": {},
+  "POST /core/commands/record-incident": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/lib/incident-detail-mutations.ts:95",
+    "teacher": "apps/teacher/lib/features/classes/new_record_form.dart:172"
+  },
+  "POST /core/commands/record-lesson-session-progress": {},
+  "POST /core/commands/record-payment": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:186"
+  },
+  "POST /core/commands/record-progression-decision": {},
+  "POST /core/commands/refund-available-balance": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:143"
+  },
+  "POST /core/commands/register-attachment": {},
+  "POST /core/commands/register-guardian": {
+    "staff": "apps/webapp/src/lib/guardians/register-and-link-guardian.ts:38"
+  },
+  "POST /core/commands/register-push-device": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/push/push_notifications.dart:569"
+  },
+  "POST /core/commands/register-school": {},
+  "POST /core/commands/register-staff-member": {
+    "staff": "apps/webapp/src/routes/(app)/school/staff/lib/staff-detail-mutations.ts:118"
+  },
+  "POST /core/commands/register-student": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/students/lib/class-students-list-mutations.ts:34"
+  },
+  "POST /core/commands/register-teacher": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/lib/teacher-detail-mutations.ts:80"
+  },
+  "POST /core/commands/reject-assessment-marks-correction": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/evaluations-page.svelte.ts:493"
+  },
+  "POST /core/commands/reject-teacher-correction": {
+    "staff": "apps/webapp/src/routes/(app)/school/corrections/corrections-page.svelte.ts:88"
+  },
+  "POST /core/commands/relink-actor-subject": {},
+  "POST /core/commands/remove-announcement": {
+    "staff": "apps/webapp/src/routes/(app)/school/announcements/lib/announcement-detail-mutations.ts:257"
+  },
+  "POST /core/commands/remove-announcement-target": {
+    "staff": "apps/webapp/src/routes/(app)/school/announcements/lib/announcement-detail-mutations.ts:162"
+  },
+  "POST /core/commands/remove-assessment": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/evaluations-page.svelte.ts:384"
+  },
+  "POST /core/commands/remove-attachment": {},
+  "POST /core/commands/remove-class-group": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:255"
+  },
+  "POST /core/commands/remove-disciplinary-action": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/other/discipline/discipline-page.svelte.ts:153"
+  },
+  "POST /core/commands/remove-guardian": {
+    "staff": "apps/webapp/src/routes/(app)/school/guardians/lib/guardian-detail-mutations.ts:163"
+  },
+  "POST /core/commands/remove-incident": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/lib/incident-detail-mutations.ts:243"
+  },
+  "POST /core/commands/remove-resource-assignment": {},
+  "POST /core/commands/remove-staff-assignment": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-assignments.mutations.ts:65"
+  },
+  "POST /core/commands/remove-staff-member": {
+    "staff": "apps/webapp/src/routes/(app)/school/staff/lib/staff-detail-mutations.ts:240"
+  },
+  "POST /core/commands/remove-staff-permission": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-assignments.mutations.ts:61"
+  },
+  "POST /core/commands/remove-staff-permission-profile": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-profiles.mutations.ts:102"
+  },
+  "POST /core/commands/remove-student-academic-year-profile": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:107"
+  },
+  "POST /core/commands/remove-subject": {
+    "staff": "apps/webapp/src/lib/api/mutations/subject-offerings.mutations.ts:48"
+  },
+  "POST /core/commands/remove-subject-matter": {
+    "staff": "apps/webapp/src/lib/api/mutations/subject-matter.mutations.ts:147"
+  },
+  "POST /core/commands/remove-teacher": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/lib/teacher-detail-mutations.ts:225"
+  },
+  "POST /core/commands/remove-teacher-academic-year-profile": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:107"
+  },
+  "POST /core/commands/remove-teacher-assignment": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:87"
+  },
+  "POST /core/commands/render-class-logbook": {},
+  "POST /core/commands/reorder-staff-permission-profiles": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-profiles.mutations.ts:81"
+  },
+  "POST /core/commands/reply-conversation": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/conversation_controller.dart:236",
+    "staff": "apps/webapp/src/routes/(app)/school/messages/messages-page.svelte.ts:293"
+  },
+  "POST /core/commands/request-assessment-marks-correction": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/evaluations-page.svelte.ts:491"
+  },
+  "POST /core/commands/request-attendance-justification": {},
+  "POST /core/commands/request-document-issuance": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/document_issuance.dart:202",
+    "staff": "apps/webapp/src/lib/api/mutations/documents.mutations.ts:98"
+  },
+  "POST /core/commands/request-document-issuance-batch": {
+    "staff": "apps/webapp/src/lib/api/mutations/documents.mutations.ts:126"
+  },
+  "POST /core/commands/request-teacher-correction": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:26",
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/logbook/session-logbook-tab.svelte.ts:148",
+    "teacher": "apps/teacher/lib/features/classes/daily_attendance_page.dart:170"
+  },
+  "POST /core/commands/reschedule-occurrence": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:167"
+  },
+  "POST /core/commands/resend-account-invitation": {
+    "staff": "apps/webapp/src/lib/api/mutations/invitation.mutations.ts:63"
+  },
+  "POST /core/commands/reset-school-notification-templates": {},
+  "POST /core/commands/resolve-conversation": {
+    "staff": "apps/webapp/src/routes/(app)/school/messages/messages-page.svelte.ts:294"
+  },
+  "POST /core/commands/resolve-incident": {},
+  "POST /core/commands/resolve-incident-with-outcomes": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/[[id]]/components/IncidentResolveModal.svelte:142"
+  },
+  "POST /core/commands/retry-auto-billing": {
+    "staff": "apps/webapp/src/routes/(app)/finance/fees/lib/auto-billing-state.svelte.ts:103"
+  },
+  "POST /core/commands/retry-document-issuance": {
+    "staff": "apps/webapp/src/lib/api/mutations/documents.mutations.ts:148"
+  },
+  "POST /core/commands/retry-grading": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/levels/components/LevelDetails.svelte:103"
+  },
+  "POST /core/commands/reverse-allocation": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:120"
+  },
+  "POST /core/commands/reverse-payment": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:81"
+  },
+  "POST /core/commands/review-attendance-justification": {
+    "staff": "apps/webapp/src/lib/smart-components/attendance-review/attendance-review-state.svelte.ts:26"
+  },
+  "POST /core/commands/review-student-photo": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:346"
+  },
+  "POST /core/commands/revise-assessment-marks-correction": {
+    "teacher": "apps/teacher/lib/features/evaluations/live_marks_controller.dart:1034"
+  },
+  "POST /core/commands/revise-teacher-correction": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:27",
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/logbook/session-logbook-tab.svelte.ts:146",
+    "teacher": "apps/teacher/lib/features/classes/daily_attendance_page.dart:171"
+  },
+  "POST /core/commands/revoke-account-invitation": {
+    "staff": "apps/webapp/src/lib/api/mutations/invitation.mutations.ts:87"
+  },
+  "POST /core/commands/save-attendance-draft": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/attendance_call.dart:8",
+    "staff": "apps/webapp/src/lib/api/attendance-call.ts:94"
+  },
+  "POST /core/commands/save-family-feedback-theme-draft": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:330"
+  },
+  "POST /core/commands/save-schedule": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:217"
+  },
+  "POST /core/commands/save-teacher-logbook": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:25",
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/logbook/session-logbook-tab.svelte.ts:150",
+    "teacher": "apps/teacher/lib/features/session/live_session_controller.dart:854"
+  },
+  "POST /core/commands/schedule-family-feedback-campaign": {
+    "staff": "apps/webapp/src/routes/(app)/school/family-feedback/lib/family-feedback-detail-mutations.ts:172"
+  },
+  "POST /core/commands/send-account-invitation": {
+    "staff": "apps/webapp/src/lib/api/mutations/invitation.mutations.ts:31"
+  },
+  "POST /core/commands/set-class-subject-offered": {
+    "staff": "apps/webapp/src/lib/api/mutations/subject-offerings.mutations.ts:12"
+  },
+  "POST /core/commands/start-conversation": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/conversation_controller.dart:236"
+  },
+  "POST /core/commands/start-teacher-conversation": {
+    "teacher": "apps/teacher/lib/features/classes/new_record_form.dart:157"
+  },
+  "POST /core/commands/submit-assessment-marks": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/evaluations-page.svelte.ts:490"
+  },
+  "POST /core/commands/submit-attendance": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/attendance_call.dart:9",
+    "staff": "apps/webapp/src/lib/api/attendance-call.ts:92"
+  },
+  "POST /core/commands/submit-family-feedback-response": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/family_feedback.dart:328"
+  },
+  "POST /core/commands/submit-student-photo": {
+    "guardian": "apps/guardian/lib/features/child_profile/child_profile_controller.dart:275"
+  },
+  "POST /core/commands/take-over-teacher-incident": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/events-page.svelte.ts:73"
+  },
+  "POST /core/commands/transfer-student": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/enrollments/student-enrollments-tab.svelte.ts:184"
+  },
+  "POST /core/commands/unlink-actor-subject": {},
+  "POST /core/commands/unregister-push-device": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/push/push_notifications.dart:640"
+  },
+  "POST /core/commands/update-announcement": {
+    "staff": "apps/webapp/src/routes/(app)/school/announcements/components/AnnouncementFormModal.svelte:50"
+  },
+  "POST /core/commands/update-assessment": {
+    "staff": "apps/webapp/src/lib/api/mutations/evaluation.mutations.ts:110"
+  },
+  "POST /core/commands/update-catalog-service": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing.mutations.ts:78"
+  },
+  "POST /core/commands/update-class-group-configuration": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:232"
+  },
+  "POST /core/commands/update-family-feedback-campaign": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:310"
+  },
+  "POST /core/commands/update-family-feedback-template": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:109"
+  },
+  "POST /core/commands/update-guardian-profile": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/account_profile_controller.dart:239",
+    "staff": "apps/webapp/src/lib/api/mutations/notifications.mutations.ts:22"
+  },
+  "POST /core/commands/update-guardian-student-link": {
+    "staff": "apps/webapp/src/lib/smart-components/guardian-relationship/guardian-relationship-state.svelte.ts:31"
+  },
+  "POST /core/commands/update-incident": {
+    "staff": "apps/webapp/src/routes/(app)/school/events/components/IncidentFormModal.svelte:92"
+  },
+  "POST /core/commands/update-lesson-session": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:172"
+  },
+  "POST /core/commands/update-notification-contact": {
+    "staff": "apps/webapp/src/lib/api/mutations/notifications.mutations.ts:40"
+  },
+  "POST /core/commands/update-school-configuration": {
+    "staff": "apps/webapp/src/lib/api/mutations/school-timetable.mutations.ts:51"
+  },
+  "POST /core/commands/update-school-notification-configuration": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/notifications/notifications-page.svelte.ts:120"
+  },
+  "POST /core/commands/update-school-notification-templates": {},
+  "POST /core/commands/update-staff-member-profile": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/account_profile_data.dart:82",
+    "staff": "apps/webapp/src/lib/api/mutations/profile-photo.mutations.ts:47"
+  },
+  "POST /core/commands/update-staff-member-status": {
+    "staff": "apps/webapp/src/routes/(app)/school/staff/lib/staff-detail-mutations.ts:212"
+  },
+  "POST /core/commands/update-student-disciplinary-action-status": {},
+  "POST /core/commands/update-student-note": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:520"
+  },
+  "POST /core/commands/update-student-profile": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:258"
+  },
+  "POST /core/commands/update-student-status": {
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:36"
+  },
+  "POST /core/commands/update-subject": {
+    "staff": "apps/webapp/src/lib/api/mutations/subject-offerings.mutations.ts:31"
+  },
+  "POST /core/commands/update-teacher-profile": {
+    "staff": "apps/webapp/src/lib/api/mutations/profile-photo.mutations.ts:53"
+  },
+  "POST /core/commands/update-teacher-self-profile": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/account_profile_data.dart:91"
+  },
+  "POST /core/commands/update-teacher-status": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/lib/teacher-detail-mutations.ts:179"
+  },
+  "POST /core/commands/upsert-student-academic-year-profile": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:87"
+  },
+  "POST /core/commands/upsert-student-health-profile": {
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:21"
+  },
+  "POST /core/commands/upsert-teacher-academic-year-profile": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:88"
+  },
+  "POST /core/commands/validate-teacher-logbook": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/logbook/session-logbook-tab.svelte.ts:135"
+  },
+  "POST /core/commands/void-document-issuance": {
+    "staff": "apps/webapp/src/lib/api/mutations/documents.mutations.ts:170"
+  },
+  "POST /core/commands/waive-student-charge": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:40"
+  },
+  "POST /core/commands/withdraw-assessment-marks-correction": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/evaluations-page.svelte.ts:494"
+  },
+  "POST /core/commands/withdraw-student-photo-submission": {
+    "guardian": "apps/guardian/lib/features/child_profile/child_profile_controller.dart:328"
+  },
+  "POST /core/commands/withdraw-teacher-correction": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:155",
+    "staff": "apps/webapp/src/routes/(app)/school/corrections/corrections-page.svelte.ts:85"
+  },
+  "POST /core/commands/write-homeroom-report-comment": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:192",
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:125",
+    "teacher": "apps/teacher/lib/features/report_cards/live_report_cards_controller.dart:724"
+  },
+  "POST /core/commands/write-report-card-section-comments": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:199",
+    "staff": "apps/webapp/src/lib/api/mutations/student-ops.mutations.ts:154",
+    "teacher": "apps/teacher/lib/features/report_cards/live_report_cards_controller.dart:728"
+  },
+  "POST /core/entities/academic-disciplines/batch-delete": {},
+  "POST /core/entities/academic-disciplines/count": {},
+  "POST /core/entities/academic-disciplines/delete": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:72"
+  },
+  "POST /core/entities/academic-disciplines/list": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:57"
+  },
+  "POST /core/entities/academic-disciplines/one": {},
+  "POST /core/entities/academic-periods/batch-delete": {},
+  "POST /core/entities/academic-periods/batch-save": {},
+  "POST /core/entities/academic-periods/count": {},
+  "POST /core/entities/academic-periods/delete": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:171"
+  },
+  "POST /core/entities/academic-periods/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/period_results_controller.dart:55",
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:183",
+    "teacher": "apps/teacher/lib/features/evaluations/live_evaluations_controller.dart:198"
+  },
+  "POST /core/entities/academic-periods/one": {},
+  "POST /core/entities/academic-periods/save": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:161"
+  },
+  "POST /core/entities/academic-years/batch-delete": {},
+  "POST /core/entities/academic-years/batch-save": {},
+  "POST /core/entities/academic-years/count": {},
+  "POST /core/entities/academic-years/delete": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:167"
+  },
+  "POST /core/entities/academic-years/list": {
+    "guardian": "apps/guardian/lib/features/context/academic_year_controller.dart:102",
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:168",
+    "teacher": "apps/teacher/lib/features/context/academic_year_controller.dart:80"
+  },
+  "POST /core/entities/academic-years/one": {},
+  "POST /core/entities/academic-years/save": {
+    "staff": "apps/webapp/src/lib/api/mutations/academic.mutations.ts:136"
+  },
+  "POST /core/entities/account-invitations/count": {},
+  "POST /core/entities/account-invitations/list": {
+    "staff": "apps/webapp/src/lib/api/invitation-data.ts:13"
+  },
+  "POST /core/entities/account-invitations/one": {},
+  "POST /core/entities/announcement-targets/count": {},
+  "POST /core/entities/announcement-targets/list": {
+    "staff": "apps/webapp/src/lib/api/announcements-data.ts:47"
+  },
+  "POST /core/entities/announcement-targets/one": {},
+  "POST /core/entities/announcements/count": {},
+  "POST /core/entities/announcements/list": {
+    "staff": "apps/webapp/src/lib/api/announcements-data.ts:42"
+  },
+  "POST /core/entities/announcements/one": {},
+  "POST /core/entities/assessment-results/count": {},
+  "POST /core/entities/assessment-results/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/grades_data.dart:48",
+    "staff": "apps/webapp/src/lib/api/assessments-data.ts:51",
+    "teacher": "apps/teacher/lib/features/evaluations/live_evaluations_controller.dart:424"
+  },
+  "POST /core/entities/assessment-results/one": {},
+  "POST /core/entities/assessments/count": {},
+  "POST /core/entities/assessments/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/grades_data.dart:58",
+    "staff": "apps/webapp/src/lib/api/homework-data.ts:77",
+    "teacher": "apps/teacher/lib/features/evaluations/live_evaluations_controller.dart:403"
+  },
+  "POST /core/entities/assessments/one": {},
+  "POST /core/entities/attachments/count": {},
+  "POST /core/entities/attachments/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/report_card_controller.dart:152"
+  },
+  "POST /core/entities/attachments/one": {},
+  "POST /core/entities/attendance-records/count": {},
+  "POST /core/entities/attendance-records/list": {
+    "guardian": "apps/guardian/lib/features/calendar/session_detail_controller.dart:235",
+    "staff": "apps/webapp/src/lib/api/attendance-data.ts:90"
+  },
+  "POST /core/entities/attendance-records/one": {},
+  "POST /core/entities/attendance-sheets/count": {},
+  "POST /core/entities/attendance-sheets/list": {
+    "guardian": "apps/guardian/lib/features/calendar/session_detail_controller.dart:219",
+    "staff": "apps/webapp/src/lib/api/attendance-data.ts:80"
+  },
+  "POST /core/entities/attendance-sheets/one": {},
+  "POST /core/entities/calendar-events/batch-delete": {
+    "staff": "apps/webapp/src/routes/(app)/school/calendar/lib/calendar-mutations.ts:218"
+  },
+  "POST /core/entities/calendar-events/batch-save": {},
+  "POST /core/entities/calendar-events/count": {},
+  "POST /core/entities/calendar-events/delete": {
+    "staff": "apps/webapp/src/routes/(app)/school/calendar/lib/calendar-mutations.ts:432"
+  },
+  "POST /core/entities/calendar-events/list": {
+    "guardian": "apps/guardian/lib/features/calendar/calendar_controller.dart:204",
+    "staff": "apps/webapp/src/lib/api/school-life-data.ts:263"
+  },
+  "POST /core/entities/calendar-events/one": {},
+  "POST /core/entities/calendar-events/save": {
+    "staff": "apps/webapp/src/routes/(app)/school/calendar/lib/calendar-mutations.ts:155"
+  },
+  "POST /core/entities/catalog-services/count": {},
+  "POST /core/entities/catalog-services/list": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:317"
+  },
+  "POST /core/entities/catalog-services/one": {},
+  "POST /core/entities/class-groups/count": {},
+  "POST /core/entities/class-groups/list": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:224",
+    "teacher": "apps/teacher/lib/features/context/teacher_assignment_catalog.dart:155"
+  },
+  "POST /core/entities/class-groups/one": {},
+  "POST /core/entities/class-subject-matters/batch-delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:115"
+  },
+  "POST /core/entities/class-subject-matters/count": {},
+  "POST /core/entities/class-subject-matters/delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:114"
+  },
+  "POST /core/entities/class-subject-matters/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:242",
+    "staff": "apps/webapp/src/lib/api/mutations/subject-matter.mutations.ts:39",
+    "teacher": "apps/teacher/lib/features/session/live_session_controller.dart:409"
+  },
+  "POST /core/entities/class-subject-matters/one": {},
+  "POST /core/entities/class-subject-progress/count": {},
+  "POST /core/entities/class-subject-progress/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:320",
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:64",
+    "staff": "apps/webapp/src/lib/api/session-detail-data.ts:159"
+  },
+  "POST /core/entities/class-subject-progress/one": {},
+  "POST /core/entities/class-subjects/batch-delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:121"
+  },
+  "POST /core/entities/class-subjects/count": {},
+  "POST /core/entities/class-subjects/delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:120"
+  },
+  "POST /core/entities/class-subjects/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:174",
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:267",
+    "staff": "apps/webapp/src/lib/api/homework-data.ts:80",
+    "teacher": "apps/teacher/lib/features/context/teacher_assignment_catalog.dart:134"
+  },
+  "POST /core/entities/class-subjects/one": {},
+  "POST /core/entities/disciplinary-actions/count": {},
+  "POST /core/entities/disciplinary-actions/list": {
+    "staff": "apps/webapp/src/lib/api/discipline-catalog-data.ts:30"
+  },
+  "POST /core/entities/disciplinary-actions/one": {},
+  "POST /core/entities/document-issuances/count": {},
+  "POST /core/entities/document-issuances/list": {},
+  "POST /core/entities/document-issuances/one": {},
+  "POST /core/entities/enrollments/count": {
+    "staff": "apps/webapp/src/lib/api/people-data.ts:329"
+  },
+  "POST /core/entities/enrollments/list": {
+    "staff": "apps/webapp/src/lib/api/assessments-data.ts:49",
+    "teacher": "apps/teacher/lib/features/calendar/live_calendar_controller.dart:263"
+  },
+  "POST /core/entities/enrollments/one": {},
+  "POST /core/entities/grade-levels/batch-delete": {},
+  "POST /core/entities/grade-levels/batch-save": {},
+  "POST /core/entities/grade-levels/count": {},
+  "POST /core/entities/grade-levels/delete": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/levels/grade-levels-page.svelte.ts:183"
+  },
+  "POST /core/entities/grade-levels/list": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:222"
+  },
+  "POST /core/entities/grade-levels/one": {},
+  "POST /core/entities/grade-levels/save": {},
+  "POST /core/entities/grade-scales/batch-delete": {},
+  "POST /core/entities/grade-scales/batch-save": {},
+  "POST /core/entities/grade-scales/count": {},
+  "POST /core/entities/grade-scales/delete": {},
+  "POST /core/entities/grade-scales/list": {
+    "staff": "apps/webapp/src/lib/api/report-cards-data.ts:243"
+  },
+  "POST /core/entities/grade-scales/one": {},
+  "POST /core/entities/grade-scales/save": {},
+  "POST /core/entities/guardian-links/count": {},
+  "POST /core/entities/guardian-links/list": {
+    "mobile-shared": "packages/edaya_shared/lib/src/common/utils/guardian_linked_students.dart:8",
+    "staff": "apps/webapp/src/lib/api/account-data.ts:42"
+  },
+  "POST /core/entities/guardian-links/one": {},
+  "POST /core/entities/guardians/count": {
+    "staff": "apps/webapp/src/lib/api/people-data.ts:404"
+  },
+  "POST /core/entities/guardians/list": {
+    "staff": "apps/webapp/src/lib/api/announcements-data.ts:121"
+  },
+  "POST /core/entities/guardians/one": {},
+  "POST /core/entities/incidents/count": {},
+  "POST /core/entities/incidents/list": {
+    "staff": "apps/webapp/src/lib/api/school-life-data.ts:274"
+  },
+  "POST /core/entities/incidents/one": {},
+  "POST /core/entities/lesson-sessions/count": {},
+  "POST /core/entities/lesson-sessions/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:285",
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:264",
+    "staff": "apps/webapp/src/lib/api/planning-data.ts:172"
+  },
+  "POST /core/entities/lesson-sessions/one": {},
+  "POST /core/entities/message-deliveries/count": {
+    "staff": "apps/webapp/src/lib/api/notifications-inbox-data.ts:93"
+  },
+  "POST /core/entities/message-deliveries/list": {
+    "guardian": "apps/guardian/lib/features/home/home_controller.dart:223",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/recipient_inbox_controller.dart:183",
+    "staff": "apps/webapp/src/lib/api/notifications-inbox-data.ts:80"
+  },
+  "POST /core/entities/message-deliveries/one": {
+    "guardian": "apps/guardian/lib/features/inbox/message_detail_controller.dart:50",
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/recipient_inbox_controller.dart:239",
+    "teacher": "apps/teacher/lib/features/inbox/message_detail_controller.dart:48"
+  },
+  "POST /core/entities/payments/count": {},
+  "POST /core/entities/payments/list": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:339"
+  },
+  "POST /core/entities/payments/one": {},
+  "POST /core/entities/period-definitions/batch-delete": {},
+  "POST /core/entities/period-definitions/batch-save": {},
+  "POST /core/entities/period-definitions/count": {},
+  "POST /core/entities/period-definitions/delete": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/period-grid/lib/period-grid-route-mutation.ts:11"
+  },
+  "POST /core/entities/period-definitions/list": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:223"
+  },
+  "POST /core/entities/period-definitions/one": {},
+  "POST /core/entities/period-definitions/save": {},
+  "POST /core/entities/placement-statuses/batch-delete": {},
+  "POST /core/entities/placement-statuses/count": {},
+  "POST /core/entities/placement-statuses/delete": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:74"
+  },
+  "POST /core/entities/placement-statuses/list": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:48"
+  },
+  "POST /core/entities/placement-statuses/one": {},
+  "POST /core/entities/report-modules/count": {},
+  "POST /core/entities/report-modules/list": {},
+  "POST /core/entities/report-modules/one": {},
+  "POST /core/entities/resource-assignments/batch-delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:103"
+  },
+  "POST /core/entities/resource-assignments/batch-save": {},
+  "POST /core/entities/resource-assignments/count": {},
+  "POST /core/entities/resource-assignments/delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:102"
+  },
+  "POST /core/entities/resource-assignments/list": {
+    "staff": "apps/webapp/src/lib/api/planning-data.ts:179"
+  },
+  "POST /core/entities/resource-assignments/one": {},
+  "POST /core/entities/resource-assignments/save": {},
+  "POST /core/entities/resources/batch-delete": {},
+  "POST /core/entities/resources/batch-save": {},
+  "POST /core/entities/resources/count": {},
+  "POST /core/entities/resources/delete": {},
+  "POST /core/entities/resources/list": {
+    "staff": "apps/webapp/src/lib/api/planning-data.ts:241"
+  },
+  "POST /core/entities/resources/one": {},
+  "POST /core/entities/resources/save": {},
+  "POST /core/entities/results/count": {},
+  "POST /core/entities/results/list": {
+    "guardian": "apps/guardian/lib/features/home/home_controller.dart:316",
+    "staff": "apps/webapp/src/lib/api/annual-report-cards-data.ts:14",
+    "teacher": "apps/teacher/lib/features/report_cards/live_report_cards_controller.dart:343"
+  },
+  "POST /core/entities/results/one": {},
+  "POST /core/entities/schedules/batch-delete": {
+    "staff": "apps/webapp/src/lib/school/delete-class-group-cleanup.ts:109"
+  },
+  "POST /core/entities/schedules/batch-save": {},
+  "POST /core/entities/schedules/count": {},
+  "POST /core/entities/schedules/delete": {
+    "staff": "apps/webapp/src/lib/api/mutations/planning.mutations.ts:123"
+  },
+  "POST /core/entities/schedules/list": {
+    "staff": "apps/webapp/src/lib/api/mutations/schedule.mutations.ts:113"
+  },
+  "POST /core/entities/schedules/one": {},
+  "POST /core/entities/schedules/save": {},
+  "POST /core/entities/school-notification-templates/count": {},
+  "POST /core/entities/school-notification-templates/list": {},
+  "POST /core/entities/school-notification-templates/one": {},
+  "POST /core/entities/schools/batch-delete": {},
+  "POST /core/entities/schools/batch-save": {},
+  "POST /core/entities/schools/count": {},
+  "POST /core/entities/schools/delete": {},
+  "POST /core/entities/schools/list": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:326"
+  },
+  "POST /core/entities/schools/one": {},
+  "POST /core/entities/schools/save": {},
+  "POST /core/entities/staff-assignments/count": {},
+  "POST /core/entities/staff-assignments/list": {
+    "staff": "apps/webapp/src/lib/api/planning-data.ts:176"
+  },
+  "POST /core/entities/staff-assignments/one": {},
+  "POST /core/entities/staff-manual-permission-assignments/count": {},
+  "POST /core/entities/staff-manual-permission-assignments/list": {
+    "staff": "apps/webapp/src/lib/api/staff-permission-assignments-data.ts:54"
+  },
+  "POST /core/entities/staff-manual-permission-assignments/one": {},
+  "POST /core/entities/staff-members/count": {
+    "staff": "apps/webapp/src/lib/api/staff-data.ts:405"
+  },
+  "POST /core/entities/staff-members/list": {
+    "staff": "apps/webapp/src/lib/api/announcements-data.ts:124"
+  },
+  "POST /core/entities/staff-members/one": {},
+  "POST /core/entities/staff-permission-assignments/count": {},
+  "POST /core/entities/staff-permission-assignments/list": {
+    "staff": "apps/webapp/src/lib/api/staff-permission-assignments-data.ts:53"
+  },
+  "POST /core/entities/staff-permission-assignments/one": {},
+  "POST /core/entities/staff-permission-profile-bindings/count": {},
+  "POST /core/entities/staff-permission-profile-bindings/list": {
+    "staff": "apps/webapp/src/lib/api/staff-permission-profiles-data.ts:125"
+  },
+  "POST /core/entities/staff-permission-profile-bindings/one": {},
+  "POST /core/entities/staff-permission-profiles/batch-delete": {},
+  "POST /core/entities/staff-permission-profiles/count": {},
+  "POST /core/entities/staff-permission-profiles/delete": {
+    "staff": "apps/webapp/src/lib/api/mutations/staff-permission-profiles.mutations.ts:39"
+  },
+  "POST /core/entities/staff-permission-profiles/list": {
+    "staff": "apps/webapp/src/lib/api/staff-permission-profiles-data.ts:113"
+  },
+  "POST /core/entities/staff-permission-profiles/one": {},
+  "POST /core/entities/staff-permission-scope-defaults/count": {},
+  "POST /core/entities/staff-permission-scope-defaults/list": {
+    "staff": "apps/webapp/src/routes/(app)/school/staff/staff-page.svelte.ts:370"
+  },
+  "POST /core/entities/staff-permission-scope-defaults/one": {},
+  "POST /core/entities/staff-roles/batch-delete": {},
+  "POST /core/entities/staff-roles/count": {},
+  "POST /core/entities/staff-roles/delete": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:75"
+  },
+  "POST /core/entities/staff-roles/list": {
+    "staff": "apps/webapp/src/lib/smart-components/reference-catalog/reference-catalog-state.svelte.ts:33"
+  },
+  "POST /core/entities/staff-roles/one": {},
+  "POST /core/entities/student-academic-year-profiles/count": {},
+  "POST /core/entities/student-academic-year-profiles/list": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:48"
+  },
+  "POST /core/entities/student-academic-year-profiles/one": {},
+  "POST /core/entities/student-charges/count": {},
+  "POST /core/entities/student-charges/list": {
+    "guardian": "apps/guardian/lib/features/home/home_controller.dart:160",
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:328"
+  },
+  "POST /core/entities/student-charges/one": {},
+  "POST /core/entities/student-disciplinary-actions/count": {},
+  "POST /core/entities/student-disciplinary-actions/list": {
+    "staff": "apps/webapp/src/lib/api/student-drawer-data.ts:258"
+  },
+  "POST /core/entities/student-disciplinary-actions/one": {},
+  "POST /core/entities/student-health-profiles/count": {},
+  "POST /core/entities/student-health-profiles/list": {
+    "staff": "apps/webapp/src/lib/api/student-360-data.ts:100"
+  },
+  "POST /core/entities/student-health-profiles/one": {},
+  "POST /core/entities/student-incident-involvements/count": {},
+  "POST /core/entities/student-incident-involvements/list": {
+    "staff": "apps/webapp/src/lib/api/school-life-data.ts:279",
+    "teacher": "apps/teacher/lib/features/classes/new_record_form.dart:207"
+  },
+  "POST /core/entities/student-incident-involvements/one": {},
+  "POST /core/entities/student-notes/count": {},
+  "POST /core/entities/student-notes/list": {
+    "staff": "apps/webapp/src/lib/api/student-360-data.ts:101"
+  },
+  "POST /core/entities/student-notes/one": {},
+  "POST /core/entities/student-photo-submissions/count": {},
+  "POST /core/entities/student-photo-submissions/list": {
+    "guardian": "apps/guardian/lib/features/home/home_controller.dart:274",
+    "staff": "apps/webapp/src/routes/(app)/school/students/lib/student-detail-host.ts:20"
+  },
+  "POST /core/entities/student-photo-submissions/one": {},
+  "POST /core/entities/student-service-enrollments/count": {},
+  "POST /core/entities/student-service-enrollments/list": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:361"
+  },
+  "POST /core/entities/student-service-enrollments/one": {},
+  "POST /core/entities/student-year-accounts/count": {},
+  "POST /core/entities/student-year-accounts/list": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:350"
+  },
+  "POST /core/entities/student-year-accounts/one": {},
+  "POST /core/entities/students/count": {
+    "staff": "apps/webapp/src/lib/api/people-data.ts:267"
+  },
+  "POST /core/entities/students/list": {
+    "staff": "apps/webapp/src/lib/api/announcements-data.ts:122",
+    "teacher": "apps/teacher/lib/features/classes/daily_attendance_page.dart:109"
+  },
+  "POST /core/entities/students/one": {},
+  "POST /core/entities/subject-categories/batch-delete": {},
+  "POST /core/entities/subject-categories/batch-save": {},
+  "POST /core/entities/subject-categories/count": {},
+  "POST /core/entities/subject-categories/delete": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/other/subject-categories/subject-categories-page.svelte.ts:136"
+  },
+  "POST /core/entities/subject-categories/list": {
+    "staff": "apps/webapp/src/lib/api/subject-categories-data.ts:18"
+  },
+  "POST /core/entities/subject-categories/one": {},
+  "POST /core/entities/subject-categories/save": {},
+  "POST /core/entities/subject-enrollments/count": {},
+  "POST /core/entities/subject-enrollments/list": {},
+  "POST /core/entities/subject-enrollments/one": {},
+  "POST /core/entities/subject-matters/count": {},
+  "POST /core/entities/subject-matters/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:251",
+    "staff": "apps/webapp/src/lib/api/mutations/subject-matter.mutations.ts:36",
+    "teacher": "apps/teacher/lib/features/session/live_session_controller.dart:418"
+  },
+  "POST /core/entities/subject-matters/one": {},
+  "POST /core/entities/subjects/count": {},
+  "POST /core/entities/subjects/list": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:171",
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:287",
+    "staff": "apps/webapp/src/lib/api/homework-data.ts:96",
+    "teacher": "apps/teacher/lib/features/context/teacher_assignment_catalog.dart:151"
+  },
+  "POST /core/entities/subjects/one": {},
+  "POST /core/entities/teacher-academic-year-profiles/count": {},
+  "POST /core/entities/teacher-academic-year-profiles/list": {
+    "staff": "apps/webapp/src/lib/smart-components/annual-profile/annual-profile-state.svelte.ts:57"
+  },
+  "POST /core/entities/teacher-academic-year-profiles/one": {},
+  "POST /core/entities/teacher-assignments/count": {},
+  "POST /core/entities/teacher-assignments/list": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:292",
+    "staff": "apps/webapp/src/lib/api/teacher-assignments-hub-data.ts:26",
+    "teacher": "apps/teacher/lib/features/context/teacher_assignment_catalog.dart:86"
+  },
+  "POST /core/entities/teacher-assignments/one": {},
+  "POST /core/entities/teacher-unavailabilities/batch-delete": {},
+  "POST /core/entities/teacher-unavailabilities/batch-save": {},
+  "POST /core/entities/teacher-unavailabilities/count": {},
+  "POST /core/entities/teacher-unavailabilities/delete": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/lib/teacher-detail-mutations.ts:346"
+  },
+  "POST /core/entities/teacher-unavailabilities/list": {
+    "staff": "apps/webapp/src/lib/smart-components/directory-columns/directory-columns-state.svelte.ts:149"
+  },
+  "POST /core/entities/teacher-unavailabilities/one": {},
+  "POST /core/entities/teacher-unavailabilities/save": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/lib/teacher-detail-mutations.ts:328"
+  },
+  "POST /core/entities/teachers/count": {
+    "staff": "apps/webapp/src/lib/api/teachers-data.ts:74"
+  },
+  "POST /core/entities/teachers/list": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:310",
+    "staff": "apps/webapp/src/lib/api/teacher-display.ts:124"
+  },
+  "POST /core/entities/teachers/one": {},
+  "POST /core/files/upload-intents": {},
+  "POST /core/imports/cancel": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:293"
+  },
+  "POST /core/imports/candidates": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:301"
+  },
+  "POST /core/imports/confirm": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:283"
+  },
+  "POST /core/imports/create": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:244"
+  },
+  "POST /core/imports/detail": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:175"
+  },
+  "POST /core/imports/export": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:317"
+  },
+  "POST /core/imports/history": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:90"
+  },
+  "POST /core/imports/report": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:338"
+  },
+  "POST /core/imports/resolve": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:309"
+  },
+  "POST /core/imports/retry": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:288"
+  },
+  "POST /core/imports/settings": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:251"
+  },
+  "POST /core/imports/status": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:164"
+  },
+  "POST /core/imports/submit": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:265"
+  },
+  "POST /core/imports/template": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:328"
+  },
+  "POST /core/imports/validate": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/tools/import-state.svelte.ts:275"
+  },
+  "POST /core/me/messaging/confirm": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/business_preferences_page.dart:136"
+  },
+  "POST /core/me/messaging/preferences": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/business_preferences_page.dart:90"
+  },
+  "POST /core/me/messaging/verify": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/account/business_preferences_page.dart:131"
+  },
+  "POST /core/onboarding/apply-structure-template": {},
+  "POST /core/onboarding/complete-wizard": {
+    "staff": "apps/webapp/src/lib/onboarding/submit-complete-step.ts:17"
+  },
+  "POST /core/onboarding/invite-staff-members": {},
+  "POST /core/onboarding/provision": {
+    "staff": "apps/webapp/src/lib/onboarding/submit-provision-step.ts:187"
+  },
+  "POST /core/onboarding/register-school": {},
+  "POST /core/platform-users": {
+    "admin": "apps/webadmin/src/routes/users/state.svelte.ts:114"
+  },
+  "POST /core/platform-users/{id}/deactivate": {},
+  "POST /core/platform/accounts/inspect": {
+    "admin": "apps/webadmin/src/routes/operations/diagnostics.svelte.ts:58"
+  },
+  "POST /core/platform/accounts/revoke-sessions": {
+    "admin": "apps/webadmin/src/routes/operations/diagnostics.svelte.ts:68"
+  },
+  "POST /core/platform/activity/list": {
+    "admin": "apps/webadmin/src/routes/activity/state.svelte.ts:6"
+  },
+  "POST /core/platform/creation-invitations/act": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:181"
+  },
+  "POST /core/platform/creation-invitations/issue": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:179"
+  },
+  "POST /core/platform/creation-invitations/list": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:31"
+  },
+  "POST /core/platform/integrations/create": {
+    "admin": "apps/webadmin/src/routes/integrations/state.svelte.ts:76"
+  },
+  "POST /core/platform/integrations/list": {
+    "admin": "apps/webadmin/src/routes/integrations/state.svelte.ts:10"
+  },
+  "POST /core/platform/integrations/revoke": {
+    "admin": "apps/webadmin/src/routes/integrations/state.svelte.ts:82"
+  },
+  "POST /core/platform/integrations/rotate": {
+    "admin": "apps/webadmin/src/routes/integrations/state.svelte.ts:80"
+  },
+  "POST /core/platform/integrations/update": {
+    "admin": "apps/webadmin/src/routes/integrations/state.svelte.ts:78"
+  },
+  "POST /core/platform/metrics/attention": {
+    "admin": "apps/webadmin/src/routes/state.svelte.ts:15"
+  },
+  "POST /core/platform/metrics/deliveries": {
+    "admin": "apps/webadmin/src/routes/state.svelte.ts:80"
+  },
+  "POST /core/platform/metrics/get": {
+    "admin": "apps/webadmin/src/routes/state.svelte.ts:14"
+  },
+  "POST /core/platform/metrics/overview": {
+    "admin": "apps/webadmin/src/routes/state.svelte.ts:13"
+  },
+  "POST /core/platform/notification-deliveries/inspect": {
+    "admin": "apps/webadmin/src/routes/operations/state.svelte.ts:73"
+  },
+  "POST /core/platform/notification-deliveries/list": {
+    "admin": "apps/webadmin/src/routes/operations/state.svelte.ts:38"
+  },
+  "POST /core/platform/operations/list": {
+    "admin": "apps/webadmin/src/routes/operations/diagnostics.svelte.ts:9"
+  },
+  "POST /core/platform/operations/retry": {
+    "admin": "apps/webadmin/src/routes/operations/diagnostics.svelte.ts:63"
+  },
+  "POST /core/platform/operators/update": {
+    "admin": "apps/webadmin/src/routes/users/state.svelte.ts:113"
+  },
+  "POST /core/platform/organizations/list": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:80"
+  },
+  "POST /core/platform/organizations/save": {
+    "admin": "apps/webadmin/src/routes/organizations/state.svelte.ts:22"
+  },
+  "POST /core/platform/schools/list": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:29"
+  },
+  "POST /core/platform/schools/lookup": {
+    "admin": "apps/webadmin/src/lib/state/school-lookup.svelte.ts:26"
+  },
+  "POST /core/platform/schools/update": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:177"
+  },
+  "POST /core/platform/schools/with-organizations": {
+    "admin": "apps/webadmin/src/routes/tenants/state.svelte.ts:28"
+  },
+  "POST /core/platform/settings/get": {
+    "admin": "apps/webadmin/src/routes/settings/state.svelte.ts:57"
+  },
+  "POST /core/platform/settings/update": {
+    "admin": "apps/webadmin/src/routes/settings/state.svelte.ts:120"
+  },
+  "POST /core/platform/support/create": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:72"
+  },
+  "POST /core/platform/support/decide-access": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:80"
+  },
+  "POST /core/platform/support/grants": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:12"
+  },
+  "POST /core/platform/support/list": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:11"
+  },
+  "POST /core/platform/support/read": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:64"
+  },
+  "POST /core/platform/support/reply": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:76"
+  },
+  "POST /core/platform/support/request-access": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:78"
+  },
+  "POST /core/platform/support/update": {
+    "admin": "apps/webadmin/src/routes/support/state.svelte.ts:74"
+  },
+  "POST /core/queries/get-academic-context": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:173"
+  },
+  "POST /core/queries/get-account-statement": {},
+  "POST /core/queries/get-app-shell-counts": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:81"
+  },
+  "POST /core/queries/get-assessment-editor-context": {
+    "staff": "apps/webapp/src/lib/api/assessments-data.ts:48"
+  },
+  "POST /core/queries/get-assessment-marks-review": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/evaluations/[[id]]/(tabs)/grading/evaluation-grading-tab.svelte.ts:107",
+    "teacher": "apps/teacher/lib/features/evaluations/live_marks_controller.dart:215"
+  },
+  "POST /core/queries/get-attendance-call": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/attendance_call.dart:7",
+    "staff": "apps/webapp/src/lib/api/attendance-call.ts:67"
+  },
+  "POST /core/queries/get-attendance-roster": {
+    "staff": "apps/webapp/src/lib/api/attendance-data.ts:189"
+  },
+  "POST /core/queries/get-attendance-sheet-detail": {
+    "staff": "apps/webapp/src/lib/api/attendance-data.ts:142"
+  },
+  "POST /core/queries/get-class-attendance-overview": {
+    "staff": "apps/webapp/src/lib/api/attendance-data.ts:116"
+  },
+  "POST /core/queries/get-class-group-timetable": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:244",
+    "staff": "apps/webapp/src/lib/api/planning-data.ts:149"
+  },
+  "POST /core/queries/get-class-logbook": {
+    "staff": "apps/webapp/src/lib/api/teaching-log-data.ts:78"
+  },
+  "POST /core/queries/get-class-subject-labels": {
+    "staff": "apps/webapp/src/lib/api/subjects-data.ts:374"
+  },
+  "POST /core/queries/get-class-subject-roster": {
+    "staff": "apps/webapp/src/lib/api/session-detail-data.ts:151"
+  },
+  "POST /core/queries/get-class-teaching-workspace": {
+    "staff": "apps/webapp/src/lib/api/subjects-data.ts:271"
+  },
+  "POST /core/queries/get-class-timetable-workspace": {
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/timetable/lib/timetable-queries.ts:25"
+  },
+  "POST /core/queries/get-conversation": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/conversation_controller.dart:130",
+    "staff": "apps/webapp/src/routes/(app)/school/messages/messages-page.svelte.ts:187"
+  },
+  "POST /core/queries/get-document-issuance": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/document_issuance.dart:224",
+    "staff": "apps/webapp/src/lib/api/documents-data.ts:47"
+  },
+  "POST /core/queries/get-family-feedback-aggregate-review": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:251"
+  },
+  "POST /core/queries/get-family-feedback-campaign": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:157"
+  },
+  "POST /core/queries/get-family-feedback-template": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:60"
+  },
+  "POST /core/queries/get-fee-finance-overview": {
+    "staff": "apps/webapp/src/lib/api/finance-workspace.ts:16"
+  },
+  "POST /core/queries/get-finance-billing-detail": {
+    "staff": "apps/webapp/src/lib/api/finance-workspace.ts:19"
+  },
+  "POST /core/queries/get-finance-billing-page": {
+    "staff": "apps/webapp/src/lib/api/finance-workspace.ts:32"
+  },
+  "POST /core/queries/get-finance-overview": {
+    "staff": "apps/webapp/src/lib/api/finance-workspace.ts:16"
+  },
+  "POST /core/queries/get-finance-payments-page": {
+    "staff": "apps/webapp/src/lib/api/finance-workspace.ts:52"
+  },
+  "POST /core/queries/get-finance-reconciliation": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:503"
+  },
+  "POST /core/queries/get-guardian-assessment-result": {},
+  "POST /core/queries/get-guardian-curriculum": {
+    "guardian": "apps/guardian/lib/features/scolarite/academic_data.dart:211"
+  },
+  "POST /core/queries/get-guardian-family-feedback-questionnaire": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/family_feedback.dart:308"
+  },
+  "POST /core/queries/get-guardian-home": {
+    "guardian": "apps/guardian/lib/features/home/dashboard_controller.dart:125"
+  },
+  "POST /core/queries/get-guardian-period-results": {
+    "guardian": "apps/guardian/lib/features/scolarite/period_results_controller.dart:115"
+  },
+  "POST /core/queries/get-guardian-profile": {
+    "staff": "apps/webapp/src/lib/api/people-data.ts:846"
+  },
+  "POST /core/queries/get-incident-sanctions": {
+    "staff": "apps/webapp/src/lib/api/student-drawer-data.ts:254"
+  },
+  "POST /core/queries/get-invitation-phone-options": {
+    "staff": "apps/webapp/src/lib/smart-components/account-linking/account-linking-state.svelte.ts:87"
+  },
+  "POST /core/queries/get-notification-delivery-inspection": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/notification-log/notification-log-page.svelte.ts:146"
+  },
+  "POST /core/queries/get-notification-template-preview": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/notifications/notifications-page.svelte.ts:106"
+  },
+  "POST /core/queries/get-overdue-fee-count": {},
+  "POST /core/queries/get-payment-settlement-history": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:518"
+  },
+  "POST /core/queries/get-published-report-card-count": {},
+  "POST /core/queries/get-related-family-finance-overview": {},
+  "POST /core/queries/get-report-configuration": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/structure/subjects/lib/level-subjects-data.ts:8"
+  },
+  "POST /core/queries/get-school-finance-aging": {},
+  "POST /core/queries/get-school-messaging-methods": {
+    "staff": "apps/webapp/src/routes/(app)/configuration/notifications/notifications-page.svelte.ts:99"
+  },
+  "POST /core/queries/get-school-notification-configuration": {
+    "staff": "apps/webapp/src/lib/api/notification-templates-data.ts:11"
+  },
+  "POST /core/queries/get-school-overview": {
+    "staff": "apps/webapp/src/lib/api/dashboard-data.ts:24"
+  },
+  "POST /core/queries/get-staff-profile": {
+    "staff": "apps/webapp/src/lib/api/staff-data.ts:278"
+  },
+  "POST /core/queries/get-staff-shell-supplement": {
+    "staff": "apps/webapp/src/lib/api/shell-data.ts:220"
+  },
+  "POST /core/queries/get-student-account-statement": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:488"
+  },
+  "POST /core/queries/get-student-contacts": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:205"
+  },
+  "POST /core/queries/get-student-finance-summary": {
+    "staff": "apps/webapp/src/lib/api/finance-data.ts:473"
+  },
+  "POST /core/queries/get-student-notes-with-authors": {
+    "staff": "apps/webapp/src/routes/(app)/school/students/[[id]]/(tabs)/profile/student-profile-tab.svelte.ts:194"
+  },
+  "POST /core/queries/get-student-placement-history": {
+    "staff": "apps/webapp/src/lib/api/student-drawer-data.ts:90"
+  },
+  "POST /core/queries/get-student-portrait-grants": {
+    "staff": "apps/webapp/src/lib/api/private-image.ts:30"
+  },
+  "POST /core/queries/get-student-profile": {
+    "staff": "apps/webapp/src/lib/api/people-data.ts:781"
+  },
+  "POST /core/queries/get-student-session-history": {
+    "guardian": "apps/guardian/lib/features/calendar/session_history_page.dart:54"
+  },
+  "POST /core/queries/get-student-subject-enrollments": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/student_subject_participation.dart:39",
+    "staff": "apps/webapp/src/lib/smart-components/subject-enrollment/subject-enrollment-state.svelte.ts:29"
+  },
+  "POST /core/queries/get-student-timetable": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:160"
+  },
+  "POST /core/queries/get-teacher-assignment-catalog": {
+    "teacher": "apps/teacher/lib/features/context/teacher_assignment_catalog.dart:78"
+  },
+  "POST /core/queries/get-teacher-class-roster": {
+    "teacher": "apps/teacher/lib/features/classes/live_roster_controller.dart:108"
+  },
+  "POST /core/queries/get-teacher-correction": {
+    "staff": "apps/webapp/src/routes/(app)/school/corrections/corrections-page.svelte.ts:140"
+  },
+  "POST /core/queries/get-teacher-evaluation-list": {
+    "teacher": "apps/teacher/lib/features/evaluations/live_evaluations_controller.dart:335"
+  },
+  "POST /core/queries/get-teacher-family-feedback-result": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/family_feedback.dart:361"
+  },
+  "POST /core/queries/get-teacher-session-history": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/calendar/session_history.dart:135",
+    "teacher": "apps/teacher/lib/features/calendar/session_history_page.dart:59"
+  },
+  "POST /core/queries/get-teacher-subject-period-summary": {
+    "teacher": "apps/teacher/lib/features/evaluations/teacher_gradebook_controller.dart:140"
+  },
+  "POST /core/queries/get-teacher-timetable": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/planning_data.dart:121",
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/[[id]]/(tabs)/timetable/teacher-timetable-tab.svelte.ts:64"
+  },
+  "POST /core/queries/get-teacher-workflow-state": {
+    "mobile-shared": "packages/edaya_shared/lib/src/offline/teacher_outbox_sync.dart:32",
+    "staff": "apps/webapp/src/routes/(app)/classes/[classId]/timetable/[id]/(tabs)/logbook/session-logbook-tab.svelte.ts:129",
+    "teacher": "apps/teacher/lib/features/report_cards/live_report_cards_controller.dart:381"
+  },
+  "POST /core/queries/grant-document-bundle-download": {
+    "staff": "apps/webapp/src/lib/api/documents-data.ts:61"
+  },
+  "POST /core/queries/grant-document-download": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/document_issuance.dart:228",
+    "staff": "apps/webapp/src/lib/api/documents-data.ts:51"
+  },
+  "POST /core/queries/list-assessment-marks-reviews": {},
+  "POST /core/queries/list-conversation-recipients": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/conversation_controller.dart:223"
+  },
+  "POST /core/queries/list-conversations": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/messaging/conversation_controller.dart:201",
+    "staff": "apps/webapp/src/routes/(app)/school/messages/messages-page.svelte.ts:90"
+  },
+  "POST /core/queries/list-document-issuances": {
+    "mobile-shared": "packages/edaya_shared/lib/src/api/document_issuance.dart:165",
+    "staff": "apps/webapp/src/lib/api/documents-data.ts:40"
+  },
+  "POST /core/queries/list-document-templates": {
+    "staff": "apps/webapp/src/lib/api/documents-data.ts:20"
+  },
+  "POST /core/queries/list-family-feedback-campaigns": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:142"
+  },
+  "POST /core/queries/list-family-feedback-comments": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:236"
+  },
+  "POST /core/queries/list-family-feedback-templates": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:45"
+  },
+  "POST /core/queries/list-guardian-family-feedback-campaigns": {},
+  "POST /core/queries/list-notification-deliveries": {
+    "admin": "apps/webadmin/src/routes/operations/state.svelte.ts:39",
+    "staff": "apps/webapp/src/routes/(app)/configuration/notification-log/notification-log-page.svelte.ts:66"
+  },
+  "POST /core/queries/list-open-due-charges": {},
+  "POST /core/queries/list-teacher-corrections": {
+    "staff": "apps/webapp/src/routes/(app)/school/corrections/corrections-page.svelte.ts:36"
+  },
+  "POST /core/queries/list-teacher-family-feedback-results": {},
+  "POST /core/queries/list-teacher-guardian-recipients": {
+    "teacher": "apps/teacher/lib/features/classes/new_record_form.dart:122"
+  },
+  "POST /core/queries/preview-account-allocation": {
+    "staff": "apps/webapp/src/lib/api/mutations/billing-ops.mutations.ts:169"
+  },
+  "POST /core/queries/preview-family-feedback-audience": {
+    "staff": "apps/webapp/src/lib/api/family-feedback-data.ts:212"
+  },
+  "POST /core/queries/reconcile-school-finance": {},
+  "POST /core/queries/reconcile-student-year-account": {},
+  "POST /core/queries/resolve-timetable-space": {
+    "staff": "apps/webapp/src/lib/api/mutations/timetable-generation.client.ts:31"
+  },
+  "POST /core/s2s-clients": {},
+  "POST /core/s2s-clients/{id}/revoke": {},
+  "POST /core/s2s-clients/{id}/rotate-key": {},
+  "POST /core/school-administration/capabilities": {
+    "mobile-shared": "packages/edaya_shared/lib/src/features/profile_photo/profile_photo_upload.dart:14",
+    "staff": "apps/webapp/src/lib/api/profile-photo-upload.ts:37"
+  },
+  "POST /core/school-administration/ownership/act": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:162"
+  },
+  "POST /core/school-administration/ownership/list": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:84"
+  },
+  "POST /core/school-administration/ownership/start": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:160"
+  },
+  "POST /core/school-administration/preferences/get": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:79"
+  },
+  "POST /core/school-administration/preferences/update": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:158"
+  },
+  "POST /core/school-administration/support/context": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:72"
+  },
+  "POST /core/school-administration/support/create": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:164"
+  },
+  "POST /core/school-administration/support/decide-access": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:167"
+  },
+  "POST /core/school-administration/support/grants": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:89"
+  },
+  "POST /core/school-administration/support/list": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:89"
+  },
+  "POST /core/school-administration/support/reply": {
+    "staff": "apps/webapp/src/routes/(app)/school/administration/state.svelte.ts:166"
+  },
+  "POST /core/service-accounts": {},
+  "POST /core/service-accounts/{id}/revoke": {},
+  "POST /core/service-accounts/{id}/rotate-key": {},
+  "POST /core/teachers/{teacherId}/quick-login-code": {
+    "staff": "apps/webapp/src/routes/(app)/school/teachers/[[id]]/(tabs)/profile/teacher-quick-login-state.svelte.ts:85"
+  },
+  "POST /internal/edaya-spark/resolve-guardian": {},
+  "POST /public/invitation-claims/complete": {
+    "staff": "apps/webapp/src/routes/invite/[role]/[token]/state.svelte.ts:120",
+    "web-shared": "packages/web-auth/src/transport.ts:8"
+  },
+  "POST /public/invitation-claims/verify": {
+    "staff": "apps/webapp/src/routes/invite/[role]/[token]/state.svelte.ts:81",
+    "web-shared": "packages/web-auth/src/transport.ts:8"
+  },
+  "POST /public/me/invitations/{invitationId}/accept": {
+    "guardian": "apps/guardian/lib/features/waiting/waiting_for_students_controller.dart:114"
+  },
+  "PUT /core/files/memory/{storageKey}": {}
+}

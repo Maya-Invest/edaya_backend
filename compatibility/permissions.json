@@ -1,0 +1,1645 @@
+{
+  "items": [
+    {
+      "permission": "SCHOOL_STRUCTURE_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "SCHOOL_CONFIGURE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "SCHOOL_LIFECYCLE_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "STAFF_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "STAFF_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ACCESS_CONTROL_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ACCESS_CONTROL_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "SERVICE_ACCOUNT_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "SERVICE_ACCOUNT_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "ACADEMIC_PROGRAM_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ACADEMIC_PROGRAM_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ACADEMIC_CATALOG_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ACADEMIC_CATALOG_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "STUDENT_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "STUDENT_CREATE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "STUDENT_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "STUDENT_HEALTH_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "STUDENT_HEALTH_UPDATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "STUDENT_NOTE_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "STUDENT_NOTE_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PARENT_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PARENT_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ENROLLMENT_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ENROLLMENT_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "DISCIPLINE_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "DISCIPLINE_CREATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "subject"
+        ],
+        "allowAll": true,
+        "subjectClassRequired": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "DISCIPLINE_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "DISCIPLINE_VALIDATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "ATTENDANCE_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ATTENDANCE_RECORD",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "subject"
+        ],
+        "allowAll": true,
+        "subjectClassRequired": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session",
+        "assessment"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ATTENDANCE_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ATTENDANCE_VALIDATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ASSESSMENT_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ASSESSMENT_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session",
+        "assessment"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "GRADE_SCALE_CONFIGURE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "GRADE_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "GRADE_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session",
+        "assessment"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "GRADE_VALIDATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "REPORT_CARD_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "REPORT_CARD_CONFIGURE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "REPORT_CARD_GENERATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "REPORT_CARD_PUBLISH",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "REPORT_CARD_EXPORT",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "REPORT_CARD_COMMENT",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "REPORT_CARD_REVIEW_COMMENTS",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "CLASS_LOGBOOK_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "CLASS_LOGBOOK_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "subject",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "CLASS_LOGBOOK_VALIDATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "TIMETABLE_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "TIMETABLE_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "FINANCIAL_CONFIG_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "FINANCIAL_CATALOG_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "PAYMENT_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PAYMENT_RECORD",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "PAYMENT_ALLOCATE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "PAYMENT_CANCEL",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "PAYMENT_REVERSE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "FINANCIAL_REPORT_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "DOCUMENT_VOID",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "FAMILY_FEEDBACK_CAMPAIGN_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "FAMILY_FEEDBACK_CAMPAIGN_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "FAMILY_FEEDBACK_MODERATE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "FAMILY_FEEDBACK_PUBLISH",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "verified"
+    },
+    {
+      "permission": "SCHOOL_MESSAGES_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "SCHOOL_MESSAGES_REPLY",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "TEACHER_MESSAGES_REVIEW",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "COMMUNICATION_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "COMMUNICATION_DRAFT_MANAGE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "COMMUNICATION_SEND",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "COMMUNICATION_SEND_BROADCAST",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "NOTIFICATION_LOG_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "RESOURCE_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "RESOURCE_CONFIGURE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ATTACHMENT_READ",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "ATTACHMENT_CONFIGURE",
+      "scopePolicy": {
+        "mode": "none"
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "RESOURCE_ASSIGNMENT_MANAGE",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "subject"
+        ],
+        "allowAll": true,
+        "subjectClassRequired": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "write",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "RESOURCE_ASSIGNMENT_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "subject"
+        ],
+        "allowAll": true,
+        "subjectClassRequired": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group",
+        "class_subject",
+        "lesson_session"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "CLASS_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "GUARDIAN_SELF_READ",
+      "scopePolicy": {
+        "mode": "relationship"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "OVERDUE_BALANCE_READ",
+      "scopePolicy": {
+        "mode": "resources",
+        "allowedKinds": [
+          "grade_level",
+          "class_group",
+          "student"
+        ],
+        "allowAll": true
+      },
+      "staffAssignable": true,
+      "serviceAccountAssignable": true,
+      "s2sAccess": "read",
+      "assignmentTargets": [
+        "class_group"
+      ],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PERSONAL_COMMUNICATIONS_READ",
+      "scopePolicy": {
+        "mode": "relationship"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "WORKSPACE_ACCESS",
+      "scopePolicy": {
+        "mode": "relationship"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_REGISTER_SCHOOL",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "strong"
+    },
+    {
+      "permission": "PLATFORM_SCHOOL_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_SCHOOL_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_SETTINGS_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_SETTINGS_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_ORGANIZATION_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_ORGANIZATION_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_INVITATION_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_INVITATION_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_SUPPORT_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_SUPPORT_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_SUPPORT_ACCESS",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_ACCOUNT_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_ACCOUNT_SESSIONS_REVOKE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_AUDIT_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_OPERATIONS_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_OPERATIONS_RETRY",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_ANALYTICS_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_USER_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_USER_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "S2S_CLIENT_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "S2S_CLIENT_MANAGE",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": false,
+      "minimumAssurance": "standard"
+    },
+    {
+      "permission": "PLATFORM_NOTIFICATION_LOG_READ",
+      "scopePolicy": {
+        "mode": "platform"
+      },
+      "staffAssignable": false,
+      "serviceAccountAssignable": false,
+      "s2sAccess": "none",
+      "assignmentTargets": [],
+      "humanOnly": true,
+      "minimumAssurance": "standard"
+    }
+  ]
+}

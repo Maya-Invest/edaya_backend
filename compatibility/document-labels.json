@@ -1,0 +1,955 @@
+{
+  "grades": [
+    {
+      "fr": "2nde A",
+      "en": "10th A"
+    },
+    {
+      "fr": "2nde C",
+      "en": "10th C"
+    },
+    {
+      "fr": "1ère A",
+      "en": "11th A"
+    },
+    {
+      "fr": "1ère C",
+      "en": "11th C"
+    },
+    {
+      "fr": "1ère D",
+      "en": "11th D"
+    },
+    {
+      "fr": "Tle A",
+      "en": "12th A"
+    },
+    {
+      "fr": "Tle C",
+      "en": "12th C"
+    },
+    {
+      "fr": "Tle D",
+      "en": "12th D"
+    },
+    {
+      "fr": "6ème",
+      "en": "6th"
+    },
+    {
+      "fr": "5ème",
+      "en": "5th"
+    },
+    {
+      "fr": "4ème",
+      "en": "4th"
+    },
+    {
+      "fr": "3ème",
+      "en": "3rd"
+    }
+  ],
+  "subjects": [
+    {
+      "code": "ALL",
+      "fr": "Allemand",
+      "en": "German"
+    },
+    {
+      "code": "ANG",
+      "fr": "Anglais",
+      "en": "English"
+    },
+    {
+      "code": "AP",
+      "fr": "Arts Plastiques",
+      "en": "Visual arts"
+    },
+    {
+      "code": "EDHC",
+      "fr": "Éducation aux Droits de l'Homme et à la Citoyenneté",
+      "en": "Human rights and citizenship education"
+    },
+    {
+      "code": "EPS",
+      "fr": "Éducation Physique et Sportive",
+      "en": "Physical education"
+    },
+    {
+      "code": "ESP",
+      "fr": "Espagnol",
+      "en": "Spanish"
+    },
+    {
+      "code": "FR",
+      "fr": "Français",
+      "en": "French"
+    },
+    {
+      "code": "HG",
+      "fr": "Histoire-Géographie",
+      "en": "History and geography"
+    },
+    {
+      "code": "MATH",
+      "fr": "Mathématiques",
+      "en": "Mathematics"
+    },
+    {
+      "code": "MUS",
+      "fr": "Éducation Musicale",
+      "en": "Music"
+    },
+    {
+      "code": "PC",
+      "fr": "Physique-Chimie",
+      "en": "Physics and chemistry"
+    },
+    {
+      "code": "PHILO",
+      "fr": "Philosophie",
+      "en": "Philosophy"
+    },
+    {
+      "code": "SVT",
+      "fr": "Sciences de la Vie et de la Terre",
+      "en": "Life and earth sciences"
+    },
+    {
+      "code": "TECH",
+      "fr": "Technologie",
+      "en": "Technology"
+    },
+    {
+      "code": "TICE",
+      "fr": "TICE",
+      "en": "ICT"
+    }
+  ],
+  "matters": [
+    {
+      "fr": "Acides et bases : pH, réactions acido-basiques",
+      "en": "Acids and bases: pH, acid-base reactions"
+    },
+    {
+      "fr": "Activités athlétiques et motricité",
+      "en": "Athletic activities and motor skills"
+    },
+    {
+      "fr": "Afrique et Côte d'Ivoire dans le monde",
+      "en": "Africa and Côte d'Ivoire in the world"
+    },
+    {
+      "fr": "Angles : mesure, angles adjacents, complémentaires, supplémentaires",
+      "en": "Angles: measurement, adjacent, complementary and supplementary angles"
+    },
+    {
+      "fr": "Angles inscrits et polygones réguliers",
+      "en": "Inscribed angles and regular polygons"
+    },
+    {
+      "fr": "Applications affines et linéaires : expressions, représentations graphiques, coefficient directeur",
+      "en": "Affine and linear mappings: expressions, graphs, slope"
+    },
+    {
+      "fr": "Arithmétique : PGCD, PPCM, division euclidienne, nombres premiers",
+      "en": "Arithmetic: GCD, LCM, Euclidean division, prime numbers"
+    },
+    {
+      "fr": "Arithmétique dans Z : congruences, théorèmes de Bézout et de Gauss, systèmes de numération",
+      "en": "Arithmetic in Z: congruences, Bézout's and Gauss's theorems, numeral systems"
+    },
+    {
+      "fr": "Autrui, la société, l'État, le Droit et la Justice",
+      "en": "Others, society, the State, Law and Justice"
+    },
+    {
+      "fr": "Calcul intégral : primitives, intégration par parties, calcul d'aires et de volumes",
+      "en": "Integral calculus: antiderivatives, integration by parts, areas and volumes"
+    },
+    {
+      "fr": "Calcul intégral et calcul d'aires",
+      "en": "Integral calculus and area calculation"
+    },
+    {
+      "fr": "Calcul littéral : développement, factorisation, identités remarquables",
+      "en": "Algebraic calculation: expansion, factoring, notable identities"
+    },
+    {
+      "fr": "Cellule, génétique et hérédité",
+      "en": "Cell, genetics and heredity"
+    },
+    {
+      "fr": "Chant et rythme",
+      "en": "Singing and rhythm"
+    },
+    {
+      "fr": "Chimie : Acides carboxyliques et dérivés (chlorures d'acyle, anhydrides)",
+      "en": "Chemistry: Carboxylic acids and derivatives (acyl chlorides, anhydrides)"
+    },
+    {
+      "fr": "Chimie : Acides forts/faibles, bases fortes/faibles, réactions acido-basiques, dosage pH-métrique",
+      "en": "Chemistry: Strong/weak acids, strong/weak bases, acid-base reactions, pH-metric titration"
+    },
+    {
+      "fr": "Chimie : Alcools (classes, oxydation ménagée)",
+      "en": "Chemistry: Alcohols (classes, mild oxidation)"
+    },
+    {
+      "fr": "Chimie : Autoprotolyse de l'eau, pH des solutions aqueuses",
+      "en": "Chemistry: Autoprotolysis of water, pH of aqueous solutions"
+    },
+    {
+      "fr": "Chimie : Cinétique chimique, vitesse de réaction, facteurs cinétiques",
+      "en": "Chemistry: Chemical kinetics, reaction rate, kinetic factors"
+    },
+    {
+      "fr": "Chimie : Composés carbonylés (aldéhydes et cétones)",
+      "en": "Chemistry: Carbonyl compounds (aldehydes and ketones)"
+    },
+    {
+      "fr": "Chimie : Les amines, acides aminés et liaisons peptidiques",
+      "en": "Chemistry: Amines, amino acids and peptide bonds"
+    },
+    {
+      "fr": "Chimie : Réaction d'estérification et d'hydrolyse",
+      "en": "Chemistry: Esterification and hydrolysis"
+    },
+    {
+      "fr": "Chimie : espèces chimiques et solutions",
+      "en": "Chemistry: chemical species and solutions"
+    },
+    {
+      "fr": "Circuits électriques simples",
+      "en": "Simple electric circuits"
+    },
+    {
+      "fr": "Circuits électriques simples : générateur, récepteur, conducteurs",
+      "en": "Simple electric circuits: generator, receiver, conductors"
+    },
+    {
+      "fr": "Citoyenneté et sécurité numériques",
+      "en": "Digital citizenship and safety"
+    },
+    {
+      "fr": "Civilisation et documents culturels",
+      "en": "Civilization and cultural documents"
+    },
+    {
+      "fr": "Civilisation germanophone",
+      "en": "German-speaking civilization"
+    },
+    {
+      "fr": "Civilisation hispanophone",
+      "en": "Spanish-speaking civilization"
+    },
+    {
+      "fr": "Collaboration et outils en ligne",
+      "en": "Collaboration and online tools"
+    },
+    {
+      "fr": "Compréhension et expression orale de base",
+      "en": "Basic listening and speaking"
+    },
+    {
+      "fr": "Compréhension orale et expression orale",
+      "en": "Listening and speaking"
+    },
+    {
+      "fr": "Compréhension écrite de textes authentiques",
+      "en": "Reading comprehension of authentic texts"
+    },
+    {
+      "fr": "Condition physique et santé",
+      "en": "Physical fitness and health"
+    },
+    {
+      "fr": "Conjugaison des temps courants",
+      "en": "Conjugation of common tenses"
+    },
+    {
+      "fr": "Couleurs, formes et composition",
+      "en": "Colors, shapes and composition"
+    },
+    {
+      "fr": "Culture musicale",
+      "en": "Musical culture"
+    },
+    {
+      "fr": "Dessin et représentation",
+      "en": "Drawing and representation"
+    },
+    {
+      "fr": "Droits et devoirs du citoyen",
+      "en": "Rights and duties of the citizen"
+    },
+    {
+      "fr": "Démarche de projet technologique",
+      "en": "Technological project approach"
+    },
+    {
+      "fr": "Dénombrement et probabilités simples",
+      "en": "Counting and simple probability"
+    },
+    {
+      "fr": "Développement durable",
+      "en": "Sustainable development"
+    },
+    {
+      "fr": "Engagement et solidarité",
+      "en": "Engagement and solidarity"
+    },
+    {
+      "fr": "Enjeux contemporains",
+      "en": "Contemporary issues"
+    },
+    {
+      "fr": "Environnement et enjeux de santé",
+      "en": "Environment and health issues"
+    },
+    {
+      "fr": "Environnement et écosystèmes de base",
+      "en": "Environment and basic ecosystems"
+    },
+    {
+      "fr": "Expression créative",
+      "en": "Creative expression"
+    },
+    {
+      "fr": "Expression écrite : dissertation et commentaire",
+      "en": "Written expression: essay and commentary"
+    },
+    {
+      "fr": "Expression écrite : le texte narratif avec dialogue intégré, le résumé d'un texte argumentatif",
+      "en": "Written expression: narrative text with integrated dialogue, summary of an argumentative text"
+    },
+    {
+      "fr": "Expression écrite : récit et description",
+      "en": "Written expression: narrative and description"
+    },
+    {
+      "fr": "Figures de style : métaphore, comparaison, hyperbole, anaphore, personnification",
+      "en": "Figures of speech: metaphor, simile, hyperbole, anaphora, personification"
+    },
+    {
+      "fr": "Fonctions de nutrition et de relation",
+      "en": "Nutrition and relation functions"
+    },
+    {
+      "fr": "Fonctions logarithmes (ln) et exponentielles (exp), puissances",
+      "en": "Logarithmic (ln) and exponential (exp) functions, powers"
+    },
+    {
+      "fr": "Fonctions logarithmes et exponentielles",
+      "en": "Logarithmic and exponential functions"
+    },
+    {
+      "fr": "Fonctions numériques : limites, continuité, dérivabilité",
+      "en": "Numerical functions: limits, continuity, differentiability"
+    },
+    {
+      "fr": "Fonctions numériques : limites, continuité, dérivation, théorèmes des valeurs intermédiaires",
+      "en": "Numerical functions: limits, continuity, differentiation, intermediate value theorems"
+    },
+    {
+      "fr": "Fractions : opérations simples, fractions équivalentes",
+      "en": "Fractions: simple operations, equivalent fractions"
+    },
+    {
+      "fr": "Grammaire : temps, structures et concordance",
+      "en": "Grammar: tenses, structures and agreement"
+    },
+    {
+      "fr": "Grammaire de la phrase complexe : la juxtaposition, la coordination, la subordination",
+      "en": "Grammar of the complex sentence: juxtaposition, coordination, subordination"
+    },
+    {
+      "fr": "Grammaire de la phrase simple : classes et fonctions",
+      "en": "Grammar of the simple sentence: word classes and functions"
+    },
+    {
+      "fr": "Grammaire et stylistique avancées",
+      "en": "Advanced grammar and stylistics"
+    },
+    {
+      "fr": "Gymnastique et expression corporelle",
+      "en": "Gymnastics and body expression"
+    },
+    {
+      "fr": "Génétique classique : lois de Mendel, monohybridisme, dihybridisme, liaison sexuelle",
+      "en": "Classical genetics: Mendel's laws, monohybridism, dihybridism, sex linkage"
+    },
+    {
+      "fr": "Génétique moléculaire : ADN, transcription, traduction, code génétique",
+      "en": "Molecular genetics: DNA, transcription, translation, genetic code"
+    },
+    {
+      "fr": "Géologie et dynamiques terrestres",
+      "en": "Geology and Earth dynamics"
+    },
+    {
+      "fr": "Géométrie dans l'espace : cônes, cylindres, pyramides, sphères (sections et volumes)",
+      "en": "Solid geometry: cones, cylinders, pyramids, spheres (sections and volumes)"
+    },
+    {
+      "fr": "Géométrie dans l'espace : produit scalaire, produit vectoriel, produit mixte",
+      "en": "Solid geometry: scalar product, vector product, scalar triple product"
+    },
+    {
+      "fr": "Géométrie plane : points, segments, droites sécantes, parallèles, perpendiculaires",
+      "en": "Plane geometry: points, segments, intersecting, parallel and perpendicular lines"
+    },
+    {
+      "fr": "Histoire littéraire et mouvements",
+      "en": "Literary history and movements"
+    },
+    {
+      "fr": "Hygiène et prévention des maladies",
+      "en": "Hygiene and disease prevention"
+    },
+    {
+      "fr": "Hygiène, santé et prévention",
+      "en": "Hygiene, health and prevention"
+    },
+    {
+      "fr": "Immunologie de base : microbes, infection, phagocytose, anticorps, VIH/SIDA",
+      "en": "Basic immunology: microbes, infection, phagocytosis, antibodies, HIV/AIDS"
+    },
+    {
+      "fr": "Initiation aux probabilités et statistiques (tableaux d'effectifs)",
+      "en": "Introduction to probability and statistics (frequency tables)"
+    },
+    {
+      "fr": "Innovation et design",
+      "en": "Innovation and design"
+    },
+    {
+      "fr": "Institutions et vie démocratique",
+      "en": "Institutions and democratic life"
+    },
+    {
+      "fr": "Interaction en situations quotidiennes",
+      "en": "Interaction in everyday situations"
+    },
+    {
+      "fr": "Introduction aux forces et au mouvement",
+      "en": "Introduction to forces and motion"
+    },
+    {
+      "fr": "Introduction générale à la philosophie : mythe, religion, science et philosophie",
+      "en": "General introduction to philosophy: myth, religion, science and philosophy"
+    },
+    {
+      "fr": "L'activité cérébrale et la motricité volontaire",
+      "en": "Brain activity and voluntary motor control"
+    },
+    {
+      "fr": "L'excrétion urinaire",
+      "en": "Urinary excretion"
+    },
+    {
+      "fr": "L'évolution des espèces et les preuves de l'évolution",
+      "en": "Evolution of species and evidence of evolution"
+    },
+    {
+      "fr": "La Terre : structure et milieux naturels",
+      "en": "The Earth: structure and natural environments"
+    },
+    {
+      "fr": "La conscience et l'inconscient",
+      "en": "Consciousness and the unconscious"
+    },
+    {
+      "fr": "La conscience, l'inconscient et le désir",
+      "en": "Consciousness, the unconscious and desire"
+    },
+    {
+      "fr": "La digestion et l'absorption intestinale",
+      "en": "Digestion and intestinal absorption"
+    },
+    {
+      "fr": "La liberté et le devoir moral",
+      "en": "Freedom and moral duty"
+    },
+    {
+      "fr": "La poussée d'Archimède dans les liquides",
+      "en": "Archimedes' buoyancy in liquids"
+    },
+    {
+      "fr": "La reproduction humaine : gamétogenèse, régulation hormonale chez l'homme et la femme",
+      "en": "Human reproduction: gametogenesis, hormonal regulation in males and females"
+    },
+    {
+      "fr": "La reproduction humaine : puberté, appareils génitaux, cycle menstruel, fécondation",
+      "en": "Human reproduction: puberty, reproductive organs, menstrual cycle, fertilization"
+    },
+    {
+      "fr": "La respiration chez l'homme",
+      "en": "Human respiration"
+    },
+    {
+      "fr": "La régulation de la glycémie",
+      "en": "Blood glucose regulation"
+    },
+    {
+      "fr": "La société et l'État",
+      "en": "Society and the State"
+    },
+    {
+      "fr": "La voix active et la voix passive",
+      "en": "Active voice and passive voice"
+    },
+    {
+      "fr": "Le courant alternatif : tension efficace, période, fréquence",
+      "en": "Alternating current: RMS voltage, period, frequency"
+    },
+    {
+      "fr": "Le discours rapporté : style direct et indirect, concordance des temps",
+      "en": "Reported speech: direct and indirect style, sequence of tenses"
+    },
+    {
+      "fr": "Le milieu intérieur et la régulation de la pression artérielle",
+      "en": "The internal environment and blood pressure regulation"
+    },
+    {
+      "fr": "Le réflexe myotatique et le fonctionnement des synapses",
+      "en": "The myotatic reflex and synaptic function"
+    },
+    {
+      "fr": "Le sang et la circulation sanguine",
+      "en": "Blood and blood circulation"
+    },
+    {
+      "fr": "Le système immunitaire : antigènes, anticorps, lymphocytes T et B, coopération cellulaire, VIH",
+      "en": "The immune system: antigens, antibodies, T and B lymphocytes, cell cooperation, HIV"
+    },
+    {
+      "fr": "Le système nerveux : centres nerveux, organes des sens, l'œil",
+      "en": "The nervous system: nerve centers, sense organs, the eye"
+    },
+    {
+      "fr": "Le tissu nerveux et les propriétés du nerf (excitabilité, conductibilité, potentiel d'action)",
+      "en": "Nervous tissue and nerve properties (excitability, conductivity, action potential)"
+    },
+    {
+      "fr": "Le travail, l'art, la technique",
+      "en": "Work, art and technique"
+    },
+    {
+      "fr": "Lecture d'œuvres",
+      "en": "Reading of literary works"
+    },
+    {
+      "fr": "Lecture de cartes, frises et documents",
+      "en": "Reading maps, timelines and documents"
+    },
+    {
+      "fr": "Lecture de textes simples",
+      "en": "Reading simple texts"
+    },
+    {
+      "fr": "Lecture et compréhension de textes narratifs et documentaires",
+      "en": "Reading and comprehension of narrative and documentary texts"
+    },
+    {
+      "fr": "Lecture expliquée de textes littéraires (auteurs africains et français)",
+      "en": "Explained reading of literary texts (African and French authors)"
+    },
+    {
+      "fr": "Lecture méthodique et interprétation",
+      "en": "Methodical reading and interpretation"
+    },
+    {
+      "fr": "Les coniques : parabole, ellipse, hyperbole (équations et constructions)",
+      "en": "Conic sections: parabola, ellipse, hyperbola (equations and constructions)"
+    },
+    {
+      "fr": "Les ions et les solutions aqueuses",
+      "en": "Ions and aqueous solutions"
+    },
+    {
+      "fr": "Les maladies nutritionnelles (carences)",
+      "en": "Nutritional diseases (deficiencies)"
+    },
+    {
+      "fr": "Les propositions subordonnées relatives, conjonctives, circonstancielles (cause, but, conséquence, condition)",
+      "en": "Relative, conjunctive and circumstantial subordinate clauses (cause, purpose, consequence, condition)"
+    },
+    {
+      "fr": "Les roches sédimentaires et la formation des sols",
+      "en": "Sedimentary rocks and soil formation"
+    },
+    {
+      "fr": "Les triangles : propriétés, inégalité triangulaire, droites remarquables",
+      "en": "Triangles: properties, triangle inequality, notable lines"
+    },
+    {
+      "fr": "Liberté, devoir et morale",
+      "en": "Freedom, duty and morality"
+    },
+    {
+      "fr": "Masse volumique et densité",
+      "en": "Density and relative density"
+    },
+    {
+      "fr": "Mesure de la masse et du volume",
+      "en": "Measuring mass and volume"
+    },
+    {
+      "fr": "Mesure, dessin et représentation technique",
+      "en": "Measurement, drawing and technical representation"
+    },
+    {
+      "fr": "Mesures, grandeurs et incertitudes",
+      "en": "Measurements, quantities and uncertainties"
+    },
+    {
+      "fr": "Milieux de vie et relations entre êtres vivants",
+      "en": "Habitats and relationships among living beings"
+    },
+    {
+      "fr": "Mouvements et interactions élémentaires",
+      "en": "Elementary motions and interactions"
+    },
+    {
+      "fr": "Musiques traditionnelles et contemporaines",
+      "en": "Traditional and contemporary music"
+    },
+    {
+      "fr": "Méthodologie de l'étude de documents",
+      "en": "Methodology of document study"
+    },
+    {
+      "fr": "Méthodologie de la dissertation philosophique",
+      "en": "Methodology of the philosophical essay"
+    },
+    {
+      "fr": "Méthodologie du commentaire de texte philosophique",
+      "en": "Methodology of the philosophical text commentary"
+    },
+    {
+      "fr": "Méthodologie expérimentale",
+      "en": "Experimental methodology"
+    },
+    {
+      "fr": "Méthodologie expérimentale et documents scientifiques",
+      "en": "Experimental methodology and scientific documents"
+    },
+    {
+      "fr": "Méthodologies (Dissertation et Commentaire)",
+      "en": "Methodologies (Essay and Commentary)"
+    },
+    {
+      "fr": "Nombres complexes : algèbre et géométrie",
+      "en": "Complex numbers: algebra and geometry"
+    },
+    {
+      "fr": "Nombres complexes : forme algébrique, trigonométrique, exponentielle, racines n-ièmes",
+      "en": "Complex numbers: algebraic, trigonometric and exponential forms, nth roots"
+    },
+    {
+      "fr": "Nombres rationnels et irrationnels : racines carrées",
+      "en": "Rational and irrational numbers: square roots"
+    },
+    {
+      "fr": "Nombres relatifs : addition, soustraction, repérage sur un axe",
+      "en": "Signed numbers: addition, subtraction, locating on a number line"
+    },
+    {
+      "fr": "Notion de force, le poids, la masse, relation P = mg",
+      "en": "Notion of force, weight, mass, relation P = mg"
+    },
+    {
+      "fr": "Notions de masse, volume et température",
+      "en": "Notions of mass, volume and temperature"
+    },
+    {
+      "fr": "Notions de solfège de base",
+      "en": "Basic solfège"
+    },
+    {
+      "fr": "Nutrition et fonctions vitales chez les êtres vivants",
+      "en": "Nutrition and vital functions in living beings"
+    },
+    {
+      "fr": "Objets techniques et matériaux",
+      "en": "Technical objects and materials"
+    },
+    {
+      "fr": "Oral et méthodologie de l'épreuve de français",
+      "en": "Speaking and methodology of the French exam"
+    },
+    {
+      "fr": "Organisation du vivant : cellule et organismes",
+      "en": "Organization of living things: cell and organisms"
+    },
+    {
+      "fr": "Organisation et diversité du vivant",
+      "en": "Organization and diversity of living things"
+    },
+    {
+      "fr": "Oxydoréduction (actions des acides sur les métaux)",
+      "en": "Redox (action of acids on metals)"
+    },
+    {
+      "fr": "Parallélogrammes particuliers",
+      "en": "Special parallelograms"
+    },
+    {
+      "fr": "Physiologie et organisme",
+      "en": "Physiology and the organism"
+    },
+    {
+      "fr": "Physique : Auto-induction et circuits RL",
+      "en": "Physics: Self-induction and RL circuits"
+    },
+    {
+      "fr": "Physique : Champ magnétique et force de Lorentz",
+      "en": "Physics: Magnetic field and Lorentz force"
+    },
+    {
+      "fr": "Physique : Champ électrostatique et mouvement d'une particule chargée",
+      "en": "Physics: Electrostatic field and motion of a charged particle"
+    },
+    {
+      "fr": "Physique : Cinématique du point matériel (vecteur position, vitesse, accélération)",
+      "en": "Physics: Particle kinematics (position, velocity and acceleration vectors)"
+    },
+    {
+      "fr": "Physique : Circuits RLC en régime sinusoïdal forcé, résonance",
+      "en": "Physics: RLC circuits in forced sinusoidal regime, resonance"
+    },
+    {
+      "fr": "Physique : Dynamique du point matériel (Lois de Newton, centre d'inertie)",
+      "en": "Physics: Particle dynamics (Newton's laws, center of inertia)"
+    },
+    {
+      "fr": "Physique : La force de Laplace, le galvanomètre, le haut-parleur",
+      "en": "Physics: Laplace force, galvanometer, loudspeaker"
+    },
+    {
+      "fr": "Physique : Les oscillateurs mécaniques (pendule simple, pendule élastique)",
+      "en": "Physics: Mechanical oscillators (simple pendulum, spring-mass pendulum)"
+    },
+    {
+      "fr": "Physique : Radioactivité, décroissance radioactive, énergie nucléaire (défaut de masse, fission, fusion)",
+      "en": "Physics: Radioactivity, radioactive decay, nuclear energy (mass defect, fission, fusion)"
+    },
+    {
+      "fr": "Physique : Travail, énergie cinétique, énergie potentielle, énergie mécanique",
+      "en": "Physics: Work, kinetic energy, potential energy, mechanical energy"
+    },
+    {
+      "fr": "Pollution de l’air et combustions",
+      "en": "Air pollution and combustions"
+    },
+    {
+      "fr": "Pratique collective",
+      "en": "Collective practice"
+    },
+    {
+      "fr": "Probabilités : combinatoire, variables aléatoires, lois binomiales, loi normale",
+      "en": "Probability: combinatorics, random variables, binomial distributions, normal distribution"
+    },
+    {
+      "fr": "Probabilités : conditionnement, indépendance, variables aléatoires",
+      "en": "Probability: conditioning, independence, random variables"
+    },
+    {
+      "fr": "Production écrite courte",
+      "en": "Short written production"
+    },
+    {
+      "fr": "Production écrite guidée et libre",
+      "en": "Guided and free written production"
+    },
+    {
+      "fr": "Projet plastique personnel",
+      "en": "Personal visual arts project"
+    },
+    {
+      "fr": "Préparation et évaluation des APSA",
+      "en": "Preparation and assessment of APSA"
+    },
+    {
+      "fr": "Recherche d'information et sources",
+      "en": "Information research and sources"
+    },
+    {
+      "fr": "Repères chronologiques et sociétés",
+      "en": "Chronological landmarks and societies"
+    },
+    {
+      "fr": "Règles de sécurité et fair-play",
+      "en": "Safety rules and fair play"
+    },
+    {
+      "fr": "Résistance électrique et Loi d'Ohm",
+      "en": "Electrical resistance and Ohm's law"
+    },
+    {
+      "fr": "Santé, hygiène et responsabilité sociale",
+      "en": "Health, hygiene and social responsibility"
+    },
+    {
+      "fr": "Science, épistémologie et vérité",
+      "en": "Science, epistemology and truth"
+    },
+    {
+      "fr": "Solides, liquides et gaz : propriétés physiques",
+      "en": "Solids, liquids and gases: physical properties"
+    },
+    {
+      "fr": "Sports collectifs",
+      "en": "Team sports"
+    },
+    {
+      "fr": "Statistiques : moyennes, médianes, fréquences, diagrammes",
+      "en": "Statistics: means, medians, frequencies, charts"
+    },
+    {
+      "fr": "Statistiques : nuages de points, droites de régression",
+      "en": "Statistics: scatter plots, regression lines"
+    },
+    {
+      "fr": "Statistiques descriptives à une et deux variables",
+      "en": "Univariate and bivariate descriptive statistics"
+    },
+    {
+      "fr": "Statistiques à deux variables : ajustement affine, méthode des moindres carrés",
+      "en": "Bivariate statistics: linear fitting, least squares method"
+    },
+    {
+      "fr": "Structure de la matière : atomes, molécules",
+      "en": "Structure of matter: atoms, molecules"
+    },
+    {
+      "fr": "Suites arithmétiques et géométriques",
+      "en": "Arithmetic and geometric sequences"
+    },
+    {
+      "fr": "Suites numériques (arithmétiques, géométriques)",
+      "en": "Numerical sequences (arithmetic, geometric)"
+    },
+    {
+      "fr": "Suites numériques : convergence, raisonnement par récurrence, suites adjacentes",
+      "en": "Numerical sequences: convergence, proof by induction, adjacent sequences"
+    },
+    {
+      "fr": "Symétrie axiale et centrale : propriétés de conservation",
+      "en": "Axial and central symmetry: conservation properties"
+    },
+    {
+      "fr": "Système d'exploitation et fichiers",
+      "en": "Operating system and files"
+    },
+    {
+      "fr": "Systèmes d'équations à deux inconnues dans R2",
+      "en": "Systems of equations with two unknowns in R²"
+    },
+    {
+      "fr": "Sécurité et usage des outils",
+      "en": "Safety and use of tools"
+    },
+    {
+      "fr": "Tableurs et multimédia",
+      "en": "Spreadsheets and multimedia"
+    },
+    {
+      "fr": "Techniques plastiques",
+      "en": "Visual arts techniques"
+    },
+    {
+      "fr": "Température et changements d’état de l’eau",
+      "en": "Temperature and changes of state of water"
+    },
+    {
+      "fr": "Territoires, populations et activités",
+      "en": "Territories, populations and activities"
+    },
+    {
+      "fr": "Théorème de Pythagore et sa réciproque",
+      "en": "Pythagorean theorem and its converse"
+    },
+    {
+      "fr": "Théorème de Thalès et sa réciproque",
+      "en": "Thales' theorem and its converse"
+    },
+    {
+      "fr": "Traitement de texte et présentation",
+      "en": "Word processing and presentation"
+    },
+    {
+      "fr": "Transformations du plan : isométries, similitudes directes et indirectes",
+      "en": "Plane transformations: isometries, direct and opposite similarities"
+    },
+    {
+      "fr": "Trigonométrie dans le triangle rectangle (cos, sin, tan)",
+      "en": "Trigonometry in the right triangle (cos, sin, tan)"
+    },
+    {
+      "fr": "Vecteurs et translations : relations de Chasles, colinéarité, repères du plan",
+      "en": "Vectors and translations: Chasles' relations, collinearity, coordinate systems of the plane"
+    },
+    {
+      "fr": "Vivre ensemble et respect de la diversité",
+      "en": "Living together and respect for diversity"
+    },
+    {
+      "fr": "Vocabulaire et structures grammaticales essentielles",
+      "en": "Essential vocabulary and grammatical structures"
+    },
+    {
+      "fr": "Vocabulaire thématique et expressions utiles",
+      "en": "Thematic vocabulary and useful expressions"
+    },
+    {
+      "fr": "Vérité, Raison et Croyance",
+      "en": "Truth, Reason and Belief"
+    },
+    {
+      "fr": "Écologie et biodiversité",
+      "en": "Ecology and biodiversity"
+    },
+    {
+      "fr": "Écoute et discrimination sonore",
+      "en": "Listening and sound discrimination"
+    },
+    {
+      "fr": "Électricité : circuits et sécurité",
+      "en": "Electricity: circuits and safety"
+    },
+    {
+      "fr": "Énergie et puissance électrique",
+      "en": "Electrical energy and power"
+    },
+    {
+      "fr": "Énergie et systèmes simples",
+      "en": "Energy and simple systems"
+    },
+    {
+      "fr": "Équations différentielles : y' = ay + b, y'' + ω²y = 0",
+      "en": "Differential equations: y' = ay + b, y'' + ω²y = 0"
+    },
+    {
+      "fr": "Équations différentielles linéaires d'ordre 1 et 2",
+      "en": "Linear differential equations of order 1 and 2"
+    },
+    {
+      "fr": "Équations et inéquations du 1er degré à une inconnue",
+      "en": "First-degree equations and inequalities in one unknown"
+    },
+    {
+      "fr": "États de la matière et changements d'état",
+      "en": "States of matter and changes of state"
+    },
+    {
+      "fr": "Étude de fonctions polynômes, rationnelles, logarithme népérien et exponentielle base e",
+      "en": "Study of polynomial, rational, natural logarithm and exponential base e functions"
+    },
+    {
+      "fr": "Étude de textes littéraires et argumentatifs",
+      "en": "Study of literary and argumentative texts"
+    }
+  ]
+}

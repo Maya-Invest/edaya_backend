@@ -1,0 +1,541 @@
+[
+  {
+    "templateKey": "report-card.v1",
+    "templateVersion": "1.3.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "report_card_result",
+    "numberingKind": "bulletin",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "portrait": "optional",
+      "logo": "optional",
+      "crest": "optional",
+      "stamp": "optional",
+      "signature": "optional"
+    },
+    "issuePermissions": [
+      "REPORT_CARD_EXPORT"
+    ],
+    "titles": {
+      "fr": "Bulletin trimestriel de notes",
+      "en": "Trimester report card"
+    }
+  },
+  {
+    "templateKey": "annual-report-card.v1",
+    "templateVersion": "1.1.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "report_card_result",
+    "numberingKind": "annual-bulletin",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "crest": "optional",
+      "stamp": "optional",
+      "signature": "optional",
+      "portrait": "optional"
+    },
+    "issuePermissions": [
+      "REPORT_CARD_EXPORT"
+    ],
+    "titles": {
+      "fr": "Bulletin annuel",
+      "en": "Annual report card"
+    }
+  },
+  {
+    "templateKey": "logbook.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "class_logbook",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "teacher"
+    ],
+    "teacherOperational": true,
+    "familyDownload": false,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "CLASS_LOGBOOK_READ"
+    ],
+    "titles": {
+      "fr": "Cahier de texte de classe",
+      "en": "Class teaching logbook"
+    }
+  },
+  {
+    "templateKey": "schooling-certificate.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "enrollment",
+    "numberingKind": "schooling-certificate",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "stamp": "optional",
+      "signature": "optional"
+    },
+    "issuePermissions": [
+      "ENROLLMENT_READ",
+      "ENROLLMENT_READ",
+      "STUDENT_READ"
+    ],
+    "titles": {
+      "fr": "Certificat de scolarité",
+      "en": "Schooling certificate"
+    }
+  },
+  {
+    "templateKey": "enrollment-record.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "enrollment",
+    "numberingKind": "enrollment-record",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "portrait": "optional"
+    },
+    "issuePermissions": [
+      "ENROLLMENT_READ",
+      "ENROLLMENT_READ",
+      "STUDENT_READ"
+    ],
+    "titles": {
+      "fr": "Fiche d'inscription",
+      "en": "Enrollment record"
+    }
+  },
+  {
+    "templateKey": "student-id-card.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "student",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "portrait": "blocking",
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "ENROLLMENT_READ",
+      "STUDENT_READ"
+    ],
+    "titles": {
+      "fr": "Carte d'élève",
+      "en": "Student ID card"
+    }
+  },
+  {
+    "templateKey": "invoice.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "student_year_account",
+    "numberingKind": "invoice",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "stamp": "optional"
+    },
+    "issuePermissions": [
+      "PAYMENT_READ"
+    ],
+    "titles": {
+      "fr": "Facture / avis d'échéance",
+      "en": "Invoice / payment notice"
+    }
+  },
+  {
+    "templateKey": "receipt.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "payment",
+    "numberingKind": "receipt",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "stamp": "optional"
+    },
+    "issuePermissions": [
+      "PAYMENT_READ"
+    ],
+    "titles": {
+      "fr": "Quittance de paiement",
+      "en": "Payment receipt"
+    }
+  },
+  {
+    "templateKey": "settlement-quittance.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "payment",
+    "numberingKind": "settlement-quittance",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "stamp": "optional"
+    },
+    "issuePermissions": [
+      "PAYMENT_READ"
+    ],
+    "titles": {
+      "fr": "Quittance de solde",
+      "en": "Settlement quittance"
+    }
+  },
+  {
+    "templateKey": "account-statement.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "student_year_account",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "FINANCIAL_REPORT_READ"
+    ],
+    "titles": {
+      "fr": "Relevé de compte élève",
+      "en": "Student account statement"
+    }
+  },
+  {
+    "templateKey": "payment-reminder.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "student_year_account",
+    "numberingKind": "payment-reminder",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "PAYMENT_READ"
+    ],
+    "titles": {
+      "fr": "Relance de paiement",
+      "en": "Payment reminder"
+    }
+  },
+  {
+    "templateKey": "withdrawal-certificate.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "enrollment",
+    "numberingKind": "withdrawal-certificate",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "stamp": "optional",
+      "signature": "optional"
+    },
+    "issuePermissions": [
+      "ENROLLMENT_READ",
+      "ENROLLMENT_READ"
+    ],
+    "titles": {
+      "fr": "Certificat de radiation",
+      "en": "Withdrawal certificate"
+    }
+  },
+  {
+    "templateKey": "annual-transcript.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "report_card_result",
+    "numberingKind": "annual-transcript",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "crest": "optional"
+    },
+    "issuePermissions": [
+      "REPORT_CARD_READ",
+      "REPORT_CARD_READ"
+    ],
+    "titles": {
+      "fr": "Relevé annuel",
+      "en": "Annual transcript"
+    }
+  },
+  {
+    "templateKey": "convocation.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "convocation",
+    "numberingKind": "convocation",
+    "audiences": [
+      "staff",
+      "family"
+    ],
+    "teacherOperational": false,
+    "familyDownload": true,
+    "assets": {
+      "logo": "optional",
+      "stamp": "optional"
+    },
+    "issuePermissions": [
+      "ENROLLMENT_READ",
+      "STUDENT_READ"
+    ],
+    "titles": {
+      "fr": "Convocation",
+      "en": "Convocation"
+    }
+  },
+  {
+    "templateKey": "class-timetable.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "class_group",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "teacher"
+    ],
+    "teacherOperational": true,
+    "familyDownload": false,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "TIMETABLE_READ"
+    ],
+    "titles": {
+      "fr": "Emploi du temps de classe",
+      "en": "Class timetable"
+    }
+  },
+  {
+    "templateKey": "teacher-timetable.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "teacher",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "teacher"
+    ],
+    "teacherOperational": true,
+    "familyDownload": false,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "TIMETABLE_READ"
+    ],
+    "titles": {
+      "fr": "Emploi du temps enseignant",
+      "en": "Teacher timetable"
+    }
+  },
+  {
+    "templateKey": "class-roster.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "class_group",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "teacher"
+    ],
+    "teacherOperational": true,
+    "familyDownload": false,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "CLASS_READ"
+    ],
+    "titles": {
+      "fr": "Liste de classe",
+      "en": "Class roster"
+    }
+  },
+  {
+    "templateKey": "attendance-sheet.v1",
+    "templateVersion": "1.0.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "attendance_day",
+    "numberingKind": null,
+    "audiences": [
+      "staff",
+      "teacher"
+    ],
+    "teacherOperational": true,
+    "familyDownload": false,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "ATTENDANCE_READ"
+    ],
+    "titles": {
+      "fr": "Feuille d'appel",
+      "en": "Attendance sheet"
+    }
+  },
+  {
+    "templateKey": "incident-report.v1",
+    "templateVersion": "1.1.0",
+    "locales": [
+      "fr",
+      "en"
+    ],
+    "format": "pdf",
+    "sourceType": "incident",
+    "numberingKind": null,
+    "audiences": [
+      "staff"
+    ],
+    "teacherOperational": false,
+    "familyDownload": false,
+    "assets": {
+      "logo": "optional"
+    },
+    "issuePermissions": [
+      "DISCIPLINE_READ"
+    ],
+    "titles": {
+      "fr": "Rapport d'incident",
+      "en": "Incident report"
+    }
+  }
+]

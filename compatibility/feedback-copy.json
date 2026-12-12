@@ -1,0 +1,28 @@
+{
+  "en": {
+    "confidentialityNotice": "Responses are confidential and aggregated, not anonymous. The evaluated teacher will never see who answered or individual responses.",
+    "scaleHelper": "Choose “Cannot assess” if the family has not seen enough to judge on this point.",
+    "scaleLabels": {
+      "1": "Very dissatisfied",
+      "2": "Dissatisfied",
+      "3": "Neutral",
+      "4": "Satisfied",
+      "5": "Very satisfied",
+      "cannot_assess": "Cannot assess"
+    },
+    "commentPrompt": "Would you like to add a comment? Only an authorized moderator will read it, never the evaluated teacher. Do not name other students."
+  },
+  "fr": {
+    "confidentialityNotice": "Les réponses sont confidentielles et agrégées, pas anonymes. L’enseignant(e) concerné(e) ne verra ni qui a répondu ni les réponses individuelles.",
+    "scaleHelper": "Choisissez « Je ne peux pas évaluer » si la famille n’a pas assez d’éléments sur ce point.",
+    "scaleLabels": {
+      "1": "Très insatisfait",
+      "2": "Insatisfait",
+      "3": "Neutre",
+      "4": "Satisfait",
+      "5": "Très satisfait",
+      "cannot_assess": "Je ne peux pas évaluer"
+    },
+    "commentPrompt": "Souhaitez-vous ajouter un commentaire ? Il sera lu uniquement par un modérateur habilité, jamais par l’enseignant(e) concerné(e). N’indiquez pas de noms d’autres élèves."
+  }
+}

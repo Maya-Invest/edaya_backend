@@ -1,0 +1,813 @@
+[
+  {
+    "years": [
+      {
+        "id": "y1",
+        "schoolId": "eden",
+        "name": "2026-2027",
+        "startDate": "2026-09-01T00:00:00.000Z",
+        "endDate": "2027-08-31T00:00:00.000Z",
+        "status": "published",
+        "createdAt": "2025-05-01T00:00:00.000Z"
+      },
+      {
+        "id": "y2",
+        "schoolId": "eden",
+        "name": "2027-2028",
+        "startDate": "2027-09-01T00:00:00.000Z",
+        "endDate": "2028-08-31T00:00:00.000Z",
+        "status": "draft",
+        "createdAt": "2025-05-01T00:00:00.000Z"
+      }
+    ],
+    "profiles": [
+      {
+        "subjectId": "owner",
+        "actorId": "staff-id",
+        "schoolId": "eden",
+        "kind": "staff",
+        "grants": [
+          {
+            "permission": "CLASS_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ENROLLMENT_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ENROLLMENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ATTENDANCE_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ATTENDANCE_RECORD",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "PARENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "WORKSPACE_ACCESS",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission":"SCHOOL_MESSAGES_READ","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission":"SCHOOL_MESSAGES_REPLY","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission":"TEACHER_MESSAGES_REVIEW","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission":"NOTIFICATION_LOG_READ","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission": "PARENT_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STAFF_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_CREATE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ACCESS_CONTROL_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STAFF_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ACCESS_CONTROL_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ACADEMIC_PROGRAM_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "TIMETABLE_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "TIMETABLE_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "t-account",
+        "actorId": "teacher-id",
+        "schoolId": "eden",
+        "kind": "teacher",
+        "grants": []
+      },
+      {
+        "subjectId": "owner",
+        "actorId": "guardian-id",
+        "schoolId": "eden",
+        "kind": "guardian",
+        "grants": []
+      }
+    ],
+    "classes": [
+      {
+        "id": "a",
+        "schoolId": "eden",
+        "academicYearId": "y1",
+        "gradeLevelId": "g0",
+        "gradeOrder": 1,
+        "capacity": 1,
+        "attendanceMode": "daily",
+        "name": "Class A"
+      },
+      {
+        "id": "b",
+        "schoolId": "eden",
+        "academicYearId": "y2",
+        "gradeLevelId": "g1",
+        "gradeOrder": 2,
+        "capacity": 1,
+        "attendanceMode": "daily",
+        "name": "Class B"
+      },
+      {
+        "id": "c",
+        "schoolId": "eden",
+        "academicYearId": "y2",
+        "gradeLevelId": "g2",
+        "gradeOrder": 3,
+        "capacity": 1,
+        "attendanceMode": "daily",
+        "name": "Class C"
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "schoolId": "eden",
+        "status": "active",
+        "firstName": "Ben",
+        "lastName": "Test"
+      },
+      {
+        "id": "s2",
+        "schoolId": "eden",
+        "status": "active",
+        "firstName": "Ann",
+        "lastName": "Test"
+      },
+      {
+        "id": "s3",
+        "schoolId": "eden",
+        "firstName": "Unrelated",
+        "lastName": "Test",
+        "status": "active"
+      }
+    ],
+    "school": {
+      "id": "eden",
+      "name": "School eden",
+      "timeZone": "Africa/Abidjan",
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    "guardians": [
+      {
+        "id": "guardian-id",
+        "schoolId": "eden",
+        "subjectId": "owner",
+        "firstName": "Alex",
+        "lastName": "Test",
+        "createdAt": "2025-09-01T00:00:00.000Z",
+        "phone": "+12345678901"
+      }
+    ],
+    "links": [
+      {
+        "id": "link-s1",
+        "schoolId": "eden",
+        "guardianId": "guardian-id",
+        "studentId": "s1",
+        "relationship": "parent",
+        "createdAt": "2025-09-01T00:00:00.000Z"
+      },
+      {
+        "id": "link-s2",
+        "schoolId": "eden",
+        "guardianId": "guardian-id",
+        "studentId": "s2",
+        "relationship": "parent",
+        "createdAt": "2025-09-01T00:00:00.000Z"
+      }
+    ],
+    "grades": [
+      {
+        "id": "g0",
+        "schoolId": "eden",
+        "name": "Level 1",
+        "order": 1,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "g1",
+        "schoolId": "eden",
+        "name": "Level 2",
+        "order": 2,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "g2",
+        "schoolId": "eden",
+        "name": "Level 3",
+        "order": 3,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ],
+    "staff": [
+      {
+        "id": "staff-id",
+        "schoolId": "eden",
+        "subjectId": "owner",
+        "firstName": "Amina",
+        "lastName": "Test",
+        "email": "test-user@example.com",
+        "accountKind": "human",
+        "isActive": true,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ],
+    "periods": [
+      {
+        "id": "p1",
+        "schoolId": "eden",
+        "academicYearId": "y1",
+        "name": "Term 1",
+        "type": "trimester",
+        "isPublished": true,
+        "startDate": "2026-09-01T00:00:00.000Z",
+        "endDate": "2026-12-31T00:00:00.000Z",
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ],
+    "definitions": [
+      {
+        "id": "pd1",
+        "schoolId": "eden",
+        "academicYearId": "y1",
+        "name": "Monday 1",
+        "dayOfWeek": "monday",
+        "order": 1,
+        "startTime": "08:00",
+        "endTime": "09:00",
+        "isTeachingSlot": true,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ],
+    "teachers": [
+      {
+        "id": "teacher-id",
+        "schoolId": "eden",
+        "subjectId": "t-account",
+        "firstName": "Jules",
+        "lastName": "Cole",
+        "createdAt": "2025-09-01T00:00:00.000Z"
+      }
+    ],
+    "subjects": [
+      {
+        "id": "literature",
+        "schoolId": "eden",
+        "academicYearId": "y1",
+        "gradeLevelId": "g0",
+        "name": "Literature",
+        "shortName": "Lit",
+        "categoryId": "languages",
+        "coefficient": 3,
+        "isOptional": true,
+        "createdAt": "2025-09-01T00:00:00.000Z"
+      }
+    ],
+    "classSubjects": [
+      {
+        "id": "literature-a",
+        "classGroupId": "a",
+        "subjectId": "literature",
+        "coefficient": 3,
+        "createdAt": "2025-09-01T00:00:00.000Z"
+      }
+    ],
+    "assignments": [
+      {
+        "id": "home-a",
+        "teacherId": "teacher-id",
+        "academicYearId": "y1",
+        "status": "active",
+        "createdAt": "2025-09-01T00:00:00.000Z",
+        "kind": "homeroom",
+        "classGroupId": "a"
+      },
+      {
+        "id": "lit-a",
+        "teacherId": "teacher-id",
+        "academicYearId": "y1",
+        "status": "active",
+        "createdAt": "2025-09-01T00:00:00.000Z",
+        "kind": "subject",
+        "classSubjectId": "literature-a"
+      },
+      {
+        "id": "former",
+        "teacherId": "teacher-id",
+        "academicYearId": "y1",
+        "status": "active",
+        "createdAt": "2025-09-01T00:00:00.000Z",
+        "kind": "homeroom",
+        "classGroupId": "a",
+        "endsAt": "2025-12-01T00:00:00.000Z"
+      }
+    ],
+    "lessons": [
+      {
+        "id": "lesson-1",
+        "schoolId": "eden",
+        "classGroupId": "a",
+        "classSubjectId": "literature-a",
+        "startsAt": "2026-11-10T09:00:00.000Z",
+        "endsAt": "2026-11-10T10:00:00.000Z",
+        "status": "pending",
+        "timetableTeacherIds": [
+          "teacher-id"
+        ],
+        "displayLabel": "Literature workshop",
+        "createdAt": "2026-08-01T00:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "years": [
+      {
+        "id": "y1",
+        "schoolId": "other",
+        "name": "2026-2027",
+        "startDate": "2026-09-01T00:00:00.000Z",
+        "endDate": "2027-08-31T00:00:00.000Z",
+        "status": "published",
+        "createdAt": "2025-05-01T00:00:00.000Z"
+      }
+    ],
+    "profiles": [
+      {
+        "subjectId": "other-user",
+        "actorId": "staff-id",
+        "schoolId": "other",
+        "kind": "staff",
+        "grants": [
+          {
+            "permission": "WORKSPACE_ACCESS",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_CREATE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "classes": [],
+    "students": [],
+    "school": {
+      "id": "other",
+      "name": "School other",
+      "timeZone": "Africa/Abidjan",
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    "grades": [],
+    "staff": [
+      {
+        "id": "staff-id",
+        "schoolId": "other",
+        "subjectId": "other-user",
+        "firstName": "Amina",
+        "lastName": "Test",
+        "email": "test-user@example.com",
+        "accountKind": "human",
+        "isActive": true,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "years": [
+      {
+        "id": "ay1",
+        "schoolId": "sch1",
+        "name": "Current",
+        "startDate": "2025-09-01T00:00:00.000Z",
+        "endDate": "2026-06-30T00:00:00.000Z",
+        "status": "published",
+        "createdAt": "2025-05-01T00:00:00.000Z"
+      },
+      {
+        "id": "ay2",
+        "schoolId": "sch1",
+        "name": "Next",
+        "startDate": "2026-07-01T00:00:00.000Z",
+        "endDate": "2027-06-30T00:00:00.000Z",
+        "status": "draft",
+        "createdAt": "2025-05-01T00:00:00.000Z"
+      }
+    ],
+    "profiles": [
+      {
+        "subjectId": "subject-test",
+        "actorId": "user1",
+        "schoolId": "sch1",
+        "kind": "staff",
+        "grants": [
+          {
+            "permission": "CLASS_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ENROLLMENT_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ENROLLMENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ATTENDANCE_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ATTENDANCE_RECORD",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "WORKSPACE_ACCESS",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "GRADE_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STAFF_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission":"SCHOOL_MESSAGES_READ","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission":"SCHOOL_MESSAGES_REPLY","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission":"TEACHER_MESSAGES_REVIEW","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission":"NOTIFICATION_LOG_READ","source":"manual","scopes":[{"kind":"school"}]
+          },
+          {
+            "permission": "PARENT_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_CREATE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STUDENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "PARENT_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ACCESS_CONTROL_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "STAFF_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ACCESS_CONTROL_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "ACADEMIC_PROGRAM_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "TIMETABLE_READ",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          },
+          {
+            "permission": "TIMETABLE_MANAGE",
+            "source": "manual",
+            "scopes": [
+              {
+                "kind": "school"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "cg1",
+        "schoolId": "sch1",
+        "academicYearId": "ay1",
+        "gradeLevelId": "grade1",
+        "gradeOrder": 1,
+        "capacity": 30,
+        "attendanceMode": "session",
+        "name": "Class 1",
+        "shortName": "Class 1",
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "cg2",
+        "schoolId": "sch1",
+        "academicYearId": "ay2",
+        "gradeLevelId": "grade2",
+        "gradeOrder": 2,
+        "capacity": 30,
+        "attendanceMode": "session",
+        "name": "Class 2",
+        "shortName": "Class 2",
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ],
+    "students": [
+      {
+        "id": "stu1",
+        "schoolId": "sch1",
+        "status": "active",
+        "firstName": "Ada",
+        "lastName": "Lovelace",
+        "birthDate": "2010-01-01T00:00:00.000Z"
+      }
+    ],
+    "school": {
+      "id": "sch1",
+      "name": "School sch1",
+      "timeZone": "Africa/Abidjan",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "ownerSubjectId": "subject-test"
+    },
+    "grades": [
+      {
+        "id": "grade1",
+        "schoolId": "sch1",
+        "name": "Grade 1",
+        "order": 1,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "grade2",
+        "schoolId": "sch1",
+        "name": "Grade 2",
+        "order": 2,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ],
+    "staff": [
+      {
+        "id": "user1",
+        "schoolId": "sch1",
+        "subjectId": "subject-test",
+        "firstName": "Amina",
+        "lastName": "Test",
+        "email": "test-user@example.com",
+        "accountKind": "human",
+        "isActive": true,
+        "createdAt": "2025-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+]

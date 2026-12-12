@@ -1,0 +1,6671 @@
+{
+  "purpose": "demo-ci",
+  "schoolId": "sch-edaya-ci-cocody",
+  "entities": {
+    "school": {
+      "id": "sch-edaya-ci-cocody",
+      "name": "École EDaya — Cocody",
+      "financeCurrency": "XOF",
+      "timeZone": "Africa/Abidjan",
+      "city": "Abidjan",
+      "country": "Côte d'Ivoire",
+      "timetableMinDayGapSameSubject": 1,
+      "issuingName": "École EDaya — Cocody",
+      "postalAddress": "Boulevard Latrille, Cocody, Abidjan",
+      "phone": "+225 27 22 44 00 00",
+      "email": "secretariat@edaya-ci.test",
+      "schoolCode": "EDAYA-CI"
+    },
+    "academicYear": {
+      "id": "2025-ci",
+      "schoolId": "sch-edaya-ci-cocody",
+      "name": "2026 — 2027",
+      "startDate": "2026-09-14",
+      "endDate": "2027-07-09"
+    },
+    "academicPeriods": [
+      {
+        "id": "ci-2025-t1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Trimestre 1",
+        "startDate": "2026-09-14",
+        "endDate": "2026-12-18"
+      },
+      {
+        "id": "ci-2025-t2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Trimestre 2",
+        "startDate": "2027-01-04",
+        "endDate": "2027-03-26"
+      },
+      {
+        "id": "ci-2025-t3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Trimestre 3",
+        "startDate": "2027-04-12",
+        "endDate": "2027-07-09"
+      }
+    ],
+    "gradeLevels": [
+      {
+        "id": "ci-gl-6",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sixième",
+        "shortName": "6ème",
+        "cycle": "Collège",
+        "order": 1
+      },
+      {
+        "id": "ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Cinquième",
+        "shortName": "5ème",
+        "cycle": "Collège",
+        "order": 2
+      },
+      {
+        "id": "ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Quatrième",
+        "shortName": "4ème",
+        "cycle": "Collège",
+        "order": 3
+      },
+      {
+        "id": "ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Troisième",
+        "shortName": "3ème",
+        "cycle": "Collège",
+        "order": 4
+      }
+    ],
+    "periodDefinitions": [
+      {
+        "id": "ci-pd-1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 1",
+        "order": 1,
+        "startTime": "07:30",
+        "endTime": "08:15",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 2",
+        "order": 2,
+        "startTime": "08:15",
+        "endTime": "09:00",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-am",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 3,
+        "startTime": "09:00",
+        "endTime": "09:15",
+        "isBreak": true,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 3",
+        "order": 4,
+        "startTime": "09:15",
+        "endTime": "10:00",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 4",
+        "order": 5,
+        "startTime": "10:00",
+        "endTime": "10:45",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 5",
+        "order": 6,
+        "startTime": "10:45",
+        "endTime": "11:30",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-lunch",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Pause déjeuner",
+        "order": 7,
+        "startTime": "11:30",
+        "endTime": "13:00",
+        "isBreak": true,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-6",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 6",
+        "order": 8,
+        "startTime": "13:00",
+        "endTime": "13:45",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-7",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 7",
+        "order": 9,
+        "startTime": "13:45",
+        "endTime": "14:30",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-pm",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 10,
+        "startTime": "14:30",
+        "endTime": "14:45",
+        "isBreak": true,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-8",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 8",
+        "order": 11,
+        "startTime": "14:45",
+        "endTime": "15:30",
+        "isBreak": false,
+        "dayOfWeek": "monday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-1__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 1",
+        "order": 1,
+        "startTime": "07:30",
+        "endTime": "08:15",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-2__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 2",
+        "order": 2,
+        "startTime": "08:15",
+        "endTime": "09:00",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-am__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 3,
+        "startTime": "09:00",
+        "endTime": "09:15",
+        "isBreak": true,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-3__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 3",
+        "order": 4,
+        "startTime": "09:15",
+        "endTime": "10:00",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-4__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 4",
+        "order": 5,
+        "startTime": "10:00",
+        "endTime": "10:45",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-5__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 5",
+        "order": 6,
+        "startTime": "10:45",
+        "endTime": "11:30",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-lunch__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Pause déjeuner",
+        "order": 7,
+        "startTime": "11:30",
+        "endTime": "13:00",
+        "isBreak": true,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-6__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 6",
+        "order": 8,
+        "startTime": "13:00",
+        "endTime": "13:45",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-7__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 7",
+        "order": 9,
+        "startTime": "13:45",
+        "endTime": "14:30",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-pm__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 10,
+        "startTime": "14:30",
+        "endTime": "14:45",
+        "isBreak": true,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-8__tuesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 8",
+        "order": 11,
+        "startTime": "14:45",
+        "endTime": "15:30",
+        "isBreak": false,
+        "dayOfWeek": "tuesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-1__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 1",
+        "order": 1,
+        "startTime": "07:30",
+        "endTime": "08:15",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-2__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 2",
+        "order": 2,
+        "startTime": "08:15",
+        "endTime": "09:00",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-am__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 3,
+        "startTime": "09:00",
+        "endTime": "09:15",
+        "isBreak": true,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-3__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 3",
+        "order": 4,
+        "startTime": "09:15",
+        "endTime": "10:00",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-4__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 4",
+        "order": 5,
+        "startTime": "10:00",
+        "endTime": "10:45",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-5__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 5",
+        "order": 6,
+        "startTime": "10:45",
+        "endTime": "11:30",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-lunch__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Pause déjeuner",
+        "order": 7,
+        "startTime": "11:30",
+        "endTime": "13:00",
+        "isBreak": true,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-6__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 6",
+        "order": 8,
+        "startTime": "13:00",
+        "endTime": "13:45",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-7__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 7",
+        "order": 9,
+        "startTime": "13:45",
+        "endTime": "14:30",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-pm__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 10,
+        "startTime": "14:30",
+        "endTime": "14:45",
+        "isBreak": true,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-8__wednesday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 8",
+        "order": 11,
+        "startTime": "14:45",
+        "endTime": "15:30",
+        "isBreak": false,
+        "dayOfWeek": "wednesday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-1__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 1",
+        "order": 1,
+        "startTime": "07:30",
+        "endTime": "08:15",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-2__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 2",
+        "order": 2,
+        "startTime": "08:15",
+        "endTime": "09:00",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-am__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 3,
+        "startTime": "09:00",
+        "endTime": "09:15",
+        "isBreak": true,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-3__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 3",
+        "order": 4,
+        "startTime": "09:15",
+        "endTime": "10:00",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-4__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 4",
+        "order": 5,
+        "startTime": "10:00",
+        "endTime": "10:45",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-5__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 5",
+        "order": 6,
+        "startTime": "10:45",
+        "endTime": "11:30",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-lunch__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Pause déjeuner",
+        "order": 7,
+        "startTime": "11:30",
+        "endTime": "13:00",
+        "isBreak": true,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-6__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 6",
+        "order": 8,
+        "startTime": "13:00",
+        "endTime": "13:45",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-7__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 7",
+        "order": 9,
+        "startTime": "13:45",
+        "endTime": "14:30",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-pm__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 10,
+        "startTime": "14:30",
+        "endTime": "14:45",
+        "isBreak": true,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-8__thursday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 8",
+        "order": 11,
+        "startTime": "14:45",
+        "endTime": "15:30",
+        "isBreak": false,
+        "dayOfWeek": "thursday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-1__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 1",
+        "order": 1,
+        "startTime": "07:30",
+        "endTime": "08:15",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-2__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 2",
+        "order": 2,
+        "startTime": "08:15",
+        "endTime": "09:00",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-am__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 3,
+        "startTime": "09:00",
+        "endTime": "09:15",
+        "isBreak": true,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-3__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 3",
+        "order": 4,
+        "startTime": "09:15",
+        "endTime": "10:00",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-4__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 4",
+        "order": 5,
+        "startTime": "10:00",
+        "endTime": "10:45",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-5__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 5",
+        "order": 6,
+        "startTime": "10:45",
+        "endTime": "11:30",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-lunch__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Pause déjeuner",
+        "order": 7,
+        "startTime": "11:30",
+        "endTime": "13:00",
+        "isBreak": true,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-6__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 6",
+        "order": 8,
+        "startTime": "13:00",
+        "endTime": "13:45",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-7__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 7",
+        "order": 9,
+        "startTime": "13:45",
+        "endTime": "14:30",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-break-pm__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Récréation",
+        "order": 10,
+        "startTime": "14:30",
+        "endTime": "14:45",
+        "isBreak": true,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      },
+      {
+        "id": "ci-pd-8__friday",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "name": "Période 8",
+        "order": 11,
+        "startTime": "14:45",
+        "endTime": "15:30",
+        "isBreak": false,
+        "dayOfWeek": "friday",
+        "isTeachingSlot": true
+      }
+    ],
+    "classGroups": [
+      {
+        "id": "ci-6a",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-6",
+        "name": "6ème 1",
+        "capacity": 35,
+        "homeroomStaffId": "ci-st3",
+        "attendanceMode": "session"
+      },
+      {
+        "id": "ci-6b",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-6",
+        "name": "6ème 2",
+        "capacity": 35,
+        "attendanceMode": "daily"
+      },
+      {
+        "id": "ci-5a",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-5",
+        "name": "5ème 1",
+        "capacity": 35,
+        "homeroomStaffId": "ci-st3",
+        "attendanceMode": "daily"
+      },
+      {
+        "id": "ci-4a",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-4",
+        "name": "4ème 1",
+        "capacity": 35,
+        "attendanceMode": "daily"
+      },
+      {
+        "id": "ci-3a",
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-3",
+        "name": "3ème 1",
+        "capacity": 35,
+        "attendanceMode": "daily"
+      }
+    ],
+    "staffMembers": [
+      {
+        "id": "ci-st8",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Aminata",
+        "lastName": "Koné",
+        "email": "a.kone@ecole-ci.edaya.dev",
+        "profileRole": "directeur"
+      },
+      {
+        "id": "ci-st5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Jean-Baptiste",
+        "lastName": "Aka",
+        "email": "j.aka@ecole-ci.edaya.dev",
+        "profileRole": "directeur"
+      },
+      {
+        "id": "ci-st3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mme",
+        "lastName": "Assi",
+        "email": "f.assi@ecole-ci.edaya.dev",
+        "profileRole": "deputy_director"
+      },
+      {
+        "id": "ci-st4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "M.",
+        "lastName": "Gbé",
+        "email": "p.gbe@ecole-ci.edaya.dev"
+      },
+      {
+        "id": "ci-st7",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mme",
+        "lastName": "Zongo",
+        "email": "m.zongo@ecole-ci.edaya.dev",
+        "profileRole": "educateur"
+      }
+    ],
+    "teachers": [
+      {
+        "id": "ci-t1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mme",
+        "lastName": "Touré",
+        "email": "a.toure@ecole-ci.edaya.dev"
+      },
+      {
+        "id": "ci-t2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "M.",
+        "lastName": "Diomandé",
+        "email": "k.diomande@ecole-ci.edaya.dev"
+      },
+      {
+        "id": "ci-t3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mme",
+        "lastName": "N'Guessan",
+        "email": "s.nguessan@ecole-ci.edaya.dev"
+      },
+      {
+        "id": "ci-t4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "M.",
+        "lastName": "Traoré",
+        "email": "y.traore@ecole-ci.edaya.dev"
+      },
+      {
+        "id": "ci-t5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mme",
+        "lastName": "Bamba",
+        "email": "n.bamba@ecole-ci.edaya.dev"
+      }
+    ],
+    "teacherAssignments": [
+      {
+        "id": "ta-ci-cs-6a-fr",
+        "teacherId": "ci-t3",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-fr",
+        "responsibility": "Français"
+      },
+      {
+        "id": "ta-ci-cs-6a-math",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-math",
+        "responsibility": "Mathématiques"
+      },
+      {
+        "id": "ta-ci-cs-6a-svt",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-svt",
+        "responsibility": "Sciences de la Vie et de la Terre"
+      },
+      {
+        "id": "ta-ci-cs-6a-ang",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-ang",
+        "responsibility": "Anglais"
+      },
+      {
+        "id": "ta-ci-cs-6a-hg",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-hg",
+        "responsibility": "Histoire-Géographie"
+      },
+      {
+        "id": "ta-ci-cs-6a-edhc",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-edhc",
+        "responsibility": "Éducation aux Droits de l'Homme et à la Citoyenneté"
+      },
+      {
+        "id": "ta-ci-cs-6a-eps",
+        "teacherId": "ci-t2",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6a-eps",
+        "responsibility": "Éducation Physique et Sportive"
+      },
+      {
+        "id": "ta-ci-cs-6b-fr",
+        "teacherId": "ci-t3",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-fr",
+        "responsibility": "Français"
+      },
+      {
+        "id": "ta-ci-cs-6b-math",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-math",
+        "responsibility": "Mathématiques"
+      },
+      {
+        "id": "ta-ci-cs-6b-svt",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-svt",
+        "responsibility": "Sciences de la Vie et de la Terre"
+      },
+      {
+        "id": "ta-ci-cs-6b-ang",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-ang",
+        "responsibility": "Anglais"
+      },
+      {
+        "id": "ta-ci-cs-6b-hg",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-hg",
+        "responsibility": "Histoire-Géographie"
+      },
+      {
+        "id": "ta-ci-cs-6b-edhc",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-edhc",
+        "responsibility": "Éducation aux Droits de l'Homme et à la Citoyenneté"
+      },
+      {
+        "id": "ta-ci-cs-6b-eps",
+        "teacherId": "ci-t2",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-6b-eps",
+        "responsibility": "Éducation Physique et Sportive"
+      },
+      {
+        "id": "ta-ci-cs-5a-fr",
+        "teacherId": "ci-t3",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-fr",
+        "responsibility": "Français"
+      },
+      {
+        "id": "ta-ci-cs-5a-math",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-math",
+        "responsibility": "Mathématiques"
+      },
+      {
+        "id": "ta-ci-cs-5a-pc",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-pc",
+        "responsibility": "Physique-Chimie"
+      },
+      {
+        "id": "ta-ci-cs-5a-svt",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-svt",
+        "responsibility": "Sciences de la Vie et de la Terre"
+      },
+      {
+        "id": "ta-ci-cs-5a-ang",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-ang",
+        "responsibility": "Anglais"
+      },
+      {
+        "id": "ta-ci-cs-5a-hg",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-hg",
+        "responsibility": "Histoire-Géographie"
+      },
+      {
+        "id": "ta-ci-cs-5a-eps",
+        "teacherId": "ci-t2",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-5a-eps",
+        "responsibility": "Éducation Physique et Sportive"
+      },
+      {
+        "id": "ta-ci-cs-4a-fr",
+        "teacherId": "ci-t3",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-fr",
+        "responsibility": "Français"
+      },
+      {
+        "id": "ta-ci-cs-4a-math",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-math",
+        "responsibility": "Mathématiques"
+      },
+      {
+        "id": "ta-ci-cs-4a-pc",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-pc",
+        "responsibility": "Physique-Chimie"
+      },
+      {
+        "id": "ta-ci-cs-4a-svt",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-svt",
+        "responsibility": "Sciences de la Vie et de la Terre"
+      },
+      {
+        "id": "ta-ci-cs-4a-ang",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-ang",
+        "responsibility": "Anglais"
+      },
+      {
+        "id": "ta-ci-cs-4a-hg",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-hg",
+        "responsibility": "Histoire-Géographie"
+      },
+      {
+        "id": "ta-ci-cs-4a-eps",
+        "teacherId": "ci-t2",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-4a-eps",
+        "responsibility": "Éducation Physique et Sportive"
+      },
+      {
+        "id": "ta-ci-cs-3a-fr",
+        "teacherId": "ci-t3",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-fr",
+        "responsibility": "Français"
+      },
+      {
+        "id": "ta-ci-cs-3a-math",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-math",
+        "responsibility": "Mathématiques"
+      },
+      {
+        "id": "ta-ci-cs-3a-pc",
+        "teacherId": "ci-t1",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-pc",
+        "responsibility": "Physique-Chimie"
+      },
+      {
+        "id": "ta-ci-cs-3a-svt",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-svt",
+        "responsibility": "Sciences de la Vie et de la Terre"
+      },
+      {
+        "id": "ta-ci-cs-3a-ang",
+        "teacherId": "ci-t5",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-ang",
+        "responsibility": "Anglais"
+      },
+      {
+        "id": "ta-ci-cs-3a-hg",
+        "teacherId": "ci-t4",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-hg",
+        "responsibility": "Histoire-Géographie"
+      },
+      {
+        "id": "ta-ci-cs-3a-eps",
+        "teacherId": "ci-t2",
+        "academicYearId": "2025-ci",
+        "kind": "subject",
+        "classSubjectId": "ci-cs-3a-eps",
+        "responsibility": "Éducation Physique et Sportive"
+      },
+      {
+        "id": "ta-ci-t2-6b",
+        "teacherId": "ci-t2",
+        "academicYearId": "2025-ci",
+        "kind": "homeroom",
+        "classGroupId": "ci-6b",
+        "responsibility": "Professeur principal"
+      }
+    ],
+    "students": [
+      {
+        "id": "ci-s1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Aminata",
+        "lastName": "Koné",
+        "birthDate": "2014-02-14"
+      },
+      {
+        "id": "ci-s2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Moussa",
+        "lastName": "Traoré",
+        "birthDate": "2014-06-22"
+      },
+      {
+        "id": "ci-s3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Fatou",
+        "lastName": "Diabaté",
+        "birthDate": "2014-11-03"
+      },
+      {
+        "id": "ci-s4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Kouadio",
+        "lastName": "Yao",
+        "birthDate": "2014-04-18"
+      },
+      {
+        "id": "ci-s5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mariam",
+        "lastName": "Coulibaly",
+        "birthDate": "2014-09-07"
+      },
+      {
+        "id": "ci-s6",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Ibrahim",
+        "lastName": "Ouattara",
+        "birthDate": "2014-01-29"
+      },
+      {
+        "id": "ci-s7",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Adjoua",
+        "lastName": "Bamba",
+        "birthDate": "2014-08-12"
+      },
+      {
+        "id": "ci-s8",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Seydou",
+        "lastName": "Bamba",
+        "birthDate": "2014-08-12"
+      },
+      {
+        "id": "ci-s9",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Akissi",
+        "lastName": "N'Guessan",
+        "birthDate": "2014-05-25"
+      },
+      {
+        "id": "ci-s10",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Yao",
+        "lastName": "Koffi",
+        "birthDate": "2014-12-01"
+      },
+      {
+        "id": "ci-s11",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Aïcha",
+        "lastName": "Sanogo",
+        "birthDate": "2013-03-16"
+      },
+      {
+        "id": "ci-s12",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Kader",
+        "lastName": "Sanogo",
+        "birthDate": "2013-03-16"
+      },
+      {
+        "id": "ci-s13",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Maimouna",
+        "lastName": "Sanogo",
+        "birthDate": "2013-09-22"
+      },
+      {
+        "id": "ci-s14",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Affoué",
+        "lastName": "Touré",
+        "birthDate": "2014-04-03"
+      },
+      {
+        "id": "ci-s15",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Lassina",
+        "lastName": "Touré",
+        "birthDate": "2014-04-03"
+      },
+      {
+        "id": "ci-s16",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Salimata",
+        "lastName": "Diomandé",
+        "birthDate": "2013-09-14"
+      },
+      {
+        "id": "ci-s17",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Koffi",
+        "lastName": "Gbé",
+        "birthDate": "2013-01-27"
+      },
+      {
+        "id": "ci-s18",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Awa",
+        "lastName": "Zongo",
+        "birthDate": "2013-08-09"
+      },
+      {
+        "id": "ci-s19",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Oumar",
+        "lastName": "Sanogo",
+        "birthDate": "2012-07-19"
+      },
+      {
+        "id": "ci-s20",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Bintou",
+        "lastName": "Sanogo",
+        "birthDate": "2012-11-02"
+      },
+      {
+        "id": "ci-s21",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Siaka",
+        "lastName": "Assi",
+        "birthDate": "2012-05-16"
+      },
+      {
+        "id": "ci-s22",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Fanta",
+        "lastName": "Aka",
+        "birthDate": "2012-03-21"
+      },
+      {
+        "id": "ci-s23",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Issouf",
+        "lastName": "Aka",
+        "birthDate": "2011-03-21"
+      },
+      {
+        "id": "ci-s24",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Adama",
+        "lastName": "Kouamé",
+        "birthDate": "2011-12-08"
+      },
+      {
+        "id": "ci-s25",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Evelyne",
+        "lastName": "Ble",
+        "birthDate": "2011-06-30"
+      },
+      {
+        "id": "ci-s26",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Souleymane",
+        "lastName": "Ble",
+        "birthDate": "2011-06-30"
+      },
+      {
+        "id": "ci-s27",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Kadiatou",
+        "lastName": "Gnahoré",
+        "birthDate": "2011-02-11"
+      },
+      {
+        "id": "ci-s28",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mamadou",
+        "lastName": "Doumbia",
+        "birthDate": "2011-01-25"
+      },
+      {
+        "id": "ci-s29",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Aya",
+        "lastName": "Fofana",
+        "birthDate": "2011-01-25"
+      },
+      {
+        "id": "ci-s30",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Seydou",
+        "lastName": "Camara",
+        "birthDate": "2011-07-07"
+      }
+    ],
+    "enrollments": [
+      {
+        "id": "ci-enr-s1",
+        "studentId": "ci-s1",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s2",
+        "studentId": "ci-s2",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s3",
+        "studentId": "ci-s3",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s4",
+        "studentId": "ci-s4",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s5",
+        "studentId": "ci-s5",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s6",
+        "studentId": "ci-s6",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s7",
+        "studentId": "ci-s7",
+        "classGroupId": "ci-6b",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s8",
+        "studentId": "ci-s8",
+        "classGroupId": "ci-6b",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s9",
+        "studentId": "ci-s9",
+        "classGroupId": "ci-6b",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s10",
+        "studentId": "ci-s10",
+        "classGroupId": "ci-6b",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s11",
+        "studentId": "ci-s11",
+        "classGroupId": "ci-5a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s12",
+        "studentId": "ci-s12",
+        "classGroupId": "ci-5a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s13",
+        "studentId": "ci-s13",
+        "classGroupId": "ci-5a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s14",
+        "studentId": "ci-s14",
+        "classGroupId": "ci-6b",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s15",
+        "studentId": "ci-s15",
+        "classGroupId": "ci-6b",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s16",
+        "studentId": "ci-s16",
+        "classGroupId": "ci-5a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s17",
+        "studentId": "ci-s17",
+        "classGroupId": "ci-5a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s18",
+        "studentId": "ci-s18",
+        "classGroupId": "ci-5a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s19",
+        "studentId": "ci-s19",
+        "classGroupId": "ci-4a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s20",
+        "studentId": "ci-s20",
+        "classGroupId": "ci-4a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s21",
+        "studentId": "ci-s21",
+        "classGroupId": "ci-4a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s22",
+        "studentId": "ci-s22",
+        "classGroupId": "ci-4a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s23",
+        "studentId": "ci-s23",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s24",
+        "studentId": "ci-s24",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s25",
+        "studentId": "ci-s25",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s26",
+        "studentId": "ci-s26",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s27",
+        "studentId": "ci-s27",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s28",
+        "studentId": "ci-s28",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s29",
+        "studentId": "ci-s29",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      },
+      {
+        "id": "ci-enr-s30",
+        "studentId": "ci-s30",
+        "classGroupId": "ci-3a",
+        "academicYearId": "2025-ci",
+        "enrollmentIndex": 1
+      }
+    ],
+    "guardians": [
+      {
+        "id": "ci-g1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mariam",
+        "lastName": "Koné",
+        "email": "m.kone@mail.ci",
+        "phone": "+225 07 12 34 56 78"
+      },
+      {
+        "id": "ci-g2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Issouf",
+        "lastName": "Traoré",
+        "email": "i.traore@mail.ci",
+        "phone": "+225 05 98 76 54 32"
+      },
+      {
+        "id": "ci-g3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Salimata",
+        "lastName": "Diabaté",
+        "email": "s.diabate@mail.ci",
+        "phone": "+225 01 23 45 67 89"
+      },
+      {
+        "id": "ci-g4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Koffi",
+        "lastName": "Yao",
+        "email": "k.yao@mail.ci",
+        "phone": "+225 07 55 44 33 22"
+      },
+      {
+        "id": "ci-g5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Awa",
+        "lastName": "Coulibaly",
+        "email": "a.coulibaly@mail.ci",
+        "phone": "+225 05 11 22 33 44"
+      },
+      {
+        "id": "ci-g6",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Oumar",
+        "lastName": "Ouattara",
+        "email": "o.ouattara@mail.ci",
+        "phone": "+225 01 77 88 99 00"
+      },
+      {
+        "id": "ci-g7",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Affoué",
+        "lastName": "Bamba",
+        "email": "a.bamba@mail.ci",
+        "phone": "+225 07 22 33 44 55"
+      },
+      {
+        "id": "ci-g8",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Fatou",
+        "lastName": "Sanogo",
+        "email": "f.sanogo@mail.ci",
+        "phone": "+225 05 44 55 66 77"
+      },
+      {
+        "id": "ci-g9",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Akissi",
+        "lastName": "N'Guessan",
+        "email": "a.nguessan@mail.ci",
+        "phone": "+225 01 66 77 88 99"
+      },
+      {
+        "id": "ci-g10",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Lassina",
+        "lastName": "Touré",
+        "email": "l.toure@mail.ci",
+        "phone": "+225 07 88 99 00 11"
+      },
+      {
+        "id": "ci-g11",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Maimouna",
+        "lastName": "Diomandé",
+        "email": "m.diomande@mail.ci",
+        "phone": "+225 05 33 44 55 66"
+      },
+      {
+        "id": "ci-g12",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Siaka",
+        "lastName": "Gbé",
+        "email": "s.gbe@mail.ci",
+        "phone": "+225 01 55 66 77 88"
+      },
+      {
+        "id": "ci-g13",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Kadiatou",
+        "lastName": "Zongo",
+        "email": "k.zongo@mail.ci",
+        "phone": "+225 07 11 22 33 44"
+      },
+      {
+        "id": "ci-g14",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Moussa",
+        "lastName": "Sanogo",
+        "email": "m.sanogo@mail.ci",
+        "phone": "+225 05 77 88 99 00"
+      },
+      {
+        "id": "ci-g15",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Ibrahim",
+        "lastName": "Assi",
+        "email": "i.assi@mail.ci",
+        "phone": "+225 01 99 00 11 22"
+      },
+      {
+        "id": "ci-g16",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Salimata",
+        "lastName": "Aka",
+        "email": "s.aka@mail.ci",
+        "phone": "+225 07 44 55 66 77"
+      },
+      {
+        "id": "ci-g17",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Koffi",
+        "lastName": "Kouamé",
+        "email": "k.kouame@mail.ci",
+        "phone": "+225 05 22 33 44 55"
+      },
+      {
+        "id": "ci-g18",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Aminata",
+        "lastName": "Ble",
+        "email": "a.ble@mail.ci",
+        "phone": "+225 01 33 44 55 66"
+      },
+      {
+        "id": "ci-g19",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Souleymane",
+        "lastName": "Gnahoré",
+        "email": "s.gnahore@mail.ci",
+        "phone": "+225 07 66 77 88 99"
+      },
+      {
+        "id": "ci-g20",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Mariam",
+        "lastName": "Doumbia",
+        "email": "m.doumbia@mail.ci",
+        "phone": "+225 05 99 00 11 22"
+      },
+      {
+        "id": "ci-g21",
+        "schoolId": "sch-edaya-ci-cocody",
+        "firstName": "Fanta",
+        "lastName": "Fofana",
+        "email": "f.fofana@mail.ci",
+        "phone": "+225 01 11 22 33 44"
+      }
+    ],
+    "guardianLinks": [
+      {
+        "id": "ci-gl-1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g1",
+        "studentId": "ci-s1",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g2",
+        "studentId": "ci-s2",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g3",
+        "studentId": "ci-s3",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g4",
+        "studentId": "ci-s4",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g5",
+        "studentId": "ci-s5",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-6",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g6",
+        "studentId": "ci-s6",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-7",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g4",
+        "studentId": "ci-s7",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-8",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g4",
+        "studentId": "ci-s8",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-9",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g3",
+        "studentId": "ci-s9",
+        "relationship": "Tante",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-10",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g1",
+        "studentId": "ci-s10",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-11",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g5",
+        "studentId": "ci-s11",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-12",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g5",
+        "studentId": "ci-s12",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-13",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g8",
+        "studentId": "ci-s13",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-14",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g10",
+        "studentId": "ci-s14",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-15",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g10",
+        "studentId": "ci-s15",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-16",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g11",
+        "studentId": "ci-s16",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-17",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g12",
+        "studentId": "ci-s17",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-18",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g13",
+        "studentId": "ci-s18",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-19",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g14",
+        "studentId": "ci-s19",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-20",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g14",
+        "studentId": "ci-s20",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-21",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g15",
+        "studentId": "ci-s21",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-22",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g16",
+        "studentId": "ci-s22",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-23",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g16",
+        "studentId": "ci-s23",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-24",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g17",
+        "studentId": "ci-s24",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-25",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g18",
+        "studentId": "ci-s25",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-26",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g18",
+        "studentId": "ci-s26",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-27",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g19",
+        "studentId": "ci-s27",
+        "relationship": "Père",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-28",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g20",
+        "studentId": "ci-s28",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-29",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g21",
+        "studentId": "ci-s29",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      },
+      {
+        "id": "ci-gl-30",
+        "schoolId": "sch-edaya-ci-cocody",
+        "guardianId": "ci-g21",
+        "studentId": "ci-s30",
+        "relationship": "Mère",
+        "isPrimary": true,
+        "legalGuardian": true
+      }
+    ],
+    "subjectCategories": [
+      {
+        "id": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Scientifique"
+      },
+      {
+        "id": "sch-edaya-ci-cocody:subject-category:LITERARY",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Littéraire"
+      },
+      {
+        "id": "sch-edaya-ci-cocody:subject-category:LANGUAGES",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Langues"
+      },
+      {
+        "id": "sch-edaya-ci-cocody:subject-category:HUMANITIES",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sciences humaines"
+      },
+      {
+        "id": "sch-edaya-ci-cocody:subject-category:SPORT",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sport"
+      },
+      {
+        "id": "sch-edaya-ci-cocody:subject-category:ARTS",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Arts"
+      }
+    ],
+    "academicDisciplines": [
+      {
+        "id": "ci-discipline-demo",
+        "schoolId": "sch-edaya-ci-cocody",
+        "shortName": "DEMO",
+        "name": "Demonstration curriculum"
+      }
+    ],
+    "subjects": [
+      {
+        "id": "ci-subj-fr",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Français",
+        "code": "FR",
+        "coefficient": 3,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LITERARY",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-math",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Mathématiques",
+        "code": "MATH",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-svt",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sciences de la Vie et de la Terre",
+        "code": "SVT",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-ang",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Anglais",
+        "code": "ANG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LANGUAGES",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-hg",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Histoire-Géographie",
+        "code": "HG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:HUMANITIES",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-edhc",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Éducation aux Droits de l'Homme et à la Citoyenneté",
+        "code": "EDHC",
+        "coefficient": 1,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:HUMANITIES",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-eps",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Éducation Physique et Sportive",
+        "code": "EPS",
+        "coefficient": 1,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SPORT",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-6",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-fr-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Français",
+        "code": "FR",
+        "coefficient": 3,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LITERARY",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-math-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Mathématiques",
+        "code": "MATH",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-pc-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Physique-Chimie",
+        "code": "PC",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-svt-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sciences de la Vie et de la Terre",
+        "code": "SVT",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-ang-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Anglais",
+        "code": "ANG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LANGUAGES",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-hg-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Histoire-Géographie",
+        "code": "HG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:HUMANITIES",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-eps-ci-gl-5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Éducation Physique et Sportive",
+        "code": "EPS",
+        "coefficient": 1,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SPORT",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-5",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-fr-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Français",
+        "code": "FR",
+        "coefficient": 3,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LITERARY",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-math-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Mathématiques",
+        "code": "MATH",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-pc-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Physique-Chimie",
+        "code": "PC",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-svt-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sciences de la Vie et de la Terre",
+        "code": "SVT",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-ang-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Anglais",
+        "code": "ANG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LANGUAGES",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-hg-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Histoire-Géographie",
+        "code": "HG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:HUMANITIES",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-eps-ci-gl-4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Éducation Physique et Sportive",
+        "code": "EPS",
+        "coefficient": 1,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SPORT",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-4",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-fr-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Français",
+        "code": "FR",
+        "coefficient": 3,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LITERARY",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-math-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Mathématiques",
+        "code": "MATH",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-pc-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Physique-Chimie",
+        "code": "PC",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-svt-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sciences de la Vie et de la Terre",
+        "code": "SVT",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SCIENTIFIC",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-ang-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Anglais",
+        "code": "ANG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:LANGUAGES",
+        "color": "sky",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-hg-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Histoire-Géographie",
+        "code": "HG",
+        "coefficient": 2,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:HUMANITIES",
+        "color": "warm",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 3,
+        "disciplineId": "ci-discipline-demo"
+      },
+      {
+        "id": "ci-subj-eps-ci-gl-3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Éducation Physique et Sportive",
+        "code": "EPS",
+        "coefficient": 1,
+        "categoryId": "sch-edaya-ci-cocody:subject-category:SPORT",
+        "color": "mint",
+        "gradeLevelId": "ci-gl-3",
+        "academicYearId": "2025-ci",
+        "periodsPerWeek": 2,
+        "disciplineId": "ci-discipline-demo"
+      }
+    ],
+    "subjectMatters": [
+      {
+        "id": "ci-sm-fr-lecture",
+        "subjectId": "ci-subj-fr",
+        "name": "Compréhension de textes",
+        "description": "Lecture analytique, résumé et questions de compréhension.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-fr-grammaire",
+        "subjectId": "ci-subj-fr",
+        "name": "Grammaire : analyse et classes de mots",
+        "description": "Nature et fonction des mots, phrase simple et complexe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-ecriture",
+        "subjectId": "ci-subj-fr",
+        "name": "Production écrite",
+        "description": "Rédaction narrative et argumentative guidée.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-orthographe",
+        "subjectId": "ci-subj-fr",
+        "name": "Orthographe lexicale",
+        "description": "Accords, homophones et enrichissement du vocabulaire.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-math-nombres",
+        "subjectId": "ci-subj-math",
+        "name": "Nombres entiers et décimaux",
+        "description": "Opérations, priorités et problèmes contextualisés.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-fractions",
+        "subjectId": "ci-subj-math",
+        "name": "Fractions et proportions",
+        "description": "Fractions irréductibles, pourcentages et proportionnalité.",
+        "sequenceOrder": 2,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-geometrie",
+        "subjectId": "ci-subj-math",
+        "name": "Figures planes et constructions",
+        "description": "Triangles, cercles, symétries et instruments de géométrie.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-math-statistiques",
+        "subjectId": "ci-subj-math",
+        "name": "Organisation et traitement de données",
+        "description": "Tableaux, diagrammes et moyennes simples.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-nutrition",
+        "subjectId": "ci-subj-svt",
+        "name": "Digestion et nutrition",
+        "description": "Aliments, nutriments et équilibre alimentaire.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-reproduction",
+        "subjectId": "ci-subj-svt",
+        "name": "Reproduction humaine",
+        "description": "Puberté, cycle de vie et hygiène corporelle.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-environnement",
+        "subjectId": "ci-subj-svt",
+        "name": "Écosystèmes ivoiriens",
+        "description": "Forêt, savane et gestion durable des ressources.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-ang-school",
+        "subjectId": "ci-subj-ang",
+        "name": "School life",
+        "description": "Daily routines, classroom language and polite forms.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-people",
+        "subjectId": "ci-subj-ang",
+        "name": "Describing people and places",
+        "description": "Adjectives, prepositions and short oral presentations.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-past",
+        "subjectId": "ci-subj-ang",
+        "name": "Talking about the past",
+        "description": "Simple past events, dates and school memories.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-hg-afrique",
+        "subjectId": "ci-subj-hg",
+        "name": "L'Afrique des origines à nos jours",
+        "description": "Grands royaumes, colonisation et indépendances.",
+        "sequenceOrder": 1,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-civ",
+        "subjectId": "ci-subj-hg",
+        "name": "Territoire ivoirien",
+        "description": "Relief, climat, villes et activités économiques.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-citoyennete",
+        "subjectId": "ci-subj-hg",
+        "name": "Vivre ensemble en Côte d'Ivoire",
+        "description": "Institutions locales, diversité culturelle et cohésion.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-edhc-droits",
+        "subjectId": "ci-subj-edhc",
+        "name": "Droits de l'enfant",
+        "description": "Droits fondamentaux, devoirs et protection.",
+        "sequenceOrder": 1,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-edhc-citoyennete",
+        "subjectId": "ci-subj-edhc",
+        "name": "Citoyenneté et institutions",
+        "description": "République, symboles nationaux et participation.",
+        "sequenceOrder": 2,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-athletisme",
+        "subjectId": "ci-subj-eps",
+        "name": "Athlétisme scolaire",
+        "description": "Course, saut et lancer — techniques de base.",
+        "sequenceOrder": 1,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-collectifs",
+        "subjectId": "ci-subj-eps",
+        "name": "Sports collectifs",
+        "description": "Football et handball : règles et esprit d'équipe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-sante",
+        "subjectId": "ci-subj-eps",
+        "name": "Éducation à la santé",
+        "description": "Échauffement, hydratation et prévention des blessures.",
+        "sequenceOrder": 3,
+        "estimatedHours": 2
+      },
+      {
+        "id": "ci-sm-fr-lecture-ci-gl-5",
+        "subjectId": "ci-subj-fr-ci-gl-5",
+        "name": "Compréhension de textes",
+        "description": "Lecture analytique, résumé et questions de compréhension.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-fr-grammaire-ci-gl-5",
+        "subjectId": "ci-subj-fr-ci-gl-5",
+        "name": "Grammaire : analyse et classes de mots",
+        "description": "Nature et fonction des mots, phrase simple et complexe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-ecriture-ci-gl-5",
+        "subjectId": "ci-subj-fr-ci-gl-5",
+        "name": "Production écrite",
+        "description": "Rédaction narrative et argumentative guidée.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-orthographe-ci-gl-5",
+        "subjectId": "ci-subj-fr-ci-gl-5",
+        "name": "Orthographe lexicale",
+        "description": "Accords, homophones et enrichissement du vocabulaire.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-math-nombres-ci-gl-5",
+        "subjectId": "ci-subj-math-ci-gl-5",
+        "name": "Nombres entiers et décimaux",
+        "description": "Opérations, priorités et problèmes contextualisés.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-fractions-ci-gl-5",
+        "subjectId": "ci-subj-math-ci-gl-5",
+        "name": "Fractions et proportions",
+        "description": "Fractions irréductibles, pourcentages et proportionnalité.",
+        "sequenceOrder": 2,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-geometrie-ci-gl-5",
+        "subjectId": "ci-subj-math-ci-gl-5",
+        "name": "Figures planes et constructions",
+        "description": "Triangles, cercles, symétries et instruments de géométrie.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-math-statistiques-ci-gl-5",
+        "subjectId": "ci-subj-math-ci-gl-5",
+        "name": "Organisation et traitement de données",
+        "description": "Tableaux, diagrammes et moyennes simples.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-matiere-ci-gl-5",
+        "subjectId": "ci-subj-pc-ci-gl-5",
+        "name": "États de la matière",
+        "description": "Solides, liquides, gaz et changements d'état.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-electricite-ci-gl-5",
+        "subjectId": "ci-subj-pc-ci-gl-5",
+        "name": "Circuits électriques simples",
+        "description": "Sources, conducteurs et sécurité en laboratoire.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-mouvement-ci-gl-5",
+        "subjectId": "ci-subj-pc-ci-gl-5",
+        "name": "Mouvement et forces",
+        "description": "Vitesse, trajectoire et actions mécaniques.",
+        "sequenceOrder": 3,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-nutrition-ci-gl-5",
+        "subjectId": "ci-subj-svt-ci-gl-5",
+        "name": "Digestion et nutrition",
+        "description": "Aliments, nutriments et équilibre alimentaire.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-reproduction-ci-gl-5",
+        "subjectId": "ci-subj-svt-ci-gl-5",
+        "name": "Reproduction humaine",
+        "description": "Puberté, cycle de vie et hygiène corporelle.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-environnement-ci-gl-5",
+        "subjectId": "ci-subj-svt-ci-gl-5",
+        "name": "Écosystèmes ivoiriens",
+        "description": "Forêt, savane et gestion durable des ressources.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-ang-school-ci-gl-5",
+        "subjectId": "ci-subj-ang-ci-gl-5",
+        "name": "School life",
+        "description": "Daily routines, classroom language and polite forms.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-people-ci-gl-5",
+        "subjectId": "ci-subj-ang-ci-gl-5",
+        "name": "Describing people and places",
+        "description": "Adjectives, prepositions and short oral presentations.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-past-ci-gl-5",
+        "subjectId": "ci-subj-ang-ci-gl-5",
+        "name": "Talking about the past",
+        "description": "Simple past events, dates and school memories.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-hg-afrique-ci-gl-5",
+        "subjectId": "ci-subj-hg-ci-gl-5",
+        "name": "L'Afrique des origines à nos jours",
+        "description": "Grands royaumes, colonisation et indépendances.",
+        "sequenceOrder": 1,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-civ-ci-gl-5",
+        "subjectId": "ci-subj-hg-ci-gl-5",
+        "name": "Territoire ivoirien",
+        "description": "Relief, climat, villes et activités économiques.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-citoyennete-ci-gl-5",
+        "subjectId": "ci-subj-hg-ci-gl-5",
+        "name": "Vivre ensemble en Côte d'Ivoire",
+        "description": "Institutions locales, diversité culturelle et cohésion.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-athletisme-ci-gl-5",
+        "subjectId": "ci-subj-eps-ci-gl-5",
+        "name": "Athlétisme scolaire",
+        "description": "Course, saut et lancer — techniques de base.",
+        "sequenceOrder": 1,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-collectifs-ci-gl-5",
+        "subjectId": "ci-subj-eps-ci-gl-5",
+        "name": "Sports collectifs",
+        "description": "Football et handball : règles et esprit d'équipe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-sante-ci-gl-5",
+        "subjectId": "ci-subj-eps-ci-gl-5",
+        "name": "Éducation à la santé",
+        "description": "Échauffement, hydratation et prévention des blessures.",
+        "sequenceOrder": 3,
+        "estimatedHours": 2
+      },
+      {
+        "id": "ci-sm-fr-lecture-ci-gl-4",
+        "subjectId": "ci-subj-fr-ci-gl-4",
+        "name": "Compréhension de textes",
+        "description": "Lecture analytique, résumé et questions de compréhension.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-fr-grammaire-ci-gl-4",
+        "subjectId": "ci-subj-fr-ci-gl-4",
+        "name": "Grammaire : analyse et classes de mots",
+        "description": "Nature et fonction des mots, phrase simple et complexe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-ecriture-ci-gl-4",
+        "subjectId": "ci-subj-fr-ci-gl-4",
+        "name": "Production écrite",
+        "description": "Rédaction narrative et argumentative guidée.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-orthographe-ci-gl-4",
+        "subjectId": "ci-subj-fr-ci-gl-4",
+        "name": "Orthographe lexicale",
+        "description": "Accords, homophones et enrichissement du vocabulaire.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-math-nombres-ci-gl-4",
+        "subjectId": "ci-subj-math-ci-gl-4",
+        "name": "Nombres entiers et décimaux",
+        "description": "Opérations, priorités et problèmes contextualisés.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-fractions-ci-gl-4",
+        "subjectId": "ci-subj-math-ci-gl-4",
+        "name": "Fractions et proportions",
+        "description": "Fractions irréductibles, pourcentages et proportionnalité.",
+        "sequenceOrder": 2,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-geometrie-ci-gl-4",
+        "subjectId": "ci-subj-math-ci-gl-4",
+        "name": "Figures planes et constructions",
+        "description": "Triangles, cercles, symétries et instruments de géométrie.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-math-statistiques-ci-gl-4",
+        "subjectId": "ci-subj-math-ci-gl-4",
+        "name": "Organisation et traitement de données",
+        "description": "Tableaux, diagrammes et moyennes simples.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-matiere-ci-gl-4",
+        "subjectId": "ci-subj-pc-ci-gl-4",
+        "name": "États de la matière",
+        "description": "Solides, liquides, gaz et changements d'état.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-electricite-ci-gl-4",
+        "subjectId": "ci-subj-pc-ci-gl-4",
+        "name": "Circuits électriques simples",
+        "description": "Sources, conducteurs et sécurité en laboratoire.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-mouvement-ci-gl-4",
+        "subjectId": "ci-subj-pc-ci-gl-4",
+        "name": "Mouvement et forces",
+        "description": "Vitesse, trajectoire et actions mécaniques.",
+        "sequenceOrder": 3,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-nutrition-ci-gl-4",
+        "subjectId": "ci-subj-svt-ci-gl-4",
+        "name": "Digestion et nutrition",
+        "description": "Aliments, nutriments et équilibre alimentaire.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-reproduction-ci-gl-4",
+        "subjectId": "ci-subj-svt-ci-gl-4",
+        "name": "Reproduction humaine",
+        "description": "Puberté, cycle de vie et hygiène corporelle.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-environnement-ci-gl-4",
+        "subjectId": "ci-subj-svt-ci-gl-4",
+        "name": "Écosystèmes ivoiriens",
+        "description": "Forêt, savane et gestion durable des ressources.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-ang-school-ci-gl-4",
+        "subjectId": "ci-subj-ang-ci-gl-4",
+        "name": "School life",
+        "description": "Daily routines, classroom language and polite forms.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-people-ci-gl-4",
+        "subjectId": "ci-subj-ang-ci-gl-4",
+        "name": "Describing people and places",
+        "description": "Adjectives, prepositions and short oral presentations.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-past-ci-gl-4",
+        "subjectId": "ci-subj-ang-ci-gl-4",
+        "name": "Talking about the past",
+        "description": "Simple past events, dates and school memories.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-hg-afrique-ci-gl-4",
+        "subjectId": "ci-subj-hg-ci-gl-4",
+        "name": "L'Afrique des origines à nos jours",
+        "description": "Grands royaumes, colonisation et indépendances.",
+        "sequenceOrder": 1,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-civ-ci-gl-4",
+        "subjectId": "ci-subj-hg-ci-gl-4",
+        "name": "Territoire ivoirien",
+        "description": "Relief, climat, villes et activités économiques.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-citoyennete-ci-gl-4",
+        "subjectId": "ci-subj-hg-ci-gl-4",
+        "name": "Vivre ensemble en Côte d'Ivoire",
+        "description": "Institutions locales, diversité culturelle et cohésion.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-athletisme-ci-gl-4",
+        "subjectId": "ci-subj-eps-ci-gl-4",
+        "name": "Athlétisme scolaire",
+        "description": "Course, saut et lancer — techniques de base.",
+        "sequenceOrder": 1,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-collectifs-ci-gl-4",
+        "subjectId": "ci-subj-eps-ci-gl-4",
+        "name": "Sports collectifs",
+        "description": "Football et handball : règles et esprit d'équipe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-sante-ci-gl-4",
+        "subjectId": "ci-subj-eps-ci-gl-4",
+        "name": "Éducation à la santé",
+        "description": "Échauffement, hydratation et prévention des blessures.",
+        "sequenceOrder": 3,
+        "estimatedHours": 2
+      },
+      {
+        "id": "ci-sm-fr-lecture-ci-gl-3",
+        "subjectId": "ci-subj-fr-ci-gl-3",
+        "name": "Compréhension de textes",
+        "description": "Lecture analytique, résumé et questions de compréhension.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-fr-grammaire-ci-gl-3",
+        "subjectId": "ci-subj-fr-ci-gl-3",
+        "name": "Grammaire : analyse et classes de mots",
+        "description": "Nature et fonction des mots, phrase simple et complexe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-ecriture-ci-gl-3",
+        "subjectId": "ci-subj-fr-ci-gl-3",
+        "name": "Production écrite",
+        "description": "Rédaction narrative et argumentative guidée.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-fr-orthographe-ci-gl-3",
+        "subjectId": "ci-subj-fr-ci-gl-3",
+        "name": "Orthographe lexicale",
+        "description": "Accords, homophones et enrichissement du vocabulaire.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-math-nombres-ci-gl-3",
+        "subjectId": "ci-subj-math-ci-gl-3",
+        "name": "Nombres entiers et décimaux",
+        "description": "Opérations, priorités et problèmes contextualisés.",
+        "sequenceOrder": 1,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-fractions-ci-gl-3",
+        "subjectId": "ci-subj-math-ci-gl-3",
+        "name": "Fractions et proportions",
+        "description": "Fractions irréductibles, pourcentages et proportionnalité.",
+        "sequenceOrder": 2,
+        "estimatedHours": 6
+      },
+      {
+        "id": "ci-sm-math-geometrie-ci-gl-3",
+        "subjectId": "ci-subj-math-ci-gl-3",
+        "name": "Figures planes et constructions",
+        "description": "Triangles, cercles, symétries et instruments de géométrie.",
+        "sequenceOrder": 3,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-math-statistiques-ci-gl-3",
+        "subjectId": "ci-subj-math-ci-gl-3",
+        "name": "Organisation et traitement de données",
+        "description": "Tableaux, diagrammes et moyennes simples.",
+        "sequenceOrder": 4,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-matiere-ci-gl-3",
+        "subjectId": "ci-subj-pc-ci-gl-3",
+        "name": "États de la matière",
+        "description": "Solides, liquides, gaz et changements d'état.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-electricite-ci-gl-3",
+        "subjectId": "ci-subj-pc-ci-gl-3",
+        "name": "Circuits électriques simples",
+        "description": "Sources, conducteurs et sécurité en laboratoire.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-pc-mouvement-ci-gl-3",
+        "subjectId": "ci-subj-pc-ci-gl-3",
+        "name": "Mouvement et forces",
+        "description": "Vitesse, trajectoire et actions mécaniques.",
+        "sequenceOrder": 3,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-nutrition-ci-gl-3",
+        "subjectId": "ci-subj-svt-ci-gl-3",
+        "name": "Digestion et nutrition",
+        "description": "Aliments, nutriments et équilibre alimentaire.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-reproduction-ci-gl-3",
+        "subjectId": "ci-subj-svt-ci-gl-3",
+        "name": "Reproduction humaine",
+        "description": "Puberté, cycle de vie et hygiène corporelle.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-svt-environnement-ci-gl-3",
+        "subjectId": "ci-subj-svt-ci-gl-3",
+        "name": "Écosystèmes ivoiriens",
+        "description": "Forêt, savane et gestion durable des ressources.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-ang-school-ci-gl-3",
+        "subjectId": "ci-subj-ang-ci-gl-3",
+        "name": "School life",
+        "description": "Daily routines, classroom language and polite forms.",
+        "sequenceOrder": 1,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-people-ci-gl-3",
+        "subjectId": "ci-subj-ang-ci-gl-3",
+        "name": "Describing people and places",
+        "description": "Adjectives, prepositions and short oral presentations.",
+        "sequenceOrder": 2,
+        "estimatedHours": 4
+      },
+      {
+        "id": "ci-sm-ang-past-ci-gl-3",
+        "subjectId": "ci-subj-ang-ci-gl-3",
+        "name": "Talking about the past",
+        "description": "Simple past events, dates and school memories.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-hg-afrique-ci-gl-3",
+        "subjectId": "ci-subj-hg-ci-gl-3",
+        "name": "L'Afrique des origines à nos jours",
+        "description": "Grands royaumes, colonisation et indépendances.",
+        "sequenceOrder": 1,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-civ-ci-gl-3",
+        "subjectId": "ci-subj-hg-ci-gl-3",
+        "name": "Territoire ivoirien",
+        "description": "Relief, climat, villes et activités économiques.",
+        "sequenceOrder": 2,
+        "estimatedHours": 5
+      },
+      {
+        "id": "ci-sm-hg-citoyennete-ci-gl-3",
+        "subjectId": "ci-subj-hg-ci-gl-3",
+        "name": "Vivre ensemble en Côte d'Ivoire",
+        "description": "Institutions locales, diversité culturelle et cohésion.",
+        "sequenceOrder": 3,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-athletisme-ci-gl-3",
+        "subjectId": "ci-subj-eps-ci-gl-3",
+        "name": "Athlétisme scolaire",
+        "description": "Course, saut et lancer — techniques de base.",
+        "sequenceOrder": 1,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-collectifs-ci-gl-3",
+        "subjectId": "ci-subj-eps-ci-gl-3",
+        "name": "Sports collectifs",
+        "description": "Football et handball : règles et esprit d'équipe.",
+        "sequenceOrder": 2,
+        "estimatedHours": 3
+      },
+      {
+        "id": "ci-sm-eps-sante-ci-gl-3",
+        "subjectId": "ci-subj-eps-ci-gl-3",
+        "name": "Éducation à la santé",
+        "description": "Échauffement, hydratation et prévention des blessures.",
+        "sequenceOrder": 3,
+        "estimatedHours": 2
+      }
+    ],
+    "classSubjects": [
+      {
+        "id": "ci-cs-6a-fr",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-fr",
+        "coefficient": 3,
+        "periodsPerWeek": 4
+      },
+      {
+        "id": "ci-cs-6a-math",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-math",
+        "coefficient": 2,
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2
+      },
+      {
+        "id": "ci-cs-6a-svt",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-svt",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-6a-ang",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-ang",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-6a-hg",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-hg",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-6a-edhc",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-edhc",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      },
+      {
+        "id": "ci-cs-6a-eps",
+        "classGroupId": "ci-6a",
+        "subjectId": "ci-subj-eps",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      },
+      {
+        "id": "ci-cs-6b-fr",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-fr",
+        "coefficient": 3,
+        "periodsPerWeek": 4
+      },
+      {
+        "id": "ci-cs-6b-math",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-math",
+        "coefficient": 2,
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2
+      },
+      {
+        "id": "ci-cs-6b-svt",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-svt",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-6b-ang",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-ang",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-6b-hg",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-hg",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-6b-edhc",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-edhc",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      },
+      {
+        "id": "ci-cs-6b-eps",
+        "classGroupId": "ci-6b",
+        "subjectId": "ci-subj-eps",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      },
+      {
+        "id": "ci-cs-5a-fr",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-fr-ci-gl-5",
+        "coefficient": 3,
+        "periodsPerWeek": 4
+      },
+      {
+        "id": "ci-cs-5a-math",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-math-ci-gl-5",
+        "coefficient": 2,
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2
+      },
+      {
+        "id": "ci-cs-5a-pc",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-pc-ci-gl-5",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-5a-svt",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-svt-ci-gl-5",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-5a-ang",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-ang-ci-gl-5",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-5a-hg",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-hg-ci-gl-5",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-5a-eps",
+        "classGroupId": "ci-5a",
+        "subjectId": "ci-subj-eps-ci-gl-5",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      },
+      {
+        "id": "ci-cs-4a-fr",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-fr-ci-gl-4",
+        "coefficient": 3,
+        "periodsPerWeek": 4
+      },
+      {
+        "id": "ci-cs-4a-math",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-math-ci-gl-4",
+        "coefficient": 2,
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2
+      },
+      {
+        "id": "ci-cs-4a-pc",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-pc-ci-gl-4",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-4a-svt",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-svt-ci-gl-4",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-4a-ang",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-ang-ci-gl-4",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-4a-hg",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-hg-ci-gl-4",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-4a-eps",
+        "classGroupId": "ci-4a",
+        "subjectId": "ci-subj-eps-ci-gl-4",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      },
+      {
+        "id": "ci-cs-3a-fr",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-fr-ci-gl-3",
+        "coefficient": 3,
+        "periodsPerWeek": 4
+      },
+      {
+        "id": "ci-cs-3a-math",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-math-ci-gl-3",
+        "coefficient": 2,
+        "periodsPerWeek": 4,
+        "minPeriodSpan": 1,
+        "maxPeriodSpan": 2
+      },
+      {
+        "id": "ci-cs-3a-pc",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-pc-ci-gl-3",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-3a-svt",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-svt-ci-gl-3",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-3a-ang",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-ang-ci-gl-3",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-3a-hg",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-hg-ci-gl-3",
+        "coefficient": 2,
+        "periodsPerWeek": 3
+      },
+      {
+        "id": "ci-cs-3a-eps",
+        "classGroupId": "ci-3a",
+        "subjectId": "ci-subj-eps-ci-gl-3",
+        "coefficient": 1,
+        "periodsPerWeek": 2
+      }
+    ],
+    "resources": [
+      {
+        "id": "ci-r-salle-6a",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Salle 6ème 1",
+        "kind": "location",
+        "capacity": 35,
+        "description": "Bâtiment principal · RDC"
+      },
+      {
+        "id": "ci-r-salle-5a",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Salle 5ème 1",
+        "kind": "location",
+        "capacity": 35,
+        "description": "Bâtiment principal · 1er étage"
+      },
+      {
+        "id": "ci-r-lab-pc",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Laboratoire PC",
+        "kind": "location",
+        "capacity": 24,
+        "description": "Bâtiment sciences"
+      }
+    ],
+    "schedules": [
+      {
+        "id": "sch-ci-6a-math-mon",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-math",
+        "title": "Mathématiques — fractions",
+        "isRecurring": true,
+        "dayOfWeek": "monday",
+        "startTime": "08:15",
+        "endTime": "09:00"
+      },
+      {
+        "id": "sch-ci-6a-math-wed",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-math",
+        "title": "Mathématiques — géométrie",
+        "isRecurring": true,
+        "dayOfWeek": "wednesday",
+        "startTime": "09:15",
+        "endTime": "10:00"
+      },
+      {
+        "id": "sch-ci-5a-math-tue",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-math",
+        "title": "Mathématiques — équations",
+        "isRecurring": true,
+        "dayOfWeek": "tuesday",
+        "startTime": "08:15",
+        "endTime": "09:00"
+      },
+      {
+        "id": "sch-ci-5a-math-thu",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-math",
+        "title": "Mathématiques — probabilités",
+        "isRecurring": true,
+        "dayOfWeek": "thursday",
+        "startTime": "10:00",
+        "endTime": "10:45"
+      },
+      {
+        "id": "sch-ci-6b-fr-mon",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-fr",
+        "title": "Français — lecture",
+        "isRecurring": true,
+        "dayOfWeek": "monday",
+        "startTime": "08:15",
+        "endTime": "09:00"
+      }
+    ],
+    "gradeScales": [
+      {
+        "id": "ci-gs-20",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Sur 20",
+        "minScore": 0,
+        "maxScore": 20,
+        "decimalPlaces": 2,
+        "intervalConvention": "continuous",
+        "roundingMode": "nearest",
+        "description": "Barème standard — note sur 20.",
+        "isDefault": true,
+        "ranges": [
+          {
+            "id": "ci-gs-20-d",
+            "letter": "D",
+            "minScore": 0,
+            "interpretation": "Insuffisant",
+            "maxScore": 10
+          },
+          {
+            "id": "ci-gs-20-c",
+            "letter": "C",
+            "minScore": 10,
+            "interpretation": "Assez bien",
+            "maxScore": 14
+          },
+          {
+            "id": "ci-gs-20-b",
+            "letter": "B",
+            "minScore": 14,
+            "interpretation": "Bien",
+            "maxScore": 16
+          },
+          {
+            "id": "ci-gs-20-a",
+            "letter": "A",
+            "minScore": 16,
+            "interpretation": "Très bien",
+            "maxScore": 20
+          }
+        ]
+      }
+    ],
+    "inClassAssessments": [
+      {
+        "id": "ci-asm-6a-t1-math",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-math",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation — nombres et calcul",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-16T09:00:00.000Z",
+        "endsAt": "2026-11-16T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6a-t1-fr",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-fr",
+        "periodId": "ci-2025-t1",
+        "title": "Compréhension écrite",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-04T09:00:00.000Z",
+        "endsAt": "2026-12-04T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6a-t1-hg",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-hg",
+        "periodId": "ci-2025-t1",
+        "title": "Interrogation — civilisations",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-10-21T09:00:00.000Z",
+        "endsAt": "2026-10-21T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6a-t1-svt",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-svt",
+        "periodId": "ci-2025-t1",
+        "title": "Le monde vivant",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-27T09:00:00.000Z",
+        "endsAt": "2026-11-27T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6a-t1-ang",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-ang",
+        "periodId": "ci-2025-t1",
+        "title": "Reading & vocabulary",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-09T09:00:00.000Z",
+        "endsAt": "2026-12-09T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6a-t1-edhc",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-edhc",
+        "periodId": "ci-2025-t1",
+        "title": "Citoyenneté — devoirs et droits",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-11-06T09:00:00.000Z",
+        "endsAt": "2026-11-06T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6a-t1-eps",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-eps",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation motricité",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-11T09:00:00.000Z",
+        "endsAt": "2026-12-11T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6b-t1-math",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-math",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation — nombres et calcul",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-17T09:00:00.000Z",
+        "endsAt": "2026-11-17T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6b-t1-fr",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-fr",
+        "periodId": "ci-2025-t1",
+        "title": "Compréhension écrite",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-07T09:00:00.000Z",
+        "endsAt": "2026-12-07T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6b-t1-hg",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-hg",
+        "periodId": "ci-2025-t1",
+        "title": "Interrogation — civilisations",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-10-22T09:00:00.000Z",
+        "endsAt": "2026-10-22T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6b-t1-ang",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-ang",
+        "periodId": "ci-2025-t1",
+        "title": "Reading & vocabulary",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-10T09:00:00.000Z",
+        "endsAt": "2026-12-10T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-6b-t1-eps",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-eps",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation motricité",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-14T09:00:00.000Z",
+        "endsAt": "2026-12-14T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-math",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-math",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation — fonctions",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-18T09:00:00.000Z",
+        "endsAt": "2026-11-18T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-fr",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-fr",
+        "periodId": "ci-2025-t1",
+        "title": "Dissertation",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-08T09:00:00.000Z",
+        "endsAt": "2026-12-08T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-hg",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-hg",
+        "periodId": "ci-2025-t1",
+        "title": "Analyse documentaire",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-10-23T09:00:00.000Z",
+        "endsAt": "2026-10-23T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-pc",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-pc",
+        "periodId": "ci-2025-t1",
+        "title": "TP — transformations chimiques",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-19T09:00:00.000Z",
+        "endsAt": "2026-11-19T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-svt",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-svt",
+        "periodId": "ci-2025-t1",
+        "title": "Génétique",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-30T09:00:00.000Z",
+        "endsAt": "2026-11-30T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-ang",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-ang",
+        "periodId": "ci-2025-t1",
+        "title": "Oral comprehension",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-15T09:00:00.000Z",
+        "endsAt": "2026-12-15T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-5a-t1-eps",
+        "classGroupId": "ci-5a",
+        "classSubjectId": "ci-cs-5a-eps",
+        "periodId": "ci-2025-t1",
+        "title": "Course endurance",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-16T09:00:00.000Z",
+        "endsAt": "2026-12-16T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-4a-t1-math",
+        "classGroupId": "ci-4a",
+        "classSubjectId": "ci-cs-4a-math",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation — équations",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-19T09:00:00.000Z",
+        "endsAt": "2026-11-19T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-4a-t1-fr",
+        "classGroupId": "ci-4a",
+        "classSubjectId": "ci-cs-4a-fr",
+        "periodId": "ci-2025-t1",
+        "title": "Commentaire composé",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-09T09:00:00.000Z",
+        "endsAt": "2026-12-09T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-4a-t1-pc",
+        "classGroupId": "ci-4a",
+        "classSubjectId": "ci-cs-4a-pc",
+        "periodId": "ci-2025-t1",
+        "title": "TP — réactions acide-base",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-20T09:00:00.000Z",
+        "endsAt": "2026-11-20T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-4a-t1-hg",
+        "classGroupId": "ci-4a",
+        "classSubjectId": "ci-cs-4a-hg",
+        "periodId": "ci-2025-t1",
+        "title": "Cartographie",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-10-26T09:00:00.000Z",
+        "endsAt": "2026-10-26T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-3a-t1-math",
+        "classGroupId": "ci-3a",
+        "classSubjectId": "ci-cs-3a-math",
+        "periodId": "ci-2025-t1",
+        "title": "Évaluation — fonctions affines",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-20T09:00:00.000Z",
+        "endsAt": "2026-11-20T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-3a-t1-fr",
+        "classGroupId": "ci-3a",
+        "classSubjectId": "ci-cs-3a-fr",
+        "periodId": "ci-2025-t1",
+        "title": "Dissertation — argumentation",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 1,
+        "startsAt": "2026-12-10T09:00:00.000Z",
+        "endsAt": "2026-12-10T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-3a-t1-pc",
+        "classGroupId": "ci-3a",
+        "classSubjectId": "ci-cs-3a-pc",
+        "periodId": "ci-2025-t1",
+        "title": "TP — électricité",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-23T09:00:00.000Z",
+        "endsAt": "2026-11-23T10:00:00.000Z"
+      },
+      {
+        "id": "ci-asm-3a-t1-svt",
+        "classGroupId": "ci-3a",
+        "classSubjectId": "ci-cs-3a-svt",
+        "periodId": "ci-2025-t1",
+        "title": "Écosystèmes",
+        "kind": "other",
+        "maxScore": 20,
+        "coefficient": 2,
+        "startsAt": "2026-11-30T09:00:00.000Z",
+        "endsAt": "2026-11-30T10:00:00.000Z"
+      }
+    ],
+    "homeworkAssessments": [
+      {
+        "id": "ci-hw-t1-math",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-math",
+        "periodId": "ci-2025-t1",
+        "title": "Feuille d'exercices — fractions",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Exercices 1 à 8 sur les fractions équivalentes.",
+        "attachments": [
+          {
+            "name": "fractions_ws.pdf",
+            "size": "180 KB"
+          }
+        ],
+        "dueAt": "2026-11-09T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-t1-fr",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-fr",
+        "periodId": "ci-2025-t1",
+        "title": "Lecture — La Cigale et la Fourmi",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Lire la fable et répondre aux questions de compréhension.",
+        "attachments": [],
+        "dueAt": "2026-12-07T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-t2-math",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-math",
+        "periodId": "ci-2025-t2",
+        "title": "Constructions géométriques",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Construire des triangles et mesurer les angles.",
+        "attachments": [
+          {
+            "name": "constructions.pdf",
+            "size": "95 KB"
+          }
+        ],
+        "dueAt": "2027-02-23T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-t2-hg",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-hg",
+        "periodId": "ci-2025-t2",
+        "title": "Carte — civilisations africaines",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Localiser les grands royaumes sur la carte fournie.",
+        "attachments": [
+          {
+            "name": "carte_afrique.pdf",
+            "size": "240 KB"
+          }
+        ],
+        "dueAt": "2027-03-17T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-6b-math",
+        "classGroupId": "ci-6b",
+        "classSubjectId": "ci-cs-6b-math",
+        "periodId": "ci-2025-t3",
+        "title": "Fiche de révision — algèbre",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Réviser les équations pour le contrôle à venir.",
+        "attachments": [],
+        "dueAt": "2027-05-10T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-t3-math",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-math",
+        "periodId": "ci-2025-t3",
+        "title": "Feuille d'exercices n°4",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Exercices 1 à 12, page 84. Montrer tout le raisonnement.",
+        "attachments": [
+          {
+            "name": "exercices_ch4.pdf",
+            "size": "320 KB"
+          }
+        ],
+        "dueAt": "2027-05-18T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-t3-fr",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-fr",
+        "periodId": "ci-2025-t3",
+        "title": "Rédaction — Le Loup et l'Agneau",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Analyse de 300 mots sur la morale de la fable.",
+        "attachments": [
+          {
+            "name": "fable_text.pdf",
+            "size": "120 KB"
+          }
+        ],
+        "dueAt": "2027-05-21T12:00:00.000Z"
+      },
+      {
+        "id": "ci-hw-t3-svt",
+        "classGroupId": "ci-6a",
+        "classSubjectId": "ci-cs-6a-svt",
+        "periodId": "ci-2025-t3",
+        "title": "Lecture — biologie cellulaire",
+        "kind": "homework",
+        "maxScore": 20,
+        "coefficient": 1,
+        "description": "Lire le chapitre 6 et répondre aux questions.",
+        "attachments": [],
+        "dueAt": "2027-05-25T12:00:00.000Z"
+      }
+    ],
+    "homeworkSubmissions": [
+      {
+        "id": "ci-hs-ci-hw-t1-math-ci-s1",
+        "assessmentId": "ci-hw-t1-math",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-math-ci-s2",
+        "assessmentId": "ci-hw-t1-math",
+        "studentId": "ci-s2",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-math-ci-s3",
+        "assessmentId": "ci-hw-t1-math",
+        "studentId": "ci-s3",
+        "status": "late"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-math-ci-s4",
+        "assessmentId": "ci-hw-t1-math",
+        "studentId": "ci-s4",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-math-ci-s5",
+        "assessmentId": "ci-hw-t1-math",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-math-ci-s6",
+        "assessmentId": "ci-hw-t1-math",
+        "studentId": "ci-s6",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-fr-ci-s1",
+        "assessmentId": "ci-hw-t1-fr",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-fr-ci-s2",
+        "assessmentId": "ci-hw-t1-fr",
+        "studentId": "ci-s2",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-fr-ci-s3",
+        "assessmentId": "ci-hw-t1-fr",
+        "studentId": "ci-s3",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-fr-ci-s4",
+        "assessmentId": "ci-hw-t1-fr",
+        "studentId": "ci-s4",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-fr-ci-s5",
+        "assessmentId": "ci-hw-t1-fr",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t1-fr-ci-s6",
+        "assessmentId": "ci-hw-t1-fr",
+        "studentId": "ci-s6",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-math-ci-s1",
+        "assessmentId": "ci-hw-t2-math",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-math-ci-s2",
+        "assessmentId": "ci-hw-t2-math",
+        "studentId": "ci-s2",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-math-ci-s3",
+        "assessmentId": "ci-hw-t2-math",
+        "studentId": "ci-s3",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-math-ci-s4",
+        "assessmentId": "ci-hw-t2-math",
+        "studentId": "ci-s4",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-math-ci-s5",
+        "assessmentId": "ci-hw-t2-math",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-math-ci-s6",
+        "assessmentId": "ci-hw-t2-math",
+        "studentId": "ci-s6",
+        "status": "late"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-hg-ci-s1",
+        "assessmentId": "ci-hw-t2-hg",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-hg-ci-s2",
+        "assessmentId": "ci-hw-t2-hg",
+        "studentId": "ci-s2",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-hg-ci-s3",
+        "assessmentId": "ci-hw-t2-hg",
+        "studentId": "ci-s3",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-hg-ci-s4",
+        "assessmentId": "ci-hw-t2-hg",
+        "studentId": "ci-s4",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-hg-ci-s5",
+        "assessmentId": "ci-hw-t2-hg",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t2-hg-ci-s6",
+        "assessmentId": "ci-hw-t2-hg",
+        "studentId": "ci-s6",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-6b-math-ci-s7",
+        "assessmentId": "ci-hw-6b-math",
+        "studentId": "ci-s7",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-6b-math-ci-s8",
+        "assessmentId": "ci-hw-6b-math",
+        "studentId": "ci-s8",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-6b-math-ci-s9",
+        "assessmentId": "ci-hw-6b-math",
+        "studentId": "ci-s9",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-6b-math-ci-s10",
+        "assessmentId": "ci-hw-6b-math",
+        "studentId": "ci-s10",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-6b-math-ci-s14",
+        "assessmentId": "ci-hw-6b-math",
+        "studentId": "ci-s14",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-6b-math-ci-s15",
+        "assessmentId": "ci-hw-6b-math",
+        "studentId": "ci-s15",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-math-ci-s1",
+        "assessmentId": "ci-hw-t3-math",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-math-ci-s2",
+        "assessmentId": "ci-hw-t3-math",
+        "studentId": "ci-s2",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-math-ci-s3",
+        "assessmentId": "ci-hw-t3-math",
+        "studentId": "ci-s3",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-math-ci-s4",
+        "assessmentId": "ci-hw-t3-math",
+        "studentId": "ci-s4",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-math-ci-s5",
+        "assessmentId": "ci-hw-t3-math",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-math-ci-s6",
+        "assessmentId": "ci-hw-t3-math",
+        "studentId": "ci-s6",
+        "status": "late"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-fr-ci-s1",
+        "assessmentId": "ci-hw-t3-fr",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-fr-ci-s2",
+        "assessmentId": "ci-hw-t3-fr",
+        "studentId": "ci-s2",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-fr-ci-s3",
+        "assessmentId": "ci-hw-t3-fr",
+        "studentId": "ci-s3",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-fr-ci-s4",
+        "assessmentId": "ci-hw-t3-fr",
+        "studentId": "ci-s4",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-fr-ci-s5",
+        "assessmentId": "ci-hw-t3-fr",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-fr-ci-s6",
+        "assessmentId": "ci-hw-t3-fr",
+        "studentId": "ci-s6",
+        "status": "missed"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-svt-ci-s1",
+        "assessmentId": "ci-hw-t3-svt",
+        "studentId": "ci-s1",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-svt-ci-s2",
+        "assessmentId": "ci-hw-t3-svt",
+        "studentId": "ci-s2",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-svt-ci-s3",
+        "assessmentId": "ci-hw-t3-svt",
+        "studentId": "ci-s3",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-svt-ci-s4",
+        "assessmentId": "ci-hw-t3-svt",
+        "studentId": "ci-s4",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-svt-ci-s5",
+        "assessmentId": "ci-hw-t3-svt",
+        "studentId": "ci-s5",
+        "status": "met"
+      },
+      {
+        "id": "ci-hs-ci-hw-t3-svt-ci-s6",
+        "assessmentId": "ci-hw-t3-svt",
+        "studentId": "ci-s6",
+        "status": "met"
+      }
+    ],
+    "attendanceRecords": [
+      {
+        "id": "ci-a1",
+        "studentId": "ci-s1",
+        "lessonSessionId": "sch-ci-sess-abs-a1:2026-09-16",
+        "date": "2026-09-16T12:00:00.000Z",
+        "status": "absent",
+        "reason": "Maladie"
+      },
+      {
+        "id": "ci-a2",
+        "studentId": "ci-s1",
+        "lessonSessionId": "sch-ci-sess-abs-a2:2026-09-15",
+        "date": "2026-09-15T12:00:00.000Z",
+        "status": "absent",
+        "reason": "Rendez-vous médical"
+      },
+      {
+        "id": "ci-a3",
+        "studentId": "ci-s2",
+        "lessonSessionId": "sch-ci-sess-abs-a3:2026-09-14",
+        "date": "2026-09-14T12:00:00.000Z",
+        "status": "absent"
+      },
+      {
+        "id": "ci-a4",
+        "studentId": "ci-s3",
+        "lessonSessionId": "sch-ci-sess-abs-a4:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "absent",
+        "reason": "Non justifiée"
+      },
+      {
+        "id": "ci-a5",
+        "studentId": "ci-s11",
+        "lessonSessionId": "sch-ci-sess-abs-a5:2026-09-16",
+        "date": "2026-09-16T12:00:00.000Z",
+        "status": "absent",
+        "reason": "Maladie"
+      },
+      {
+        "id": "ci-a6",
+        "studentId": "ci-s28",
+        "lessonSessionId": "sch-ci-sess-abs-a6:2026-09-18",
+        "date": "2026-09-18T12:00:00.000Z",
+        "status": "absent"
+      },
+      {
+        "id": "ci-att-today-s1",
+        "studentId": "ci-s1",
+        "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "present"
+      },
+      {
+        "id": "ci-att-today-s2",
+        "studentId": "ci-s2",
+        "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "present"
+      },
+      {
+        "id": "ci-att-today-s3",
+        "studentId": "ci-s3",
+        "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "absent",
+        "reason": "Absence signalée par les parents"
+      },
+      {
+        "id": "ci-att-today-s4",
+        "studentId": "ci-s4",
+        "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "present"
+      },
+      {
+        "id": "ci-att-today-s5",
+        "studentId": "ci-s5",
+        "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "late"
+      },
+      {
+        "id": "ci-att-today-s6",
+        "studentId": "ci-s6",
+        "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+        "date": "2026-09-17T12:00:00.000Z",
+        "status": "present"
+      }
+    ],
+    "catalogServices": [
+      {
+        "id": "ci-cat-tuition",
+        "academicYearId": "2025-ci",
+        "name": "Scolarité — Collège",
+        "category": "tuition",
+        "defaultPrice": 450000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [
+            {
+              "label": "Septembre",
+              "percentage": 33.33,
+              "dueDate": "2026-09-14T12:00:00.000Z"
+            },
+            {
+              "label": "Janvier",
+              "percentage": 33.33,
+              "dueDate": "2027-01-15T12:00:00.000Z"
+            },
+            {
+              "label": "Mai",
+              "percentage": 33.34,
+              "dueDate": "2027-05-14T12:00:00.000Z"
+            }
+          ]
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-transport",
+        "academicYearId": "2025-ci",
+        "name": "Transport scolaire",
+        "category": "transport",
+        "defaultPrice": 75000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [
+            {
+              "label": "Annuel",
+              "percentage": 100,
+              "dueDate": "2026-09-14T12:00:00.000Z"
+            }
+          ]
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-meals",
+        "academicYearId": "2025-ci",
+        "name": "Cantine",
+        "category": "meals",
+        "defaultPrice": 18000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": []
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-sports",
+        "academicYearId": "2025-ci",
+        "name": "Club sportif",
+        "category": "activities",
+        "defaultPrice": 25000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [
+            {
+              "label": "Trimestre",
+              "percentage": 100,
+              "dueDate": "2026-09-19T12:00:00.000Z"
+            }
+          ]
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-supplies",
+        "academicYearId": "2025-ci",
+        "name": "Fournitures scolaires",
+        "category": "materials",
+        "defaultPrice": 15000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [
+            {
+              "label": "Annuel",
+              "percentage": 100,
+              "dueDate": "2026-09-14T12:00:00.000Z"
+            }
+          ]
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-tuition-60",
+        "academicYearId": "2025-ci",
+        "name": "Scolarité A",
+        "category": "tuition",
+        "defaultPrice": 60000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [],
+          "singleDueDate": "2026-09-15T12:00:00.000Z"
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-transport-40",
+        "academicYearId": "2025-ci",
+        "name": "Transport A",
+        "category": "transport",
+        "defaultPrice": 40000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [],
+          "singleDueDate": "2026-10-01T12:00:00.000Z"
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-eur-books",
+        "academicYearId": "2025-ci",
+        "name": "Manuels internationaux",
+        "category": "materials",
+        "defaultPrice": 12000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": [],
+          "singleDueDate": "2026-11-02T12:00:00.000Z"
+        },
+        "status": "active"
+      },
+      {
+        "id": "ci-cat-undated",
+        "academicYearId": "2025-ci",
+        "name": "Frais de laboratoire",
+        "category": "other",
+        "defaultPrice": 8000,
+        "currency": "XOF",
+        "billingTerms": {
+          "kind": "one_time",
+          "installments": []
+        },
+        "status": "active"
+      }
+    ],
+    "studentServiceEnrollments": [
+      {
+        "id": "ci-enr-60",
+        "studentId": "ci-s1",
+        "catalogServiceId": "ci-cat-tuition-60"
+      },
+      {
+        "id": "ci-enr-40",
+        "studentId": "ci-s1",
+        "catalogServiceId": "ci-cat-transport-40"
+      },
+      {
+        "id": "ci-svc-s2-tuition",
+        "studentId": "ci-s2",
+        "catalogServiceId": "ci-cat-tuition"
+      },
+      {
+        "id": "ci-svc-s3-tuition",
+        "studentId": "ci-s3",
+        "catalogServiceId": "ci-cat-tuition"
+      },
+      {
+        "id": "ci-svc-s4-transport",
+        "studentId": "ci-s4",
+        "catalogServiceId": "ci-cat-transport"
+      },
+      {
+        "id": "ci-svc-s5-tuition",
+        "studentId": "ci-s5",
+        "catalogServiceId": "ci-cat-tuition"
+      },
+      {
+        "id": "ci-svc-s6-meals",
+        "studentId": "ci-s6",
+        "catalogServiceId": "ci-cat-meals",
+        "priceOverride": 162000,
+        "dueDate": "2026-10-01T12:00:00.000Z"
+      },
+      {
+        "id": "ci-svc-s11-sports",
+        "studentId": "ci-s11",
+        "catalogServiceId": "ci-cat-sports",
+        "dueDate": "2026-09-19T12:00:00.000Z"
+      },
+      {
+        "id": "ci-svc-s12-supplies",
+        "studentId": "ci-s12",
+        "catalogServiceId": "ci-cat-supplies"
+      },
+      {
+        "id": "ci-svc-s17-tuition",
+        "studentId": "ci-s17",
+        "catalogServiceId": "ci-cat-tuition"
+      },
+      {
+        "id": "ci-svc-s22-tuition",
+        "studentId": "ci-s22",
+        "catalogServiceId": "ci-cat-tuition"
+      },
+      {
+        "id": "ci-svc-s25-tuition",
+        "studentId": "ci-s25",
+        "catalogServiceId": "ci-cat-tuition"
+      },
+      {
+        "id": "ci-svc-s9-waived",
+        "studentId": "ci-s9",
+        "catalogServiceId": "ci-cat-sports",
+        "waive": {
+          "reason": "Bourse"
+        }
+      },
+      {
+        "id": "ci-svc-s10-cancelled",
+        "studentId": "ci-s10",
+        "catalogServiceId": "ci-cat-supplies",
+        "cancelCharge": {
+          "reason": "Désinscription"
+        }
+      },
+      {
+        "id": "ci-svc-s28-eur",
+        "studentId": "ci-s28",
+        "catalogServiceId": "ci-cat-eur-books"
+      },
+      {
+        "id": "ci-svc-s30-undated",
+        "studentId": "ci-s30",
+        "catalogServiceId": "ci-cat-undated"
+      }
+    ],
+    "payments": [
+      {
+        "id": "ci-pay-120",
+        "studentId": "ci-s1",
+        "academicYearId": "2025-ci",
+        "accountId": "sya:sch-edaya-ci-cocody:ci-s1:2025-ci:XOF",
+        "amount": 120000,
+        "paymentDate": "2026-09-16T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        },
+        "reverseCausedAllocations": {
+          "chargeIds": [
+            "ci-enr-60"
+          ]
+        },
+        "refund": {
+          "id": "ci-refund-s1-20",
+          "amount": 20000,
+          "paymentDate": "2026-09-17T12:00:00.000Z",
+          "method": "cash"
+        }
+      },
+      {
+        "id": "ci-pay-s2-1",
+        "studentId": "ci-s2",
+        "academicYearId": "2025-ci",
+        "amount": 150000,
+        "paymentDate": "2026-09-14T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s2-2",
+        "studentId": "ci-s2",
+        "academicYearId": "2025-ci",
+        "amount": 150000,
+        "paymentDate": "2027-01-15T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s3-1",
+        "studentId": "ci-s3",
+        "academicYearId": "2025-ci",
+        "amount": 150000,
+        "paymentDate": "2026-09-14T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s5-1",
+        "studentId": "ci-s5",
+        "academicYearId": "2025-ci",
+        "amount": 450000,
+        "paymentDate": "2026-09-14T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s6-1",
+        "studentId": "ci-s6",
+        "academicYearId": "2025-ci",
+        "amount": 18000,
+        "paymentDate": "2026-10-01T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s6-2",
+        "studentId": "ci-s6",
+        "academicYearId": "2025-ci",
+        "amount": 18000,
+        "paymentDate": "2026-11-02T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s6-3",
+        "studentId": "ci-s6",
+        "academicYearId": "2025-ci",
+        "amount": 18000,
+        "paymentDate": "2026-12-01T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s6-4",
+        "studentId": "ci-s6",
+        "academicYearId": "2025-ci",
+        "amount": 18000,
+        "paymentDate": "2027-01-04T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s6-5",
+        "studentId": "ci-s6",
+        "academicYearId": "2025-ci",
+        "amount": 18000,
+        "paymentDate": "2027-02-01T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s17-1",
+        "studentId": "ci-s17",
+        "academicYearId": "2025-ci",
+        "amount": 150000,
+        "paymentDate": "2026-09-14T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s22-1",
+        "studentId": "ci-s22",
+        "academicYearId": "2025-ci",
+        "amount": 150000,
+        "paymentDate": "2026-09-14T12:00:00.000Z",
+        "method": "bank_transfer",
+        "allocation": {
+          "mode": "fifo"
+        }
+      },
+      {
+        "id": "ci-pay-s28-deposit",
+        "studentId": "ci-s28",
+        "academicYearId": "2025-ci",
+        "accountId": "sya:sch-edaya-ci-cocody:ci-s28:2025-ci:XOF",
+        "amount": 4000,
+        "paymentDate": "2026-09-18T12:00:00.000Z",
+        "method": "card",
+        "allocation": {
+          "mode": "account_only"
+        }
+      },
+      {
+        "id": "ci-pay-deposit-s29",
+        "studentId": "ci-s29",
+        "academicYearId": "2025-ci",
+        "amount": 30000,
+        "paymentDate": "2026-09-14T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "account_only"
+        }
+      },
+      {
+        "id": "ci-pay-reversed-s29",
+        "studentId": "ci-s29",
+        "academicYearId": "2025-ci",
+        "amount": 5000,
+        "paymentDate": "2026-09-15T12:00:00.000Z",
+        "method": "cash",
+        "allocation": {
+          "mode": "account_only"
+        },
+        "reversePayment": true
+      }
+    ],
+    "announcements": [
+      {
+        "id": "ci-ann-rentree",
+        "schoolId": "sch-edaya-ci-cocody",
+        "title": "Rentrée scolaire 2026",
+        "content": "La rentrée des classes aura lieu le lundi 14 septembre à 7h30. Merci de vérifier la liste des fournitures.",
+        "createdBy": "ci-st5",
+        "status": "published",
+        "priority": "important",
+        "createdAt": "2026-08-25T12:00:00.000Z",
+        "publishedAt": "2026-08-25T12:00:00.000Z"
+      },
+      {
+        "id": "ci-ann-parent-meeting",
+        "schoolId": "sch-edaya-ci-cocody",
+        "title": "Réunion parents-professeurs — 6ème 1",
+        "content": "La réunion parents-professeurs de la 6ème 1 se tiendra le jeudi 24 septembre à 18h00 en salle polyvalente.",
+        "createdBy": "ci-st3",
+        "status": "published",
+        "priority": "normal",
+        "createdAt": "2026-09-16T12:00:00.000Z",
+        "publishedAt": "2026-09-16T12:00:00.000Z"
+      },
+      {
+        "id": "ci-ann-sports-day",
+        "schoolId": "sch-edaya-ci-cocody",
+        "title": "Journée sportive inter-classes",
+        "content": "La journée sportive annuelle aura lieu le vendredi 4 juin. Tenue de sport obligatoire.",
+        "createdBy": "ci-st5",
+        "status": "published",
+        "priority": "normal",
+        "createdAt": "2026-09-15T12:00:00.000Z",
+        "publishedAt": "2026-09-15T12:00:00.000Z",
+        "expiresAt": "2027-06-05T12:00:00.000Z"
+      },
+      {
+        "id": "ci-ann-staff-training",
+        "schoolId": "sch-edaya-ci-cocody",
+        "title": "Formation numérique — enseignants",
+        "content": "Session obligatoire sur les outils pédagogiques numériques le mercredi 16 septembre de 16h à 18h.",
+        "createdBy": "ci-st5",
+        "status": "published",
+        "priority": "important",
+        "createdAt": "2026-09-10T12:00:00.000Z",
+        "publishedAt": "2026-09-10T12:00:00.000Z"
+      },
+      {
+        "id": "ci-ann-draft-fete",
+        "schoolId": "sch-edaya-ci-cocody",
+        "title": "Fête de fin d'année (brouillon)",
+        "content": "Programme provisoire de la fête de fin d'année — à valider par le conseil d'établissement.",
+        "createdBy": "ci-st5",
+        "status": "draft",
+        "priority": "normal",
+        "createdAt": "2026-09-17T12:00:00.000Z"
+      }
+    ],
+    "announcementTargets": [
+      {
+        "id": "ci-at-rentree-guardians",
+        "announcementId": "ci-ann-rentree",
+        "targetKind": "all_guardians"
+      },
+      {
+        "id": "ci-at-parent-meeting-6a",
+        "announcementId": "ci-ann-parent-meeting",
+        "targetKind": "class_group",
+        "targetId": "ci-6a"
+      },
+      {
+        "id": "ci-at-sports-students",
+        "announcementId": "ci-ann-sports-day",
+        "targetKind": "all_students"
+      },
+      {
+        "id": "ci-at-staff-training",
+        "announcementId": "ci-ann-staff-training",
+        "targetKind": "all_staff"
+      },
+      {
+        "id": "ci-at-draft-school",
+        "announcementId": "ci-ann-draft-fete",
+        "targetKind": "school"
+      }
+    ],
+    "messageDeliveries": [
+      {
+        "id": "ci-md-parent-g1-read",
+        "schoolId": "sch-edaya-ci-cocody",
+        "announcementId": "ci-ann-parent-meeting",
+        "subjectId": "subject-ci-g1",
+        "title": "Réunion parents-professeurs — 6ème 1",
+        "body": "La réunion parents-professeurs de la 6ème 1 se tiendra le jeudi 24 septembre à 18h00 en salle polyvalente.",
+        "recipientKind": "guardian",
+        "recipientId": "ci-g1",
+        "status": "read",
+        "sentAt": "2026-09-16T18:05:00.000Z",
+        "readAt": "2026-09-16T19:12:00.000Z"
+      },
+      {
+        "id": "ci-md-parent-g2-sent",
+        "schoolId": "sch-edaya-ci-cocody",
+        "announcementId": "ci-ann-parent-meeting",
+        "subjectId": "subject-ci-g2",
+        "title": "Réunion parents-professeurs — 6ème 1",
+        "body": "La réunion parents-professeurs de la 6ème 1 se tiendra le jeudi 24 septembre à 18h00 en salle polyvalente.",
+        "recipientKind": "guardian",
+        "recipientId": "ci-g2",
+        "status": "sent",
+        "sentAt": "2026-09-16T18:05:00.000Z"
+      },
+      {
+        "id": "ci-md-parent-g3-pending",
+        "schoolId": "sch-edaya-ci-cocody",
+        "announcementId": "ci-ann-parent-meeting",
+        "subjectId": "subject-ci-g3",
+        "title": "Réunion parents-professeurs — 6ème 1",
+        "body": "La réunion parents-professeurs de la 6ème 1 se tiendra le jeudi 24 septembre à 18h00 en salle polyvalente.",
+        "recipientKind": "guardian",
+        "recipientId": "ci-g3",
+        "status": "pending"
+      },
+      {
+        "id": "ci-md-student-s3-read",
+        "schoolId": "sch-edaya-ci-cocody",
+        "announcementId": "ci-ann-parent-meeting",
+        "subjectId": "subject-ci-s3",
+        "title": "Réunion parents-professeurs — 6ème 1",
+        "body": "La réunion parents-professeurs de la 6ème 1 se tiendra le jeudi 24 septembre à 18h00 en salle polyvalente.",
+        "recipientKind": "student",
+        "recipientId": "ci-s3",
+        "status": "read",
+        "sentAt": "2026-09-16T18:10:00.000Z",
+        "readAt": "2026-09-17T07:45:00.000Z"
+      }
+    ],
+    "incidents": [
+      {
+        "id": "ci-i1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-6a",
+        "title": "Retards répétés",
+        "description": "Retard en cours à 3 reprises ce mois-ci.",
+        "date": "2026-09-16T12:00:00.000Z",
+        "kind": "minor_infraction",
+        "reporterId": "ci-st7"
+      },
+      {
+        "id": "ci-i2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-6a",
+        "title": "Perturbation en cours",
+        "description": "Perturbation pendant le cours d'anglais.",
+        "date": "2026-09-15T12:00:00.000Z",
+        "kind": "minor_infraction",
+        "reporterId": "ci-st7"
+      },
+      {
+        "id": "ci-i3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "classGroupId": "ci-6b",
+        "title": "Conflit en récréation",
+        "description": "Dispute avec un camarade pendant la récréation.",
+        "date": "2026-09-17T12:00:00.000Z",
+        "kind": "major_infraction",
+        "reporterId": "ci-st7"
+      }
+    ],
+    "studentIncidentInvolvements": [
+      {
+        "id": "ci-inv-i1-s3",
+        "incidentId": "ci-i1",
+        "studentId": "ci-s3",
+        "role": "subject",
+        "createdAt": "2026-09-16T12:00:00.000Z"
+      },
+      {
+        "id": "ci-inv-i2-s2",
+        "incidentId": "ci-i2",
+        "studentId": "ci-s2",
+        "role": "subject",
+        "createdAt": "2026-09-15T12:00:00.000Z"
+      },
+      {
+        "id": "ci-inv-i3-s14",
+        "incidentId": "ci-i3",
+        "studentId": "ci-s14",
+        "role": "subject",
+        "createdAt": "2026-09-17T12:00:00.000Z"
+      }
+    ],
+    "disciplinaryActions": [
+      {
+        "id": "ci-da-warning",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Avertissement",
+        "kind": "sanction",
+        "severity": 1,
+        "description": "Rappel oral ou écrit des règles de vie scolaire."
+      },
+      {
+        "id": "ci-da-detention",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Retenue",
+        "kind": "sanction",
+        "severity": 2,
+        "defaultDurationDays": 1,
+        "description": "Retenue surveillée en fin de journée."
+      },
+      {
+        "id": "ci-da-suspension",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Exclusion temporaire",
+        "kind": "sanction",
+        "severity": 3,
+        "defaultDurationDays": 3,
+        "description": "Exclusion temporaire de l'établissement."
+      },
+      {
+        "id": "ci-da-merit",
+        "schoolId": "sch-edaya-ci-cocody",
+        "name": "Encouragement officiel",
+        "kind": "reward",
+        "description": "Reconnaissance écrite pour comportement exemplaire."
+      }
+    ],
+    "studentDisciplinaryActions": [
+      {
+        "id": "ci-sda-i1-s3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "incidentId": "ci-i1",
+        "studentId": "ci-s3",
+        "disciplinaryActionId": "ci-da-warning",
+        "assignedByStaffId": "ci-st7",
+        "startsAt": "2026-09-16T12:00:00.000Z",
+        "status": "active",
+        "notes": "Troisième retard du mois — avertissement formalisé.",
+        "createdAt": "2026-09-16T12:00:00.000Z"
+      },
+      {
+        "id": "ci-sda-i2-s2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "incidentId": "ci-i2",
+        "studentId": "ci-s2",
+        "disciplinaryActionId": "ci-da-detention",
+        "assignedByStaffId": "ci-st5",
+        "startsAt": "2026-09-15T12:00:00.000Z",
+        "endsAt": "2026-09-15T12:00:00.000Z",
+        "status": "completed",
+        "notes": "Retenue de 45 minutes — travail de réflexion sur le respect du cours.",
+        "createdAt": "2026-09-15T12:00:00.000Z"
+      },
+      {
+        "id": "ci-sda-i3-s14",
+        "schoolId": "sch-edaya-ci-cocody",
+        "incidentId": "ci-i3",
+        "studentId": "ci-s14",
+        "disciplinaryActionId": "ci-da-detention",
+        "assignedByStaffId": "ci-st7",
+        "startsAt": "2026-09-17T12:00:00.000Z",
+        "status": "active",
+        "notes": "Conflit pendant la récréation — retenue programmée.",
+        "createdAt": "2026-09-17T12:00:00.000Z"
+      }
+    ],
+    "attachments": [
+      {
+        "id": "ci-att-i2-photo",
+        "schoolId": "sch-edaya-ci-cocody",
+        "ownerKind": "incident",
+        "ownerId": "ci-i2",
+        "fileName": "perturbation_cours.jpg",
+        "fileUrl": "https://cdn.example.dev/edaya-ci/incidents/ci-i2-photo.jpg",
+        "status": "ready",
+        "mimeType": "image/jpeg",
+        "sizeBytes": 245760,
+        "uploadedById": "ci-st7",
+        "createdAt": "2026-09-15T12:00:00.000Z"
+      },
+      {
+        "id": "ci-att-sda-i2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "ownerKind": "applied_disciplinary_action",
+        "ownerId": "ci-sda-i2-s2",
+        "fileName": "accuse_reception_parents.pdf",
+        "fileUrl": "https://cdn.example.dev/edaya-ci/discipline/ci-sda-i2-s2-ack.pdf",
+        "status": "ready",
+        "mimeType": "application/pdf",
+        "sizeBytes": 52300,
+        "uploadedById": "ci-st5",
+        "createdAt": "2026-09-15T12:00:00.000Z"
+      },
+      {
+        "id": "ci-att-rcr-s1-t1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "ownerKind": "report_card",
+        "ownerId": "ci-rcr-s1-t1",
+        "fileName": "bulletin_s1_t1.pdf",
+        "fileUrl": "https://cdn.example.dev/edaya-ci/report-cards/ci-rcr-s1-t1.pdf",
+        "status": "ready",
+        "mimeType": "application/pdf",
+        "sizeBytes": 312000,
+        "uploadedById": "ci-st3",
+        "createdAt": "2026-09-14T12:00:00.000Z"
+      },
+      {
+        "id": "ci-att-pay-120",
+        "schoolId": "sch-edaya-ci-cocody",
+        "ownerKind": "payment",
+        "ownerId": "ci-pay-120",
+        "fileName": "virement_fifo_120.pdf",
+        "fileUrl": "https://cdn.example.dev/edaya-ci/finance/ci-pay-120.pdf",
+        "status": "ready",
+        "mimeType": "application/pdf",
+        "sizeBytes": 89500,
+        "uploadedById": "ci-st5",
+        "createdAt": "2026-09-16T12:00:00.000Z"
+      },
+      {
+        "id": "ci-att-att-today-s3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "ownerKind": "attendance_record",
+        "ownerId": "ci-att-today-s3",
+        "fileName": "justificatif_absence.pdf",
+        "fileUrl": "https://cdn.example.dev/edaya-ci/attendance/ci-att-today-s3.pdf",
+        "status": "ready",
+        "mimeType": "application/pdf",
+        "sizeBytes": 67800,
+        "uploadedById": "ci-st3",
+        "createdAt": "2026-09-17T12:00:00.000Z"
+      },
+      {
+        "id": "ci-att-enr-s1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "ownerKind": "student_enrollment",
+        "ownerId": "ci-enr-s1",
+        "fileName": "certificat_scolarite_s1.pdf",
+        "fileUrl": "https://cdn.example.dev/edaya-ci/enrollments/ci-enr-s1.pdf",
+        "status": "ready",
+        "mimeType": "application/pdf",
+        "sizeBytes": 95100,
+        "uploadedById": "ci-st5",
+        "createdAt": "2026-09-16T12:00:00.000Z"
+      }
+    ],
+    "studentHealthProfiles": [
+      {
+        "id": "ci-hp-s1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s1",
+        "bloodType": "A+",
+        "allergies": "Pollen",
+        "emergencyProtocols": "Mettre au repos à l'intérieur en cas de gêne respiratoire et prévenir le tuteur."
+      },
+      {
+        "id": "ci-hp-s3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s3",
+        "bloodType": "O-",
+        "allergies": "Arachides, fruits de mer",
+        "emergencyProtocols": "Appeler immédiatement les secours et les parents en cas de réaction allergique."
+      },
+      {
+        "id": "ci-hp-s11",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s11",
+        "bloodType": "B+",
+        "emergencyProtocols": "Contacter le tuteur principal en cas d'urgence."
+      }
+    ],
+    "studentNotes": [
+      {
+        "id": "ci-pn1",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s1",
+        "authorStaffId": "ci-st3",
+        "category": "progress",
+        "body": "Très bonne progression en mathématiques, raisonnement clair.",
+        "createdAt": "2026-09-16T12:00:00.000Z",
+        "updatedAt": "2026-09-16T12:00:00.000Z"
+      },
+      {
+        "id": "ci-pn2",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s1",
+        "authorStaffId": "ci-st4",
+        "category": "work",
+        "body": "Travail écrit soigné, à approfondir l'argumentation.",
+        "createdAt": "2026-09-15T12:00:00.000Z",
+        "updatedAt": "2026-09-15T12:00:00.000Z"
+      },
+      {
+        "id": "ci-pn3",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s2",
+        "authorStaffId": "ci-st3",
+        "category": "behavior",
+        "body": "Bavardages réguliers en classe, vigilance demandée.",
+        "createdAt": "2026-09-15T12:00:00.000Z",
+        "updatedAt": "2026-09-15T12:00:00.000Z"
+      },
+      {
+        "id": "ci-pn4",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s3",
+        "authorStaffId": "ci-st7",
+        "category": "progress",
+        "body": "Compréhension solide en histoire-géographie, bon esprit de synthèse.",
+        "createdAt": "2026-09-17T12:00:00.000Z",
+        "updatedAt": "2026-09-17T12:00:00.000Z"
+      },
+      {
+        "id": "ci-pn5",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s11",
+        "authorStaffId": "ci-st3",
+        "category": "encouragement",
+        "body": "Excellente adaptation en 5ème, participation active.",
+        "createdAt": "2026-09-14T12:00:00.000Z",
+        "updatedAt": "2026-09-14T12:00:00.000Z"
+      },
+      {
+        "id": "ci-pn6",
+        "schoolId": "sch-edaya-ci-cocody",
+        "studentId": "ci-s28",
+        "authorStaffId": "ci-st5",
+        "category": "work",
+        "body": "Devoirs rendus en retard à deux reprises ce trimestre.",
+        "createdAt": "2026-09-16T12:00:00.000Z",
+        "updatedAt": "2026-09-16T12:00:00.000Z"
+      }
+    ]
+  },
+  "extensions": {
+    "assessmentResultScores": {
+      "ci-asm-6a-t1-math": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6a-t1-fr": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6a-t1-hg": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6a-t1-svt": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6a-t1-ang": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6a-t1-edhc": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6a-t1-eps": {
+        "ci-s1": 15,
+        "ci-s2": 14,
+        "ci-s3": 13,
+        "ci-s4": 12,
+        "ci-s5": 11,
+        "ci-s6": 10
+      },
+      "ci-asm-6b-t1-math": {
+        "ci-s7": 15,
+        "ci-s8": 14,
+        "ci-s9": 13,
+        "ci-s10": 12,
+        "ci-s14": 11,
+        "ci-s15": 10
+      },
+      "ci-asm-6b-t1-fr": {
+        "ci-s7": 15,
+        "ci-s8": 14,
+        "ci-s9": 13,
+        "ci-s10": 12,
+        "ci-s14": 11,
+        "ci-s15": 10
+      },
+      "ci-asm-6b-t1-hg": {
+        "ci-s7": 15,
+        "ci-s8": 14,
+        "ci-s9": 13,
+        "ci-s10": 12,
+        "ci-s14": 11,
+        "ci-s15": 10
+      },
+      "ci-asm-6b-t1-ang": {
+        "ci-s7": 15,
+        "ci-s8": 14,
+        "ci-s9": 13,
+        "ci-s10": 12,
+        "ci-s14": 11,
+        "ci-s15": 10
+      },
+      "ci-asm-6b-t1-eps": {
+        "ci-s7": 15,
+        "ci-s8": 14,
+        "ci-s9": 13,
+        "ci-s10": 12,
+        "ci-s14": 11,
+        "ci-s15": 10
+      },
+      "ci-asm-5a-t1-math": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-5a-t1-fr": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-5a-t1-hg": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-5a-t1-pc": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-5a-t1-svt": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-5a-t1-ang": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-5a-t1-eps": {
+        "ci-s11": 15,
+        "ci-s12": 14,
+        "ci-s13": 13,
+        "ci-s16": 12,
+        "ci-s17": 11,
+        "ci-s18": 10
+      },
+      "ci-asm-4a-t1-math": {
+        "ci-s19": 15,
+        "ci-s20": 14,
+        "ci-s21": 13,
+        "ci-s22": 12
+      },
+      "ci-asm-4a-t1-fr": {
+        "ci-s19": 15,
+        "ci-s20": 14,
+        "ci-s21": 13,
+        "ci-s22": 12
+      },
+      "ci-asm-4a-t1-pc": {
+        "ci-s19": 15,
+        "ci-s20": 14,
+        "ci-s21": 13,
+        "ci-s22": 12
+      },
+      "ci-asm-4a-t1-hg": {
+        "ci-s19": 15,
+        "ci-s20": 14,
+        "ci-s21": 13,
+        "ci-s22": 12
+      },
+      "ci-asm-3a-t1-math": {
+        "ci-s23": 15,
+        "ci-s24": 14,
+        "ci-s25": 13,
+        "ci-s26": 12,
+        "ci-s27": 11,
+        "ci-s28": 10,
+        "ci-s29": 9,
+        "ci-s30": 8
+      },
+      "ci-asm-3a-t1-fr": {
+        "ci-s23": 15,
+        "ci-s24": 14,
+        "ci-s25": 13,
+        "ci-s26": 12,
+        "ci-s27": 11,
+        "ci-s28": 10,
+        "ci-s29": 9,
+        "ci-s30": 8
+      },
+      "ci-asm-3a-t1-pc": {
+        "ci-s23": 15,
+        "ci-s24": 14,
+        "ci-s25": 13,
+        "ci-s26": 12,
+        "ci-s27": 11,
+        "ci-s28": 10,
+        "ci-s29": 9,
+        "ci-s30": 8
+      },
+      "ci-asm-3a-t1-svt": {
+        "ci-s23": 15,
+        "ci-s24": 14,
+        "ci-s25": 13,
+        "ci-s26": 12,
+        "ci-s27": 11,
+        "ci-s28": 10,
+        "ci-s29": 9,
+        "ci-s30": 8
+      }
+    },
+    "attendanceSessions": {
+      "absenceSessions": [
+        {
+          "session": {
+            "scheduleId": "sch-ci-sess-abs-a1",
+            "classGroupId": "ci-6a",
+            "classSubjectId": "ci-cs-6a-math",
+            "title": "Séance d'absence",
+            "date": "2026-09-16",
+            "startTime": "08:15",
+            "endTime": "09:00"
+          },
+          "records": [
+            {
+              "id": "ci-a1",
+              "studentId": "ci-s1",
+              "lessonSessionId": "sch-ci-sess-abs-a1:2026-09-16",
+              "date": "2026-09-16T12:00:00.000Z",
+              "status": "absent",
+              "reason": "Maladie"
+            }
+          ]
+        },
+        {
+          "session": {
+            "scheduleId": "sch-ci-sess-abs-a2",
+            "classGroupId": "ci-6a",
+            "classSubjectId": "ci-cs-6a-hg",
+            "title": "Séance d'absence",
+            "date": "2026-09-15",
+            "startTime": "10:00",
+            "endTime": "10:45"
+          },
+          "records": [
+            {
+              "id": "ci-a2",
+              "studentId": "ci-s1",
+              "lessonSessionId": "sch-ci-sess-abs-a2:2026-09-15",
+              "date": "2026-09-15T12:00:00.000Z",
+              "status": "absent",
+              "reason": "Rendez-vous médical"
+            }
+          ]
+        },
+        {
+          "session": {
+            "scheduleId": "sch-ci-sess-abs-a3",
+            "classGroupId": "ci-6a",
+            "classSubjectId": "ci-cs-6a-ang",
+            "title": "Séance d'absence",
+            "date": "2026-09-14",
+            "startTime": "09:15",
+            "endTime": "10:00"
+          },
+          "records": [
+            {
+              "id": "ci-a3",
+              "studentId": "ci-s2",
+              "lessonSessionId": "sch-ci-sess-abs-a3:2026-09-14",
+              "date": "2026-09-14T12:00:00.000Z",
+              "status": "absent"
+            }
+          ]
+        },
+        {
+          "session": {
+            "scheduleId": "sch-ci-sess-abs-a4",
+            "classGroupId": "ci-6a",
+            "classSubjectId": "ci-cs-6a-svt",
+            "title": "Séance d'absence",
+            "date": "2026-09-17",
+            "startTime": "09:15",
+            "endTime": "10:00"
+          },
+          "records": [
+            {
+              "id": "ci-a4",
+              "studentId": "ci-s3",
+              "lessonSessionId": "sch-ci-sess-abs-a4:2026-09-17",
+              "date": "2026-09-17T12:00:00.000Z",
+              "status": "absent",
+              "reason": "Non justifiée"
+            }
+          ]
+        },
+        {
+          "session": {
+            "scheduleId": "sch-ci-sess-abs-a5",
+            "classGroupId": "ci-5a",
+            "classSubjectId": "ci-cs-5a-math",
+            "title": "Séance d'absence",
+            "date": "2026-09-16",
+            "startTime": "08:15",
+            "endTime": "09:00"
+          },
+          "records": [
+            {
+              "id": "ci-a5",
+              "studentId": "ci-s11",
+              "lessonSessionId": "sch-ci-sess-abs-a5:2026-09-16",
+              "date": "2026-09-16T12:00:00.000Z",
+              "status": "absent",
+              "reason": "Maladie"
+            }
+          ]
+        },
+        {
+          "session": {
+            "scheduleId": "sch-ci-sess-abs-a6",
+            "classGroupId": "ci-3a",
+            "classSubjectId": "ci-cs-3a-math",
+            "title": "Séance d'absence",
+            "date": "2026-09-18",
+            "startTime": "08:15",
+            "endTime": "09:00"
+          },
+          "records": [
+            {
+              "id": "ci-a6",
+              "studentId": "ci-s28",
+              "lessonSessionId": "sch-ci-sess-abs-a6:2026-09-18",
+              "date": "2026-09-18T12:00:00.000Z",
+              "status": "absent"
+            }
+          ]
+        }
+      ],
+      "todaySession": {
+        "session": {
+          "scheduleId": "sch-ci-sess-att-today-6a",
+          "classGroupId": "ci-6a",
+          "classSubjectId": "ci-cs-6a-math",
+          "title": "Appel du jour",
+          "date": "2026-09-17",
+          "startTime": "08:15",
+          "endTime": "09:00"
+        },
+        "records": [
+          {
+            "id": "ci-att-today-s1",
+            "studentId": "ci-s1",
+            "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+            "date": "2026-09-17T12:00:00.000Z",
+            "status": "present"
+          },
+          {
+            "id": "ci-att-today-s2",
+            "studentId": "ci-s2",
+            "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+            "date": "2026-09-17T12:00:00.000Z",
+            "status": "present"
+          },
+          {
+            "id": "ci-att-today-s3",
+            "studentId": "ci-s3",
+            "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+            "date": "2026-09-17T12:00:00.000Z",
+            "status": "absent",
+            "reason": "Absence signalée par les parents"
+          },
+          {
+            "id": "ci-att-today-s4",
+            "studentId": "ci-s4",
+            "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+            "date": "2026-09-17T12:00:00.000Z",
+            "status": "present"
+          },
+          {
+            "id": "ci-att-today-s5",
+            "studentId": "ci-s5",
+            "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+            "date": "2026-09-17T12:00:00.000Z",
+            "status": "late"
+          },
+          {
+            "id": "ci-att-today-s6",
+            "studentId": "ci-s6",
+            "lessonSessionId": "sch-ci-sess-att-today-6a:2026-09-17",
+            "date": "2026-09-17T12:00:00.000Z",
+            "status": "present"
+          }
+        ]
+      },
+      "pendingJustificationRecordIds": [
+        "ci-att-today-s3",
+        "ci-a3",
+        "ci-a4"
+      ]
+    },
+    "dailyAttendanceDays": [
+      {
+        "classGroupId": "ci-6a",
+        "date": "2026-09-17",
+        "attendanceByStudent": {
+          "ci-s1": "present",
+          "ci-s2": "present",
+          "ci-s3": "present",
+          "ci-s4": "present",
+          "ci-s5": "present",
+          "ci-s6": "present"
+        }
+      },
+      {
+        "classGroupId": "ci-6a",
+        "date": "2026-09-18",
+        "attendanceByStudent": {
+          "ci-s1": "present",
+          "ci-s2": "absent"
+        }
+      },
+      {
+        "classGroupId": "ci-6a",
+        "date": "2026-09-21",
+        "attendanceByStudent": {}
+      },
+      {
+        "classGroupId": "ci-6b",
+        "date": "2026-09-17",
+        "attendanceByStudent": {
+          "ci-s7": "present",
+          "ci-s8": "present",
+          "ci-s9": "present",
+          "ci-s10": "present",
+          "ci-s14": "present",
+          "ci-s15": "present"
+        }
+      },
+      {
+        "classGroupId": "ci-6b",
+        "date": "2026-09-18",
+        "attendanceByStudent": {
+          "ci-s7": "present",
+          "ci-s8": "absent"
+        }
+      },
+      {
+        "classGroupId": "ci-6b",
+        "date": "2026-09-21",
+        "attendanceByStudent": {}
+      }
+    ],
+    "schedulingSlots": [
+      {
+        "slotId": "ci-p-6a-math-mon",
+        "teacherId": "ci-t1",
+        "resourceId": "ci-r-salle-6a",
+        "schedule": {
+          "id": "sch-ci-6a-math-mon",
+          "schoolId": "sch-edaya-ci-cocody",
+          "classGroupId": "ci-6a",
+          "classSubjectId": "ci-cs-6a-math",
+          "title": "Mathématiques — fractions",
+          "isRecurring": true,
+          "dayOfWeek": "monday",
+          "startTime": "08:15",
+          "endTime": "09:00"
+        }
+      },
+      {
+        "slotId": "ci-p-6a-math-wed",
+        "teacherId": "ci-t1",
+        "schedule": {
+          "id": "sch-ci-6a-math-wed",
+          "schoolId": "sch-edaya-ci-cocody",
+          "classGroupId": "ci-6a",
+          "classSubjectId": "ci-cs-6a-math",
+          "title": "Mathématiques — géométrie",
+          "isRecurring": true,
+          "dayOfWeek": "wednesday",
+          "startTime": "09:15",
+          "endTime": "10:00"
+        }
+      },
+      {
+        "slotId": "ci-p-5a-math-tue",
+        "teacherId": "ci-t1",
+        "resourceId": "ci-r-salle-5a",
+        "schedule": {
+          "id": "sch-ci-5a-math-tue",
+          "schoolId": "sch-edaya-ci-cocody",
+          "classGroupId": "ci-5a",
+          "classSubjectId": "ci-cs-5a-math",
+          "title": "Mathématiques — équations",
+          "isRecurring": true,
+          "dayOfWeek": "tuesday",
+          "startTime": "08:15",
+          "endTime": "09:00"
+        }
+      },
+      {
+        "slotId": "ci-p-5a-math-thu",
+        "teacherId": "ci-t1",
+        "resourceId": "ci-r-lab-pc",
+        "schedule": {
+          "id": "sch-ci-5a-math-thu",
+          "schoolId": "sch-edaya-ci-cocody",
+          "classGroupId": "ci-5a",
+          "classSubjectId": "ci-cs-5a-math",
+          "title": "Mathématiques — probabilités",
+          "isRecurring": true,
+          "dayOfWeek": "thursday",
+          "startTime": "10:00",
+          "endTime": "10:45"
+        }
+      },
+      {
+        "slotId": "ci-p-6b-fr-mon",
+        "teacherId": "ci-t3",
+        "schedule": {
+          "id": "sch-ci-6b-fr-mon",
+          "schoolId": "sch-edaya-ci-cocody",
+          "classGroupId": "ci-6b",
+          "classSubjectId": "ci-cs-6b-fr",
+          "title": "Français — lecture",
+          "isRecurring": true,
+          "dayOfWeek": "monday",
+          "startTime": "08:15",
+          "endTime": "09:00"
+        }
+      }
+    ],
+    "classResourceAssignments": [
+      {
+        "id": "ci-ra-6a-salle",
+        "resourceId": "ci-r-salle-6a",
+        "classGroupId": "ci-6a"
+      },
+      {
+        "id": "ci-ra-5a-salle",
+        "resourceId": "ci-r-salle-5a",
+        "classGroupId": "ci-5a"
+      }
+    ],
+    "schedulingSessionProgressAnchors": [
+      {
+        "progress": {
+          "id": "ci-csp-6a-math-fractions",
+          "classSubjectMatterId": "csm-ci-cs-6a-math-ci-sm-math-fractions",
+          "completed": false,
+          "notes": "Exercices sur les fractions irréductibles et les pourcentages."
+        },
+        "scheduleId": "sch-ci-6a-math-mon",
+        "dayOfWeek": "monday",
+        "recordedAtTime": "08:45"
+      },
+      {
+        "progress": {
+          "id": "ci-csp-6a-math-geometrie",
+          "classSubjectMatterId": "csm-ci-cs-6a-math-ci-sm-math-geometrie",
+          "completed": false,
+          "notes": "Construction de triangles avec règle et compas."
+        },
+        "scheduleId": "sch-ci-6a-math-wed",
+        "dayOfWeek": "wednesday",
+        "recordedAtTime": "09:45"
+      },
+      {
+        "progress": {
+          "id": "ci-csp-6b-fr-lecture",
+          "classSubjectMatterId": "csm-ci-cs-6b-fr-ci-sm-fr-lecture",
+          "completed": false,
+          "notes": "Analyse d'un texte narratif — repérage des personnages."
+        },
+        "scheduleId": "sch-ci-6b-fr-mon",
+        "dayOfWeek": "monday",
+        "recordedAtTime": "08:45"
+      }
+    ],
+    "calendarEvents": [
+      {
+        "id": "ci-yc-t1-start",
+        "title": "Rentrée scolaire",
+        "startDate": "2026-09-14",
+        "endDate": "2026-09-14",
+        "description": "Accueil des élèves et présentation de l'équipe pédagogique.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-reunion-rentree",
+        "title": "Réunion parents-professeurs",
+        "startDate": "2026-09-18",
+        "endDate": "2026-09-18",
+        "description": "Réunion de rentrée pour les classes du collège.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": [
+          "ci-6a",
+          "ci-6b",
+          "ci-5a",
+          "ci-4a",
+          "ci-3a"
+        ]
+      },
+      {
+        "id": "ci-yc-t1-toussaint",
+        "title": "Vacances de la Toussaint",
+        "startDate": "2026-10-17",
+        "endDate": "2026-11-02",
+        "description": "Vacances scolaires d'automne.",
+        "kind": "break",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-t1-noel",
+        "title": "Vacances de Noël",
+        "startDate": "2026-12-19",
+        "endDate": "2027-01-03",
+        "description": "Vacances scolaires de fin d'année.",
+        "kind": "break",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-t1-conseil",
+        "title": "Conseils de classe T1",
+        "startDate": "2026-12-14",
+        "endDate": "2026-12-16",
+        "description": "Conseils de classe du premier trimestre (après-midi — cours maintenus le matin).",
+        "kind": "other",
+        "isNonSchoolDay": false,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-t2-start",
+        "title": "Rentrée — Trimestre 2",
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-04",
+        "description": "Reprise des cours après les vacances de Noël.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-t2-sport",
+        "title": "Journée olympique",
+        "startDate": "2027-02-13",
+        "endDate": "2027-02-13",
+        "description": "Compétitions sportives inter-classes.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-printemps",
+        "title": "Vacances de Pâques",
+        "startDate": "2027-03-29",
+        "endDate": "2027-04-09",
+        "description": "Vacances scolaires de printemps.",
+        "kind": "break",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-fete-travail",
+        "title": "Fête du Travail",
+        "startDate": "2027-05-01",
+        "endDate": "2027-05-01",
+        "description": "Jour férié national. L'école est fermée.",
+        "kind": "holiday",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-ascension",
+        "title": "Ascension",
+        "startDate": "2027-05-06",
+        "endDate": "2027-05-06",
+        "description": "Jour férié. Pas de cours.",
+        "kind": "holiday",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-pentecote",
+        "title": "Lundi de Pentecôte",
+        "startDate": "2027-05-17",
+        "endDate": "2027-05-17",
+        "description": "Jour férié national. L'école est fermée.",
+        "kind": "holiday",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-reunion",
+        "title": "Réunion de fin de trimestre",
+        "startDate": "2027-05-20",
+        "endDate": "2027-05-20",
+        "description": "Réunion de fin de trimestre pour les classes du collège.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": [
+          "ci-6a",
+          "ci-6b",
+          "ci-5a",
+          "ci-4a",
+          "ci-3a"
+        ]
+      },
+      {
+        "id": "ci-yc-sportive",
+        "title": "Journée sportive",
+        "startDate": "2027-06-04",
+        "endDate": "2027-06-04",
+        "description": "Compétitions inter-classes et activités sportives en plein air.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-sortie-6",
+        "title": "Sortie scolaire — 6ème",
+        "startDate": "2026-10-09",
+        "endDate": "2026-10-09",
+        "description": "Visite du musée des civilisations pour les classes de 6ème.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": [
+          "ci-6a",
+          "ci-6b"
+        ]
+      },
+      {
+        "id": "ci-yc-prix",
+        "title": "Cérémonie de remise des prix",
+        "startDate": "2027-06-25",
+        "endDate": "2027-06-25",
+        "description": "Cérémonie de fin d'année et remise des prix au tableau d'honneur.",
+        "kind": "event",
+        "isNonSchoolDay": false,
+        "scope": "school"
+      },
+      {
+        "id": "ci-yc-ete",
+        "title": "Vacances d'été",
+        "startDate": "2027-07-09",
+        "endDate": "2027-07-09",
+        "description": "Vacances scolaires d'été. Réouverture en septembre 2027.",
+        "kind": "break",
+        "isNonSchoolDay": true,
+        "scope": "school"
+      }
+    ],
+    "reportCardGradeScaleFixtures": [
+      {
+        "scale": {
+          "id": "ci-gs-20",
+          "schoolId": "sch-edaya-ci-cocody",
+          "name": "Sur 20",
+          "minScore": 0,
+          "maxScore": 20,
+          "decimalPlaces": 2,
+          "intervalConvention": "continuous",
+          "roundingMode": "nearest",
+          "description": "Barème standard — note sur 20.",
+          "isDefault": true,
+          "ranges": [
+            {
+              "id": "ci-gs-20-d",
+              "letter": "D",
+              "minScore": 0,
+              "interpretation": "Insuffisant",
+              "maxScore": 10
+            },
+            {
+              "id": "ci-gs-20-c",
+              "letter": "C",
+              "minScore": 10,
+              "interpretation": "Assez bien",
+              "maxScore": 14
+            },
+            {
+              "id": "ci-gs-20-b",
+              "letter": "B",
+              "minScore": 14,
+              "interpretation": "Bien",
+              "maxScore": 16
+            },
+            {
+              "id": "ci-gs-20-a",
+              "letter": "A",
+              "minScore": 16,
+              "interpretation": "Très bien",
+              "maxScore": 20
+            }
+          ]
+        }
+      }
+    ],
+    "reportConfigurationFixtures": [
+      {
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-6",
+        "gradeScaleId": "ci-gs-20",
+        "passThreshold": 10,
+        "modules": [
+          {
+            "id": "ci-module-6-fundamental",
+            "name": "Matières fondamentales",
+            "order": 1,
+            "weightingMode": "subject_coefficients",
+            "subjectIds": [
+              "ci-subj-fr",
+              "ci-subj-math",
+              "ci-subj-hg"
+            ]
+          },
+          {
+            "id": "ci-module-6-science",
+            "name": "Sciences & langues",
+            "order": 2,
+            "weightingMode": "explicit",
+            "explicitWeight": 2,
+            "subjectIds": [
+              "ci-subj-svt",
+              "ci-subj-ang",
+              "ci-subj-edhc"
+            ]
+          }
+        ]
+      },
+      {
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-5",
+        "gradeScaleId": "ci-gs-20",
+        "passThreshold": 10,
+        "modules": [
+          {
+            "id": "ci-module-5-fundamental",
+            "name": "Matières fondamentales",
+            "order": 1,
+            "weightingMode": "subject_coefficients",
+            "subjectIds": [
+              "ci-subj-fr-ci-gl-5",
+              "ci-subj-math-ci-gl-5",
+              "ci-subj-hg-ci-gl-5"
+            ]
+          },
+          {
+            "id": "ci-module-5-science",
+            "name": "Sciences & langues",
+            "order": 2,
+            "weightingMode": "explicit",
+            "explicitWeight": 2,
+            "subjectIds": [
+              "ci-subj-pc-ci-gl-5",
+              "ci-subj-svt-ci-gl-5",
+              "ci-subj-ang-ci-gl-5"
+            ]
+          }
+        ]
+      },
+      {
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-4",
+        "gradeScaleId": "ci-gs-20",
+        "passThreshold": 10,
+        "modules": [
+          {
+            "id": "ci-module-4-fundamental",
+            "name": "Matières fondamentales",
+            "order": 1,
+            "weightingMode": "subject_coefficients",
+            "subjectIds": [
+              "ci-subj-fr-ci-gl-4",
+              "ci-subj-math-ci-gl-4",
+              "ci-subj-hg-ci-gl-4"
+            ]
+          },
+          {
+            "id": "ci-module-4-science",
+            "name": "Sciences & langues",
+            "order": 2,
+            "weightingMode": "explicit",
+            "explicitWeight": 2,
+            "subjectIds": [
+              "ci-subj-pc-ci-gl-4",
+              "ci-subj-svt-ci-gl-4",
+              "ci-subj-ang-ci-gl-4"
+            ]
+          }
+        ]
+      },
+      {
+        "schoolId": "sch-edaya-ci-cocody",
+        "academicYearId": "2025-ci",
+        "gradeLevelId": "ci-gl-3",
+        "gradeScaleId": "ci-gs-20",
+        "passThreshold": 10,
+        "modules": [
+          {
+            "id": "ci-module-3-fundamental",
+            "name": "Matières fondamentales",
+            "order": 1,
+            "weightingMode": "subject_coefficients",
+            "subjectIds": [
+              "ci-subj-fr-ci-gl-3",
+              "ci-subj-math-ci-gl-3",
+              "ci-subj-hg-ci-gl-3"
+            ]
+          },
+          {
+            "id": "ci-module-3-science",
+            "name": "Sciences & langues",
+            "order": 2,
+            "weightingMode": "explicit",
+            "explicitWeight": 2,
+            "subjectIds": [
+              "ci-subj-pc-ci-gl-3",
+              "ci-subj-svt-ci-gl-3",
+              "ci-subj-ang-ci-gl-3"
+            ]
+          }
+        ]
+      }
+    ],
+    "reportCardResults": [
+      {
+        "id": "ci-rcr-s1-t1",
+        "studentId": "ci-s1",
+        "classGroupId": "ci-6a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "published",
+        "overallAverage": 13,
+        "classRank": 1,
+        "classSize": 6,
+        "homeroomComment": "Bon début d'année.",
+        "generatedAt": "2026-12-15",
+        "publishedAt": "2026-12-16",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s2-t1",
+        "studentId": "ci-s2",
+        "classGroupId": "ci-6a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 14,
+        "classRank": 2,
+        "classSize": 6,
+        "homeroomComment": "Travail régulier.",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s3-t1",
+        "studentId": "ci-s3",
+        "classGroupId": "ci-6a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 15,
+        "classRank": 3,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s4-t1",
+        "studentId": "ci-s4",
+        "classGroupId": "ci-6a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "published",
+        "overallAverage": 16,
+        "classRank": 4,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "publishedAt": "2026-12-16",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s5-t1",
+        "studentId": "ci-s5",
+        "classGroupId": "ci-6a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 17,
+        "classRank": 5,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s6-t1",
+        "studentId": "ci-s6",
+        "classGroupId": "ci-6a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 18,
+        "classRank": 6,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s7-t1",
+        "studentId": "ci-s7",
+        "classGroupId": "ci-6b",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 13,
+        "classRank": 1,
+        "classSize": 6,
+        "homeroomComment": "Élève sérieux.",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s8-t1",
+        "studentId": "ci-s8",
+        "classGroupId": "ci-6b",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 14,
+        "classRank": 2,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s9-t1",
+        "studentId": "ci-s9",
+        "classGroupId": "ci-6b",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 15,
+        "classRank": 3,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s10-t1",
+        "studentId": "ci-s10",
+        "classGroupId": "ci-6b",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 16,
+        "classRank": 4,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s14-t1",
+        "studentId": "ci-s14",
+        "classGroupId": "ci-6b",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 17,
+        "classRank": 5,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s15-t1",
+        "studentId": "ci-s15",
+        "classGroupId": "ci-6b",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 18,
+        "classRank": 6,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s11-t1",
+        "studentId": "ci-s11",
+        "classGroupId": "ci-5a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 13,
+        "classRank": 1,
+        "classSize": 6,
+        "homeroomComment": "Bonne adaptation en 5ème.",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s12-t1",
+        "studentId": "ci-s12",
+        "classGroupId": "ci-5a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 14,
+        "classRank": 2,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s13-t1",
+        "studentId": "ci-s13",
+        "classGroupId": "ci-5a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 15,
+        "classRank": 3,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s16-t1",
+        "studentId": "ci-s16",
+        "classGroupId": "ci-5a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 16,
+        "classRank": 4,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s17-t1",
+        "studentId": "ci-s17",
+        "classGroupId": "ci-5a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 17,
+        "classRank": 5,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s18-t1",
+        "studentId": "ci-s18",
+        "classGroupId": "ci-5a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 18,
+        "classRank": 6,
+        "classSize": 6,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s19-t1",
+        "studentId": "ci-s19",
+        "classGroupId": "ci-4a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 13,
+        "classRank": 1,
+        "classSize": 4,
+        "homeroomComment": "Progrès notables en 4ème.",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s20-t1",
+        "studentId": "ci-s20",
+        "classGroupId": "ci-4a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 14,
+        "classRank": 2,
+        "classSize": 4,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s21-t1",
+        "studentId": "ci-s21",
+        "classGroupId": "ci-4a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 15,
+        "classRank": 3,
+        "classSize": 4,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s22-t1",
+        "studentId": "ci-s22",
+        "classGroupId": "ci-4a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 16,
+        "classRank": 4,
+        "classSize": 4,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s23-t1",
+        "studentId": "ci-s23",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 13,
+        "classRank": 1,
+        "classSize": 8,
+        "homeroomComment": "Bon niveau en 3ème, à confirmer au brevet.",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s24-t1",
+        "studentId": "ci-s24",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 14,
+        "classRank": 2,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s25-t1",
+        "studentId": "ci-s25",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 15,
+        "classRank": 3,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s26-t1",
+        "studentId": "ci-s26",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 16,
+        "classRank": 4,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s27-t1",
+        "studentId": "ci-s27",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 17,
+        "classRank": 5,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s28-t1",
+        "studentId": "ci-s28",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 18,
+        "classRank": 6,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s29-t1",
+        "studentId": "ci-s29",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 19,
+        "classRank": 7,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      },
+      {
+        "id": "ci-rcr-s30-t1",
+        "studentId": "ci-s30",
+        "classGroupId": "ci-3a",
+        "periodId": "ci-2025-t1",
+        "gradeScaleId": "ci-gs-20",
+        "narrativeStatus": "generated",
+        "overallAverage": 20,
+        "classRank": 8,
+        "classSize": 8,
+        "homeroomComment": "",
+        "generatedAt": "2026-12-15",
+        "sectionMarks": {}
+      }
+    ],
+    "announcementMaterializePlans": [
+      {
+        "announcementId": "ci-ann-rentree"
+      },
+      {
+        "announcementId": "ci-ann-sports-day"
+      },
+      {
+        "announcementId": "ci-ann-staff-training"
+      }
+    ],
+    "documentIssuances": [
+      {
+        "id": "ci-doc-receipt-s1",
+        "requestId": "ci-seed-receipt-s1",
+        "templateKey": "receipt.v1",
+        "sourceId": "ci-pay-120",
+        "studentId": "ci-s1",
+        "academicYearId": "2025-ci",
+        "status": "ready"
+      },
+      {
+        "id": "ci-doc-certificate-s1",
+        "requestId": "ci-seed-certificate-s1",
+        "templateKey": "schooling-certificate.v1",
+        "sourceId": "ci-enr-s1",
+        "studentId": "ci-s1",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "status": "ready"
+      },
+      {
+        "id": "ci-doc-certificate-s2-failed",
+        "requestId": "ci-seed-certificate-s2-failed",
+        "templateKey": "schooling-certificate.v1",
+        "sourceId": "ci-enr-s2",
+        "studentId": "ci-s2",
+        "classGroupId": "ci-6a",
+        "academicYearId": "2025-ci",
+        "status": "failed",
+        "failureCode": "DOCUMENT_RENDER_UNAVAILABLE"
+      }
+    ],
+    "publishAcademicPeriodIds": [
+      "ci-2025-t1"
+    ],
+    "schedulingReferenceWeekStart": "2026-09-14",
+    "seedReferenceDate": "2026-09-17"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "edaya-backend-rust-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "benchmark:local": "python3 -B benchmarks/local.py",
+    "benchmark:staging": "node benchmarks/api.mjs --staging && node benchmarks/report.mjs --capture --staging",
+    "benchmark:report": "node benchmarks/report.mjs",
+    "benchmark:test": "node --test benchmarks/statistics.test.mjs",
+    "seed:local": "bun run build:fixtures && node tests/client-worker.mjs local-demo 9999 --demo-ci",
+    "seed:staging": "node scripts/seed.mjs seed",
+    "seed:staging:verify": "node scripts/seed.mjs verify",
+    "seed:staging:reset": "node scripts/seed.mjs reset",
+    "integration:mobile": "bun run build:fixtures && bash scripts/mobile_suites.sh",
+    "integration:web": "bun run build:fixtures && python3 scripts/browser_suites.py",
+    "check:v1": "python3 scripts/verify.py && bun run build:fixtures && python3 scripts/client_suites.py",
+    "reference:v1": "python3 scripts/build_web.py && python3 scripts/build_web.py --staff && bun run check:paired && bun tests/worker.ts --browser --staff --flutter && bun run check:clean",
+    "check:bundle": "wrangler deploy --dry-run --config wrangler.example.jsonc --outdir .local/dry-run",
+    "check:clean": "python3 scripts/verify.py && bun run check:bundle && bun tests/clean.ts --bundle",
+    "check:paired": "python3 scripts/verify.py --siblings && bun run build:fixtures && NODE_ENV=test bun tests/paired.ts",
+    "check:clients": "bun run check:v1",
+    "check:mobile": "bun run integration:mobile",
+    "build:fixtures": "worker-build --release --no-opt --out-dir .local/worker . --features local-fixtures --locked",
+    "check:browser": "bun run integration:web",
+    "staging:check": "python3 scripts/staging.py check",
+    "staging:prepare": "python3 scripts/staging.py prepare",
+    "staging:accounts:dry-run": "cargo run -q --locked -p edaya-identity --example staging_accounts -- --dry-run",
+    "staging:build": "worker-build --release --no-opt . --features staging-seed --locked",
+    "staging:dry-run": "python3 scripts/staging.py config && wrangler deploy --dry-run --config wrangler.staging.jsonc --outdir .local/staging-bundle && bun tests/staging.mjs",
+    "staging:verify": "bun run staging:check && python3 scripts/verify.py && cargo fmt --all --check && cargo test --workspace --locked --features staging-seed && bun run staging:accounts:dry-run && bun run staging:dry-run",
+    "reference:clients": "python3 scripts/verify.py --siblings && bun run build:fixtures && bun tests/worker.ts",
+    "reference:mobile": "python3 scripts/verify.py --siblings && bun run build:fixtures && bun tests/worker.ts --flutter",
+    "reference:browser": "python3 scripts/build_web.py && python3 scripts/build_web.py --staff && bun run build:fixtures && bun tests/worker.ts --browser --staff"
+  },
+  "devDependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "miniflare": "5.20261023.0-beta",
+    "wrangler": "4.153.0"
+  }
+}

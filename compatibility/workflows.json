@@ -1,0 +1,1354 @@
+{
+  "staff-journey-commands-and-readbacks": {
+    "client": "Staff web",
+    "tests": [
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/commands/link-actor-subject",
+      "GET /core/entities/report-modules/{id}",
+      "POST /core/entities/report-modules/count",
+      "POST /core/entities/report-modules/list",
+      "POST /core/entities/report-modules/one",
+      "GET /core/entities/document-issuances/{id}",
+      "POST /core/entities/document-issuances/count",
+      "POST /core/entities/document-issuances/list",
+      "POST /core/entities/document-issuances/one"
+    ]
+  },
+  "staff-imports": {
+    "client": "Staff web",
+    "tests": [
+      "tests/imports.ts",
+      "tests/imports-reference.ts",
+      "tests/import-data.ts"
+    ],
+    "operations": [
+      "POST /core/imports/candidates",
+      "POST /core/imports/resolve",
+      "POST /core/imports/export",
+      "POST /core/imports/create",
+      "POST /core/imports/settings",
+      "POST /core/imports/submit",
+      "POST /core/imports/validate",
+      "POST /core/imports/confirm",
+      "POST /core/imports/retry",
+      "POST /core/imports/cancel",
+      "POST /core/imports/status",
+      "POST /core/imports/detail",
+      "POST /core/imports/history",
+      "POST /core/imports/report",
+      "POST /core/imports/template"
+    ]
+  },
+  "school-ledgers": {
+    "client": "Staff web",
+    "tests": [
+      "tests/finance.ts",
+      "tests/finance-reference.ts"
+    ],
+    "operations": [
+      "POST /core/entities/student-year-accounts/list",
+      "POST /core/entities/student-year-accounts/one",
+      "POST /core/entities/student-year-accounts/count",
+      "GET /core/entities/student-year-accounts/{id}"
+    ]
+  },
+  "school-preferences": {
+    "client": "Staff web",
+    "tests": [
+      "tests/admin.ts"
+    ],
+    "operations": [
+      "POST /core/school-administration/preferences/get",
+      "POST /core/school-administration/preferences/update"
+    ]
+  },
+  "staff-timetable-generation": {
+    "client": "Staff web",
+    "tests": [
+      "tests/scheduling.ts",
+      "tests/scheduling-reference.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/commands/generate-class-group-timetable",
+      "POST /core/commands/generate-school-timetable",
+      "POST /core/queries/resolve-timetable-space"
+    ]
+  },
+  "staff-schedules": {
+    "client": "Staff web",
+    "tests": [
+      "tests/scheduling.ts",
+      "tests/scheduling-reference.ts"
+    ],
+    "operations": [
+      "POST /core/commands/create-schedule",
+      "POST /core/commands/save-schedule",
+      "POST /core/commands/materialize-schedule",
+      "POST /core/queries/get-class-timetable-workspace",
+      "POST /core/entities/teacher-unavailabilities/list",
+      "POST /core/entities/teacher-unavailabilities/one",
+      "POST /core/entities/teacher-unavailabilities/count",
+      "GET /core/entities/teacher-unavailabilities/{id}",
+      "POST /core/entities/teacher-unavailabilities/save",
+      "POST /core/entities/teacher-unavailabilities/delete",
+      "POST /core/entities/teacher-unavailabilities/batch-save",
+      "POST /core/entities/teacher-unavailabilities/batch-delete",
+      "POST /core/entities/resources/list",
+      "POST /core/entities/resources/one",
+      "POST /core/entities/resources/count",
+      "GET /core/entities/resources/{id}",
+      "POST /core/entities/resources/save",
+      "POST /core/entities/resources/delete",
+      "POST /core/entities/resources/batch-save",
+      "POST /core/entities/resources/batch-delete",
+      "POST /core/entities/resource-assignments/list",
+      "POST /core/entities/resource-assignments/one",
+      "POST /core/entities/resource-assignments/count",
+      "GET /core/entities/resource-assignments/{id}",
+      "POST /core/entities/resource-assignments/save",
+      "POST /core/entities/resource-assignments/delete",
+      "POST /core/entities/resource-assignments/batch-save",
+      "POST /core/entities/resource-assignments/batch-delete",
+      "POST /core/entities/schedules/list",
+      "POST /core/entities/schedules/one",
+      "POST /core/entities/schedules/count",
+      "GET /core/entities/schedules/{id}",
+      "POST /core/entities/schedules/save",
+      "POST /core/entities/schedules/delete",
+      "POST /core/entities/schedules/batch-save",
+      "POST /core/entities/schedules/batch-delete"
+    ]
+  },
+  "staff-permissions": {
+    "client": "Staff web",
+    "tests": [
+      "tests/permissions.ts",
+      "tests/permission-reference.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/authorization/scope/render",
+      "POST /core/authorization/scope-selections/render",
+      "POST /core/commands/configure-staff-permission-scope-defaults",
+      "POST /core/commands/remove-staff-permission",
+      "POST /core/commands/assign-staff-permission",
+      "POST /core/commands/configure-permission-profile",
+      "POST /core/commands/apply-staff-permission-profile",
+      "POST /core/commands/reorder-staff-permission-profiles",
+      "POST /core/commands/remove-staff-permission-profile",
+      "POST /core/entities/staff-permission-assignments/list",
+      "POST /core/entities/staff-permission-assignments/one",
+      "POST /core/entities/staff-permission-assignments/count",
+      "GET /core/entities/staff-permission-assignments/{id}",
+      "POST /core/entities/staff-permission-profiles/list",
+      "POST /core/entities/staff-permission-profiles/one",
+      "POST /core/entities/staff-permission-profiles/count",
+      "GET /core/entities/staff-permission-profiles/{id}",
+      "POST /core/entities/staff-permission-profiles/delete",
+      "POST /core/entities/staff-permission-profiles/batch-delete",
+      "POST /core/entities/staff-permission-profile-bindings/list",
+      "POST /core/entities/staff-permission-profile-bindings/one",
+      "POST /core/entities/staff-permission-profile-bindings/count",
+      "GET /core/entities/staff-permission-profile-bindings/{id}",
+      "POST /core/entities/staff-manual-permission-assignments/list",
+      "POST /core/entities/staff-manual-permission-assignments/one",
+      "POST /core/entities/staff-manual-permission-assignments/count",
+      "GET /core/entities/staff-manual-permission-assignments/{id}",
+      "POST /core/entities/staff-permission-scope-defaults/list",
+      "POST /core/entities/staff-permission-scope-defaults/one",
+      "POST /core/entities/staff-permission-scope-defaults/count",
+      "GET /core/entities/staff-permission-scope-defaults/{id}"
+    ]
+  },
+  "communications": {
+    "client": "Staff web and Guardian",
+    "tests": [
+      "tests/communications.ts",
+      "tests/communications-reference.ts",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/commands/create-announcement",
+      "POST /core/commands/update-announcement",
+      "POST /core/commands/remove-announcement",
+      "POST /core/commands/remove-announcement-target",
+      "POST /core/commands/add-target",
+      "POST /core/commands/publish-announcement",
+      "POST /core/commands/archive-announcement",
+      "POST /core/commands/update-notification-contact",
+      "POST /core/commands/update-school-notification-configuration",
+      "POST /core/queries/get-school-notification-configuration",
+      "POST /core/queries/get-notification-template-preview",
+      "POST /core/entities/announcements/list",
+      "POST /core/entities/announcements/one",
+      "POST /core/entities/announcements/count",
+      "GET /core/entities/announcements/{id}",
+      "POST /core/entities/announcement-targets/list",
+      "POST /core/entities/announcement-targets/one",
+      "POST /core/entities/announcement-targets/count",
+      "GET /core/entities/announcement-targets/{id}"
+    ]
+  },
+  "curriculum": {
+    "client": "Staff web",
+    "tests": [
+      "tests/curriculum.ts",
+      "tests/curriculum-reference.ts",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/commands/configure-grade-level",
+      "POST /core/commands/create-class-group",
+      "POST /core/commands/remove-class-group",
+      "POST /core/commands/update-class-group-configuration",
+      "POST /core/commands/configure-subject",
+      "POST /core/commands/configure-subject-category",
+      "POST /core/commands/remove-subject",
+      "POST /core/commands/update-subject",
+      "POST /core/commands/set-class-subject-offered",
+      "POST /core/commands/configure-class-subject-timetable",
+      "POST /core/queries/get-class-teaching-workspace",
+      "POST /core/entities/grade-levels/save",
+      "POST /core/entities/grade-levels/delete",
+      "POST /core/entities/grade-levels/batch-save",
+      "POST /core/entities/grade-levels/batch-delete",
+      "POST /core/entities/subject-categories/list",
+      "POST /core/entities/subject-categories/one",
+      "POST /core/entities/subject-categories/count",
+      "GET /core/entities/subject-categories/{id}",
+      "POST /core/entities/subject-categories/save",
+      "POST /core/entities/subject-categories/delete",
+      "POST /core/entities/subject-categories/batch-save",
+      "POST /core/entities/subject-categories/batch-delete"
+    ]
+  },
+  "annual-profiles": {
+    "client": "Staff web",
+    "tests": [
+      "tests/intake.ts",
+      "tests/intake-reference.ts",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/commands/update-school-configuration",
+      "POST /core/commands/correct-human-identifier",
+      "POST /core/commands/configure-academic-discipline",
+      "POST /core/commands/configure-placement-status",
+      "POST /core/commands/configure-staff-role",
+      "POST /core/commands/upsert-student-academic-year-profile",
+      "POST /core/commands/upsert-teacher-academic-year-profile",
+      "POST /core/commands/remove-student-academic-year-profile",
+      "POST /core/commands/remove-teacher-academic-year-profile",
+      "POST /core/entities/academic-disciplines/list",
+      "POST /core/entities/academic-disciplines/one",
+      "POST /core/entities/academic-disciplines/count",
+      "GET /core/entities/academic-disciplines/{id}",
+      "POST /core/entities/academic-disciplines/delete",
+      "POST /core/entities/academic-disciplines/batch-delete",
+      "POST /core/entities/placement-statuses/list",
+      "POST /core/entities/placement-statuses/one",
+      "POST /core/entities/placement-statuses/count",
+      "GET /core/entities/placement-statuses/{id}",
+      "POST /core/entities/placement-statuses/delete",
+      "POST /core/entities/placement-statuses/batch-delete",
+      "POST /core/entities/staff-roles/list",
+      "POST /core/entities/staff-roles/one",
+      "POST /core/entities/staff-roles/count",
+      "GET /core/entities/staff-roles/{id}",
+      "POST /core/entities/staff-roles/delete",
+      "POST /core/entities/staff-roles/batch-delete",
+      "POST /core/entities/student-academic-year-profiles/list",
+      "POST /core/entities/student-academic-year-profiles/one",
+      "POST /core/entities/student-academic-year-profiles/count",
+      "GET /core/entities/student-academic-year-profiles/{id}",
+      "POST /core/entities/teacher-academic-year-profiles/list",
+      "POST /core/entities/teacher-academic-year-profiles/one",
+      "POST /core/entities/teacher-academic-year-profiles/count",
+      "GET /core/entities/teacher-academic-year-profiles/{id}"
+    ]
+  },
+  "billing-recovery": {
+    "client": "Staff web",
+    "tests": [
+      "tests/finance.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/commands/retry-auto-billing"
+    ]
+  },
+  "finance": {
+    "client": "Staff web and Guardian mobile",
+    "tests": [
+      "tests/finance.ts",
+      "tests/finance-reference.ts",
+      "tests/guardian.dart",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "GET /core/guardian/payment",
+      "GET /core/guardian/fees/summary",
+      "GET /core/guardian/settlements",
+      "POST /core/commands/record-payment",
+      "POST /core/commands/reverse-payment",
+      "POST /core/commands/get-auto-billing-options",
+      "POST /core/commands/get-fee-auto-billing",
+      "POST /core/commands/create-catalog-service",
+      "POST /core/commands/update-catalog-service",
+      "POST /core/commands/activate-catalog-service",
+      "POST /core/commands/archive-catalog-service",
+      "POST /core/commands/enroll-student-in-service",
+      "POST /core/commands/enroll-students-in-service",
+      "POST /core/commands/cancel-service-enrollment",
+      "POST /core/commands/materialize-one-time-charge",
+      "POST /core/commands/adjust-student-charge",
+      "POST /core/commands/waive-student-charge",
+      "POST /core/commands/cancel-student-charge",
+      "POST /core/commands/allocate-account-balance",
+      "POST /core/commands/reverse-allocation",
+      "POST /core/commands/refund-available-balance",
+      "POST /core/queries/get-student-finance-summary",
+      "POST /core/queries/get-account-statement",
+      "POST /core/queries/get-school-finance-aging",
+      "POST /core/queries/get-finance-overview",
+      "POST /core/queries/get-fee-finance-overview",
+      "POST /core/queries/get-finance-billing-page",
+      "POST /core/queries/get-finance-payments-page",
+      "POST /core/queries/get-finance-billing-detail",
+      "POST /core/queries/get-finance-reconciliation",
+      "POST /core/queries/preview-account-allocation",
+      "POST /core/queries/get-related-family-finance-overview",
+      "POST /core/queries/get-student-account-statement",
+      "POST /core/queries/list-open-due-charges",
+      "POST /core/queries/get-payment-settlement-history",
+      "POST /core/queries/reconcile-student-year-account",
+      "POST /core/queries/reconcile-school-finance",
+      "POST /core/entities/catalog-services/list",
+      "POST /core/entities/catalog-services/one",
+      "POST /core/entities/catalog-services/count",
+      "GET /core/entities/catalog-services/{id}",
+      "POST /core/entities/student-service-enrollments/list",
+      "POST /core/entities/student-service-enrollments/one",
+      "POST /core/entities/student-service-enrollments/count",
+      "GET /core/entities/student-service-enrollments/{id}",
+      "POST /core/entities/student-charges/list",
+      "POST /core/entities/student-charges/one",
+      "POST /core/entities/student-charges/count",
+      "GET /core/entities/student-charges/{id}",
+      "POST /core/entities/payments/list",
+      "POST /core/entities/payments/one",
+      "POST /core/entities/payments/count",
+      "GET /core/entities/payments/{id}"
+    ]
+  },
+  "family-feedback": {
+    "client": "Staff web, guardian and teacher clients",
+    "tests": [
+      "tests/feedback.ts",
+      "tests/feedback.dart",
+      "tests/guardian.dart",
+      "tests/feedback-reference.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "GET /core/guardian/feedback/campaigns",
+      "GET /core/staff/feedback/campaigns",
+      "GET /core/staff/feedback/options",
+      "GET /core/staff/feedback/teacher-targets",
+      "GET /core/staff/feedback/history",
+      "GET /core/staff/feedback/history/export",
+      "GET /core/teacher/feedback/summaries",
+      "POST /core/commands/create-family-feedback-template",
+      "POST /core/commands/update-family-feedback-template",
+      "POST /core/commands/archive-family-feedback-template",
+      "POST /core/commands/create-family-feedback-campaign",
+      "POST /core/commands/update-family-feedback-campaign",
+      "POST /core/commands/schedule-family-feedback-campaign",
+      "POST /core/commands/open-family-feedback-campaign",
+      "POST /core/commands/close-family-feedback-campaign",
+      "POST /core/commands/cancel-family-feedback-campaign",
+      "POST /core/commands/submit-family-feedback-response",
+      "POST /core/commands/save-family-feedback-theme-draft",
+      "POST /core/commands/publish-family-feedback-campaign",
+      "POST /core/commands/archive-family-feedback-campaign",
+      "POST /core/queries/list-family-feedback-templates",
+      "POST /core/queries/get-family-feedback-template",
+      "POST /core/queries/list-family-feedback-campaigns",
+      "POST /core/queries/get-family-feedback-campaign",
+      "POST /core/queries/preview-family-feedback-audience",
+      "POST /core/queries/list-guardian-family-feedback-campaigns",
+      "POST /core/queries/get-guardian-family-feedback-questionnaire",
+      "POST /core/queries/list-family-feedback-comments",
+      "POST /core/queries/get-family-feedback-aggregate-review",
+      "POST /core/queries/list-teacher-family-feedback-results",
+      "POST /core/queries/get-teacher-family-feedback-result"
+    ]
+  },
+  "notes-health": {
+    "client": "Staff web",
+    "tests": [
+      "tests/school-life.ts",
+      "tests/school-life-reference.ts",
+      "tests/guardian.dart"
+    ],
+    "operations": [
+      "POST /core/commands/create-student-note",
+      "POST /core/commands/update-student-note",
+      "POST /core/queries/get-student-notes-with-authors",
+      "POST /core/commands/upsert-student-health-profile",
+      "POST /core/entities/student-notes/list",
+      "POST /core/entities/student-notes/count",
+      "POST /core/entities/student-notes/one",
+      "GET /core/entities/student-notes/{id}",
+      "POST /core/entities/student-health-profiles/list",
+      "POST /core/entities/student-health-profiles/count",
+      "POST /core/entities/student-health-profiles/one",
+      "GET /core/entities/student-health-profiles/{id}"
+    ]
+  },
+  "school-calendar-events": {
+    "client": "Staff web, Guardian and Teacher mobile",
+    "tests": [
+      "tests/school-life.ts",
+      "tests/school-life-reference.ts",
+      "tests/guardian.dart"
+    ],
+    "operations": [
+      "POST /core/commands/create-calendar-event",
+      "POST /core/entities/calendar-events/list",
+      "POST /core/entities/calendar-events/count",
+      "POST /core/entities/calendar-events/one",
+      "GET /core/entities/calendar-events/{id}",
+      "POST /core/entities/calendar-events/save",
+      "POST /core/entities/calendar-events/delete",
+      "POST /core/entities/calendar-events/batch-delete",
+      "POST /core/entities/calendar-events/batch-save"
+    ]
+  },
+  "documents": {
+    "client": "Staff web, Guardian and Teacher mobile",
+    "tests": [
+      "tests/documents.ts",
+      "tests/documents-reference.ts",
+      "tests/guardian_controller.dart",
+      "tests/render.mjs",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/commands/request-document-issuance",
+      "POST /core/commands/request-document-issuance-batch",
+      "POST /core/commands/retry-document-issuance",
+      "POST /core/commands/correct-document-issuance",
+      "POST /core/commands/void-document-issuance",
+      "POST /core/queries/list-document-templates",
+      "POST /core/queries/list-document-issuances",
+      "POST /core/queries/get-document-issuance",
+      "POST /core/queries/grant-document-download",
+      "POST /core/queries/grant-document-bundle-download",
+      "GET /core/guardian/child/papers"
+    ]
+  },
+  "private-uploads": {
+    "client": "Staff web, Teacher and Guardian mobile",
+    "tests": [
+      "tests/files.ts",
+      "tests/files-reference.ts",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/commands/create-profile-photo-upload",
+      "POST /core/commands/complete-profile-photo-upload",
+      "POST /core/commands/submit-student-photo",
+      "POST /core/commands/withdraw-student-photo-submission",
+      "POST /core/commands/review-student-photo",
+      "POST /core/commands/publish-student-photo",
+      "POST /core/commands/create-school-issuance-asset-upload",
+      "POST /core/commands/complete-school-issuance-asset-upload",
+      "POST /core/commands/clear-school-issuance-asset",
+      "POST /core/commands/create-teacher-signature-upload",
+      "POST /core/commands/complete-teacher-signature-upload",
+      "POST /core/commands/clear-teacher-signature",
+      "GET /core/files/{attachmentId}/download-url",
+      "GET /core/files/{attachmentId}/content",
+      "GET /core/files/memory/{storageKey}",
+      "PUT /core/files/memory/{storageKey}",
+      "POST /core/queries/get-student-portrait-grants",
+      "GET /core/guardian/child/photo",
+      "GET /core/entities/attachments/{id}",
+      "POST /core/entities/attachments/one",
+      "POST /core/entities/attachments/count",
+      "POST /core/entities/attachments/list",
+      "GET /core/entities/student-photo-submissions/{id}",
+      "POST /core/entities/student-photo-submissions/one",
+      "POST /core/entities/student-photo-submissions/count",
+      "POST /core/entities/student-photo-submissions/list"
+    ]
+  },
+  "report-comment-reviews": {
+    "client": "Teacher mobile and Staff web",
+    "tests": [
+      "tests/reports.ts",
+      "tests/reports-reference.ts",
+      "tests/documents.ts",
+      "tests/guardian.dart"
+    ],
+    "operations": [
+      "POST /core/commands/publish-report-comment-correction"
+    ]
+  },
+  "report-cards": {
+    "client": "Staff web, Teacher and Guardian mobile",
+    "tests": [
+      "tests/reports.ts",
+      "tests/reports-reference.ts",
+      "tests/comments.dart",
+      "tests/guardian.dart"
+    ],
+    "operations": [
+      "GET /core/reports/class-roster",
+      "POST /core/queries/get-published-report-card-count",
+      "GET /core/entities/results/{id}",
+      "POST /core/entities/results/one",
+      "POST /core/entities/results/list",
+      "POST /core/entities/results/count",
+      "POST /core/commands/generate-report-card-result",
+      "POST /core/commands/publish-report-card-result",
+      "POST /core/commands/write-homeroom-report-comment",
+      "POST /core/commands/write-report-card-section-comments"
+    ]
+  },
+  "grading": {
+    "client": "Staff web",
+    "tests": [
+      "tests/grading.ts",
+      "tests/grading-reference.ts",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "GET /core/entities/grade-scales/{id}",
+      "POST /core/entities/grade-scales/one",
+      "POST /core/entities/grade-scales/list",
+      "POST /core/entities/grade-scales/count",
+      "POST /core/commands/configure-grading",
+      "POST /core/commands/retry-grading",
+      "POST /core/commands/configure-report-modules",
+      "POST /core/commands/configure-report-settings",
+      "POST /core/commands/configure-grade-scale",
+      "POST /core/queries/get-report-configuration"
+    ]
+  },
+  "family-results": {
+    "client": "Staff web and Guardian mobile",
+    "tests": [
+      "tests/guardian.dart",
+      "tests/assessments.ts",
+      "tests/assessments-reference.ts"
+    ],
+    "operations": [
+      "GET /core/guardian/calendar/occurrence",
+      "GET /core/students/history/grades",
+      "GET /core/guardian/results/overview",
+      "GET /core/guardian/results/subject",
+      "POST /core/queries/get-guardian-period-results"
+    ]
+  },
+  "assessment-marks": {
+    "client": "Staff web, Teacher and Guardian mobile",
+    "tests": [
+      "tests/marks.dart",
+      "tests/guardian.dart",
+      "tests/assessments.ts",
+      "tests/assessments-reference.ts"
+    ],
+    "operations": [
+      "POST /core/commands/create-assessment",
+      "POST /core/commands/update-assessment",
+      "POST /core/commands/remove-assessment",
+      "POST /core/commands/submit-assessment-marks",
+      "POST /core/commands/revise-assessment-marks-correction",
+      "POST /core/commands/request-assessment-marks-correction",
+      "POST /core/commands/approve-assessment-marks-correction",
+      "POST /core/commands/reject-assessment-marks-correction",
+      "POST /core/commands/withdraw-assessment-marks-correction",
+      "POST /core/commands/complete-assessment",
+      "POST /core/commands/record-assessment-results",
+      "POST /core/commands/record-assessment-result",
+      "POST /core/commands/record-assessment-result-compliance",
+      "POST /core/commands/list-class-subject-assessment-results-for-period",
+      "POST /core/queries/get-guardian-assessment-result",
+      "POST /core/queries/get-teacher-subject-period-summary",
+      "POST /core/queries/get-assessment-editor-context",
+      "POST /core/queries/get-assessment-marks-review",
+      "POST /core/queries/list-assessment-marks-reviews",
+      "POST /core/queries/get-teacher-evaluation-list",
+      "POST /core/entities/assessments/list",
+      "POST /core/entities/assessments/one",
+      "POST /core/entities/assessments/count",
+      "GET /core/entities/assessments/{id}",
+      "POST /core/entities/assessment-results/list",
+      "POST /core/entities/assessment-results/one",
+      "POST /core/entities/assessment-results/count",
+      "GET /core/entities/assessment-results/{id}"
+    ]
+  },
+  "discipline": {
+    "client": "Staff web and Teacher mobile",
+    "tests": [
+      "tests/teacher.dart",
+      "tests/incidents.ts",
+      "tests/incidents-reference.ts"
+    ],
+    "operations": [
+      "GET /core/teacher/incidents",
+      "GET /core/teacher/incidents/detail",
+      "GET /core/staff/incidents/lesson-options",
+      "POST /core/commands/edit-teacher-incident",
+      "POST /core/commands/take-over-teacher-incident",
+      "POST /core/commands/append-incident-follow-up",
+      "POST /core/commands/record-incident",
+      "POST /core/commands/update-incident",
+      "POST /core/commands/remove-incident",
+      "POST /core/commands/add-student-involvement",
+      "POST /core/commands/configure-disciplinary-action",
+      "POST /core/commands/remove-disciplinary-action",
+      "POST /core/commands/apply-disciplinary-action",
+      "POST /core/commands/update-student-disciplinary-action-status",
+      "POST /core/commands/resolve-incident",
+      "POST /core/commands/resolve-incident-with-outcomes",
+      "POST /core/queries/get-incident-sanctions",
+      "POST /core/entities/student-disciplinary-actions/list",
+      "POST /core/entities/student-disciplinary-actions/one",
+      "POST /core/entities/student-disciplinary-actions/count",
+      "GET /core/entities/student-disciplinary-actions/{id}",
+      "POST /core/entities/disciplinary-actions/list",
+      "POST /core/entities/disciplinary-actions/one",
+      "POST /core/entities/disciplinary-actions/count",
+      "GET /core/entities/disciplinary-actions/{id}",
+      "POST /core/entities/student-incident-involvements/list",
+      "POST /core/entities/student-incident-involvements/one",
+      "POST /core/entities/student-incident-involvements/count",
+      "GET /core/entities/student-incident-involvements/{id}",
+      "POST /core/entities/incidents/list",
+      "POST /core/entities/incidents/one",
+      "POST /core/entities/incidents/count",
+      "GET /core/entities/incidents/{id}"
+    ]
+  },
+  "attendance-review": {
+    "client": "Staff web",
+    "tests": [
+      "tests/register.ts"
+    ],
+    "operations": [
+      "GET /core/students/history/attendance",
+      "POST /core/commands/review-attendance-justification",
+      "POST /core/commands/request-attendance-justification",
+      "GET /core/entities/attendance-records/{id}",
+      "POST /core/entities/attendance-records/one",
+      "POST /core/entities/attendance-records/count",
+      "GET /core/entities/attendance-sheets/{id}",
+      "POST /core/entities/attendance-sheets/one",
+      "POST /core/entities/attendance-sheets/count"
+    ]
+  },
+  "teacher-corrections": {
+    "client": "Staff web and Teacher mobile",
+    "tests": [
+      "tests/corrections.ts",
+      "tests/corrections-reference.ts"
+    ],
+    "operations": [
+      "POST /core/commands/request-teacher-correction",
+      "POST /core/commands/revise-teacher-correction",
+      "POST /core/commands/approve-teacher-correction",
+      "POST /core/commands/reject-teacher-correction",
+      "POST /core/commands/withdraw-teacher-correction",
+      "POST /core/commands/correct-attendance-mark",
+      "POST /core/commands/record-attendance-arrival",
+      "POST /core/commands/record-attendance-departure",
+      "POST /core/queries/get-teacher-correction",
+      "POST /core/queries/list-teacher-corrections"
+    ]
+  },
+  "subject-participation": {
+    "client": "Staff web, Teacher and Guardian mobile",
+    "tests": [
+      "tests/participation.ts",
+      "tests/participation-reference.ts",
+      "tests/guardian.dart"
+    ],
+    "operations": [
+      "POST /core/commands/manage-student-subject-enrollments",
+      "POST /core/queries/get-student-subject-enrollments",
+      "POST /core/queries/get-class-subject-roster",
+      "POST /core/queries/get-guardian-curriculum",
+      "POST /core/entities/subject-enrollments/list",
+      "POST /core/entities/subject-enrollments/one",
+      "POST /core/entities/subject-enrollments/count",
+      "GET /core/entities/subject-enrollments/{id}"
+    ]
+  },
+  "logbook": {
+    "client": "Staff web and Teacher mobile",
+    "tests": [
+      "tests/logbook.ts",
+      "tests/logbook-reference.ts",
+      "tests/teacher.dart"
+    ],
+    "operations": [
+      "GET /core/teacher/logbook",
+      "POST /core/commands/save-teacher-logbook",
+      "POST /core/commands/validate-teacher-logbook",
+      "POST /core/commands/configure-subject-matter",
+      "POST /core/commands/remove-subject-matter",
+      "POST /core/queries/get-class-logbook",
+      "POST /core/queries/get-class-subject-labels",
+      "POST /core/queries/get-teacher-workflow-state",
+      "GET /core/entities/subject-matters/{id}",
+      "POST /core/entities/subject-matters/one",
+      "POST /core/entities/subject-matters/list",
+      "POST /core/entities/subject-matters/count",
+      "GET /core/entities/class-subject-matters/{id}",
+      "POST /core/entities/class-subject-matters/one",
+      "POST /core/entities/class-subject-matters/list",
+      "POST /core/entities/class-subject-matters/count",
+      "GET /core/entities/class-subject-progress/{id}",
+      "POST /core/entities/class-subject-progress/one",
+      "POST /core/entities/class-subject-progress/list",
+      "POST /core/entities/class-subject-progress/count",
+      "POST /core/entities/class-subject-matters/delete",
+      "POST /core/entities/class-subject-matters/batch-delete"
+    ]
+  },
+  "calendar-setup": {
+    "client": "Staff web",
+    "tests": [
+      "tests/academic.ts",
+      "tests/academic-reference.ts"
+    ],
+    "operations": [
+      "POST /core/commands/create-academic-year",
+      "POST /core/commands/create-academic-period",
+      "POST /core/commands/publish-academic-period",
+      "POST /core/commands/publish-academic-year",
+      "POST /core/commands/archive-academic-year",
+      "POST /core/commands/configure-period-definition",
+      "POST /core/entities/academic-years/save",
+      "POST /core/entities/academic-years/delete",
+      "POST /core/entities/academic-years/batch-save",
+      "POST /core/entities/academic-years/batch-delete",
+      "POST /core/entities/academic-periods/save",
+      "POST /core/entities/academic-periods/delete",
+      "POST /core/entities/academic-periods/batch-save",
+      "POST /core/entities/academic-periods/batch-delete",
+      "POST /core/entities/period-definitions/save",
+      "POST /core/entities/period-definitions/delete",
+      "POST /core/entities/period-definitions/batch-save",
+      "POST /core/entities/period-definitions/batch-delete",
+      "POST /core/onboarding/apply-structure-template"
+    ]
+  },
+  "school-onboarding": {
+    "client": "Staff web and Admin directory",
+    "tests": [
+      "tests/onboarding.ts",
+      "tests/onboarding-reference.ts",
+      "tests/invitations.ts"
+    ],
+    "operations": [
+      "GET /core/onboarding/datasets",
+      "GET /core/onboarding/datasets/{id}/{version}",
+      "GET /core/onboarding/structure-templates",
+      "POST /core/onboarding/register-school",
+      "POST /core/onboarding/provision",
+      "POST /core/onboarding/complete-wizard",
+      "POST /core/onboarding/invite-staff-members"
+    ]
+  },
+  "profile-invitations": {
+    "client": "Staff web and Guardian mobile API",
+    "tests": [
+      "tests/profile-invitations.ts",
+      "tests/guardian_invites.dart"
+    ],
+    "operations": [
+      "POST /core/queries/get-school-messaging-methods",
+      "POST /core/queries/get-invitation-phone-options",
+      "POST /core/commands/send-account-invitation",
+      "POST /core/commands/resend-account-invitation",
+      "POST /core/commands/revoke-account-invitation",
+      "POST /core/entities/account-invitations/list",
+      "POST /core/entities/account-invitations/one",
+      "POST /core/entities/account-invitations/count",
+      "GET /core/entities/account-invitations/{id}",
+      "GET /public/me/invitations",
+      "POST /public/me/invitations/{invitationId}/accept"
+    ]
+  },
+  "teacher-quick-code": {
+    "client": "Staff web and Teacher mobile",
+    "tests": [
+      "tests/quick-code.ts",
+      "tests/teacher.dart"
+    ],
+    "operations": [
+      "GET /core/teachers/{teacherId}/quick-login-code",
+      "POST /core/teachers/{teacherId}/quick-login-code"
+    ]
+  },
+  "administration-invitations": {
+    "client": "Admin and Staff web",
+    "tests": [
+      "tests/invitations.ts"
+    ],
+    "operations": [
+      "POST /public/invitation-claims/verify",
+      "POST /public/invitation-claims/complete",
+      "POST /core/platform/creation-invitations/list",
+      "POST /core/platform/creation-invitations/issue",
+      "POST /core/platform/creation-invitations/act",
+      "POST /core/school-administration/ownership/list",
+      "POST /core/school-administration/ownership/start",
+      "POST /core/school-administration/ownership/act"
+    ]
+  },
+  "school-support": {
+    "client": "Admin and Staff web",
+    "tests": [
+      "tests/support.ts",
+      "tests/admin.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/platform/support/list",
+      "POST /core/platform/support/create",
+      "POST /core/platform/support/update",
+      "POST /core/platform/support/reply",
+      "POST /core/platform/support/grants",
+      "POST /core/platform/support/request-access",
+      "POST /core/platform/support/decide-access",
+      "POST /core/platform/support/read",
+      "POST /core/school-administration/support/context",
+      "POST /core/school-administration/support/list",
+      "POST /core/school-administration/support/create",
+      "POST /core/school-administration/support/reply",
+      "POST /core/school-administration/support/grants",
+      "POST /core/school-administration/support/decide-access"
+    ]
+  },
+  "admin-integrations": {
+    "client": "Admin web",
+    "tests": [
+      "tests/integrations.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/platform/integrations/list",
+      "POST /core/platform/integrations/create",
+      "POST /core/platform/integrations/update",
+      "POST /core/platform/integrations/rotate",
+      "POST /core/platform/integrations/revoke"
+    ]
+  },
+  "admin-account-management": {
+    "client": "Admin web",
+    "tests": [
+      "tests/admin.ts",
+      "tests/identity.ts",
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/platform-users",
+      "POST /core/platform/accounts/inspect",
+      "POST /core/platform/accounts/revoke-sessions"
+    ]
+  },
+  "account-messaging": {
+    "client": "Teacher and Guardian mobile",
+    "tests": [
+      "tests/messaging.ts",
+      "tests/teacher.dart",
+      "tests/guardian.dart",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/commands/register-push-device",
+      "POST /core/commands/unregister-push-device",
+      "GET /core/me/messaging",
+      "POST /core/me/messaging/preferences",
+      "POST /core/me/messaging/verify",
+      "POST /core/me/messaging/confirm"
+    ]
+  },
+  "school-and-teacher-conversations": {
+    "client": "Guardian and Teacher mobile, Staff web",
+    "tests": [
+      "tests/conversations.ts",
+      "tests/conversation-reference.ts",
+      "tests/guardian.dart",
+      "tests/teacher.dart",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "GET /core/inbox/unresolved-count",
+      "GET /core/inbox/unread-conversations",
+      "POST /core/commands/start-teacher-conversation",
+      "POST /core/commands/start-conversation",
+      "POST /core/commands/reply-conversation",
+      "POST /core/commands/resolve-conversation",
+      "POST /core/commands/mark-conversation-read",
+      "POST /core/queries/list-conversation-recipients",
+      "POST /core/queries/list-teacher-guardian-recipients",
+      "POST /core/queries/list-conversations",
+      "POST /core/queries/get-conversation"
+    ]
+  },
+  "notification-inspection": {
+    "client": "Admin and Staff web",
+    "tests": [
+      "tests/admin.ts",
+      "tests/notifications.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/platform/notification-deliveries/list",
+      "POST /core/platform/notification-deliveries/inspect",
+      "POST /core/queries/list-notification-deliveries",
+      "POST /core/queries/get-notification-delivery-inspection"
+    ]
+  },
+  "delivery-inbox": {
+    "client": "Guardian and Teacher mobile",
+    "tests": [
+      "tests/notifications.ts",
+      "tests/guardian.dart",
+      "tests/teacher.dart"
+    ],
+    "operations": [
+      "GET /core/inbox/deliveries",
+      "POST /core/commands/mark-delivery-read",
+      "POST /core/entities/message-deliveries/list",
+      "POST /core/entities/message-deliveries/one",
+      "POST /core/entities/message-deliveries/count",
+      "GET /core/entities/message-deliveries/{id}"
+    ]
+  },
+  "admin-operations": {
+    "client": "Admin web",
+    "tests": [
+      "tests/admin.ts",
+      "tests/sqlite.rs",
+      "tests/clean.ts"
+    ],
+    "operations": [
+      "POST /core/platform/activity/list",
+      "POST /core/platform/operations/list",
+      "POST /core/platform/operations/retry"
+    ]
+  },
+  "admin-overview": {
+    "client": "Admin web",
+    "switches": [
+      "VITE_PLATFORM_OVERVIEW_QUERY"
+    ],
+    "tests": [
+      "tests/admin.ts",
+      "tests/sqlite.rs",
+      "tests/admin-browser.mjs",
+      "tests/paired.ts",
+      "tests/legacy.ts",
+      "tests/clean.ts"
+    ],
+    "operations": [
+      "GET /core/platform/me",
+      "POST /core/platform/metrics/attention",
+      "POST /core/platform/metrics/deliveries",
+      "POST /core/platform/metrics/get",
+      "POST /core/platform/metrics/overview"
+    ]
+  },
+  "admin-policy": {
+    "client": "Admin web",
+    "tests": [
+      "tests/admin.ts",
+      "tests/admin-browser.mjs",
+      "tests/sqlite.rs",
+      "tests/clean.ts"
+    ],
+    "operations": [
+      "GET /core/authorization/permission-catalog",
+      "GET /core/platform-users",
+      "POST /core/platform/settings/get",
+      "POST /core/platform/settings/update",
+      "POST /core/platform/operators/update",
+      "POST /core/platform/organizations/save",
+      "POST /core/platform/schools/update",
+      "POST /core/school-administration/capabilities",
+      "POST /core/platform-users/{id}/deactivate"
+    ]
+  },
+  "admin-directory": {
+    "client": "Admin web",
+    "switches": [
+      "VITE_TENANT_LABELS_QUERY"
+    ],
+    "tests": [
+      "tests/admin.ts",
+      "tests/admin-browser.mjs",
+      "tests/paired.ts",
+      "tests/legacy.ts",
+      "tests/clean.ts"
+    ],
+    "operations": [
+      "POST /core/platform/organizations/list",
+      "POST /core/platform/schools/list",
+      "POST /core/platform/schools/lookup",
+      "POST /core/platform/schools/with-organizations"
+    ]
+  },
+  "staff-placement": {
+    "client": "Staff web",
+    "tests": [
+      "tests/worker.ts",
+      "tests/reference.ts",
+      "tests/sqlite.rs",
+      "tests/paired.ts",
+      "tests/legacy.ts"
+    ],
+    "operations": [
+      "POST /core/commands/enroll-student",
+      "POST /core/commands/promote-student",
+      "POST /core/commands/transfer-student",
+      "POST /core/commands/close-enrollment",
+      "POST /core/commands/record-progression-decision",
+      "POST /core/commands/graduate-student",
+      "POST /core/queries/get-student-placement-history",
+      "POST /core/entities/enrollments/list",
+      "POST /core/entities/enrollments/count",
+      "POST /core/entities/enrollments/one",
+      "GET /core/entities/enrollments/{id}"
+    ]
+  },
+  "staff-attendance": {
+    "client": "Staff web",
+    "tests": [
+      "tests/worker.ts"
+    ],
+    "operations": [
+      "POST /core/queries/get-attendance-roster",
+      "POST /core/queries/get-attendance-sheet-detail",
+      "POST /core/queries/get-class-attendance-overview"
+    ]
+  },
+  "timetable": {
+    "client": "Staff web, Teacher and Guardian mobile",
+    "tests": [
+      "tests/timetable.ts",
+      "tests/timetable-reference.ts",
+      "tests/teacher.dart",
+      "tests/teacher_queue_test.dart",
+      "tests/guardian.dart",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "GET /core/entities/lesson-sessions/{id}",
+      "POST /core/entities/lesson-sessions/list",
+      "POST /core/entities/lesson-sessions/count",
+      "POST /core/entities/lesson-sessions/one",
+      "POST /core/queries/get-teacher-timetable",
+      "POST /core/queries/get-class-group-timetable",
+      "POST /core/queries/get-teacher-session-history",
+      "POST /core/queries/get-student-session-history",
+      "POST /core/commands/cancel-lesson-session",
+      "POST /core/commands/update-lesson-session",
+      "POST /core/commands/reschedule-occurrence"
+    ]
+  },
+  "staff-management": {
+    "client": "Staff web",
+    "tests": [
+      "tests/staff-browser.mjs",
+      "tests/staff-management.ts",
+      "tests/reference.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "GET /core/directory/staff",
+      "POST /core/queries/get-staff-profile",
+      "GET /core/entities/staff-assignments/{id}",
+      "POST /core/entities/staff-assignments/list",
+      "POST /core/entities/staff-assignments/one",
+      "POST /core/entities/staff-assignments/count",
+      "POST /core/entities/staff-members/list",
+      "POST /core/entities/staff-members/one",
+      "POST /core/entities/staff-members/count",
+      "POST /core/commands/register-staff-member",
+      "POST /core/commands/update-staff-member-profile",
+      "POST /core/commands/update-staff-member-status",
+      "POST /core/commands/remove-staff-member",
+      "POST /core/commands/assign-staff",
+      "POST /core/commands/assign-staff-to-class",
+      "POST /core/commands/assign-staff-to-class-subject",
+      "POST /core/commands/assign-staff-to-lesson-session",
+      "POST /core/commands/remove-staff-assignment"
+    ]
+  },
+  "teacher-management": {
+    "client": "Staff web and Teacher mobile",
+    "tests": [
+      "tests/staff-browser.mjs",
+      "tests/teachers.ts",
+      "tests/teacher.dart",
+      "tests/reference.ts"
+    ],
+    "operations": [
+      "GET /core/directory/teachers",
+      "POST /core/commands/register-teacher",
+      "POST /core/commands/update-teacher-profile",
+      "POST /core/commands/update-teacher-self-profile",
+      "POST /core/commands/update-teacher-status",
+      "POST /core/commands/assign-teacher",
+      "POST /core/commands/remove-teacher-assignment",
+      "POST /core/commands/remove-teacher"
+    ]
+  },
+  "teacher-catalog": {
+    "client": "Teacher mobile",
+    "switches": [
+      "EDAYA_TEACHER_CATALOG_QUERY"
+    ],
+    "tests": [
+      "tests/teacher.dart",
+      "tests/teacher_queue_test.dart",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/queries/get-teacher-assignment-catalog",
+      "GET /core/entities/teachers/{id}",
+      "POST /core/entities/teachers/list",
+      "POST /core/entities/teachers/one",
+      "POST /core/entities/teachers/count",
+      "GET /core/entities/teacher-assignments/{id}",
+      "POST /core/entities/teacher-assignments/list",
+      "POST /core/entities/teacher-assignments/one",
+      "POST /core/entities/teacher-assignments/count",
+      "GET /core/entities/subjects/{id}",
+      "POST /core/entities/subjects/list",
+      "POST /core/entities/subjects/one",
+      "POST /core/entities/subjects/count",
+      "GET /core/entities/class-subjects/{id}",
+      "POST /core/entities/class-subjects/list",
+      "POST /core/entities/class-subjects/one",
+      "POST /core/entities/class-subjects/count"
+    ]
+  },
+  "teacher-register": {
+    "client": "Teacher mobile",
+    "tests": [
+      "tests/teacher.dart",
+      "tests/teacher_queue_test.dart",
+      "tests/sqlite.rs",
+      "tests/paired.ts",
+      "tests/legacy.ts",
+      "tests/paired.dart"
+    ],
+    "operations": [
+      "GET /core/authorization/effective-grants",
+      "POST /core/commands/save-attendance-draft",
+      "POST /core/commands/submit-attendance",
+      "POST /core/queries/get-attendance-call",
+      "POST /core/queries/get-teacher-class-roster",
+      "GET /core/teacher/home/daily-attendance-status"
+    ]
+  },
+  "registration": {
+    "client": "Staff web",
+    "tests": [
+      "tests/staff-browser.mjs",
+      "tests/registration.ts",
+      "tests/reference.ts",
+      "tests/sqlite.rs"
+    ],
+    "operations": [
+      "POST /core/commands/register-student",
+      "POST /core/commands/update-student-profile",
+      "POST /core/commands/update-student-status",
+      "POST /core/commands/register-guardian",
+      "GET /core/directory/guardians",
+      "POST /core/queries/get-guardian-profile",
+      "POST /core/queries/get-student-profile",
+      "POST /core/queries/get-student-contacts",
+      "POST /core/commands/remove-guardian"
+    ]
+  },
+  "guardian-relationships": {
+    "client": "Staff web and Guardian mobile",
+    "tests": [
+      "tests/worker.ts",
+      "tests/guardian.dart",
+      "tests/sqlite.rs",
+      "tests/paired.ts",
+      "tests/legacy.ts",
+      "tests/paired.dart"
+    ],
+    "operations": [
+      "POST /core/commands/link-guardian-to-student",
+      "POST /core/commands/update-guardian-student-link",
+      "GET /core/entities/guardians/{id}",
+      "POST /core/entities/guardians/list",
+      "POST /core/entities/guardians/one",
+      "POST /core/entities/guardians/count",
+      "GET /core/entities/guardian-links/{id}",
+      "POST /core/entities/guardian-links/list",
+      "POST /core/entities/guardian-links/one",
+      "POST /core/entities/guardian-links/count"
+    ]
+  },
+  "guardian-home": {
+    "client": "Guardian mobile",
+    "switches": [
+      "EDAYA_GUARDIAN_HOME_QUERY"
+    ],
+    "tests": [
+      "tests/guardian_controller.dart",
+      "tests/guardian.dart",
+      "tests/worker.ts",
+      "tests/reference.ts",
+      "tests/sqlite.rs",
+      "tests/paired.ts",
+      "tests/legacy.ts",
+      "tests/paired.dart"
+    ],
+    "operations": [
+      "POST /core/queries/get-guardian-home",
+      "GET /core/guardian/home/highlights",
+      "POST /core/queries/get-student-timetable"
+    ]
+  },
+  "guardian-attendance": {
+    "client": "Guardian mobile",
+    "tests": [
+      "tests/guardian.dart",
+      "tests/guardian_controller.dart",
+      "tests/worker.ts",
+      "tests/sqlite.rs",
+      "tests/paired.ts",
+      "tests/legacy.ts",
+      "tests/paired.dart"
+    ],
+    "operations": [
+      "POST /core/commands/update-guardian-profile",
+      "POST /core/entities/attendance-records/list",
+      "POST /core/entities/attendance-sheets/list",
+      "GET /core/guardian/child-choices"
+    ]
+  },
+  "school-context": {
+    "client": "Staff web and Teacher mobile",
+    "tests": [
+      "tests/worker.ts",
+      "tests/teacher.dart"
+    ],
+    "operations": [
+      "GET /core/authorization/profiles",
+      "POST /core/entities/schools/list",
+      "POST /core/entities/schools/one",
+      "POST /core/entities/schools/count",
+      "GET /core/entities/schools/{id}",
+      "POST /core/entities/academic-years/list",
+      "POST /core/entities/academic-years/one",
+      "POST /core/entities/academic-years/count",
+      "GET /core/entities/academic-years/{id}"
+    ]
+  },
+  "identity-service": {
+    "client": "Account API used by web and native clients",
+    "tests": [
+      "tests/identity.ts",
+      "tests/teacher.dart",
+      "tests/guardian.dart"
+    ],
+    "provider": "IDENTITY service binding",
+    "operations": [
+      "GET /auth/edaya/methods",
+      "GET /auth/edaya/terms",
+      "POST /auth/edaya/teacher-code",
+      "POST /auth/edaya/totp/enroll",
+      "POST /auth/edaya/totp/confirm",
+      "POST /auth/edaya/otp/start",
+      "POST /auth/edaya/otp/resend",
+      "POST /auth/edaya/identifiers/start",
+      "POST /auth/edaya/identifiers/messaging-primary",
+      "POST /auth/edaya/identifiers/unlink",
+      "POST /auth/edaya/totp/verify",
+      "POST /auth/edaya/totp/disable",
+      "POST /auth/edaya/recovery",
+      "POST /auth/edaya/otp/status",
+      "POST /auth/edaya/otp/verify",
+      "POST /auth/edaya/registration/complete",
+      "POST /auth/edaya/session",
+      "POST /auth/edaya/security",
+      "POST /auth/edaya/notification-language",
+      "POST /auth/edaya/notification-language/select",
+      "POST /auth/edaya/access-token",
+      "POST /auth/edaya/sign-out",
+      "POST /auth/edaya/sign-out-all"
+    ]
+  },
+  "staff-student-directory": {
+    "client": "Staff web",
+    "tests": [
+      "tests/worker.ts",
+      "tests/staff-browser.mjs",
+      "tests/paired.ts",
+      "tests/legacy.ts"
+    ],
+    "operations": [
+      "GET /core/directory/students",
+      "GET /core/entities/students/{id}",
+      "POST /core/entities/students/list",
+      "POST /core/entities/students/count",
+      "POST /core/entities/students/one",
+      "GET /core/directory/class-roster/member-ids"
+    ]
+  },
+  "staff-startup": {
+    "client": "Staff web",
+    "tests": [
+      "tests/staff.ts",
+      "tests/staff-browser.mjs",
+      "tests/worker.ts"
+    ],
+    "switches": [
+      "VITE_CONTEXT_QUERY",
+      "VITE_WORKSPACE_QUERIES=shell"
+    ],
+    "operations": [
+      "GET /core/entities/staff-members/{id}",
+      "GET /core/onboarding/account-status",
+      "POST /core/queries/get-academic-context",
+      "POST /core/queries/get-school-overview",
+      "POST /core/queries/get-app-shell-counts",
+      "POST /core/queries/get-staff-shell-supplement",
+      "POST /core/entities/class-groups/list",
+      "POST /core/entities/class-groups/one",
+      "POST /core/entities/class-groups/count",
+      "GET /core/entities/class-groups/{id}",
+      "POST /core/entities/grade-levels/list",
+      "POST /core/entities/grade-levels/one",
+      "POST /core/entities/grade-levels/count",
+      "GET /core/entities/grade-levels/{id}",
+      "POST /core/entities/academic-periods/list",
+      "POST /core/entities/academic-periods/one",
+      "POST /core/entities/academic-periods/count",
+      "GET /core/entities/academic-periods/{id}",
+      "POST /core/entities/period-definitions/list",
+      "POST /core/entities/period-definitions/one",
+      "POST /core/entities/period-definitions/count",
+      "GET /core/entities/period-definitions/{id}"
+    ]
+  }
+}

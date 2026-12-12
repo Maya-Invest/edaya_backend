@@ -1,0 +1,14 @@
+{
+  "name": "edaya-seed-cli",
+  "compatibility_date": "2026-10-23",
+  "workers_dev": false,
+  "preview_urls": false,
+  "services": [
+    {
+      "binding": "DEMO",
+      "service": "edaya-staging-rs",
+      "entrypoint": "DemoSeed",
+      "remote": true
+    }
+  ]
+}

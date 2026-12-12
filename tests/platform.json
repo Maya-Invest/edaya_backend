@@ -1,0 +1,187 @@
+{
+  "settings": {
+    "revision": 2,
+    "profilePhotoMaxBytes": 1048576,
+    "accountInvitationsEnabled": true,
+    "automaticInvitationsDefault": true,
+    "teacherCodesEnabled": true,
+    "teacherCodesDefault": false,
+    "accountInvitationTtlDays": 14,
+    "sparkEnabled": false,
+    "sparkDefault": true,
+    "creationInvitationTtlDays": 10,
+    "ownershipTransferTtlDays": 5,
+    "creationInvitationsEnabled": true,
+    "initializedAt": "2025-01-01T00:00:00.000Z",
+    "notifyEmail": true,
+    "notifyWhatsapp": false,
+    "notifyPush": true,
+    "notifySms": false
+  },
+  "operators": [
+    {
+      "id": "op-admin",
+      "subjectId": "admin",
+      "email": "admin@example.test",
+      "permissions": [
+        "PLATFORM_SCHOOL_READ",
+        "PLATFORM_ORGANIZATION_MANAGE",
+        "PLATFORM_SCHOOL_MANAGE",
+        "PLATFORM_ORGANIZATION_READ",
+        "PLATFORM_ANALYTICS_READ",
+        "PLATFORM_NOTIFICATION_LOG_READ",
+        "PLATFORM_SETTINGS_READ",
+        "PLATFORM_SETTINGS_MANAGE",
+        "PLATFORM_USER_READ",
+        "PLATFORM_USER_MANAGE"
+      ],
+      "isActive": true,
+      "revision": 1,
+      "createdBySubjectId": "admin",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "op-limited",
+      "subjectId": "limited",
+      "email": "limited@example.test",
+      "permissions": [
+        "PLATFORM_SCHOOL_READ"
+      ],
+      "isActive": true,
+      "revision": 1,
+      "createdBySubjectId": "admin",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "op-none",
+      "subjectId": "none",
+      "email": "none@example.test",
+      "permissions": [],
+      "isActive": true,
+      "revision": 1,
+      "createdBySubjectId": "admin",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "op-disabled",
+      "subjectId": "disabled",
+      "email": "disabled@example.test",
+      "permissions": [
+        "PLATFORM_SCHOOL_READ"
+      ],
+      "isActive": false,
+      "revision": 1,
+      "createdBySubjectId": "admin",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "op-auditor",
+      "subjectId": "auditor",
+      "email": "auditor@example.test",
+      "permissions": [
+        "PLATFORM_AUDIT_READ",
+        "PLATFORM_OPERATIONS_READ",
+        "PLATFORM_OPERATIONS_RETRY",
+        "S2S_CLIENT_READ",
+        "S2S_CLIENT_MANAGE",
+        "PLATFORM_INVITATION_READ",
+        "PLATFORM_INVITATION_MANAGE",
+        "PLATFORM_SUPPORT_READ",
+        "PLATFORM_SUPPORT_MANAGE",
+        "PLATFORM_SUPPORT_ACCESS",
+        "PLATFORM_ACCOUNT_READ",
+        "PLATFORM_ACCOUNT_SESSIONS_REVOKE"
+      ],
+      "isActive": true,
+      "revision": 1,
+      "createdBySubjectId": "admin",
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2025-01-01T00:00:00.000Z"
+    }
+  ],
+  "organizations": [
+    {
+      "id": "org",
+      "name": "Schools",
+      "email": null,
+      "phone": null,
+      "address": null,
+      "archived": false,
+      "revision": 1,
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    }
+  ],
+  "schools": [
+    {
+      "id": "eden",
+      "name": "École Eden",
+      "shortName": "EDEN",
+      "city": null,
+      "country": "CI",
+      "ownerSubjectId": "owner",
+      "createdAt": "2025-09-01T00:00:00.000Z",
+      "revision": 1,
+      "policy": {
+        "automaticInvitations": null,
+        "teacherCodes": true,
+        "active": true,
+        "reason": "",
+        "spark": true,
+        "organizationId": "org",
+        "notifications": {
+          "enabled": [
+            "sms",
+            "email"
+          ],
+          "preferred": "sms"
+        }
+      },
+      "onboardingCompleted": true,
+      "onboardingStep": 1
+    },
+    {
+      "id": "other",
+      "name": "Academy",
+      "shortName": "OTHER",
+      "city": null,
+      "country": "CI",
+      "ownerSubjectId": null,
+      "createdAt": "2025-09-01T00:00:00.000Z",
+      "revision": 1,
+      "policy": {
+        "automaticInvitations": null,
+        "teacherCodes": false,
+        "active": true,
+        "reason": "",
+        "spark": true,
+        "organizationId": null
+      },
+      "onboardingCompleted": false,
+      "onboardingStep": 1
+    },
+    {
+      "id": "paused",
+      "name": "Paused",
+      "shortName": "PAUSED",
+      "city": null,
+      "country": "CI",
+      "ownerSubjectId": null,
+      "createdAt": "2025-09-01T00:00:00.000Z",
+      "revision": 1,
+      "policy": {
+        "automaticInvitations": null,
+        "teacherCodes": false,
+        "active": false,
+        "reason": "Suspended",
+        "spark": true,
+        "organizationId": null
+      },
+      "onboardingCompleted": false,
+      "onboardingStep": 1
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+/target/
+/build/
+.env
+.dev.vars
+node_modules/
+__pycache__/
+.local/
+*.sqlite*
+.DS_Store
+/.wrangler/
+/wrangler.jsonc
+.dev.vars.*
+.env.*
+*.sealed
+secrets*.json
+*.secrets.json
+*.secrets.jsonc
