@@ -49,8 +49,11 @@ struct Reply {
     cookie: String,
 }
 impl Reply {
+    fn cookie_pair(&self) -> &str {
+        self.cookie.split(';').next().unwrap()
+    }
     fn cookie(&self) -> V {
-        json!({"cookie":self.cookie.split(';').next().unwrap()})
+        json!({"cookie":self.cookie_pair()})
     }
 }
 fn bearer(token: &V) -> V {
@@ -59,10 +62,11 @@ fn bearer(token: &V) -> V {
 impl Suite {
     fn http(&self, path: &str, body: V, headers: V, code: u16) -> Result<Reply> {
         let method = if body.is_null() { "GET" } else { "POST" };
+        let origin = headers["origin"].as_str().unwrap_or(&self.web);
         let mut req = self
             .client
             .request(method, &format!("{}{path}", self.base))
-            .set("origin", &self.web)
+            .set("origin", origin)
             .set("content-type", "application/json");
         if let Some(h) = headers.as_object() {
             for (k, v) in h {
@@ -81,7 +85,7 @@ impl Suite {
         );
         if code == 200 {
             ensure!(
-                res.header("access-control-allow-origin") == Some(&self.web),
+                res.header("access-control-allow-origin") == Some(origin),
                 "CORS mismatch on {path}"
             )
         }
@@ -697,18 +701,26 @@ pub fn run_smoke(target: &str) -> Result<()> {
     phone["termsAcceptance"] = terms.clone();
     let started = s.auth("otp/start", phone, &none, 200)?.data;
     let code = s.phone("2250100000012")?;
-    let user = s
-        .auth(
-            "otp/verify",
-            json!({"challenge":started["challenge"],"code":code}),
-            &none,
-            200,
-        )?
-        .data;
+    let user = s.auth(
+        "otp/verify",
+        json!({"challenge":started["challenge"],"code":code}),
+        &none,
+        200,
+    )?;
     ensure!(
-        user["state"] == "complete" && user["user"]["phone"] == "+2250100000012",
+        user.data["state"] == "complete" && user.data["user"]["phone"] == "+2250100000012",
         "Phone verification failed"
     );
+    let admin_origin = "https://staging.admin.edayaplus.com";
+    let mut admin_browser = user.cookie();
+    admin_browser["origin"] = json!(admin_origin);
+    s.auth("session", empty.clone(), &admin_browser, 401)?;
+    s.auth(
+        "access-token",
+        json!({"resource":s.origin}),
+        &admin_browser,
+        401,
+    )?;
     let proof = s.otp(email)?;
     ensure!(
         s.auth(
@@ -721,14 +733,16 @@ pub fn run_smoke(target: &str) -> Result<()> {
             == "pending",
         "OTP status mismatch"
     );
-    let mfa = s.auth("otp/verify", proof.clone(), &none, 200)?.data;
+    let mfa = s
+        .auth("otp/verify", proof.clone(), &admin_browser, 200)?
+        .data;
     ensure!(mfa["state"] == "totp_required", "Authenticator required");
     s.auth("otp/verify", proof, &none, 400)?;
-    let native = json!({"x-edaya-client":"native"});
+    admin_browser["x-edaya-client"] = json!("native");
     let login = s.auth(
         "totp/verify",
         json!({"challenge":mfa["challenge"],"code":totp("JBSWY3DPEHPK3PXP")?}),
-        &native,
+        &admin_browser,
         200,
     )?;
     ensure!(
@@ -738,13 +752,39 @@ pub fn run_smoke(target: &str) -> Result<()> {
         "Incorrect restored account"
     );
     ensure!(
-        login.cookie.starts_with("__Host-edaya_session=")
+        login.cookie.starts_with("__Host-edaya_session_")
             && login.cookie.contains("HttpOnly; SameSite=Lax;")
             && login.cookie.contains("Secure"),
         "Cookie settings mismatch"
     );
     let renewal = bearer(&login.data["token"]);
-    let cookie = login.cookie();
+    s.auth("session", empty.clone(), &login.cookie(), 401)?;
+    let legacy = format!("__Host-edaya_session={}", strval(&login.data["token"])?);
+    for origin in [s.web.as_str(), admin_origin] {
+        s.auth(
+            "session",
+            empty.clone(),
+            &json!({"origin":origin,"cookie":legacy}),
+            401,
+        )?;
+    }
+    let jar = format!("{}; {}", user.cookie_pair(), login.cookie_pair());
+    let web_cookie = json!({"cookie":jar});
+    let cookie = json!({"origin":admin_origin,"cookie":jar});
+    ensure!(
+        s.auth("session", empty.clone(), &web_cookie, 200)?.data["user"] == user.data["user"]
+            && s.auth("session", empty.clone(), &cookie, 200)?.data["user"]["email"] == email,
+        "One browser must resolve the correct account for each app"
+    );
+    s.access(&web_cookie)?;
+    s.access(&cookie)?;
+    let cleared = s.auth("sign-out", empty.clone(), &web_cookie, 200)?;
+    ensure!(
+        cleared.cookie.split_once('=').map(|p| p.0) == user.cookie.split_once('=').map(|p| p.0)
+            && cleared.cookie.contains("Max-Age=0"),
+        "WebApp sign-out cleared the wrong cookie"
+    );
+    s.auth("session", empty.clone(), &web_cookie, 401)?;
     ensure!(
         s.auth("session", empty.clone(), &cookie, 200)?.data["user"]["email"] == email
             && s.auth("security", empty.clone(), &renewal, 200)?.data["totpEnabled"] == true,
@@ -820,17 +860,19 @@ pub fn run_smoke(target: &str) -> Result<()> {
     )?;
     let fresh = s.http(review, token, V::Null, 200)?.data;
     ensure!(fresh["action"] == "register", "Expected registration");
-    let accepted = s
-        .http(
-            complete,
-            json!({"claim":fresh["claim"],"requestId":uuid::Uuid::new_v4().to_string(),"termsAcceptance":terms}),
-            native,
-            200,
-        )?
-        .data;
+    let invited = s.http(
+        complete,
+        json!({"claim":fresh["claim"],"requestId":uuid::Uuid::new_v4().to_string(),"termsAcceptance":terms}),
+        json!({"x-edaya-client":"native"}),
+        200,
+    )?;
+    let accepted = &invited.data;
     ensure!(
         accepted["state"] == "accepted"
             && accepted["kind"] == "school-creation"
+            && s.auth("session", empty.clone(), &invited.cookie(), 200)?
+                .data["user"]["email"]
+                == issue["email"]
             && s.auth("session", empty.clone(), &bearer(&accepted["token"]), 200)?
                 .data["user"]["email"]
                 == issue["email"],

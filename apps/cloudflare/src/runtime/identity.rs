@@ -434,14 +434,19 @@ const POST: &[&str] = &[
     "notification-language",
     "notification-language/select",
 ];
-fn cookie_name(secure: bool) -> &'static str {
-    if secure {
+fn cookie_name(secure: bool, browser_origin: Option<&str>) -> String {
+    let base = if secure {
         "__Host-edaya_session"
     } else {
         "edaya_session"
+    };
+    // Both apps send all API cookies. Never fall back to an old shared session.
+    match browser_origin {
+        Some(origin) => format!("{base}_{}", URL_SAFE_NO_PAD.encode(origin)),
+        None => base.into(),
     }
 }
-fn credential(req: &Request, secure: bool) -> String {
+fn credential(req: &Request, cookie: &str) -> String {
     if let Some(raw) = header(req, "Authorization")
         && let Some(value) = raw.strip_prefix("Bearer ")
         && value
@@ -454,7 +459,7 @@ fn credential(req: &Request, secure: bool) -> String {
         .unwrap_or_default()
         .split(';')
         .filter_map(|s| s.trim().split_once('='))
-        .find(|(k, _)| *k == cookie_name(secure))
+        .find(|(k, _)| *k == cookie)
         .map(|(_, v)| v.to_owned())
         .unwrap_or_default()
 }
@@ -518,7 +523,7 @@ async fn claims(env: &Env, mut c: Call, review: bool) -> Answer<Output> {
     c.body["accepted"] = subject.clone();
     call(env, &c).await
 }
-async fn public(env: &Env, mut req: Request, allowed: bool, secure: bool) -> Answer<Output> {
+async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Answer<Output> {
     let path = req.path();
     let action = path.strip_prefix("/auth/edaya/").unwrap_or_default();
     let claim = matches!(
@@ -579,7 +584,7 @@ async fn public(env: &Env, mut req: Request, allowed: bool, secure: bool) -> Ans
     }
     let mut c = Call {
         action: action.into(),
-        credential: credential(&req, secure),
+        credential: credential(&req, cookie),
         ip: header(&req, "CF-Connecting-IP").unwrap_or_else(|| "unknown".into()),
         body: json_body(&mut req).await?,
         ..Default::default()
@@ -705,10 +710,16 @@ async fn public(env: &Env, mut req: Request, allowed: bool, secure: bool) -> Ans
     c.action = action.into();
     execute(env, &c).await
 }
-pub(super) async fn http(env: &Env, req: Request, allowed: bool) -> Result<Response> {
+pub(super) async fn http(
+    env: &Env,
+    req: Request,
+    trusted_origin: Option<&str>,
+) -> Result<Response> {
     let native = header(&req, "X-EDaya-Client").as_deref() == Some("native");
-    let secure = var(env, "EDAYA_PUBLIC_ORIGIN").is_ok_and(|s| s.starts_with("https://"));
-    let mut res = match public(env, req, allowed, secure).await {
+    let api = env.var("EDAYA_PUBLIC_ORIGIN")?.to_string();
+    let secure = api.starts_with("https://");
+    let name = cookie_name(secure, trusted_origin.filter(|&origin| origin != api));
+    let mut res = match public(env, req, trusted_origin.is_some(), &name).await {
         Ok(mut out) => {
             let mut cookie = None;
             if let Some(key) = out.credential {
@@ -717,8 +728,7 @@ pub(super) async fn http(env: &Env, req: Request, allowed: bool) -> Result<Respo
                     out.body["token"] = json!(key)
                 }
                 cookie = Some(format!(
-                    "{}={key}; Path=/; HttpOnly; SameSite=Lax; Max-Age={age}{}",
-                    cookie_name(secure),
+                    "{name}={key}; Path=/; HttpOnly; SameSite=Lax; Max-Age={age}{}",
                     if secure { "; Secure" } else { "" }
                 ));
             }

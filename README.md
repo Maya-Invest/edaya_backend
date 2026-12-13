@@ -119,10 +119,13 @@ Identity projects language changes and revocation events to Platform with a retr
 
 | Setting | Purpose |
 | --- | --- |
+| `EDAYA_ORIGINS` | List each trusted browser origin, including the port for local development. WebAdmin and WebApp must use distinct origins. Each gets its own HttpOnly session cookie on the API host. |
 | `EDAYA_PLATFORM_BOOTSTRAP` | Optional private JSON secret with `subjectId` and `email` of a preverified operator from the issuer. Only used when the operator table is empty. Remove after setup. It cannot restore a disabled operator or overwrite existing settings. |
 | `EDAYA_INVITATION_SECRET`, `EDAYA_FILE_SECRET` | Separate private keys shared only by the relevant services. Keep them out of source control. |
 | `REQUIRE_PRIVILEGED_TOTP` | Set to `true` to require an authenticator for privileged accounts. |
 | `EDAYA_PHONE_METHODS` | A JSON string listing `business` and `invitation` arrays of supported `sms` and `whatsapp` methods. Lists default to empty. Configure only routes supported by the private providers and issuer. |
 | `EDAYA_DELIVERY_DETAIL_DAYS` | Optional positive number of days to retain detailed delivery trails. School alarms prune eligible detail while keeping summaries. |
+
+Browser requests use credentialed fetch. The API appends the unpadded base64url encoding of the trusted browser origin to the session cookie name. Each app requires a fresh sign-in after moving from the shared cookie. Ordinary sign-out ends only that session. Sign-out-all revokes every session for the account, including other apps and devices. Native bearer credentials and API-origin provisioning are unchanged.
 
 The Worker expects SQLite-backed `IDENTITY_DB`, `SCHOOLS` and `PLATFORM` namespaces. From `apps/cloudflare` the normal build command is `worker-build --release --no-opt . --locked`. The local test feature enables synthetic data and local delivery capture for isolated client tests. Never deploy a fixture build.

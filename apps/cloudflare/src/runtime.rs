@@ -130,7 +130,7 @@ pub async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         || (req.path().starts_with("/public/invitation-claims/")
             && env.durable_object("IDENTITY_DB").is_ok())
     {
-        identity::http(&env, req, allowed).await?
+        identity::http(&env, req, origin.as_deref().filter(|_| allowed)).await?
     } else {
         match routing::route(req, &env).await {
             Ok(r) => r,
