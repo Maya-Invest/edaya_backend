@@ -50,13 +50,22 @@ pub fn config(target: &str) -> Result<V> {
     for k in [
         "services",
         "hyperdrive",
-        "queues",
         "d1_databases",
         "kv_namespaces",
         "env",
     ] {
         ensure!(cfg.get(k).is_none(), "Unexpected binding {k}");
     }
+    let queue = format!("{bucket}-rs-notifications");
+    ensure!(
+        cfg["queues"]
+            == json!({
+                "producers":[{"binding":"NOTIFICATION_JOBS","queue":queue}],
+                "consumers":[{"queue":queue,"max_batch_size":4,"max_batch_timeout":0,
+                  "max_concurrency":4,"max_retries":4,"retry_delay":5,"dead_letter_queue":format!("{queue}-dlq")}]
+            }),
+        "Unexpected notification queue or consumer policy"
+    );
     let bindings = array(&cfg["durable_objects"]["bindings"])?;
     let migrations = array(&cfg["migrations"][0]["new_sqlite_classes"])?;
     ensure!(

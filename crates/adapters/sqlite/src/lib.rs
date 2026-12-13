@@ -3,6 +3,7 @@
 //! Stores run against the transaction supplied by their host.
 
 mod common;
+pub use common::dispatch;
 
 #[cfg(feature = "demo-history")]
 mod fixtures;

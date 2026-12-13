@@ -30,6 +30,11 @@ jobs:
         env:
           STAGE: build
         run: cargo xtask ci "$STAGE"
+      - name: Test queue delivery with simulated providers
+        if: inputs.target == 'staging'
+        run: |
+          cargo xtask build fixtures
+          node tooling/cloudflare/dispatch-test.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: build-${{ github.run_id }}-${{ github.run_attempt }}

@@ -83,7 +83,9 @@ impl Invitation {
             _ => return Err(Error::Invalid("Invalid invitation delivery state")),
         };
         self.delivery = result;
-        self.revision += 1;
+        // The queued send may finish before the issuer can act on the response.
+        // Delivery receipts are fenced by delivery_version. Only changes to the
+        // invitation itself should invalidate the issuer's edit revision.
         Ok(())
     }
 }

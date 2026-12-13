@@ -1,5 +1,5 @@
 // Only a service binding to DemoSeed can address this entrypoint.
-// The default fetch and scheduled handlers stay in the Rust Worker.
+// The default fetch, queue and scheduled handlers stay in the Rust Worker.
 import { WorkerEntrypoint } from 'cloudflare:workers'
 export { default, Platform, School, Identity } from '../build/index.js'
 

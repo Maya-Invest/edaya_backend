@@ -211,44 +211,42 @@ pub(super) async fn inbox(
     reply(Ok(serde_json::json!({"invitations":invitations})))
 }
 
-pub(super) async fn drain(env: &Env) -> Result<()> {
-    let mut queued = invitation::submit(env, "internal-queued-invites", Value::Null).await?;
+pub(super) async fn deliver(env: &Env, tenant: SchoolId, id: String) -> Result<&'static str> {
     let system = Principal {
         subject: domain::SubjectId::new("profile-mail").map_err(|_| error())?,
         assurance: domain::Assurance::Verified,
         teacher_scope: None,
     };
-    for (tenant, id) in queued.json::<Vec<(SchoolId, String)>>().await? {
-        let mut work = school(
-            env,
-            tenant.clone(),
-            "internal-profile-mail",
-            system.clone(),
-            Value::String(id.clone()),
-        )
-        .await?;
-        if work.status_code() != 200 {
-            continue;
-        }
-        let Some(mail) = work.json::<Option<Mail>>().await? else {
-            continue;
-        };
-        let result = send(env, mail).await.unwrap_or(Delivery::Uncertain);
-        let res = school(
-            env,
-            tenant,
-            "internal-profile-complete",
-            system.clone(),
-            serde_json::to_value(Completion { id, result })?,
-        )
-        .await?;
-        if res.status_code() != 200 {
-            return Err(error());
-        }
+    let mut work = school(
+        env,
+        tenant.clone(),
+        "internal-profile-mail",
+        system.clone(),
+        Value::String(id.clone()),
+    )
+    .await?;
+    if work.status_code() != 200 {
+        return Err(error());
     }
-    Ok(())
-}
-async fn send(env: &Env, mail: Mail) -> Result<Delivery> {
-    providers::invite(env, &serde_json::to_value(mail)?).await?;
-    Ok(Delivery::Submitted)
+    let Some(mail) = work.json::<Option<Mail>>().await? else {
+        return Ok("stale");
+    };
+    let outcome = dispatch::invite(env, serde_json::to_value(mail)?).await;
+    let result = match outcome {
+        dispatch::MailOutcome::Sent => Delivery::Submitted,
+        dispatch::MailOutcome::Failed => Delivery::Failed,
+        dispatch::MailOutcome::Uncertain => Delivery::Uncertain,
+    };
+    let res = school(
+        env,
+        tenant,
+        "internal-profile-complete",
+        system,
+        serde_json::to_value(Completion { id, result })?,
+    )
+    .await?;
+    if res.status_code() != 200 {
+        return Err(error());
+    }
+    Ok(outcome.label())
 }

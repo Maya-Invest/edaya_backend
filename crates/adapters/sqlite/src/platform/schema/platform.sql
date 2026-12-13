@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS administrative_mail(
     version INTEGER NOT NULL,status TEXT NOT NULL, failure TEXT,UNIQUE(invitation_id,version)
 );
 CREATE INDEX IF NOT EXISTS mail_by_state ON administrative_mail(status);
+CREATE TABLE IF NOT EXISTS provider_slots(provider TEXT PRIMARY KEY, next_ms INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS ownership_transfers (
     school TEXT PRIMARY KEY REFERENCES tenants(id),plan TEXT NOT NULL CHECK(json_valid(plan))
 );

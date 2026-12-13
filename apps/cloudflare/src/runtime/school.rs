@@ -27,6 +27,12 @@ impl DurableObject for School {
         if !self.schema_ready {
             return reply(Err(Error::Storage));
         }
+        if req.path() == dispatch::QUARANTINE {
+            return dispatch::quarantine(&self.state, req).await;
+        }
+        if matches!(req.path().as_str(), dispatch::CLAIM | dispatch::FINISH) {
+            return notifications::handle(self, req).await;
+        }
         #[cfg(feature = "staging-seed")]
         if req.path() == "/demo" {
             return demo::school(self, req).await;
@@ -123,7 +129,10 @@ impl DurableObject for School {
             || input.path.contains("student-photo")
             || input.path.contains("issuance-asset")
             || input.path.ends_with("teacher-signature");
-        let dispatching = input.method == "POST" && providers::available(&self.env);
+        let dispatching = input.method != "GET"
+            && input.path.starts_with("/core/")
+            && !input.path.starts_with("/core/queries/")
+            && email;
         if importing
             || documents
             || grading
@@ -240,6 +249,9 @@ impl DurableObject for School {
             Ok(result)
         })
         .await?;
+        if dispatching && response.status_code() == 200 {
+            dispatch::after_commit(&self.env, &self.state, Some(&school)).await;
+        }
         if usage
             && response.status_code() == 200
             && !Driver(self.state.storage().sql())
@@ -278,6 +290,8 @@ impl DurableObject for School {
         {
             return Response::empty();
         }
+        // Publish due reminders, retries and abandoned work before slower maintenance.
+        dispatch::signal(&self.env, &self.state, Some(&id)).await?;
         let school = id.clone();
         let retention = var(&self.env, "EDAYA_DELIVERY_DETAIL_DAYS")
             .ok()
@@ -311,12 +325,8 @@ impl DurableObject for School {
         {
             wake_before(&self.state, 1000).await?;
         }
-        if notifications::advance(&self.env, &self.state, &id)
-            .await
-            .is_err()
-        {
-            wake_before(&self.state, 30000).await?;
-        }
+        // Grading, feedback and documents can themselves create deliveries.
+        dispatch::signal(&self.env, &self.state, Some(&id)).await?;
         if files::cleanup(&self.env, &self.state, &id).await.is_err() {
             wake_before(&self.state, 60000).await?;
         }

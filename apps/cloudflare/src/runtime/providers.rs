@@ -11,6 +11,17 @@ use serde_json::json;
 fn error() -> worker::Error {
     worker::Error::RustError("Delivery unavailable".into())
 }
+pub(super) fn failure(error: worker::Error) -> Acknowledgment {
+    use worker::Error::*;
+    match error {
+        RateLimitExceeded(_) | Json((_, 429)) => Acknowledgment::Retry,
+        EmailRecipientSuppressed(_)
+        | EmailRecipientNotAllowed(_)
+        | DailyLimitExceeded(_)
+        | Json((_, 400 | 401 | 403 | 404 | 422)) => Acknowledgment::Rejected,
+        _ => Acknowledgment::Uncertain,
+    }
+}
 fn field(v: &Value) -> Result<&str> {
     v.as_str().filter(|v| !v.is_empty()).ok_or_else(error)
 }
@@ -29,7 +40,10 @@ pub(super) async fn fixture(env: &Env, path: &str, data: &Value) -> Result<Respo
     let req = Request::new_with_init(&format!("https://fixture.internal/{path}"), &init)?;
     let r = env.service("TEST_TRANSPORT")?.fetch_request(req).await?;
     if r.status_code() != 200 {
-        return Err(error());
+        return Err(worker::Error::Json((
+            "Fixture refusal".into(),
+            r.status_code(),
+        )));
     }
     Ok(r)
 }
@@ -51,7 +65,7 @@ async fn email(env: &Env, to: &str, title: &str, text: &str) -> Result<String> {
         .send_with_builder(&mail)
         .await
         .map(|s| s.message_id())
-        .map_err(|_| error())
+        .map_err(Into::into)
 }
 async fn post(url: &str, data: String, token: Option<&str>) -> Result<Value> {
     let mut init = RequestInit::new();
@@ -69,7 +83,10 @@ async fn post(url: &str, data: String, token: Option<&str>) -> Result<Value> {
     }
     let mut response = worker::Fetch::Request(req).send().await?;
     if !(200..300).contains(&response.status_code()) {
-        return Err(error());
+        return Err(worker::Error::Json((
+            "Provider refused request".into(),
+            response.status_code(),
+        )));
     }
     response.json().await
 }

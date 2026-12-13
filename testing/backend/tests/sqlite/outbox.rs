@@ -161,3 +161,149 @@ fn notice_sources_keep_independent_limits_and_fifo_order() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn publications_recover_lost_messages_and_ignore_old_attempts() -> Result<()> {
+    let db = queued();
+    let school = SchoolId::new("eden")?;
+    let repo = Store::open(Native(&db), &school)?;
+    let start = at();
+    let batch = repo.publish_deliveries(start)?;
+    assert_eq!(batch.tickets.len(), 1);
+    let first = &batch.tickets[0];
+    assert_eq!(first.len(), 32);
+    assert!(repo.publish_deliveries(start)?.tickets.is_empty());
+    // A failed producer releases its own ticket. Late failures must leave newer work intact.
+    edaya_sqlite::dispatch::release(&Native(&db), &batch.tickets)?;
+    let second = repo.publish_deliveries(start)?;
+    assert_ne!(second.tickets, batch.tickets);
+    edaya_sqlite::dispatch::release(&Native(&db), &batch.tickets)?;
+    assert!(repo.delivery_candidate(first, start)?.is_none());
+    assert!(
+        repo.delivery_candidate(&second.tickets[0], start)?
+            .is_some()
+    );
+    let recovered_at = Instant::from_timestamp_millis(second.wake_ms.unwrap()).unwrap();
+    let recovered = repo.publish_deliveries(recovered_at)?;
+    assert!(
+        repo.delivery_candidate(&second.tickets[0], recovered_at)?
+            .is_none()
+    );
+    let ticket = &recovered.tickets[0];
+    let job = repo.delivery_candidate(ticket, recovered_at)?.unwrap();
+    let send = reserve(&repo, job, contacts(), recovered_at)?.unwrap();
+    assert!(repo.delivery_candidate(ticket, recovered_at)?.is_none());
+    assert!(finish(&repo, &send, Acknowledgment::Retry, recovered_at)?);
+    let waiting = repo.publish_deliveries(recovered_at)?;
+    assert!(waiting.tickets.is_empty());
+    let due = recovered_at + chrono::Duration::seconds(10);
+    assert_eq!(waiting.wake_ms, Some(due.timestamp_millis()));
+    let due_now = repo.publish_deliveries(due)?;
+    let again = repo.delivery_candidate(&due_now.tickets[0], due)?.unwrap();
+    assert!(repo.delivery_candidate(ticket, due)?.is_none());
+    let send = reserve(&repo, again, contacts(), due)?.unwrap();
+    assert!(finish(&repo, &send, Acknowledgment::Uncertain, due)?);
+    assert!(
+        repo.publish_deliveries(due + chrono::Duration::hours(1))?
+            .tickets
+            .is_empty()
+    );
+    Ok(())
+}
+
+#[test]
+fn dead_letter_waits_for_explicit_replay() -> Result<()> {
+    let db = queued();
+    let school = SchoolId::new("eden")?;
+    let repo = Store::open(Native(&db), &school)?;
+    let batch = repo.publish_deliveries(at())?;
+    let ticket = &batch.tickets[0];
+    edaya_sqlite::dispatch::quarantine(&Native(&db), ticket)?;
+    let now = at() + chrono::Duration::hours(1);
+    let held = repo.publish_deliveries(now)?;
+    assert!(held.tickets.is_empty() && held.wake_ms.is_none());
+    let job = repo.delivery_candidate(ticket, now)?.unwrap();
+    assert!(reserve(&repo, job, contacts(), now)?.is_some());
+    assert!(repo.delivery_candidate(ticket, now)?.is_none());
+    Ok(())
+}
+
+#[test]
+fn large_invitation_batches_pause_at_capacity_and_resume_on_claim() -> Result<()> {
+    let db = platform_db();
+    let repo = edaya_sqlite::platform::PlatformStore::new(Native(&db));
+    db.execute_batch(
+        "WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM ids WHERE n<500)
+         INSERT INTO profile_routes SELECT n,'eden',n,'contact',1,'guardian',1,1,'2030' FROM ids;
+         INSERT INTO profile_routes VALUES('expired','eden','old','contact',1,'guardian',1,1,'2020');",
+    ).unwrap();
+    let mut tickets = Vec::new();
+    for _ in 0..4 {
+        tickets.extend(repo.publish_invitations(at())?.tickets);
+    }
+    assert_eq!(tickets.len(), 128);
+    let busy = repo.publish_invitations(at())?;
+    assert!(busy.tickets.is_empty() && busy.wake_ms.is_some());
+    db.execute(
+        "UPDATE profile_routes SET queued=0 WHERE id IN
+        (SELECT id FROM dispatch_leases WHERE ticket=?)",
+        [&tickets[0]],
+    )
+    .unwrap();
+    edaya_sqlite::dispatch::release(&Native(&db), &tickets[..1])?;
+    assert_eq!(repo.publish_invitations(at())?.tickets.len(), 1);
+    assert!(repo.publish_invitations(at())?.tickets.is_empty());
+    Ok(())
+}
+
+#[test]
+fn platform_paces_providers_independently_and_rechecks_invitation_policy() -> Result<()> {
+    use edaya_sqlite::{dispatch::Invitation, platform::PlatformStore};
+    let db = platform_db();
+    let repo = PlatformStore::new(Native(&db));
+    assert_eq!(repo.provider_slot("email", at(), 10)?, 0);
+    assert_eq!(repo.provider_slot("email", at(), 10)?, 100);
+    assert_eq!(repo.provider_slot("push", at(), 50)?, 0);
+    assert_eq!(
+        repo.provider_slot("email", at() + chrono::Duration::seconds(1), 10)?,
+        0
+    );
+    assert!(repo.provider_slot("email", at(), 0).is_err());
+    for i in 0..70 {
+        db.execute(
+            "INSERT INTO profile_routes VALUES(?1,'eden',?1,'contact',1,'guardian',1,1,'2030')",
+            [i.to_string()],
+        )
+        .unwrap();
+    }
+    let batch = repo.publish_invitations(at())?;
+    assert_eq!(batch.tickets.len(), 32);
+    assert_eq!(batch.wake_ms, Some(at().timestamp_millis() + 100));
+    assert_eq!(repo.publish_invitations(at())?.tickets.len(), 32);
+    assert_eq!(repo.publish_invitations(at())?.tickets.len(), 6);
+    assert!(repo.publish_invitations(at())?.tickets.is_empty());
+    let ticket = &batch.tickets[0];
+    let Some(Invitation::Profile(school, id)) = repo.invitation_ticket(ticket)? else {
+        panic!("expected profile ticket")
+    };
+    assert_eq!(school.as_str(), "eden");
+    db.execute(
+        "UPDATE tenants SET doc=json_set(doc,'$.policy.active',json('false')) WHERE id='eden'",
+        [],
+    )
+    .unwrap();
+    assert!(repo.invitation_ticket(ticket)?.is_none());
+    db.execute(
+        "UPDATE tenants SET doc=json_set(doc,'$.policy.active',json('true')) WHERE id='eden'",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE profile_routes SET revision=revision+1 WHERE id=?",
+        [id],
+    )
+    .unwrap();
+    assert!(repo.invitation_ticket(ticket)?.is_none());
+    assert_eq!(repo.publish_invitations(at())?.tickets.len(), 1);
+    Ok(())
+}

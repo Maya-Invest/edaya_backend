@@ -1,5 +1,5 @@
 use super::*;
-use edaya_platform::domain::onboarding::invitation::{Delivery, Message, Receipt, Work};
+use edaya_platform::domain::onboarding::invitation::{Delivery, Receipt, Work};
 pub(super) async fn submit(env: &Env, path: &str, body: Value) -> Result<Response> {
     let principal = domain::Principal {
         subject: domain::SubjectId::new("administration-mail")
@@ -20,36 +20,30 @@ pub(super) async fn submit(env: &Env, path: &str, body: Value) -> Result<Respons
     }
     Ok(r)
 }
-async fn send(env: &Env, message: &Message) -> Result<Delivery> {
-    providers::invite(env, &serde_json::to_value(message)?).await?;
-    Ok(Delivery::Sent)
-}
-pub(super) async fn drain(env: &Env) -> Result<()> {
-    for _ in 0..15 {
-        let mut response = submit(env, "internal-mail-claim", Value::Null).await?;
-        let Some(Work {
-            id,
-            version,
-            message,
-        }) = response.json::<Option<Work>>().await?
-        else {
-            break;
-        };
-        let result = send(env, &message).await.unwrap_or(Delivery::Uncertain);
-        let receipt = Receipt {
-            key: message.idempotency_key,
-            id,
-            version,
-            result,
-        };
-        submit(
-            env,
-            "internal-mail-complete",
-            serde_json::to_value(receipt)?,
-        )
-        .await?;
-    }
-    Ok(())
+pub(super) async fn deliver(env: &Env, work: Work) -> Result<&'static str> {
+    let Work {
+        id,
+        version,
+        message,
+    } = work;
+    let outcome = dispatch::invite(env, serde_json::to_value(&message)?).await;
+    let receipt = Receipt {
+        key: message.idempotency_key,
+        id,
+        version,
+        result: match outcome {
+            dispatch::MailOutcome::Sent => Delivery::Sent,
+            dispatch::MailOutcome::Failed => Delivery::Failed,
+            dispatch::MailOutcome::Uncertain => Delivery::Uncertain,
+        },
+    };
+    submit(
+        env,
+        "internal-mail-complete",
+        serde_json::to_value(receipt)?,
+    )
+    .await?;
+    Ok(outcome.label())
 }
 pub(super) async fn resume(env: &Env) -> Result<()> {
     submit(env, "internal-transfer-resume", Value::Null).await?;

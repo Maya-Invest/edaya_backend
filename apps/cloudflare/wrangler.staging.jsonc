@@ -39,12 +39,34 @@
       "bucket_name": "edaya-staging"
     }
   ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "NOTIFICATION_JOBS",
+        "queue": "edaya-staging-rs-notifications"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "edaya-staging-rs-notifications",
+        "max_batch_size": 4,
+        "max_batch_timeout": 0,
+        "max_concurrency": 4,
+        "max_retries": 4,
+        "retry_delay": 5,
+        "dead_letter_queue": "edaya-staging-rs-notifications-dlq"
+      }
+    ]
+  },
   "triggers": {
     "crons": [
       "*/5 * * * *"
     ]
   },
   "vars": {
+    "EDAYA_EMAIL_PER_SECOND": "10",
+    "EDAYA_WHATSAPP_PER_SECOND": "10",
+    "EDAYA_PUSH_PER_SECOND": "50",
     "NODE_ENV": "production",
     "AUTH_TERMS_MODE": "live",
     "LOG_LEVEL": "info",
