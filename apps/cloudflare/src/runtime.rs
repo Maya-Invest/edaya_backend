@@ -1,0 +1,171 @@
+//! Cloudflare entrypoints and shared Worker bindings.
+
+use edaya_http::{SchoolRequest, bearer::Jwks, platform::PlatformRequest};
+use edaya_school::domain::{self as domain, ActorId, Error, Instant, SchoolId, YearId};
+use edaya_sqlite::{Sql, Store};
+use futures_util::StreamExt;
+use serde::Deserialize;
+use serde_json::Value;
+use std::{cell::RefCell, rc::Rc};
+use wasm_bindgen::prelude::*;
+use worker::{
+    Context, DurableObject, Env, Method, Request, RequestInit, Response, Result, State,
+    durable_object, event,
+};
+
+mod accounts;
+#[cfg(feature = "staging-seed")]
+mod demo;
+mod documents;
+mod files;
+mod identity;
+mod imports;
+mod invitation;
+mod link;
+mod messaging;
+mod notifications;
+mod onboarding;
+mod platform;
+mod projection;
+mod providers;
+mod routing;
+mod school;
+mod support;
+mod terms;
+
+use edaya_sqlite_do::Driver;
+pub use identity::Identity;
+pub use platform::Platform;
+pub use school::School;
+
+fn now() -> Instant {
+    Instant::from_timestamp_millis(worker::Date::now().as_millis() as i64)
+        .expect("valid system time")
+}
+async fn wake_before(state: &State, delay: i64) -> Result<()> {
+    let storage = state.storage();
+    if storage
+        .get_alarm()
+        .await?
+        .is_none_or(|due| due > now().timestamp_millis() + delay)
+    {
+        storage.set_alarm(delay).await?;
+    }
+    Ok(())
+}
+fn reply(result: domain::Result<Value>) -> Result<Response> {
+    let (status, data) = edaya_http::response(result);
+    // Scope selectors use the serialized tagged union as their identity.
+    // Emit the discriminator first without changing canonical storage JSON.
+    #[derive(serde::Serialize, Deserialize)]
+    struct ScopeResolution {
+        scopes: Vec<domain::Scope>,
+        #[serde(flatten)]
+        rest: serde_json::Map<String, Value>,
+    }
+    let mut response = if data.get("resolution").is_some() && data["scopes"].is_array() {
+        Response::from_json(&serde_json::from_value::<ScopeResolution>(data)?)?
+    } else {
+        Response::from_json(&data)?
+    }
+    .with_status(status);
+    if status == 401 {
+        response.headers_mut().set("WWW-Authenticate", "Bearer")?;
+    }
+    response.headers_mut().set("Cache-Control", "no-store")?;
+    Ok(response)
+}
+fn var(env: &Env, name: &str) -> domain::Result<String> {
+    env.var(name)
+        .map(|v| v.to_string())
+        .map_err(|_| Error::Storage)
+}
+fn header(req: &Request, key: &str) -> Option<String> {
+    req.headers()
+        .get(key)
+        .ok()
+        .flatten()
+        .map(|value| value.trim().to_owned())
+        .filter(|v| !v.is_empty())
+}
+
+async fn internal(stub: worker::Stub, payload: String) -> Result<Response> {
+    let mut init = RequestInit::new();
+    init.with_method(Method::Post)
+        .with_body(Some(payload.into()));
+    stub.fetch_with_request(Request::new_with_init(
+        "https://edaya.internal/dispatch",
+        &init,
+    )?)
+    .await
+}
+
+#[event(fetch)]
+pub async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+    let origin = header(&req, "Origin");
+    let allowed = origin.as_ref().is_some_and(|origin| {
+        env.var("EDAYA_ORIGINS")
+            .is_ok_and(|v| v.to_string().split(',').any(|s| s.trim() == origin))
+    });
+    let mut res = if req.method() == Method::Options {
+        if !allowed {
+            return reply(Err(Error::Forbidden));
+        }
+        let mut preflight = Response::empty()?.with_status(204);
+        preflight
+            .headers_mut()
+            .set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")?;
+        preflight
+            .headers_mut()
+            .set("Access-Control-Max-Age", "600")?;
+        preflight.headers_mut().set("Access-Control-Allow-Headers","Authorization, Content-Type, X-School-Id, X-Actor-Id, X-Actor-Kind, X-Academic-Year-Id, If-None-Match, X-Edaya-Client, X-Request-Id, Idempotency-Key")?;
+        preflight
+    } else if req.path().starts_with("/auth/edaya/")
+        || req.path() == "/.well-known/jwks.json"
+        || (req.path().starts_with("/public/invitation-claims/")
+            && env.durable_object("IDENTITY_DB").is_ok())
+    {
+        identity::http(&env, req, allowed).await?
+    } else {
+        match routing::route(req, &env).await {
+            Ok(r) => r,
+            Err(_) => reply(Err(Error::Storage))?,
+        }
+    };
+    if let Some(origin) = origin.filter(|_| allowed) {
+        // Fetch responses from Durable Objects carry immutable headers.
+        let headers = res.headers().clone();
+        res = res.with_headers(headers);
+        res.headers_mut()
+            .set("Access-Control-Allow-Origin", &origin)?;
+        res.headers_mut().append("Vary", "Origin")?;
+        res.headers_mut()
+            .set("Access-Control-Allow-Credentials", "true")?;
+        res.headers_mut()
+            .set("Access-Control-Expose-Headers", "ETag")?;
+    }
+    Ok(res)
+}
+
+#[event(scheduled)]
+pub async fn drain(_event: worker::ScheduledEvent, env: Env, _ctx: worker::ScheduleContext) {
+    if env.durable_object("IDENTITY_DB").is_ok() && identity::maintain(&env).await.is_err() {
+        worker::console_error!("Identity maintenance interrupted")
+    }
+    if invitation::resume(&env).await.is_err() {
+        worker::console_error!("Ownership recovery interrupted")
+    }
+    if providers::available(&env) && link::drain(&env).await.is_err() {
+        worker::console_error!("Profile invitation delivery interrupted")
+    }
+    if providers::available(&env) && invitation::drain(&env).await.is_err() {
+        worker::console_error!("Invitation delivery interrupted")
+    }
+}
+
+async fn transact(
+    state: &State,
+    operation: impl FnOnce(Driver) -> domain::Result<Value> + 'static,
+) -> Result<Response> {
+    reply(edaya_sqlite_do::transaction(state, operation).await)
+}

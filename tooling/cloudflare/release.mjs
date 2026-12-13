@@ -1,0 +1,89 @@
+// Run exactly the release modules in workerd. Control messages are private
+// to the Rust parent, never mounted on the public HTTP listener.
+import { createInterface } from 'node:readline'
+import { resolve } from 'node:path'
+import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
+
+const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]()
+const { config, wasm, bindings, staging, terms } = JSON.parse(
+  (await lines.next()).value,
+)
+const deliveries = new Map()
+async function outboundService(request) {
+  const url = new URL(request.url)
+  if (staging && url.hostname === 'edayaplus.com')
+    return new Response(terms[url.pathname === '/en/terms/' ? 'en' : 'fr'], {
+      headers: { 'content-type': 'text/html' },
+    })
+  if (
+    staging &&
+    url.hostname === 'graph.facebook.com' &&
+    url.pathname.endsWith('/0000/messages')
+  ) {
+    const body = await request.json()
+    deliveries.set(
+      body.to,
+      body.template.components.map((c) => c.parameters[0].text),
+    )
+    return Response.json({ messages: [{ id: 'synthetic-1' }] })
+  }
+  throw Error('External requests disabled')
+}
+const worker = {
+  name: config.name,
+  compatibilityDate: config.compatibility_date,
+  modules: [
+    { type: 'ESModule', path: resolve('.release', config.main) },
+    { type: 'CompiledWasm', path: resolve('.release/modules', wasm) },
+  ],
+  durableObjects: Object.fromEntries(
+    config.durable_objects.bindings.map((b) => [
+      b.name,
+      { className: b.class_name, useSQLite: true },
+    ]),
+  ),
+  r2Buckets: ['FILES'],
+  bindings,
+  outboundService,
+}
+const workers = [worker]
+if (staging)
+  workers.push({
+    name: 'seed-cli',
+    modules: true,
+    script: 'export default {}',
+    compatibilityDate: config.compatibility_date,
+    serviceBindings: { DEMO: { name: config.name, entrypoint: 'DemoSeed' } },
+  })
+const mf = new Miniflare(
+  convertV4MiniflareOptions({ cf: false, host: '127.0.0.1', workers }),
+)
+try {
+  console.log(JSON.stringify({ local: (await mf.ready).origin }))
+  const r2 = await mf.getR2Bucket('FILES')
+  for await (const line of lines) {
+    const { op, key, body } = JSON.parse(line)
+    const reply = {}
+    if (op === 'put') await r2.put(key, body)
+    else if (op === 'delete') await r2.delete(key)
+    else if (op === 'size') reply.size = (await r2.head(key))?.size ?? null
+    else if (op === 'delivery') reply.codes = deliveries.get(key)
+    else {
+      let res
+      const init = { method: 'POST', body: JSON.stringify(body) }
+      if (op === 'demo') {
+        const { DEMO } = await mf.getBindings('seed-cli')
+        res = await DEMO.fetch('https://edaya.internal/demo', init)
+      } else {
+        const ns = await mf.getDurableObjectNamespace(op)
+        const stub = ns.get(ns.idFromName(key))
+        res = await stub.fetch('https://edaya.internal/dispatch', init)
+      }
+      reply.status = res.status
+      reply.data = await res.json()
+    }
+    console.log(JSON.stringify(reply))
+  }
+} finally {
+  await mf.dispose()
+}

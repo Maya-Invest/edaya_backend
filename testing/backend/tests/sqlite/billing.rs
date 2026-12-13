@@ -1,0 +1,251 @@
+use super::*;
+
+fn billing_tick(db: &mut Connection) -> Result<bool> {
+    let tx = db.transaction().unwrap();
+    let repo = Store::open(Native(&tx), &SchoolId::new("eden")?)?;
+    let more =
+        edaya_school::services::finance::advance(&repo, "2026-09-01T08:31:00Z".parse().unwrap())?;
+    tx.commit().unwrap();
+    Ok(more)
+}
+
+fn receipt_cmd(id: &str) -> Value {
+    json!({"id":id,"method":"cash","amount":400,"studentId":"s1","academicYearId":"y1","paymentDate":"2026-09-01","allocation":{"mode":"fifo"}})
+}
+
+#[test]
+fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
+    let mut db = fee_school(false);
+    db.execute_batch("CREATE TRIGGER stop_receipt BEFORE INSERT ON command_audit WHEN new.action='recordPayment' BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
+    let command = "commands/record-payment";
+    let pay = receipt_cmd("r");
+    assert_eq!(post(&mut db, command, pay.clone()), Err(Error::Storage));
+    for table in [
+        "fee_entries",
+        "fee_payments",
+        "fee_accounts",
+        "dashboard_receipts",
+        "fee_allocations",
+    ] {
+        assert_eq!(count_rows(&db, table), 0)
+    }
+    assert_eq!(count_rows(&db, "dashboard_dues"), 4);
+    db.execute_batch("DROP TRIGGER stop_receipt").unwrap();
+    let paid = post(&mut db, command, pay.clone()).unwrap();
+    assert_eq!(post(&mut db, command, pay.clone()).unwrap(), paid);
+    assert_eq!(count_rows(&db, "fee_entries"), 2);
+    assert_eq!(count_rows(&db, "dashboard_receipts"), 1);
+    let summary = "guardian/fees/summary";
+    let scope = json!({"academicYearId":"y1","studentId":"s1"});
+    let balances = family_read(&db, summary, scope.clone(), "y1").unwrap();
+    assert_eq!(balances["outstanding"], 101);
+    assert_eq!(balances["overdue"], 0);
+    let reversal = "commands/reverse-payment";
+    let bad = json!({"paymentId":"r"});
+    assert!(matches!(
+        post(&mut db, reversal, bad),
+        Err(Error::Conflict("PAYMENT_REVERSAL_INSUFFICIENT_FUNDS", _))
+    ));
+    let id: String = db
+        .query_row("SELECT id FROM fee_allocations", [], |r| r.get(0))
+        .unwrap();
+    let undo = json!({"paymentId":"r","reverseAllocationIds":[id]});
+    let row = post(&mut db, reversal, undo.clone()).unwrap();
+    assert_eq!(row["status"], "reversed");
+    assert_eq!(post(&mut db, reversal, undo).unwrap(), row);
+    assert_eq!(count_rows(&db, "fee_entries"), 4);
+    assert_eq!(count_rows(&db, "dashboard_receipts"), 0);
+    assert_eq!(count_rows(&db, "dashboard_dues"), 4);
+    assert_eq!(
+        family_read(&db, summary, scope, "y1").unwrap()["overdue"],
+        251
+    );
+    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId')")
+        .unwrap();
+    assert_eq!(post(&mut db, command, pay), Err(Error::Forbidden))
+}
+
+#[test]
+fn finance_rejects_duplicate_targets_and_other_students_allocations() {
+    let mut db = fee_school(false);
+    let mut pay = receipt_cmd("r");
+    pay["amount"] = json!(1000);
+    pay["allocation"] = json!({"mode":"targeted","targets":[{"chargeId":"fee:s1","amount":300},{"chargeId":"fee:s1","amount":202}]});
+    assert!(matches!(
+        post(&mut db, "commands/record-payment", pay.clone()),
+        Err(Error::Conflict("ALLOCATION_EXCEEDS_CHARGE", _))
+    ));
+    assert_eq!(count_rows(&db, "fee_accounts"), 0);
+    pay["allocation"] = json!({"mode":"targeted","targets":[{"chargeId":"fee:s2","amount":100}]});
+    assert!(matches!(
+        post(&mut db, "commands/record-payment", pay),
+        Err(Error::Conflict("CHARGE_STUDENT_MISMATCH", _))
+    ));
+    assert_eq!(count_rows(&db, "fee_accounts"), 0);
+    let pay = receipt_cmd("r");
+    post(&mut db, "commands/record-payment", pay.clone()).unwrap();
+    let other = json!({"studentId":"s2","id":"other","academicYearId":"y1","method":"cash","paymentDate":"2026-08-01","amount":100});
+    post(&mut db, "commands/record-payment", other).unwrap();
+    let id: String = db
+        .query_row("SELECT id FROM fee_allocations", [], |r| r.get(0))
+        .unwrap();
+    let undo = json!({"paymentId":"other","reverseAllocationIds":[id]});
+    assert_eq!(
+        post(&mut db, "commands/reverse-payment", undo),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(count_rows(&db, "fee_entries"), 3);
+    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{\"permission\":\"PAYMENT_READ\",\"source\":\"manual\",\"academicYearId\":\"y1\",\"scopes\":[{\"kind\":\"class_group\",\"classGroupId\":\"a\"}]}]')) WHERE kind='staff'").unwrap();
+    let scoped = post(
+        &mut db,
+        "queries/get-finance-billing-page",
+        json!({"schoolId":"eden","academicYearId":"y1"}),
+    )
+    .unwrap();
+    assert_eq!(scoped["total"], 1);
+    assert_eq!(scoped["rows"][0]["studentId"], "s1");
+    assert_eq!(
+        post(
+            &mut db,
+            "queries/get-student-finance-summary",
+            json!({"studentId":"s2","academicYearId":"y1"})
+        ),
+        Err(Error::Forbidden)
+    );
+}
+
+#[test]
+fn finance_automatic_billing_recovers_and_skips_duplicate_candidates() {
+    use edaya_school::{ports::finance::Finance, services::finance};
+    let mut db = fee_school(true);
+    assert_eq!(count_rows(&db, "fee_runs"), 2);
+    db.execute_batch("CREATE TRIGGER stop_fee BEFORE INSERT ON fee_charges BEGIN SELECT RAISE(ABORT,'stop');END;").unwrap();
+    assert_eq!(billing_tick(&mut db), Err(Error::Storage));
+    assert_eq!(count_rows(&db, "fee_enrollments"), 0);
+    db.execute_batch("DROP TRIGGER stop_fee").unwrap();
+    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let run = repo.next_run().unwrap().unwrap();
+    finance::mark_failed(&repo, &run.id, "2026-09-01T08:31:00Z".parse().unwrap()).unwrap();
+    let retry = json!({"requestId":"retry","runId":run.id});
+    let path = "commands/retry-auto-billing";
+    let accepted = post(&mut db, path, retry.clone()).unwrap();
+    assert_eq!(accepted["id"], run.id);
+    assert!(billing_tick(&mut db).unwrap());
+    assert!(!billing_tick(&mut db).unwrap());
+    assert_eq!(post(&mut db, path, retry).unwrap(), accepted);
+    assert_eq!(count_rows(&db, "fee_charges"), 1);
+    assert_eq!(
+        count_rows(&db, "fee_enrollments WHERE doc->>'$.source'='automatic'"),
+        1
+    );
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.skippedCount'=1"),
+        1
+    );
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.status'='completed'"),
+        2
+    );
+}
+
+#[test]
+fn placement_status_change_and_automatic_fee_are_atomic_and_idempotent() {
+    let mut db = school();
+    db.execute_batch(
+        "UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner','$.financeCurrency','USD')",
+    )
+    .unwrap();
+    post(
+        &mut db,
+        "commands/configure-placement-status",
+        json!({"id":"resident","name":"Resident"}),
+    )
+    .unwrap();
+    let fee = json!({"id":"boarding","name":"Meals","academicYearId":"y1","status":"active","defaultPrice":500,"currency":"USD","billingTerms":{"kind":"one_time","installments":[{"label":"Meals","percentage":100,"dueDate":"2026-09-01"}]},"autoBilling":{"mode":"matching","placementStatusIds":["resident"]}});
+    post(&mut db, "commands/create-catalog-service", fee).unwrap();
+    enroll(&mut db);
+    while billing_tick(&mut db).unwrap() {}
+    assert_eq!(count_rows(&db, "fee_charges"), 0);
+    let edit = "commands/upsert-student-academic-year-profile";
+    let data = json!({"studentId":"s1","academicYearId":"y1","placementStatusId":"resident"});
+    db.execute_batch(
+        "CREATE TRIGGER fail_run BEFORE INSERT ON fee_runs BEGIN SELECT RAISE(ABORT,'stop');END;",
+    )
+    .unwrap();
+    assert_eq!(post(&mut db, edit, data.clone()), Err(Error::Storage));
+    assert_eq!(count_rows(&db, "student_annual_profiles"), 0);
+    db.execute_batch("DROP TRIGGER fail_run").unwrap();
+    let row = post(&mut db, edit, data.clone()).unwrap();
+    assert_eq!(post(&mut db, edit, data).unwrap()["id"], row["id"]);
+    assert_eq!(
+        count_rows(
+            &db,
+            "fee_runs WHERE doc->>'$.trigger'='placement_status_changed'"
+        ),
+        1
+    );
+    assert!(!billing_tick(&mut db).unwrap());
+    assert_eq!(count_rows(&db, "fee_charges"), 1);
+    post(
+        &mut db,
+        "commands/remove-student-academic-year-profile",
+        json!({"id":row["id"]}),
+    )
+    .unwrap();
+    assert!(matches!(
+        post(
+            &mut db,
+            "entities/placement-statuses/delete",
+            json!({"id":"resident"})
+        ),
+        Err(Error::Conflict("PLACEMENT_STATUS_IN_USE", _))
+    ));
+    assert!(!billing_tick(&mut db).unwrap());
+    assert_eq!(count_rows(&db, "fee_charges"), 1);
+}
+
+#[test]
+fn receipt_frozen_before_reversal_cannot_be_published_afterwards() {
+    use edaya_school::{
+        ports::documents::Documents,
+        services::documents::{claim, finish},
+    };
+    let mut db = fee_school(false);
+    post(&mut db, "commands/record-payment", receipt_cmd("cash")).unwrap();
+    let command =
+        json!({"id":"paper","requestId":"one","sourceId":"cash","templateKey":"receipt.v1"});
+    post(
+        &mut db,
+        "commands/request-document-issuance",
+        command.clone(),
+    )
+    .unwrap();
+    let now = "2026-09-01T08:31:00Z".parse().unwrap();
+    let school = SchoolId::new("eden").unwrap();
+    let work = claim(&Store::open(Native(&db), &school).unwrap(), now)
+        .unwrap()
+        .unwrap();
+    let id: String = db
+        .query_row("SELECT id FROM fee_allocations", [], |r| r.get(0))
+        .unwrap();
+    post(
+        &mut db,
+        "commands/reverse-payment",
+        json!({"paymentId":"cash","reverseAllocationIds":[id]}),
+    )
+    .unwrap();
+    let repo = Store::open(Native(&db), &school).unwrap();
+    let mut file = work.file.clone();
+    file.size_bytes = 256;
+    file.checksum = Some("a".repeat(64));
+    assert!(!finish(&repo, work, Ok(file), now).unwrap());
+    let failed = repo.packet("paper").unwrap().unwrap();
+    assert_eq!(failed.facts.finance.unwrap().payment, Some(400));
+    assert_eq!(
+        failed.projection.failure_code.as_deref(),
+        Some("DOCUMENT_SOURCE_CHANGED")
+    );
+    assert!(failed.projection.artifact_attachment_id.is_none());
+    let replay = post(&mut db, "commands/request-document-issuance", command).unwrap();
+    assert_eq!(replay["status"], "failed");
+}

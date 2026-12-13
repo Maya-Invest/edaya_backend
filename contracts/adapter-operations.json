@@ -1,0 +1,179 @@
+{
+  "GET /auth/edaya/methods": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "GET /auth/edaya/terms": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "GET /core/files/memory/{storageKey}": [
+    "testing/backend/tests/sqlite/documents/issuance.rs"
+  ],
+  "GET /core/me/messaging": [
+    "testing/backend/tests/sqlite/notifications.rs"
+  ],
+  "GET /core/onboarding/datasets": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "GET /core/onboarding/datasets/{id}/{version}": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "GET /core/onboarding/structure-templates": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "GET /public/me/invitations": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/access-token": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/identifiers/messaging-primary": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/identifiers/start": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/identifiers/unlink": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/notification-language": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/notification-language/select": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/otp/resend": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/otp/start": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/otp/status": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/otp/verify": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/recovery": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/registration/complete": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/security": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/session": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/sign-out": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/sign-out-all": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/teacher-code": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/totp/confirm": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/totp/disable": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/totp/enroll": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /auth/edaya/totp/verify": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /core/imports/submit": [
+    "testing/backend/tests/sqlite/imports.rs"
+  ],
+  "POST /core/me/messaging/confirm": [
+    "testing/backend/tests/sqlite/notifications.rs"
+  ],
+  "POST /core/me/messaging/preferences": [
+    "testing/backend/tests/sqlite/notifications.rs"
+  ],
+  "POST /core/me/messaging/verify": [
+    "testing/backend/tests/sqlite/notifications.rs"
+  ],
+  "POST /core/onboarding/provision": [
+    "testing/backend/tests/sqlite/membership.rs"
+  ],
+  "POST /core/onboarding/register-school": [
+    "testing/backend/tests/sqlite/membership.rs"
+  ],
+  "POST /core/school-administration/ownership/act": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/ownership/list": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/ownership/start": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/preferences/get": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/preferences/update": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/support/context": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/support/create": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/support/decide-access": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/support/grants": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/support/list": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /core/school-administration/support/reply": [
+    "testing/backend/tests/sqlite/administration.rs"
+  ],
+  "POST /public/invitation-claims/complete": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /public/invitation-claims/verify": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "POST /public/me/invitations/{invitationId}/accept": [
+    "testing/backend/tests/standalone_identity.rs",
+    "tooling/xtask/src/smoke.rs"
+  ],
+  "PUT /core/files/memory/{storageKey}": [
+    "testing/backend/tests/sqlite/documents/issuance.rs"
+  ]
+}

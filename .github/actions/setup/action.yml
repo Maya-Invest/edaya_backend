@@ -27,11 +27,11 @@ runs:
           ~/.bun/install/cache
           ~/.cargo/registry
           ~/.cargo/git
-        key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ inputs.mode }}-${{ hashFiles('Cargo.lock', 'bun.lock', '.github/actions/setup/action.yml') }}
+        key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ inputs.mode }}-${{ hashFiles('Cargo.lock', 'tooling/cloudflare/bun.lock', '.github/actions/setup/action.yml') }}
     - shell: bash
+      working-directory: tooling/cloudflare
       run: bun install --frozen-lockfile --ignore-scripts
-    - if: inputs.mode != 'runtime'
-      shell: bash
+    - shell: bash
       run: |
         rustup toolchain install 1.92.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
         echo 'RUSTUP_TOOLCHAIN=1.92.0' >> "$GITHUB_ENV"

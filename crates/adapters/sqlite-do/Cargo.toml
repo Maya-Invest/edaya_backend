@@ -1,0 +1,12 @@
+[package]
+name = "edaya-sqlite-do"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+edaya-school.workspace = true
+edaya-sqlite.workspace = true
+serde.workspace = true
+worker.workspace = true

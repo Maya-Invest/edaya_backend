@@ -1,0 +1,122 @@
+{
+  "edaya-school": [
+    "chrono",
+    "chrono-tz",
+    "edaya-kernel",
+    "icu_collator",
+    "icu_locale_core",
+    "serde",
+    "serde_json",
+    "unicode-normalization",
+    "unicode-segmentation"
+  ],
+  "edaya-http": [
+    "base64",
+    "chrono",
+    "edaya-platform",
+    "edaya-school",
+    "percent-encoding",
+    "png",
+    "ring",
+    "serde",
+    "serde_json"
+  ],
+  "edaya-sqlite": [
+    "chrono",
+    "edaya-identity",
+    "edaya-kernel",
+    "edaya-platform",
+    "edaya-school",
+    "serde",
+    "serde_json",
+    "sha2",
+    "uuid"
+  ],
+  "edaya-identity": [
+    "base64",
+    "chrono",
+    "data-encoding",
+    "percent-encoding",
+    "ring",
+    "serde",
+    "serde_json"
+  ],
+  "edaya-formats": [
+    "base64",
+    "chrono",
+    "roxmltree",
+    "serde_json",
+    "zip"
+  ],
+  "edaya-sqlite-native": [
+    "edaya-school",
+    "edaya-sqlite",
+    "rusqlite"
+  ],
+  "edaya-sqlite-do": [
+    "edaya-school",
+    "edaya-sqlite",
+    "serde",
+    "worker"
+  ],
+  "edaya-cloudflare": [
+    "base64",
+    "chrono",
+    "edaya-formats",
+    "edaya-http",
+    "edaya-identity",
+    "edaya-platform",
+    "edaya-school",
+    "edaya-sqlite",
+    "edaya-sqlite-do",
+    "futures-util",
+    "ring",
+    "scraper",
+    "serde",
+    "serde_json",
+    "wasm-bindgen",
+    "wasm-bindgen-futures",
+    "worker"
+  ],
+  "edaya-tests": [
+    "chrono",
+    "edaya-http",
+    "edaya-identity",
+    "edaya-platform",
+    "edaya-school",
+    "edaya-sqlite",
+    "edaya-sqlite-native",
+    "rusqlite",
+    "serde_json",
+    "syn"
+  ],
+  "xtask": [
+    "anyhow",
+    "base64",
+    "chrono",
+    "data-encoding",
+    "hex",
+    "jsonschema",
+    "regex",
+    "ring",
+    "serde_json",
+    "sha2",
+    "tempfile",
+    "ureq",
+    "uuid"
+  ],
+  "edaya-staging-accounts": [
+    "edaya-identity",
+    "serde_json"
+  ],
+  "edaya-kernel": [
+    "chrono",
+    "serde"
+  ],
+  "edaya-platform": [
+    "chrono",
+    "edaya-kernel",
+    "serde",
+    "serde_json"
+  ]
+}

@@ -29,7 +29,7 @@ jobs:
       - name: Run Build
         env:
           STAGE: build
-        run: python3 scripts/ci.py "$STAGE"
+        run: cargo xtask ci "$STAGE"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: build-${{ github.run_id }}-${{ github.run_attempt }}

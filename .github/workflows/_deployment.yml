@@ -42,7 +42,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           EDAYA_WORKER_SECRETS: ${{ secrets.EDAYA_WORKER_SECRETS }}
-        run: python3 scripts/ci.py deploy
+        run: cargo xtask ci deploy
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: deployment-${{ inputs.target }}-${{ github.run_id }}-${{ github.run_attempt }}

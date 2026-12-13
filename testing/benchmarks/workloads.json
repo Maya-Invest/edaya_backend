@@ -1,0 +1,135 @@
+[
+  {
+    "name": "Session restore",
+    "role": "staff",
+    "path": "/auth/edaya/session",
+    "body": {}
+  },
+  {
+    "name": "Access token",
+    "role": "staff",
+    "path": "/auth/edaya/access-token",
+    "body": {
+      "resource": "$base"
+    }
+  },
+  {
+    "name": "Profiles",
+    "role": "staff",
+    "path": "/core/authorization/profiles"
+  },
+  {
+    "name": "Permissions",
+    "role": "staff",
+    "path": "/core/authorization/effective-grants"
+  },
+  {
+    "name": "Shell counts",
+    "role": "staff",
+    "path": "/core/queries/get-app-shell-counts",
+    "body": {
+      "schoolId": "sch-edaya-ci-cocody"
+    }
+  },
+  {
+    "name": "Staff context",
+    "role": "staff",
+    "path": "/core/queries/get-staff-shell-supplement",
+    "body": {
+      "schoolId": "sch-edaya-ci-cocody"
+    }
+  },
+  {
+    "name": "Dashboard",
+    "role": "staff",
+    "path": "/core/queries/get-school-overview",
+    "body": {
+      "schoolId": "sch-edaya-ci-cocody",
+      "academicYearId": "2025-ci",
+      "academicPeriodId": "ci-2025-t1"
+    }
+  },
+  {
+    "name": "Students",
+    "role": "staff",
+    "path": "/core/directory/students?limit=30&offset=0"
+  },
+  {
+    "name": "Student search",
+    "role": "staff",
+    "path": "/core/directory/students?q=Kon%C3%A9&limit=30&offset=0"
+  },
+  {
+    "name": "Teachers",
+    "role": "staff",
+    "path": "/core/directory/teachers?limit=30&offset=0"
+  },
+  {
+    "name": "Guardians",
+    "role": "staff",
+    "path": "/core/directory/guardians?limit=30&offset=0"
+  },
+  {
+    "name": "Assignments",
+    "role": "teacher",
+    "path": "/core/queries/get-teacher-assignment-catalog",
+    "body": {
+      "academicYearId": "2025-ci"
+    }
+  },
+  {
+    "name": "Roster",
+    "role": "teacher",
+    "path": "/core/queries/get-teacher-class-roster",
+    "body": {
+      "academicYearId": "2025-ci",
+      "classGroupId": "ci-6a"
+    }
+  },
+  {
+    "name": "Timetable",
+    "role": "teacher",
+    "path": "/core/queries/get-teacher-timetable",
+    "body": {
+      "startDate": "2026-09-14",
+      "endDate": "2026-09-15",
+      "teacherId": "ci-t1"
+    }
+  },
+  {
+    "name": "Children",
+    "role": "guardian",
+    "path": "/core/guardian/child-choices"
+  },
+  {
+    "name": "Family home",
+    "role": "guardian",
+    "path": "/core/queries/get-guardian-home",
+    "body": {
+      "academicYearId": "2025-ci",
+      "classGroupId": "ci-6a",
+      "studentId": "ci-s1",
+      "day": "2026-09-17"
+    }
+  },
+  {
+    "name": "Child timetable",
+    "role": "guardian",
+    "path": "/core/queries/get-student-timetable",
+    "body": {
+      "startDate": "2026-09-14",
+      "endDate": "2026-09-19",
+      "studentId": "ci-s1"
+    }
+  },
+  {
+    "name": "Teacher edit",
+    "role": "teacher",
+    "path": "/core/commands/update-teacher-self-profile",
+    "body": {
+      "firstName": "Mme",
+      "lastName": "Touré",
+      "phone": "0102030406"
+    }
+  }
+]

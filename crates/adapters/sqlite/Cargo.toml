@@ -1,0 +1,21 @@
+[package]
+name = "edaya-sqlite"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+edaya-identity.workspace = true
+edaya-school.workspace = true
+edaya-kernel.workspace = true
+edaya-platform.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+sha2 = "0.10"
+uuid = {version="1", features=["v4","js"]}
+
+[features]
+local-fixtures = ["demo-history"]
+demo-history = []

@@ -1,0 +1,315 @@
+use super::*;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+pub const KEYS: [&str; 12] = [
+    "R2_ACCESS_KEY_ID",
+    "R2_SECRET_ACCESS_KEY",
+    "AFRICAS_TALKING_API_KEY",
+    "BETTER_AUTH_SECRET",
+    "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+    "WHATSAPP_APP_SECRET",
+    "ACCOUNT_SECURITY_KEYS",
+    "FCM_SERVICE_ACCOUNT_JSON",
+    "PLATFORM_BOOTSTRAP_EMAILS",
+    "EDAYA_FILE_SECRET",
+    "EDAYA_INVITATION_SECRET",
+];
+const TARGET: &str = "edaya-staging-rs";
+const ADMIN: &str = "PLATFORM_BOOTSTRAP_EMAILS";
+const FCM: &str = "FCM_SERVICE_ACCOUNT_JSON";
+const DIR: &str = ".local/staging";
+pub fn credentials() -> Result<()> {
+    for key in ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"] {
+        ensure!(
+            env::var(key).is_ok_and(|v| !v.trim().is_empty()),
+            "Missing {key}"
+        )
+    }
+    Ok(())
+}
+pub fn validate(vars: &V, values: &V) -> Result<()> {
+    ensure!(
+        values.as_object().is_some_and(|o| o.len() == KEYS.len()),
+        "Wrong secret set"
+    );
+    for k in KEYS {
+        ensure!(!strval(&values[k])?.trim().is_empty(), "Missing {k}")
+    }
+    for k in [
+        "BETTER_AUTH_SECRET",
+        "EDAYA_FILE_SECRET",
+        "EDAYA_INVITATION_SECRET",
+    ] {
+        ensure!(strval(&values[k])?.len() >= 32, "Invalid signing secret")
+    }
+    let keys: V = serde_json::from_str(strval(&values["ACCOUNT_SECURITY_KEYS"])?)?;
+    ensure!(
+        STANDARD
+            .decode(strval(
+                &keys[strval(&vars["ACCOUNT_SECURITY_KEY_VERSION"])?]
+            )?)?
+            .len()
+            == 32,
+        "Invalid account key"
+    );
+    let fcm: V = serde_json::from_str(strval(&values[FCM])?)?;
+    ensure!(
+        fcm["type"] == "service_account"
+            && !strval(&fcm["client_email"])?.is_empty()
+            && !strval(&fcm["project_id"])?.is_empty()
+            && strval(&fcm["private_key"])?.contains("BEGIN PRIVATE KEY"),
+        "Invalid FCM account"
+    );
+    ensure!(
+        strval(&values[ADMIN])?.split(',').all(|v| v.contains('@')),
+        "Invalid operator emails"
+    );
+    Ok(())
+}
+fn inputs(vars: &V) -> Result<V> {
+    let path =
+        |name: &str, file: &str| env::var(name).unwrap_or_else(|_| format!("{DIR}/inputs/{file}"));
+    let mut cfg = load(path("EDAYA_STAGING_CONFIG", "config.staging.jsonc"))?;
+    let o = cfg.as_object_mut().context("Invalid staging settings")?;
+    let sms = o.remove("sms_routes").context("Missing SMS routes")?;
+    let admin = o.remove(ADMIN).context("Missing bootstrap emails")?;
+    o.insert("SMS_ROUTES".into(), json!(sms.to_string()));
+    o.insert("API_ORIGIN".into(), vars["EDAYA_PUBLIC_ORIGIN"].clone());
+    ensure!(
+        o.iter().all(|(k, v)| vars.get(k) == Some(v)),
+        "Staging settings drift"
+    );
+    let data = load(path("EDAYA_STAGING_SECRETS", "secrets.staging.json"))?;
+    let mut out = json!({});
+    for k in &KEYS[..8] {
+        out[*k] = data[*k].clone()
+    }
+    out[ADMIN] = admin;
+    out[FCM] = if let Ok(p) = env::var("EDAYA_FCM_FILE") {
+        json!(fs::read_to_string(p)?.trim())
+    } else if data[FCM].is_string() {
+        data[FCM].clone()
+    } else {
+        let raw = fs::read_to_string(format!("{DIR}/inputs/.env"))?;
+        let v = raw
+            .lines()
+            .find_map(|s| s.strip_prefix("FCM_SERVICE_ACCOUNT_JSON="))
+            .context("Missing FCM")?
+            .trim();
+        if v.starts_with('"') {
+            serde_json::from_str(v)?
+        } else {
+            json!(v.trim_matches('\''))
+        }
+    };
+    Ok(out)
+}
+fn provision(vars: &V, prepare: bool) -> Result<()> {
+    let p = Path::new(DIR).join("secrets.json");
+    ensure!(
+        !p.is_symlink() && !Path::new(DIR).is_symlink(),
+        "Unsafe private path"
+    );
+    if p.exists() {
+        ensure!(
+            p.canonicalize()?.starts_with(env::current_dir()?)
+                && fs::metadata(&p)?.permissions().mode() & 0o777 == 0o600,
+            "Expected private file mode 0600"
+        );
+        let existing = load(&p)?;
+        validate(vars, &existing)?;
+        if prepare {
+            let data = inputs(vars)?;
+            ensure!(
+                data.as_object()
+                    .unwrap()
+                    .iter()
+                    .all(|(k, v)| existing[k] == *v),
+                "Prepared inputs have drifted"
+            )
+        }
+    } else {
+        let mut data = inputs(vars)?;
+        for k in &KEYS[10..] {
+            data[*k] = json!(secret());
+        }
+        validate(vars, &data)?;
+        if prepare {
+            ensure!(!Path::new(".local").is_symlink(), "Unsafe output path");
+            fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(DIR)?;
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(&p)?
+                .write_all(data.to_string().as_bytes())?;
+        }
+    }
+    Ok(())
+}
+pub fn accounts() -> Result<()> {
+    run(&[
+        "cargo",
+        "run",
+        "--locked",
+        "-q",
+        "-p",
+        "edaya-staging-accounts",
+        "--",
+        "--dry-run",
+    ])
+}
+pub fn recipe() -> Result<String> {
+    let content = fs::read_to_string("testing/backend/fixtures/staging.json")?;
+    ensure!(
+        !content.contains('@')
+            && !content.contains("+225")
+            && fs::read_to_string(format!("{APP}/src/runtime/demo.rs"))?
+                .contains(&format!("const RECIPE: &str = \"{}\";", hash(&content))),
+        "Unexpected staging fixture"
+    );
+    Ok(content)
+}
+pub fn binding() -> Result<()> {
+    let cfg = load(format!("{TOOLS}/wrangler.seed.jsonc"))?;
+    ensure!(
+        cfg["name"] == "edaya-seed-cli"
+            && cfg.get("env").is_none()
+            && cfg["services"]
+                == json!([{"binding":"DEMO","service":TARGET,"entrypoint":"DemoSeed","remote":true}]),
+        "Unexpected remote service"
+    );
+    Ok(())
+}
+fn action(args: &[&str]) -> Result<&'static str> {
+    match args {
+        [] | ["seed"] => Ok("seed"),
+        ["verify"] => Ok("verify"),
+        ["reset", "--confirm", TARGET] => Ok("reset"),
+        _ => bail!("Expected seed, verify or reset --confirm edaya-staging-rs"),
+    }
+}
+pub fn command(action: &str, data: &V) -> Result<V> {
+    let address = regex::Regex::new(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")?;
+    let mut emails = vec![];
+    for role in ["staff", "teacher", "guardian"] {
+        let email = strval(&data[role])?.trim().to_lowercase();
+        ensure!(
+            address.is_match(&email) && !emails.contains(&email),
+            "Expected three distinct demo accounts"
+        );
+        emails.push(email);
+    }
+    Ok(json!({"action":action,"emails":emails,"dataset":recipe()?}))
+}
+pub fn remote(args: &[&str]) -> Result<()> {
+    let action = action(args)?;
+    binding()?;
+    release::config("staging")?;
+    let data = match env::var("EDAYA_STAGING_DEMO") {
+        Ok(s) => serde_json::from_str(&s)?,
+        Err(_) => load(".local/staging/demo.json")?,
+    };
+    let reply = worker::Bridge::start("seed")?.send(&command(action, &data)?)?;
+    let result = &reply["body"];
+    let status = reply["status"].as_u64().context("Missing seed status")?;
+    if !(200..300).contains(&status) {
+        let code = result["code"]
+            .as_str()
+            .filter(|s| {
+                !s.is_empty()
+                    && s.len() <= 64
+                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            })
+            .unwrap_or("seed_failed");
+        if code == "demo_account_missing" {
+            for role in ["staff", "teacher", "guardian"] {
+                if result["message"] == format!("Register and verify the {role} email first") {
+                    bail!("Register and verify the {role} email first on Staging (Rust)")
+                }
+            }
+        }
+        bail!(
+            "Staging demo {action} failed (HTTP {status}, {code}). See docs/staging.md for recovery."
+        )
+    }
+    ensure!(
+        result["target"] == TARGET
+            && result["action"] == action
+            && result["portraits"] == 30
+            && array(&result["schools"])?.len() == 2,
+        "Staging demo {action} failed"
+    );
+    println!("{TARGET} {action} verified two schools and 30 portraits");
+    Ok(())
+}
+pub fn staging(mode: &str) -> Result<()> {
+    let cfg = release::config("staging")?;
+    match mode {
+        "config" => Ok(()),
+        "check" | "prepare" => provision(&cfg["vars"], mode == "prepare"),
+        "accounts" => accounts(),
+        "dry-run" => {
+            build("staging")?;
+            smoke::run_smoke("staging")
+        }
+        "verify" => {
+            staging("check")?;
+            check::verify()?;
+            run(&["cargo", "fmt", "--all", "--check"])?;
+            run(&[
+                "cargo",
+                "test",
+                "--workspace",
+                "--locked",
+                "--features",
+                "staging-seed",
+            ])?;
+            accounts()?;
+            staging("dry-run")
+        }
+        _ => bail!("Unknown staging action"),
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn validates_provisioning_without_revealing_values() -> Result<()> {
+        let mut values = json!({});
+        for name in KEYS {
+            values[name] = json!(secret());
+        }
+        values[ADMIN] = json!("owner@example.test");
+        values[FCM]=json!(json!({"type":"service_account","client_email":"fcm@example.test","project_id":"example","private_key":"BEGIN PRIVATE KEY"}).to_string());
+        values["ACCOUNT_SECURITY_KEYS"] = json!(json!({"v1":STANDARD.encode([0;32])}).to_string());
+        let vars = json!({"ACCOUNT_SECURITY_KEY_VERSION":"v1"});
+        validate(&vars, &values)?;
+        assert!(validate(&json!({"ACCOUNT_SECURITY_KEY_VERSION":"v2"}), &values).is_err());
+        for name in KEYS {
+            let mut missing = values.clone();
+            missing.as_object_mut().unwrap().remove(name);
+            assert!(validate(&vars, &missing).is_err());
+        }
+        values["EDAYA_INVITATION_SECRET"] = json!("short");
+        assert!(validate(&vars, &values).is_err());
+        Ok(())
+    }
+    #[test]
+    fn guarded_reset() {
+        assert!(action(&["reset"]).is_err());
+        assert!(action(&["reset", "--confirm", "edaya-production-rs"]).is_err());
+        assert!(action(&["seed", "--url", "x"]).is_err());
+        assert_eq!(action(&["reset", "--confirm", TARGET]).unwrap(), "reset");
+        assert!(
+            command(
+                "seed",
+                &json!({"staff":"a@b.c","teacher":"A@b.c","guardian":"c@d.e"})
+            )
+            .is_err()
+        );
+    }
+}

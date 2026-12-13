@@ -19,7 +19,7 @@ runs:
     - shell: bash
       env:
         CI_TARGET: ${{ inputs.target }}
-      run: python3 scripts/ci.py finalize
+      run: cargo xtask ci finalize
     - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         name: qualified-${{ github.run_id }}-${{ github.run_attempt }}

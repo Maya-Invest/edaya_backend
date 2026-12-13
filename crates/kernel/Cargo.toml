@@ -1,0 +1,11 @@
+[package]
+name = "edaya-kernel"
+description = "Shared types and boundary contracts for School and Platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true

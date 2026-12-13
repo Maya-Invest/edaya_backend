@@ -1,0 +1,19 @@
+//! Grouped by the same capabilities as the school core.
+pub(crate) mod academics;
+pub(crate) mod access;
+pub(crate) mod assessments;
+pub(crate) mod communications;
+pub(crate) mod corrections;
+pub(crate) mod documents;
+pub(crate) mod enrollment;
+pub(crate) mod feedback;
+pub(crate) mod finance;
+pub mod imports;
+pub(crate) mod notifications;
+pub(crate) mod onboarding;
+pub(crate) mod people;
+pub mod platform;
+pub(crate) mod read_models;
+pub(crate) mod reporting;
+pub(crate) mod school_life;
+pub(crate) mod timetable;

@@ -1,0 +1,124 @@
+{
+  "Offering removal": {
+    "classification": "expected-rejection",
+    "evidence": "Staff supplies two delete callbacks. The API rejects both because offerings are managed through subjects. The contract suite asserts the error for each.",
+    "operations": [
+      "POST /core/entities/class-subjects/batch-delete",
+      "POST /core/entities/class-subjects/delete"
+    ],
+    "status": 409,
+    "code": "CLASS_SUBJECT_MANAGED_BY_SUBJECT",
+    "test": "testing/backend/fixtures/contracts/responses.jsonl"
+  },
+  "Infrastructure and callbacks": {
+    "classification": "other-consumer",
+    "evidence": "Root index, issuer verification keys, WhatsApp provider callbacks and internal Spark integration have no call site in the four client trees.",
+    "operations": [
+      "GET /",
+      "GET /.well-known/jwks.json",
+      "GET /auth/edaya/whatsapp/webhook",
+      "POST /auth/edaya/whatsapp/webhook",
+      "POST /internal/edaya-spark/resolve-guardian"
+    ]
+  },
+  "Machine accounts": {
+    "classification": "no-client-call",
+    "evidence": "Admin uses the platform integration operations covered by the contract suite. No direct serviceAccounts or s2sClients client calls were found.",
+    "operations": [
+      "GET /core/s2s-clients",
+      "GET /core/service-accounts",
+      "PATCH /core/service-accounts/{id}",
+      "POST /core/s2s-clients",
+      "POST /core/s2s-clients/{id}/revoke",
+      "POST /core/s2s-clients/{id}/rotate-key",
+      "POST /core/service-accounts",
+      "POST /core/service-accounts/{id}/revoke",
+      "POST /core/service-accounts/{id}/rotate-key"
+    ]
+  },
+  "Attachments": {
+    "classification": "no-client-call",
+    "evidence": "The clients issue uploads through photo, school asset and signature commands. The contract suite covers these and the file grants.",
+    "operations": [
+      "POST /core/commands/register-attachment",
+      "POST /core/commands/remove-attachment",
+      "POST /core/files/upload-intents"
+    ]
+  },
+  "Grading and reports": {
+    "classification": "no-client-call",
+    "evidence": "The Staff configuration screens use configureGrading and configureReportModules. Staff reads grade scales through list. The reportModules variable also occurs in form data.",
+    "operations": [
+      "POST /core/commands/create-grade-scale",
+      "POST /core/entities/grade-scales/batch-delete",
+      "POST /core/entities/grade-scales/batch-save",
+      "POST /core/entities/grade-scales/delete",
+      "POST /core/entities/grade-scales/save"
+    ]
+  },
+  "School records": {
+    "classification": "no-client-call",
+    "evidence": "Onboarding uses school creation and wizard completion. registerSchool occurs as a provisioning progress label. Schools are read via entity queries and edited via commands.",
+    "operations": [
+      "POST /core/commands/register-school",
+      "POST /core/entities/schools/batch-delete",
+      "POST /core/entities/schools/batch-save",
+      "POST /core/entities/schools/delete",
+      "POST /core/entities/schools/save"
+    ]
+  },
+  "Resource scheduling": {
+    "classification": "no-client-call",
+    "evidence": "Staff uses entity writes for rooms and allocations, including batches. See The contract suite.",
+    "operations": [
+      "POST /core/commands/assign-resource-to-class",
+      "POST /core/commands/assign-resource-to-lesson-session",
+      "POST /core/commands/configure-resource",
+      "POST /core/commands/remove-resource-assignment"
+    ]
+  },
+  "Identity assignments": {
+    "classification": "no-client-call",
+    "evidence": "Staff can attach an unlinked reviewer in the UI journey. The journey does not replace or remove existing links.",
+    "operations": [
+      "POST /core/commands/relink-actor-subject",
+      "POST /core/commands/unlink-actor-subject"
+    ]
+  },
+  "Documents and lesson progress": {
+    "classification": "no-client-call",
+    "evidence": "The live clients use the issuance queries and commands and the logbook workflow. The Staff QA journey also reads issuance history by student.",
+    "operations": [
+      "POST /core/commands/preview-document",
+      "POST /core/commands/record-lesson-session-progress",
+      "POST /core/commands/render-class-logbook"
+    ]
+  },
+  "Student finance": {
+    "classification": "no-client-call",
+    "evidence": "The Staff createFee helper calls createCatalogServiceMutation. Current client actions use service enrollment and payment reversals. See The contract suite.",
+    "operations": [
+      "POST /core/commands/adjust-student-fee",
+      "POST /core/commands/assign-fee-to-student",
+      "POST /core/commands/cancel-payment",
+      "POST /core/commands/cancel-student-fee",
+      "POST /core/commands/create-fee",
+      "POST /core/queries/get-overdue-fee-count"
+    ]
+  },
+  "School messaging": {
+    "classification": "no-client-call",
+    "evidence": "Staff reads and updates the notification configuration and requests previews. The client delivery log is read through queries. The other delivery commands have no observed client caller.",
+    "operations": [
+      "GET /core/entities/school-notification-templates/{id}",
+      "POST /core/commands/apply-delivery-event",
+      "POST /core/commands/materialize-deliveries",
+      "POST /core/commands/record-delivery",
+      "POST /core/commands/reset-school-notification-templates",
+      "POST /core/commands/update-school-notification-templates",
+      "POST /core/entities/school-notification-templates/count",
+      "POST /core/entities/school-notification-templates/list",
+      "POST /core/entities/school-notification-templates/one"
+    ]
+  }
+}

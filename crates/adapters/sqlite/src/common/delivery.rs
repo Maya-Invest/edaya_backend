@@ -1,0 +1,66 @@
+//! Delivery records shared by school and platform inspection.
+use crate::{Sql, Store, common::encode};
+use edaya_kernel::{
+    Result,
+    delivery::{Delivery, Filter, inspection::InspectionStore},
+};
+
+pub(crate) fn seed(db: &impl Sql, row: &Delivery) -> Result<()> {
+    let trail = row
+        .trail
+        .as_ref()
+        .map(encode)
+        .transpose()?
+        .unwrap_or_default();
+    db.execute(
+        "INSERT INTO message_deliveries(doc,trail) VALUES(?,nullif(?,''))",
+        &[&encode(&row.message)?, &trail],
+    )
+}
+
+const DELIVERY: &str = "SELECT json_object('message', json(doc), 'trail', json(trail)) AS doc
+                       FROM message_deliveries";
+
+impl<D: Sql> InspectionStore for Store<D> {
+    fn delivery(&self, id: &str) -> Result<Option<Delivery>> {
+        Ok(self
+            .query(&format!("{DELIVERY} WHERE id = ?"), &[id])?
+            .pop())
+    }
+
+    fn scan(&self, q: &Filter, offset: u32, limit: u32) -> Result<Vec<Delivery>> {
+        // Include only requested predicates. In particular, equality on school
+        // allows a direct seek in deliveries_in_school instead of a global scan.
+        let kind = q.recipient_kind.as_ref().map(encode).transpose()?;
+        let from = q.from.map(|at| at.to_rfc3339());
+        let to = q.to.map(|at| at.to_rfc3339());
+        let mut sql = DELIVERY.to_owned();
+        let mut args = Vec::new();
+        for (predicate, value) in [
+            ("school = ?", q.school_id.as_ref().map(|id| id.as_str())),
+            ("doc->>'$.announcementId' = ?", q.announcement_id.as_deref()),
+            ("doc->>'$.eventKey' = ?", q.event_key.as_deref()),
+            ("doc->>'$.sourceKey' = ?", q.source_key.as_deref()),
+            ("kind = json_extract(?, '$')", kind.as_deref()),
+            (
+                "recipient = ?",
+                q.recipient_id.as_ref().map(|id| id.as_str()),
+            ),
+            ("julianday(created) >= julianday(?)", from.as_deref()),
+            ("julianday(created) <= julianday(?)", to.as_deref()),
+        ] {
+            if let Some(value) = value {
+                sql.push_str(if args.is_empty() { " WHERE " } else { " AND " });
+                sql.push_str(predicate);
+                args.push(value);
+            }
+        }
+        sql.push_str(
+            " ORDER BY created DESC, id DESC LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)",
+        );
+        let limit = limit.to_string();
+        let offset = offset.to_string();
+        args.extend([limit.as_str(), offset.as_str()]);
+        self.query(&sql, &args)
+    }
+}

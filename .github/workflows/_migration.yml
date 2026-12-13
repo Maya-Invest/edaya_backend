@@ -34,7 +34,7 @@ jobs:
           name: qualified-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
       - name: Verify Durable Object migrations and exact upload
-        run: python3 scripts/ci.py migration
+        run: cargo xtask ci migration
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: migration-${{ github.run_id }}-${{ github.run_attempt }}

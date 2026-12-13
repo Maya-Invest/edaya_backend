@@ -3,7 +3,6 @@
 .env
 .dev.vars
 node_modules/
-__pycache__/
 .local/
 *.sqlite*
 .DS_Store
@@ -17,3 +16,7 @@ __pycache__/
 secrets*.json
 *.secrets.json
 *.secrets.jsonc
+
+/apps/cloudflare/build/
+/apps/cloudflare/.wrangler/
+/apps/cloudflare/wrangler.jsonc

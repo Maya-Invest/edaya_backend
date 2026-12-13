@@ -1,0 +1,17 @@
+[package]
+name = "edaya-formats"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+chrono.workspace = true
+base64.workspace = true
+roxmltree = "0.21"
+zip = {version = "8", default-features=false, features=["deflate-flate2-zlib-rs"]}
+
+[[bench]]
+name = "documents"
+harness = false

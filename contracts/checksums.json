@@ -1,0 +1,12 @@
+{
+  "contracts/openapi.json": "428f380c6191a93f0fa53c24f6bb64a735ac359cba4d5995fbf6bd63dd12cea4",
+  "data/catalogs/document-labels.json": "1ec2a005c23822924860484ec75e289c8ca5f1ff25e5962df34cc722ec4f2069",
+  "data/catalogs/document-templates.json": "60d47b200443f4b66f3e93d2c7b0fa8255970fc71317d3d73a90b01a3fb7bd24",
+  "data/catalogs/feedback-copy.json": "9303f87fe807e87c4fc90eb5130fddb841f6ea2476724f5ebfbf539ece0335b2",
+  "data/catalogs/import-templates.json": "027968f8662e9ba967d665a62ab53c32079f89f38edd9ac1f56d4715e9693956",
+  "data/catalogs/onboarding.json": "aee62c8b60c4e8867d34b73e20a730ad5a5b8d7d8256da52a3206ec0d8a5fe6e",
+  "data/catalogs/owner-grants.txt": "2d31fd6bfbb97ee861067011dfcfd83e371f0da95a098051426c710740cf5470",
+  "data/catalogs/permission-presets.json": "4d0e6e12c27bbbb5d62f4b6a10a83baf7bc2f76bf03353bbc74c3b93ed954cb1",
+  "data/catalogs/permissions.json": "d94f8815f8ea58f384b9e152d10628563db9ed6d80c26fa82b5b07787f3be849",
+  "crates/core/school/src/domain/communications/wording.rs": "53e3b6a203e8023b1d54f54dec0c06584c97418308a5928af1423e6689dfa4ad"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "edaya-worker-tools",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "miniflare": "5.20261023.0-beta",
+    "wrangler": "4.153.0",
+    "playwright": "1.52.0"
+  }
+}

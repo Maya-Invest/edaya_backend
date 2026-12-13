@@ -1,0 +1,111 @@
+{
+  "schools": [
+    {
+      "school": {
+        "id": "browser-school",
+        "name": "Browser School",
+        "shortName": "BROWSER",
+        "ownerSubjectId": "fixture-owner",
+        "financeCurrency": "USD",
+        "timeZone": "UTC",
+        "createdAt": "$now"
+      },
+      "years": [],
+      "profiles": [],
+      "classes": [],
+      "students": [],
+      "deliveries": [
+        {
+          "message": {
+            "id": "browser-delivery",
+            "schoolId": "browser-school",
+            "subjectId": "browser-recipient",
+            "recipientKind": "staff",
+            "recipientId": "browser-staff",
+            "eventKey": "incident.recorded",
+            "sourceKey": "browser:delivery",
+            "title": "Browser notification",
+            "body": "Fixture notification",
+            "status": "sent",
+            "sentAt": "$now",
+            "createdAt": "$now",
+            "updatedAt": "$now"
+          }
+        }
+      ]
+    }
+  ],
+  "platform": {
+    "settings": {
+      "revision": 2,
+      "profilePhotoMaxBytes": 1048576,
+      "accountInvitationsEnabled": true,
+      "automaticInvitationsDefault": true,
+      "teacherCodesEnabled": true,
+      "teacherCodesDefault": false,
+      "accountInvitationTtlDays": 14,
+      "sparkEnabled": false,
+      "sparkDefault": true,
+      "creationInvitationTtlDays": 10,
+      "ownershipTransferTtlDays": 5,
+      "creationInvitationsEnabled": true,
+      "initializedAt": "2025-01-01T00:00:00.000Z",
+      "notifyEmail": true,
+      "notifyWhatsapp": false,
+      "notifyPush": true,
+      "notifySms": false
+    },
+    "operators": [],
+    "schools": [
+      {
+        "id": "browser-school",
+        "name": "Browser School",
+        "shortName": "BROWSER",
+        "city": null,
+        "country": "CI",
+        "ownerSubjectId": "fixture-owner",
+        "createdAt": "$now",
+        "revision": 1,
+        "policy": {
+          "automaticInvitations": null,
+          "teacherCodes": true,
+          "active": true,
+          "reason": "",
+          "spark": true,
+          "organizationId": null,
+          "notifications": {
+            "enabled": [
+              "sms",
+              "email"
+            ],
+            "preferred": "sms"
+          }
+        },
+        "onboardingCompleted": true,
+        "onboardingStep": 1,
+        "financeCurrency": "USD",
+        "timeZone": "UTC"
+      }
+    ],
+    "organizations": [],
+    "deliveries": [
+      {
+        "message": {
+          "id": "browser-delivery",
+          "schoolId": "browser-school",
+          "subjectId": "browser-recipient",
+          "recipientKind": "staff",
+          "recipientId": "browser-staff",
+          "eventKey": "incident.recorded",
+          "sourceKey": "browser:delivery",
+          "title": "Browser notification",
+          "body": "Fixture notification",
+          "status": "sent",
+          "sentAt": "$now",
+          "createdAt": "$now",
+          "updatedAt": "$now"
+        }
+      }
+    ]
+  }
+}

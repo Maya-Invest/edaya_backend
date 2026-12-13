@@ -1,58 +1,60 @@
 [workspace]
-members = ["crates/*"]
 resolver = "3"
+members = [
+    "crates/kernel",
+    "crates/core/platform",
+    "crates/core/school",
+    "crates/core/identity",
+    "crates/adapters/http",
+    "crates/adapters/formats",
+    "crates/adapters/sqlite",
+    "crates/adapters/sqlite-native",
+    "crates/adapters/sqlite-do",
+    "apps/cloudflare",
+    "tooling/staging-accounts",
+    "tooling/xtask",
+    "testing/backend",
+]
+
+# The Worker and its Durable Object driver are built together for wasm32.
+default-members = [
+    "crates/kernel",
+    "crates/core/platform",
+    "crates/core/school",
+    "crates/core/identity",
+    "crates/adapters/http",
+    "crates/adapters/formats",
+    "crates/adapters/sqlite",
+    "crates/adapters/sqlite-native",
+    "tooling/staging-accounts",
+    "tooling/xtask",
+    "testing/backend",
+]
 
 [workspace.package]
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
 publish = false
 
 [workspace.dependencies]
-edaya-domain = { path = "crates/domain" }
-edaya-authorization = { path = "crates/authorization" }
-edaya-application = { path = "crates/application" }
-edaya-http = { path = "crates/http" }
-edaya-sqlite = { path = "crates/sqlite" }
+edaya-kernel = { path = "crates/kernel" }
+edaya-platform = { path = "crates/core/platform" }
+edaya-school = { path = "crates/core/school" }
+edaya-identity = { path = "crates/core/identity" }
+edaya-http = { path = "crates/adapters/http" }
+edaya-formats = { path = "crates/adapters/formats" }
+edaya-sqlite = { path = "crates/adapters/sqlite" }
+edaya-sqlite-native = { path = "crates/adapters/sqlite-native" }
+edaya-sqlite-do = { path = "crates/adapters/sqlite-do" }
+
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+ring = { version = "0.17", default-features = false, features = ["alloc", "wasm32_unknown_unknown_js"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-chrono = { version = "0.4", default-features = false, features = ["std","serde"] }
-
-[package]
-name = "edaya-backend-rust"
-version = "0.1.0"
-edition.workspace = true
-rust-version.workspace = true
-publish.workspace = true
-
-[lib]
-crate-type = ["cdylib", "rlib"]
-
-[features]
-local-fixtures = ["edaya-identity/local-fixtures", "edaya-sqlite/local-fixtures"]
-staging-seed = ["edaya-sqlite/demo-history"]
-
-[dependencies]
-edaya-identity = { path = "crates/identity" }
-edaya-formats = { path = "crates/formats" }
-base64 = "0.22"
-scraper = { version = "0.24",default-features=false }
-ring = {version = "0.17", default-features=false, features=["alloc","wasm32_unknown_unknown_js"]}
-edaya-application.workspace = true
-edaya-domain.workspace = true
-edaya-http.workspace = true
-edaya-sqlite.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-chrono.workspace = true
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = "=0.9.0"
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-futures-util = "0.3"
-
-[dev-dependencies]
-rusqlite = { version = "0.44", features = ["bundled"] }
 
 [profile.release]
 lto = true

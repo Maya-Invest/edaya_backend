@@ -37,7 +37,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           EDAYA_STAGING_DEMO: ${{ !inputs.dry_run && github.ref == 'refs/heads/staging' && secrets.EDAYA_STAGING_DEMO || '' }}
           WRANGLER_SEND_METRICS: 'false'
-        run: python3 scripts/ci.py maintenance
+        run: cargo xtask ci maintenance
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
