@@ -100,7 +100,16 @@ export async function runSeed(service, command) {
 
 async function main() {
   validateTarget()
-  const command = options(process.argv.slice(2))
+  let accounts
+  if (process.env.EDAYA_STAGING_DEMO) {
+    try {
+      accounts = JSON.parse(process.env.EDAYA_STAGING_DEMO)
+    } catch {
+      throw Error('Invalid staging demo account mapping')
+    }
+    delete process.env.EDAYA_STAGING_DEMO
+  }
+  const command = options(process.argv.slice(2), accounts)
   const { getPlatformProxy } = await import('wrangler')
   const proxy = await getPlatformProxy({
     configPath,

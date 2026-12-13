@@ -1,0 +1,49 @@
+name: Rust backend setup
+description: Verify the source revision and install pinned build tools
+inputs:
+  source_sha:
+    description: Immutable source commit
+    required: true
+  mode:
+    description: native, build or runtime
+    default: native
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        EXPECTED_SHA: ${{ inputs.source_sha }}
+      run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      with:
+        node-version: '22'
+        package-manager-cache: false
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      with:
+        bun-version: 1.4.4
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          ~/.bun/install/cache
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: ${{ runner.os }}-${{ runner.arch }}-deps-${{ inputs.mode }}-${{ hashFiles('Cargo.lock', 'bun.lock', '.github/actions/setup/action.yml') }}
+    - shell: bash
+      run: bun install --frozen-lockfile --ignore-scripts
+    - if: inputs.mode != 'runtime'
+      shell: bash
+      run: |
+        rustup toolchain install 1.92.0 --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
+        echo 'RUSTUP_TOOLCHAIN=1.92.0' >> "$GITHUB_ENV"
+    - if: inputs.mode == 'build'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cargo/bin/worker-build
+        key: ${{ runner.os }}-${{ runner.arch }}-worker-build-0.9.0-rust-1.92.0
+    - if: inputs.mode == 'build'
+      shell: bash
+      run: |
+        if [[ "$(worker-build --version 2>/dev/null || true)" != "0.9.0" ]]; then
+          cargo install --locked --version 0.9.0 worker-build
+        fi
+        test "$(worker-build --version)" = "0.9.0"

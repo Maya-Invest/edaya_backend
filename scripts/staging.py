@@ -32,31 +32,40 @@ def settings(path):
                                 if not line.lstrip().startswith("//")))
 
 
-def config():
-    cfg = settings(ROOT / "wrangler.staging.jsonc")
-    require(cfg["name"] == "edaya-staging-rs" and cfg["routes"] == [
-        {"pattern": URL[8:], "custom_domain": True}], "Unexpected staging Worker or route")
+def config(target="staging"):
+    require(target in ("staging", "production"), "Unknown Worker target")
+    cfg = settings(ROOT / f"wrangler.{target}.jsonc")
+    staging = target == "staging"
+    url = URL if staging else "https://api-rs.edayaplus.com"
+    bucket = f"edaya-{target}"
+    require(cfg["name"] == f"edaya-{target}-rs" and cfg["routes"] == [
+        {"pattern": url[8:], "custom_domain": True}], "Unexpected Worker or route")
+    command = "bun run staging:build" if staging else "worker-build --release --no-opt . --locked"
     require(not cfg["workers_dev"] and not cfg["preview_urls"] and
-            cfg["build"]["command"] == "bun run staging:build" and
-            cfg["main"] == "staging/index.js", "Unexpected release entrypoint or build")
-    require(settings(ROOT / "package.json")["scripts"]["staging:build"] ==
-            "worker-build --release --no-opt . --features staging-seed --locked",
-            "Staging must only enable the staging-seed feature")
+            cfg["build"] == {"command": command} and
+            cfg["main"] == ("staging/index.js" if staging else "build/index.js"),
+            "Unexpected release entrypoint or build")
+    if staging:
+        require(settings(ROOT / "package.json")["scripts"]["staging:build"] ==
+                "worker-build --release --no-opt . --features staging-seed --locked",
+                "Staging must only enable the staging-seed feature")
+    else:
+        require("staging" not in json.dumps(cfg), "Staging settings in production")
     require(not set(cfg).intersection({"services", "hyperdrive", "queues", "d1_databases", "kv_namespaces"}),
             "Only standalone bindings are allowed")
     objects = {"IDENTITY_DB": "Identity", "PLATFORM": "Platform", "SCHOOLS": "School"}
     require({b["name"]: b["class_name"] for b in cfg["durable_objects"]["bindings"]} == objects and
             set(cfg["migrations"][0]["new_sqlite_classes"]) == set(objects.values()), "Wrong DO bindings")
-    require(cfg["r2_buckets"] == [{"binding": "FILES", "bucket_name": "edaya-staging"}] and
+    require(cfg["r2_buckets"] == [{"binding": "FILES", "bucket_name": bucket}] and
             cfg["browser"] == {"binding": "BROWSER"} and cfg["send_email"] == [{"name":"EMAIL"}],
             "Unexpected staging storage, renderer or email binding")
     values = cfg["vars"]
     require(not set(values).intersection(SHARED | NEW | {FCM, ADMIN, "EDAYA_ACCOUNT_IMPORT", "EDAYA_JWKS"}),
             "Private settings, trust overrides and snapshot pins must stay out of the public config")
-    require(all(values[key] == URL for key in ("EDAYA_ISSUER","EDAYA_AUDIENCE","API_ORIGIN","EDAYA_PUBLIC_ORIGIN"))
+    require(all(values[key] == url for key in ("EDAYA_ISSUER","EDAYA_AUDIENCE","API_ORIGIN","EDAYA_PUBLIC_ORIGIN"))
             and values["EDAYA_ORIGINS"] == values["TRUSTED_ORIGINS"], "Check client origins")
-    require(values["R2_BUCKET_NAME"] == "edaya-staging" and values["AUTH_TERMS_MODE"] == "live"
-            and values["OTP_SMS_ENABLED"] == "false", "Staging policy mismatch")
+    require(values["R2_BUCKET_NAME"] == bucket and values["AUTH_TERMS_MODE"] == "live"
+            and values["OTP_SMS_ENABLED"] == "false", "Worker policy mismatch")
     print("Verified standalone Worker, domain, SQLite objects, R2 and provider bindings")
     return values
 

@@ -1,0 +1,56 @@
+name: Integration tests
+on:
+  workflow_call:
+    inputs:
+      source_ref:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        group: [services, adapters-http, seed-native]
+    env:
+      CI_TARGET: ${{ inputs.target }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          source_sha: ${{ inputs.source_ref }}
+          mode: native
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: build-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .release
+      - name: Run Integration tests
+        env:
+          STAGE: integration-${{ matrix.group }}
+          COMPATIBILITY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+        run: python3 scripts/ci.py "$STAGE"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: stage-integration-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: error
+          path: .ci-evidence/stages/integration-${{ matrix.group }}.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always() && matrix.group == 'adapters-http'
+        with:
+          name: integration-evidence-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: .ci-evidence/

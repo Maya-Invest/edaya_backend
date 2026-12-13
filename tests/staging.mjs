@@ -18,7 +18,9 @@ import {
 } from 'miniflare'
 
 const cfg = JSON.parse(readFileSync('wrangler.staging.jsonc', 'utf8'))
-const folder = resolve('.local/staging-bundle')
+const folder = resolve(
+  process.argv.includes('--release') ? '.release/modules' : '.local/staging-bundle',
+)
 const entry = resolve(folder, 'index.js')
 const script = readFileSync(entry, 'utf8')
 const wasm = script.match(/["']\.\/([\w-]+\.wasm)["']/)?.[1]

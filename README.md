@@ -33,6 +33,8 @@ Request an email code in the app. The local test mailbox writes codes to `.local
 
 ## Run checks
 
+See [Rust Worker CI and releases](CI.md) for branch checks, PR validation, deployment environments and guarded staging maintenance.
+
 Use Rust 1.92 or later with rustfmt, Clippy and the wasm32-unknown-unknown target. The native tests and architecture checks run without a Cloudflare account or a sibling checkout.
 
 ```sh
