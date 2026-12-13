@@ -17,6 +17,7 @@ pub use handlers::{
     notifications::messaging,
     onboarding::{link, setup as onboarding},
     platform::{self, support},
+    timetable::generation as timetable_generation,
 };
 pub use request::SchoolRequest;
 pub use response::response;

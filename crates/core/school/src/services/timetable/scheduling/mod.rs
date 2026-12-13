@@ -28,7 +28,7 @@ mod generation;
 mod resources;
 mod schedules;
 
-pub use generation::{Workspace, generate, space, workspace};
+pub use generation::{Generation, Workspace, generate, prepare_generation, space, workspace};
 pub use resources::{
     absence, absences, allocate, allocations, delete_absence, delete_allocation, delete_resource,
     resource, resources,

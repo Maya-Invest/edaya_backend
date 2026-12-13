@@ -114,6 +114,26 @@ impl Demand {
         })
     }
 }
+struct OptionsForSubject<'a> {
+    demand: &'a Demand,
+    blocks: Vec<&'a [Cell]>,
+    remaining: usize,
+    priority: f64,
+}
+
+impl OptionsForSubject<'_> {
+    fn capacity(&self) -> f64 {
+        let starts = self
+            .blocks
+            .iter()
+            .copied()
+            .flatten()
+            .map(|cell| cell.starts_at)
+            .collect::<HashSet<_>>();
+        starts.len() as f64 / self.remaining as f64
+    }
+}
+
 pub(super) fn solve(
     demands: &[&Demand],
     cells: &[Cell],
@@ -121,49 +141,70 @@ pub(super) fn solve(
     settings: &Settings,
     attempt: Option<u32>,
 ) -> Vec<Placement> {
-    if cells.is_empty() {
+    let Some(first) = cells.first() else {
         return vec![];
-    }
-    let week = cells[0].week_key;
-    let mut subjects = demands.to_vec();
-    let options =
-        |d: &Demand, t: &Occupancy| candidates(cells, d, t, settings, attempt.unwrap_or_default());
-    subjects.sort_by_cached_key(|d| {
-        (
-            options(d, table).len(),
-            std::cmp::Reverse(d.count),
-            d.id.as_str().to_string(),
-        )
-    });
-    let mut out = vec![];
-    while !subjects.is_empty() {
-        if attempt.is_some() {
-            let capacity = |d: &Demand| {
-                let n = options(d, table)
-                    .into_iter()
-                    .flatten()
-                    .map(|v| v.starts_at)
-                    .collect::<HashSet<_>>()
-                    .len();
-                n as f64 / d.count.saturating_sub(table.placed(d, week)).max(1) as f64
-            };
-            subjects.sort_by(|a, b| {
-                capacity(a)
-                    .total_cmp(&capacity(b))
-                    .then_with(|| b.count.cmp(&a.count))
-                    .then_with(|| a.id.as_str().cmp(b.id.as_str()))
-            });
+    };
+    let mut subjects = vec![];
+    for &demand in demands {
+        let remaining = demand
+            .count
+            .saturating_sub(table.placed(demand, first.week_key));
+        if remaining == 0 {
+            continue;
         }
-        let d = subjects.remove(0);
-        let mut remaining = d.count.saturating_sub(table.placed(d, week));
-        let mut blocks = options(d, table);
+        let blocks = candidates(cells, demand, table, settings, attempt.unwrap_or_default());
+        let mut subject = OptionsForSubject {
+            demand,
+            remaining,
+            priority: blocks.len() as f64,
+            blocks,
+        };
+        if attempt.is_some() {
+            subject.priority = subject.capacity();
+        }
+        subjects.push(subject);
+    }
+    let mut out = vec![];
+    // During school repair priority changes with capacity. Each subject occurs
+    // once, so only its class and shared teachers can lose options as we place it.
+    while let Some((index, _)) = subjects.iter().enumerate().min_by(|(_, a), (_, b)| {
+        a.priority
+            .total_cmp(&b.priority)
+            .then_with(|| b.demand.count.cmp(&a.demand.count))
+            .then_with(|| a.demand.id.as_str().cmp(b.demand.id.as_str()))
+    }) {
+        let OptionsForSubject {
+            demand,
+            mut blocks,
+            mut remaining,
+            ..
+        } = subjects.swap_remove(index);
+        let before = out.len();
         while let Some(block) = choose(&blocks, remaining, settings) {
-            out.push(d.place(block, table));
+            out.push(demand.place(block, table));
             remaining -= block.len();
             if remaining == 0 {
                 break;
             }
             blocks.retain(|v| compatible(v, block, settings.gap))
+        }
+        if before == out.len() {
+            continue;
+        }
+        for other in &mut subjects {
+            if other.demand.group == demand.group
+                || demand
+                    .teachers
+                    .iter()
+                    .any(|t| other.demand.teachers.contains(t))
+            {
+                other
+                    .blocks
+                    .retain(|b| out[before..].iter().all(|p| compatible(b, &p.cells, 0)));
+                if attempt.is_some() {
+                    other.priority = other.capacity();
+                }
+            }
         }
     }
     out

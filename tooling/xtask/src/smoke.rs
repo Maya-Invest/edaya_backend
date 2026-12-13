@@ -166,6 +166,84 @@ impl Suite {
         auth.as_object_mut().unwrap().remove("x-edaya-client");
         Ok(auth)
     }
+    fn demo_timetable(&self, headers: &V) -> Result<()> {
+        let mut command = json!({"academicYearId":"2025-ci",
+            "startDate":"2026-09-14","endDate":"2027-07-09",
+            "options":{"enforceWorkloadFulfillment":false}});
+        let mut previous = None;
+        for action in ["generate", "regenerate"] {
+            let start = std::time::Instant::now();
+            let school = self
+                .http(
+                    "/core/commands/generate-school-timetable",
+                    command.clone(),
+                    headers.clone(),
+                    200,
+                )?
+                .data;
+            let groups = array(&school["classGroups"])?;
+            let count: usize = groups
+                .iter()
+                .filter_map(|g| g["sessions"].as_array())
+                .map(Vec::len)
+                .sum();
+            ensure!(
+                groups.len() == 5 && count > 1000 && school.get("revision").is_none(),
+                "Expected a full school timetable"
+            );
+            let first_id = strval(&groups[0]["sessions"][0]["id"])?;
+            if let Some((size, id)) = previous {
+                ensure!(
+                    size == count && first_id != id,
+                    "School regeneration did not replace the full plan"
+                );
+            }
+            previous = Some((count, first_id.to_owned()));
+            println!(
+                "Time to {action} {count} sessions was {:?}",
+                start.elapsed()
+            );
+        }
+        command["classGroupId"] = json!("ci-6a");
+        command["startDate"] = json!("2027-03-01");
+        command["endDate"] = json!("2027-03-05");
+        let class = self
+            .http(
+                "/core/commands/generate-class-group-timetable",
+                command.clone(),
+                headers.clone(),
+                200,
+            )?
+            .data;
+        let sessions = array(&class["sessions"])?;
+        ensure!(
+            !sessions.is_empty() && sessions.len() == array(&class["placements"])?.len(),
+            "Expected a class timetable"
+        );
+        let days = json!({
+            "classGroupId": command["classGroupId"],
+            "startDate": command["startDate"],
+            "endDate": command["endDate"]
+        });
+        let read = self
+            .http(
+                "/core/queries/get-class-group-timetable",
+                days,
+                headers.clone(),
+                200,
+            )?
+            .data;
+        let events = array(&read["events"])?;
+        ensure!(
+            sessions
+                .iter()
+                .all(|s| events.iter().any(|e| e["lessonSessionId"] == s["id"])),
+            "Generated sessions missing from timetable"
+        );
+        self.http("/timetable/commit", json!({}), headers.clone(), 404)?;
+        Ok(())
+    }
+
     fn demo_imports(&self, headers: &V) -> Result<()> {
         let call = |action: &str, input| -> Result<V> {
             Ok(self
@@ -360,6 +438,7 @@ impl Suite {
                 if *kind == "staff" {
                     if pass == 0 {
                         self.demo_imports(&h)?;
+                        self.demo_timetable(&h)?;
                     }
                     let templates = self
                         .http(

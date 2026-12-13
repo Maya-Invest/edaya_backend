@@ -161,7 +161,7 @@ pub struct ClassSubject {
     pub created_at: Instant,
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Program {
     pub subjects: Vec<Subject>,
     pub offerings: Vec<ClassSubject>,

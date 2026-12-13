@@ -5,6 +5,9 @@ use edaya_school::domain::{
 };
 use edaya_school::ports::timetable::Scheduling;
 
+// Keep each SQL binding small and amortize the Wasm/SQLite boundary.
+const BATCH: usize = 256;
+
 impl<D: Sql> Scheduling for Store<D> {
     fn lessons_between(&self, start: Instant, end: Instant) -> Result<Vec<LessonSession>> {
         // An ID-ordered scan walks the entire archive. Seek past completed
@@ -25,7 +28,9 @@ impl<D: Sql> Scheduling for Store<D> {
         )
     }
     fn protected_sessions(&self, ids: &[LessonId]) -> Result<Vec<LessonId>> {
-        self.query("SELECT json_quote(value) AS doc FROM json_each(?1) AS candidate WHERE
+        let mut protected = vec![];
+        for chunk in ids.chunks(BATCH) {
+            protected.extend(self.query::<LessonId>("SELECT json_quote(value) AS doc FROM json_each(?1) AS candidate WHERE
            EXISTS(SELECT 1 FROM attendance_sheets WHERE doc->>'$.lessonSessionId'=candidate.value)
         OR EXISTS(SELECT 1 FROM class_subject_progress WHERE lesson=candidate.value)
         OR EXISTS(SELECT 1 FROM assessment_events WHERE doc->>'$.lessonSessionId'=candidate.value)
@@ -33,10 +38,24 @@ impl<D: Sql> Scheduling for Store<D> {
         OR EXISTS(SELECT 1 FROM staff_assignments WHERE lesson=candidate.value)
         OR EXISTS(SELECT 1 FROM resource_allocations WHERE lesson=candidate.value)
         OR EXISTS(SELECT 1 FROM teacher_workflow_states WHERE target=candidate.value)
-        OR EXISTS(SELECT 1 FROM teacher_corrections WHERE target=candidate.value OR doc->>'$.lessonSessionId'=candidate.value OR snapshot->>'$.lessonSessionId'=candidate.value)",&[&encode(&ids)?])
+        OR EXISTS(SELECT 1 FROM teacher_corrections WHERE target=candidate.value OR doc->>'$.lessonSessionId'=candidate.value OR snapshot->>'$.lessonSessionId'=candidate.value)",&[&encode(&chunk)?])?);
+        }
+        Ok(protected)
     }
     fn discard_generated(&self, ids: &[LessonId]) -> Result<()> {
-        self.0.execute("DELETE FROM lessons WHERE id IN (SELECT value FROM json_each(?)) AND doc->>'$.timetableGenerated'=1 AND doc->>'$.status'='pending' AND doc->>'$.isException'=0",&[&encode(&ids)?])
+        for chunk in ids.chunks(BATCH) {
+            self.0.execute("DELETE FROM lessons WHERE id IN (SELECT value FROM json_each(?)) AND doc->>'$.timetableGenerated'=1 AND doc->>'$.status'='pending' AND doc->>'$.isException'=0",&[&encode(&chunk)?])?;
+        }
+        Ok(())
+    }
+    fn insert_generated(&self, rows: &[&LessonSession]) -> Result<()> {
+        for chunk in rows.chunks(BATCH) {
+            self.0.execute(
+                "INSERT INTO lessons(doc) SELECT value FROM json_each(?)",
+                &[&encode(&chunk)?],
+            )?;
+        }
+        Ok(())
     }
     fn schedules(&self) -> Result<Vec<Schedule>> {
         self.query("SELECT doc FROM schedules ORDER BY id", &[])

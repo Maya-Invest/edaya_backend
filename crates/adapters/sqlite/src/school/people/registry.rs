@@ -51,7 +51,7 @@ impl<D: Sql> Registry for Store<D> {
             &[&key,p.actor_id.as_str(),id,&now.to_rfc3339_opts(chrono::SecondsFormat::Millis,true)])
     }
     fn generate_id(&self) -> String {
-        uuid::Uuid::new_v4().to_string()
+        crate::generate_id()
     }
     fn registered_student(&self, id: &StudentId) -> Result<Option<Student>> {
         Ok(self

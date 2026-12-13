@@ -32,6 +32,7 @@ mod routing;
 mod school;
 mod support;
 mod terms;
+mod timetable;
 
 use edaya_sqlite_do::Driver;
 pub use identity::Identity;
@@ -90,11 +91,15 @@ fn header(req: &Request, key: &str) -> Option<String> {
 }
 
 async fn internal(stub: worker::Stub, payload: String) -> Result<Response> {
+    internal_at(stub, "/dispatch", payload).await
+}
+
+async fn internal_at(stub: worker::Stub, path: &str, payload: String) -> Result<Response> {
     let mut init = RequestInit::new();
     init.with_method(Method::Post)
         .with_body(Some(payload.into()));
     stub.fetch_with_request(Request::new_with_init(
-        "https://edaya.internal/dispatch",
+        &format!("https://edaya.internal{path}"),
         &init,
     )?)
     .await

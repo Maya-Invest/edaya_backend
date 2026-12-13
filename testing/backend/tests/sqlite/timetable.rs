@@ -149,3 +149,184 @@ fn recurring_schedules_skip_closures_and_keep_cancelled_exceptions() {
             .any(|v| v["id"] == "weekly:2027-03-08")
     );
 }
+
+#[test]
+fn crowded_school_week_preserves_shared_teacher_and_reports_shortfalls() {
+    let mut db = school();
+    for day in ["monday", "tuesday", "wednesday", "thursday"] {
+        for hour in 8..12 {
+            if day == "monday" && hour == 8 {
+                continue;
+            }
+            db.execute("INSERT INTO period_definitions(doc) SELECT json_set(doc,'$.id',?1,'$.dayOfWeek',?2,'$.startTime',?3,'$.endTime',?4,'$.order',?5) FROM period_definitions WHERE id='pd1'",
+                rusqlite::params![format!("{day}-{hour}"),day,format!("{hour:02}:00"),format!("{:02}:00",hour+1),hour]).unwrap();
+        }
+    }
+    for n in 1..5 {
+        db.execute("INSERT INTO subjects(doc) SELECT json_set(doc,'$.id',?1) FROM subjects WHERE id='literature'",[format!("subject-{n}")]).unwrap();
+    }
+    for id in ["a", "d", "e", "f", "g", "h", "i", "j", "k", "l"] {
+        if id != "a" {
+            copy_class(&db, id, id);
+            db.execute("INSERT INTO class_subjects(doc) SELECT json_set(doc,'$.id','literature-'||?1,'$.classGroupId',?1) FROM class_subjects WHERE id='literature-a'",[id]).unwrap();
+            db.execute("INSERT INTO teacher_assignments(doc) SELECT json_set(doc,'$.id','lit-'||?1,'$.classSubjectId','literature-'||?1) FROM teacher_assignments WHERE id='lit-a'",[id]).unwrap();
+        }
+        for n in 1..5 {
+            db.execute("INSERT INTO class_subjects(doc) SELECT json_set(doc,'$.id',?1||'-'||?2,'$.classGroupId',?2,'$.subjectId',?1) FROM class_subjects WHERE id='literature-a'",[&format!("subject-{n}"),id]).unwrap();
+        }
+    }
+    let request = json!({"academicYearId":"y1","startDate":"2027-03-01","endDate":"2027-03-05",
+        "options":{"allowUnassignedTeacherPlacements":true,"enforceWorkloadFulfillment":false}});
+    let schedule = post(&mut db, "commands/generate-school-timetable", request).unwrap();
+    let groups = schedule["classGroups"].as_array().unwrap();
+    assert_eq!(groups.len(), 10);
+    let mut occupied = std::collections::HashSet::new();
+    for group in groups {
+        let rows = group["sessions"].as_array().unwrap();
+        assert!(!group["unmetWorkloads"].as_array().unwrap().is_empty());
+        assert_eq!(rows.len(), 16);
+        for row in rows {
+            if row["timetableTeacherIds"] == json!(["teacher-id"]) {
+                assert!(occupied.insert(row["startsAt"].as_str().unwrap()));
+            }
+        }
+    }
+    assert_eq!(occupied.len(), 16);
+}
+
+#[test]
+fn worker_plan_rechecks_access_and_rejects_stale_replacements() -> Result<()> {
+    use edaya_http::timetable_generation::{Snapshot, commit, prepare};
+    let db = school();
+    let platform = platform_db();
+    let platform = edaya_sqlite::platform::PlatformStore::new(Native(&platform));
+    let school = SchoolId::new("eden")?;
+    let store = Store::open(Native(&db), &school)?;
+    let at = "2026-09-01T08:30:00Z".parse().unwrap();
+    let request = || -> Result<SchoolRequest> {
+        Ok(SchoolRequest {
+            policy: Some(Box::new(edaya_platform::services::capabilities(
+                &platform, &school,
+            )?)),
+            school: school.clone(),
+            principal: Principal {
+                subject: SubjectId::new("owner")?,
+                assurance: Assurance::Verified,
+                teacher_scope: None,
+            },
+            actor: Some(ActorId::new("staff-id")?),
+            kind: Some(Kind::Staff),
+            year: Some(YearId::new("y1")?),
+            method: "POST".into(),
+            path: "/core/commands/generate-class-group-timetable".into(),
+            body: json!({"academicYearId":"y1","classGroupId":"a",
+                "startDate":"2027-03-01T00:00:00Z","endDate":"2027-03-08",
+                "options":{"preferredPeriodDefinitionIds":["pd2","pd1"]},
+                "placementParameters":{"periodsPerWeekByClassSubjectId":{"literature-a":1,"other":3}}}),
+        })
+    };
+    let snapshot = || -> Result<Snapshot> {
+        let data = prepare(&store, request()?, at)?;
+        Ok(serde_json::from_slice(&serde_json::to_vec(&data).unwrap()).unwrap())
+    };
+    let plan = snapshot()?;
+    let lessons: Vec<_> = plan
+        .input
+        .plan(at, edaya_sqlite::generate_id)?
+        .class_groups
+        .into_iter()
+        .map(|c| c.sessions)
+        .collect();
+    let count = || {
+        db.query_row(
+            "SELECT count(*) FROM lessons WHERE doc->>'$.timetableGenerated'=1",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(count(), 0);
+    let mut suspended = request()?;
+    suspended.policy.as_mut().unwrap().active = false;
+    assert_eq!(
+        commit(&store, suspended, at, &plan.revision, &lessons),
+        Err(Error::Suspended)
+    );
+    let mut invalid = request()?;
+    invalid.actor = Some(ActorId::new("other")?);
+    assert_eq!(
+        commit(&store, invalid, at, &plan.revision, &lessons),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(count(), 0);
+    let tx = db.unchecked_transaction().unwrap();
+    commit(
+        &Store::open(Native(&tx), &school)?,
+        request()?,
+        at,
+        &plan.revision,
+        &lessons,
+    )?;
+    tx.commit().unwrap();
+    assert_eq!(count(), 2);
+
+    // A second solver that started from the same snapshot cannot win a second time.
+    assert!(matches!(
+        commit(&store, request()?, at, &plan.revision, &lessons),
+        Err(Error::Conflict("TIMETABLE_INPUT_CHANGED", _))
+    ));
+    let replacement = snapshot()?;
+    assert!(replacement.input.lessons.is_empty());
+    db.execute(
+        "UPDATE lessons SET doc=json_set(doc,'$.displayLabel','Edited') WHERE id=?",
+        [lessons[0][0].id.as_str()],
+    )
+    .unwrap();
+    assert!(matches!(
+        commit(&store, request()?, at, &replacement.revision, &lessons),
+        Err(Error::Conflict("TIMETABLE_INPUT_CHANGED", _))
+    ));
+    let replacement = snapshot()?;
+    db.execute("INSERT INTO teacher_workflow_states(doc) VALUES(json_object('workflow','lesson','targetId',?))",
+        [lessons[0][0].id.as_str()]).unwrap();
+    assert!(matches!(
+        commit(&store, request()?, at, &replacement.revision, &lessons),
+        Err(Error::Conflict("TIMETABLE_INPUT_CHANGED", _))
+    ));
+    assert_eq!(snapshot()?.input.lessons[0].display_label, "Edited");
+    assert_eq!(count(), 2);
+    Ok(())
+}
+
+#[test]
+fn generation_rolls_back_previous_batches_on_late_storage_failure() {
+    let mut db = school();
+    for hour in 9..14 {
+        db.execute("INSERT INTO period_definitions(doc) SELECT json_set(doc,'$.id',?1,'$.startTime',?2,'$.endTime',?3,'$.order',?4) FROM period_definitions WHERE id='pd1'",
+            rusqlite::params![format!("pd-{hour}"),format!("{hour:02}:00"),format!("{:02}:00",hour+1),hour]).unwrap();
+    }
+    let request = json!({"academicYearId":"y1","classGroupId":"a","startDate":"2026-09-01","endDate":"2027-08-31",
+        "options":{"generationMode":"free","minDayGapSameSubject":0},
+        "placementParameters":{"periodsPerWeekByClassSubjectId":{"literature-a":6}}});
+    let path = "commands/generate-class-group-timetable";
+    let original = post(&mut db, path, request.clone()).unwrap();
+    assert!(original["sessions"].as_array().unwrap().len() > 256);
+    db.execute_batch(
+        "CREATE TRIGGER reject_second_batch BEFORE INSERT ON lessons
+        WHEN (SELECT count(*) FROM lessons WHERE doc->>'$.timetableGenerated'=1) >= 256
+        BEGIN SELECT RAISE(ABORT,'late conflict'); END;",
+    )
+    .unwrap();
+    assert_eq!(post(&mut db, path, request), Err(Error::Storage));
+    let restored: String = db.query_row("SELECT json_group_array(id ORDER BY doc->>'$.startsAt') FROM lessons WHERE doc->>'$.timetableGenerated'=1",[],|r| r.get(0)).unwrap();
+    let ids: Vec<_> = original["sessions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| &row["id"])
+        .collect();
+    assert_eq!(
+        serde_json::from_str::<Value>(&restored).unwrap(),
+        json!(ids)
+    );
+}

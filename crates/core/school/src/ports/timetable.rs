@@ -23,6 +23,7 @@ pub trait Scheduling: Curriculum + SchoolLife {
     fn assessments_between(&self, start: Instant, end: Instant) -> Result<Vec<Sheet>>;
     fn protected_sessions(&self, ids: &[LessonId]) -> Result<Vec<LessonId>>;
     fn discard_generated(&self, ids: &[LessonId]) -> Result<()>;
+    fn insert_generated(&self, rows: &[&LessonSession]) -> Result<()>;
     fn schedules(&self) -> Result<Vec<Schedule>>;
     fn schedule(&self, id: &str) -> Result<Option<Schedule>>;
     fn save_schedule(&self, v: &Schedule) -> Result<()>;

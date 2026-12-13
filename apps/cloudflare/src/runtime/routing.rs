@@ -196,6 +196,22 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
     }))
 }
 
+pub(super) async fn load_policy(env: &Env, req: &mut SchoolRequest) -> Result<()> {
+    let lookup = PlatformRequest {
+        method: "GET".into(),
+        path: "internal-school-policy".into(),
+        principal: req.principal.clone(),
+        body: serde_json::to_value(&req.school)?,
+    };
+    let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let mut context = internal(platform, serde_json::to_string(&lookup)?).await?;
+    if context.status_code() != 200 {
+        return Err(worker::Error::RustError("School policy unavailable".into()));
+    }
+    req.policy = Some(context.json().await?);
+    Ok(())
+}
+
 pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
     // Existing web clients gate login on a successful GET /reference.
     if req.method() == Method::Get && req.path() == "/reference" {
@@ -253,18 +269,10 @@ pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
         }
         Target::Discover(principal) => return discover(env, principal).await,
         Target::School(mut req) => {
-            let lookup = PlatformRequest {
-                method: "GET".into(),
-                path: "internal-school-policy".into(),
-                principal: req.principal.clone(),
-                body: serde_json::to_value(&req.school)?,
-            };
-            let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
-            let mut context = internal(platform, serde_json::to_string(&lookup)?).await?;
-            if context.status_code() != 200 {
-                return reply(Err(Error::Storage));
+            load_policy(env, &mut req).await?;
+            if edaya_http::timetable_generation::accepts(&req.method, &req.path) {
+                return timetable::generate(env, req).await;
             }
-            req.policy = Some(context.json().await?);
             if req.method == "POST" && req.path.starts_with("/core/imports/") {
                 return imports::handle(env, req).await;
             }

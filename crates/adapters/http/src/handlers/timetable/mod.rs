@@ -1,3 +1,4 @@
+pub mod generation;
 pub(crate) mod scheduling;
 pub(crate) mod student;
 

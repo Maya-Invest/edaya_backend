@@ -9,6 +9,7 @@ pub(super) struct Demand {
     pub(super) min: usize,
     pub(super) max: usize,
 }
+#[derive(Serialize, Deserialize)]
 pub struct Input {
     pub grid: Grid,
     pub settings: Settings,
@@ -16,7 +17,7 @@ pub struct Input {
     pub groups: Vec<Class>,
     pub program: Program,
     pub assignments: Vec<Assignment>,
-    pub teachers: Vec<Teacher>,
+    pub active_teachers: Vec<ActorId>,
     pub absences: Vec<Absence>,
     pub lessons: Vec<LessonSession>,
     pub assessments: Vec<assessments::Sheet>,
@@ -46,9 +47,7 @@ impl Input {
                         && matches!(&a.teaching,Teaching::Homeroom{class_group_id} if *class_group_id==c.id)
                         && a.starts_at.is_none_or(|v| v <= start)
                         && a.ends_at.is_none_or(|v| v >= end)
-                        && self.teachers.iter().any(|v| {
-                            v.id == a.teacher_id && v.is_active && v.school_id == c.school_id
-                        })
+                        && self.active_teachers.contains(&a.teacher_id)
                         && !teachers.contains(&a.teacher_id)
                     {
                         teachers.push(a.teacher_id.clone())

@@ -31,7 +31,13 @@ impl DurableObject for School {
         if req.path() == "/demo" {
             return demo::school(self, req).await;
         }
-        let input: SchoolRequest = req.json().await?;
+        let (input, commit) = if req.path() == timetable::COMMIT {
+            // Avoid constructing a second object graph in JS for large schools.
+            let batch: timetable::Commit = serde_json::from_slice(&req.bytes().await?)?;
+            (batch.request, Some((batch.revision, batch.sessions)))
+        } else {
+            (req.json::<SchoolRequest>().await?, None)
+        };
         if input.policy.is_none()
             && !matches!(
                 input.path.as_str(),
@@ -57,6 +63,23 @@ impl DurableObject for School {
         }
         #[cfg(feature = "local-fixtures")]
         let fixtures = self.env.var("EDAYA_FIXTURES").ok().map(|v| v.to_string());
+        if req.path() == timetable::PREPARE {
+            let snapshot = edaya_sqlite_do::transaction(&self.state, move |db| {
+                #[cfg(feature = "local-fixtures")]
+                initialize_fixture(&db, &input.school, fixtures)?;
+                let repo = Store::open(db, &input.school)?;
+                edaya_http::timetable_generation::prepare(&repo, input, now())
+            })
+            .await;
+            return match snapshot {
+                Ok(data) => Response::from_json(&data),
+                Err(error) => reply(Err(error)),
+            };
+        }
+        if edaya_http::timetable_generation::accepts(&input.method, &input.path) != commit.is_some()
+        {
+            return reply(Err(Error::Forbidden));
+        }
         let secret = self
             .env
             .secret("EDAYA_INVITATION_SECRET")
@@ -127,17 +150,7 @@ impl DurableObject for School {
             input.path.starts_with("/core/") && input.path != "/core/authorization/profiles";
         let response = transact(&self.state, move |db| {
             #[cfg(feature = "local-fixtures")]
-            if let Some(raw) = fixtures
-                && db
-                    .documents("SELECT school_id AS doc FROM school", &[])?
-                    .is_empty()
-            {
-                let schools: Vec<edaya_sqlite::InitialSchool> =
-                    serde_json::from_str(&raw).map_err(|_| Error::Storage)?;
-                if let Some(seed) = schools.iter().find(|s| s.school.id == input.school) {
-                    seed.initialize(&db)?;
-                }
-            }
+            initialize_fixture(&db, &input.school, fixtures)?;
             if input.path == "internal-provision" {
                 let repo = Store::for_setup(db, &input.school)?;
                 return edaya_http::onboarding::setup(&repo, input, secret.as_deref(), email, now);
@@ -215,7 +228,12 @@ impl DurableObject for School {
                 return edaya_http::link::internal(&repo, input, secret.as_deref(), now());
             }
             let at = now();
-            let result = edaya_http::with_delivery(&repo, input, at, secret.as_deref(), methods)?;
+            let result = if let Some((revision, sessions)) = commit {
+                edaya_http::timetable_generation::commit(&repo, input, at, &revision, &sessions)?;
+                Value::Null
+            } else {
+                edaya_http::with_delivery(&repo, input, at, secret.as_deref(), methods)?
+            };
             if usage {
                 repo.seen(at)?;
             }
@@ -341,4 +359,24 @@ async fn advance_billing(state: &State, id: &SchoolId) -> Result<bool> {
         .await?;
     }
     Ok(true)
+}
+
+#[cfg(feature = "local-fixtures")]
+fn initialize_fixture(
+    db: &Driver,
+    school: &SchoolId,
+    fixtures: Option<String>,
+) -> domain::Result<()> {
+    if let Some(raw) = fixtures
+        && db
+            .documents("SELECT school_id AS doc FROM school", &[])?
+            .is_empty()
+    {
+        let schools: Vec<edaya_sqlite::InitialSchool> =
+            serde_json::from_str(&raw).map_err(|_| Error::Storage)?;
+        if let Some(seed) = schools.iter().find(|s| s.school.id == *school) {
+            seed.initialize(db)?;
+        }
+    }
+    Ok(())
 }

@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::HashSet;
 
 pub struct Workspace {
     pub base: curriculum::Workspace,
@@ -138,6 +139,66 @@ pub fn generate(
     q: planning::Generate,
     at: Instant,
 ) -> Result<planning::Timetable> {
+    let generation = prepare_generation(repo, a, q)?;
+    let result = generation.input.plan(at, || repo.generate_id())?;
+    generation.apply(
+        repo,
+        result.class_groups.iter().map(|g| g.sessions.as_slice()),
+    )?;
+    Ok(result)
+}
+
+/// The revision must cover the old rows too, including edits to lessons
+/// that would still be eligible for replacement.
+#[derive(serde::Serialize)]
+pub struct Generation {
+    pub input: planning::Input,
+    replace: Vec<LessonSession>,
+}
+
+impl Generation {
+    /// The caller verifies the revision and applies the replacement in one transaction.
+    pub fn apply<'a>(
+        &self,
+        repo: &impl Scheduling,
+        groups: impl IntoIterator<Item = &'a [LessonSession]>,
+    ) -> Result<()> {
+        let mut groups = groups.into_iter();
+        let (start, end) = self.input.command.dates().utc()?;
+        let mut rows = vec![];
+        for class in &self.input.groups {
+            let sessions = groups.next().ok_or(Error::Storage)?;
+            for row in sessions {
+                if row.school_id != class.school_id
+                    || row.class_group_id != class.id
+                    || !row.timetable_generated
+                    || row.status != Status::Pending
+                    || row.is_exception
+                    || row.starts_at < start
+                    || row.ends_at > end
+                    || row.starts_at >= row.ends_at
+                {
+                    return Err(Error::Storage);
+                }
+                rows.push(row);
+            }
+        }
+        if groups.next().is_some() {
+            return Err(Error::Storage);
+        }
+        if !self.replace.is_empty() {
+            let ids: Vec<_> = self.replace.iter().map(|v| v.id.clone()).collect();
+            repo.discard_generated(&ids)?;
+        }
+        repo.insert_generated(&rows)
+    }
+}
+
+pub fn prepare_generation(
+    repo: &impl Scheduling,
+    a: &Actor,
+    q: planning::Generate,
+) -> Result<Generation> {
     let school = repo.school_info()?;
     a.require_staff(&school.id)?;
     let settings = q.settings(&school)?;
@@ -188,12 +249,13 @@ pub fn generate(
         settings.exclude_breaks,
     );
     let (start, end) = q.dates().utc()?;
-    let mut lessons = repo.lessons_between(start, end)?;
-    let mut candidates: Vec<_> = lessons
+    let lessons = repo.lessons_between(start, end)?;
+    let targets: HashSet<_> = groups.iter().map(|c| &c.id).collect();
+    let candidates: Vec<_> = lessons
         .iter()
         .filter(|v| {
             v.school_id == school.id
-                && groups.iter().any(|c| c.id == v.class_group_id)
+                && targets.contains(&v.class_group_id)
                 && v.timetable_generated
                 && v.status == Status::Pending
                 && !v.is_exception
@@ -201,31 +263,30 @@ pub fn generate(
         })
         .map(|v| v.id.clone())
         .collect();
+    let mut replaceable: HashSet<_> = HashSet::new();
     if !candidates.is_empty() {
-        let protected = repo.protected_sessions(&candidates)?;
-        candidates.retain(|id| !protected.contains(id));
-        lessons.retain(|v| !candidates.contains(&v.id))
+        let protected: HashSet<_> = repo.protected_sessions(&candidates)?.into_iter().collect();
+        replaceable.extend(candidates.into_iter().filter(|id| !protected.contains(id)));
     }
-    let model = planning::Input {
+    let (replace, lessons) = lessons
+        .into_iter()
+        .partition(|v| replaceable.contains(&v.id));
+    let input = planning::Input {
         grid,
         settings,
         command: q,
         groups,
         program: repo.program(Some(&year.id))?,
         assignments: repo.assignments(None, None)?,
-        teachers: repo.teachers(None)?,
+        active_teachers: repo
+            .teachers(None)?
+            .into_iter()
+            .filter(|v| v.is_active && v.school_id == school.id)
+            .map(|v| v.id)
+            .collect(),
         absences: repo.absences()?,
         lessons,
         assessments: repo.assessments_between(start, end)?,
     };
-    let result = model.plan(at, || repo.generate_id())?;
-    if !candidates.is_empty() {
-        repo.discard_generated(&candidates)?
-    }
-    for class in &result.class_groups {
-        for row in &class.sessions {
-            repo.insert_session(row)?
-        }
-    }
-    Ok(result)
+    Ok(Generation { input, replace })
 }

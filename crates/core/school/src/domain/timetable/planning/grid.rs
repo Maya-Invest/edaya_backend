@@ -47,6 +47,7 @@ pub fn validate(year: &AcademicYear, dates: Dates, group: &Class) -> Result<()> 
 pub(super) fn monday(day: NaiveDate) -> NaiveDate {
     day - Duration::days(day.weekday().num_days_from_monday() as i64)
 }
+#[derive(Serialize, Deserialize)]
 pub struct Grid {
     pub periods: Vec<PeriodDefinition>,
     pub events: Vec<CalendarEntry>,

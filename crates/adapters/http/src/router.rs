@@ -44,6 +44,32 @@ pub fn with_delivery(
     Ok(output)
 }
 
+pub(crate) fn selected_session(
+    repo: &impl SchoolStore,
+    req: &SchoolRequest,
+    now: Instant,
+) -> Result<edaya_school::services::Session> {
+    let session = current_session(
+        repo,
+        &req.school,
+        &req.principal,
+        Selection {
+            kind: req.kind,
+            actor_id: req.actor.clone(),
+            year: req.year.clone(),
+        },
+        now,
+    )?;
+    if req
+        .policy
+        .as_ref()
+        .is_some_and(|p| p.school_id != session.actor.profile().school_id)
+    {
+        return Err(Error::Forbidden);
+    }
+    Ok(session)
+}
+
 fn handle(
     repo: &impl SchoolStore,
     req: SchoolRequest,
@@ -65,23 +91,9 @@ fn handle(
             now,
         )?);
     }
-    let session = current_session(
-        repo,
-        &req.school,
-        &req.principal,
-        Selection {
-            kind: req.kind,
-            actor_id: req.actor,
-            year: req.year,
-        },
-        now,
-    )?;
+    let session = selected_session(repo, &req, now)?;
     let actor = &session.actor;
-    let profile = actor.profile();
     if let Some(policy) = &req.policy {
-        if policy.school_id != profile.school_id {
-            return Err(Error::Forbidden);
-        }
         // A suspended school can still read its policy and identify a manager for support.
         if req.method == "POST" && req.path == "/core/school-administration/capabilities" {
             return platform::school::capabilities(policy, req.body);

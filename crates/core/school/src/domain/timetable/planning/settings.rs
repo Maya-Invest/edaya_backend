@@ -45,12 +45,13 @@ pub struct Generate {
     #[serde(default)]
     pub options: Options,
 }
+#[derive(Serialize, Deserialize)]
 pub struct Settings {
     pub weekly: bool,
     pub strict: bool,
     pub exclude_breaks: bool,
     pub(super) gap: u32,
-    pub(super) preferred: HashSet<String>,
+    pub(super) preferred: std::collections::BTreeSet<String>,
     pub(super) allow_unassigned: bool,
     pub(super) fallback: bool,
     pub(super) min: usize,

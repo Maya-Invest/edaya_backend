@@ -1,10 +1,10 @@
+use super::generation;
 use crate::handlers::academics::curriculum;
 use crate::request::body;
 use crate::response::render;
 use crate::shared::entities;
 use crate::shared::filtering;
 use crate::shared::serialization;
-use edaya_school::domain::timetable::planning;
 use edaya_school::domain::timetable::scheduling::{Materialize, Save};
 use edaya_school::domain::{Error, Instant, Result};
 use edaya_school::{
@@ -24,17 +24,16 @@ pub(crate) fn accepts(method: &str, path: &str) -> bool {
                 "schedules" | "teacher-unavailabilities" | "resources" | "resource-assignments"
             );
     }
-    method == "POST"
-        && matches!(
-            path,
-            "/core/commands/create-schedule"
-                | "/core/commands/save-schedule"
-                | "/core/commands/materialize-schedule"
-                | "/core/queries/get-class-timetable-workspace"
-                | "/core/queries/resolve-timetable-space"
-                | "/core/commands/generate-class-group-timetable"
-                | "/core/commands/generate-school-timetable"
-        )
+    generation::accepts(method, path)
+        || method == "POST"
+            && matches!(
+                path,
+                "/core/commands/create-schedule"
+                    | "/core/commands/save-schedule"
+                    | "/core/commands/materialize-schedule"
+                    | "/core/queries/get-class-timetable-workspace"
+                    | "/core/queries/resolve-timetable-space"
+            )
 }
 
 fn dates(v: &mut Value, at: Instant) -> Result<()> {
@@ -185,20 +184,9 @@ pub(crate) fn handle(
             at,
         )?),
         "/core/queries/resolve-timetable-space" => render(app::space(repo, a, body(q)?)?),
-        "/core/commands/generate-class-group-timetable"
-        | "/core/commands/generate-school-timetable" => {
-            for key in ["startDate", "endDate"] {
-                if let Some(value) = q[key].as_str()
-                    && let Ok(v) = value.parse::<Instant>()
-                {
-                    q[key] = json!(v.date_naive())
-                }
-            }
-            let c: planning::Generate = body(q)?;
-            let one = path.ends_with("class-group-timetable");
-            if one != c.class_group_id.is_some() || one && c.class_group_ids.is_some() {
-                return Err(Error::Invalid("Invalid timetable target"));
-            }
+        path if generation::accepts(method, path) => {
+            let c = generation::command(path, q)?;
+            let one = c.class_group_id.is_some();
             let mut result = app::generate(repo, a, c, at)?;
             if one {
                 render(result.class_groups.pop().ok_or(Error::Storage)?)

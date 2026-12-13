@@ -15,3 +15,8 @@ pub use common::Sql;
 #[cfg(feature = "demo-history")]
 pub use fixtures::demo;
 pub use school::{InitialSchool, SCHEMA, Store, projection};
+
+/// Generate the same identifiers for sessions planned with or without a Store.
+pub fn generate_id() -> String {
+    uuid::Uuid::new_v4().to_string()
+}

@@ -2,7 +2,7 @@
 use crate::domain::{
     academics::{
         catalog::PeriodDefinition,
-        teaching::{Assignment, AssignmentStatus, Program, Teacher, Teaching},
+        teaching::{Assignment, AssignmentStatus, Program, Teaching},
     },
     school_life::CalendarEntry,
     timetable::{
@@ -14,7 +14,8 @@ use crate::domain::{
 use chrono::{Datelike, Duration, NaiveDate};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-type Overrides = HashMap<String, u32>;
+// Keep serialized planning inputs deterministic for concurrent edit checks.
+type Overrides = BTreeMap<String, u32>;
 
 mod demand;
 mod grid;
