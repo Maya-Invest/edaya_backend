@@ -41,3 +41,9 @@ CREATE TABLE IF NOT EXISTS feedback_outbox(
  campaign TEXT NOT NULL REFERENCES feedback_rounds(id), event TEXT NOT NULL,
  recorded TEXT NOT NULL, processed_at TEXT, PRIMARY KEY(campaign,event)
 );
+
+CREATE INDEX IF NOT EXISTS feedback_by_period ON feedback_rounds(doc->>'$.periodId');
+CREATE INDEX IF NOT EXISTS feedback_by_year ON feedback_rounds(doc->>'$.academicYearId');
+CREATE INDEX IF NOT EXISTS feedback_by_teacher ON feedback_targets(doc->>'$.teacherId');
+CREATE INDEX IF NOT EXISTS feedback_by_time ON feedback_rounds(doc->>'$.createdAt' DESC,id DESC);
+CREATE INDEX IF NOT EXISTS pending_feedback ON feedback_outbox(processed_at) WHERE processed_at IS NULL;

@@ -45,15 +45,18 @@ fn run(
         let mut row = r.clone();
         row.resolved_references = Some(Links::new());
         row.dependencies.clear();
-        facts.prepare(a, &mut row, at).map_err(|e| {
-            if e.code == "IMPORT_TRANSIENT_FAILURE" {
-                Error::Storage
-            } else if e.code == "IMPORT_ACCESS_DENIED" {
-                Error::Forbidden
-            } else {
-                violation("IMPORT_TARGET_CHANGED")
-            }
-        })?;
+        let identity = repo.import_identity(row.kind, &row.source_key)?;
+        facts
+            .prepare(a, &mut row, identity.as_ref(), at)
+            .map_err(|e| {
+                if e.code == "IMPORT_TRANSIENT_FAILURE" {
+                    Error::Storage
+                } else if e.code == "IMPORT_ACCESS_DENIED" {
+                    Error::Forbidden
+                } else {
+                    violation("IMPORT_TARGET_CHANGED")
+                }
+            })?;
         let generated =
             r.kind == ClassOfferings && r.current.is_none() && !r.dependencies.is_empty();
         let mut proposal = r.proposed.clone();
@@ -113,7 +116,7 @@ fn run(
         } else {
             Outcome::Updated
         };
-        repo.save_identity(r, true)?;
+        repo.bind_identity(r)?;
         repo.save_outcome(r)?;
     }
     repo.save_rows(group, at)

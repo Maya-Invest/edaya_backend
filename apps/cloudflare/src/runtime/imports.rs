@@ -43,7 +43,9 @@ async fn submit(env: &Env, mut req: SchoolRequest) -> Result<Response> {
         return reply(Err(e));
     }
     req.path = "internal-import-parsed".into();
-    req.body = json!({"input":input,"parsed":parsed,"revisionId":revision,"sha256":hash});
+    // Move the normalized table into the request without cloning its cells.
+    req.body = json!({"input":input,"revisionId":revision,"sha256":hash});
+    req.body["parsed"] = parsed;
     let mut saved = dispatch(env, &req).await?;
     if saved.status_code() != 200 {
         if saved.status_code() < 500 {

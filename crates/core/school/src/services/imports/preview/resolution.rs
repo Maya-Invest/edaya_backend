@@ -64,9 +64,8 @@ pub fn resolve(
         return Err(violation("IMPORT_PREVIEW_STALE"));
     }
     let mut r = repo
-        .import_rows(id)?
-        .into_iter()
-        .find(|r| r.id == q.row_id && !r.outcome.done())
+        .import_row(id, &q.row_id)?
+        .filter(|r| !r.outcome.done())
         .ok_or(violation("IMPORT_ROW_ID_UNKNOWN"))?;
     auth::write(a, r.kind)?;
     let invalid = violation("IMPORT_RESOLUTION_INVALID");

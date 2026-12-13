@@ -92,15 +92,14 @@ impl<D: Sql> Store<D> {
         &self,
         table: &'static str,
         key: Member<'_>,
-        order: &'static str,
     ) -> Result<Vec<T>> {
-        let (staff, year) = key.map_or(("", ""), |(id, y)| (id.as_str(), y.as_str()));
-        self.query(
-            &format!(
-                "SELECT doc FROM {table} WHERE (?1='' OR (staff=?1 AND year=?2)) ORDER BY {order}"
+        match key {
+            Some((staff, year)) => self.query(
+                &format!("SELECT doc FROM {table} WHERE staff=? AND year=? ORDER BY id"),
+                &[staff.as_str(), year.as_str()],
             ),
-            &[staff, year],
-        )
+            None => self.query(&format!("SELECT doc FROM {table} ORDER BY id"), &[]),
+        }
     }
 }
 
@@ -109,16 +108,16 @@ impl<D: Sql> Access for Store<D> {
         self.query("SELECT doc FROM permission_profiles ORDER BY id", &[])
     }
     fn role_bindings(&self, k: Member<'_>) -> Result<Vec<Binding>> {
-        self.access_rows("permission_bindings", k, "id")
+        self.access_rows("permission_bindings", k)
     }
     fn manuals(&self, k: Member<'_>) -> Result<Vec<Manual>> {
-        self.access_rows("permission_manuals", k, "id")
+        self.access_rows("permission_manuals", k)
     }
     fn scope_defaults(&self, k: Member<'_>) -> Result<Vec<Defaults>> {
-        self.access_rows("permission_defaults", k, "id")
+        self.access_rows("permission_defaults", k)
     }
     fn resolved(&self, k: Member<'_>) -> Result<Vec<Resolved>> {
-        self.access_rows("permission_assignments", k, "id")
+        self.access_rows("permission_assignments", k)
     }
     fn save_role(&self, r: &Role) -> Result<()> {
         let source = r

@@ -55,6 +55,19 @@ impl<D: Sql> Store for IdentityStore<D> {
             .map_err(|_| STORAGE)
     }
     fn sessions(&self, account: &str, now: i64) -> Result<usize> {
-        self.0.documents("SELECT CAST(count(*) AS TEXT) AS doc FROM identity_rows s JOIN identity_rows a ON a.kind='account' AND a.key=json_extract(s.doc,'$.accountId') WHERE s.kind='session' AND a.key=? AND s.expires>? AND json_extract(s.doc,'$.version')=json_extract(a.doc,'$.securityVersion')",&[account,&now.to_string()]).map_err(|_|STORAGE)?.pop().and_then(|v|v.parse().ok()).ok_or(STORAGE)
+        // Bind the account to both lookups. Comparing a JSON expression
+        // with a column of TEXT affinity hides the session expression index.
+        self.0
+            .documents(
+                "SELECT CAST(count(*) AS TEXT) AS doc FROM identity_rows a
+             JOIN identity_rows s ON s.kind='session' AND json_extract(s.doc,'$.accountId')=?1
+             WHERE a.kind='account' AND a.key=?1 AND s.expires>?2
+               AND json_extract(s.doc,'$.version')=json_extract(a.doc,'$.securityVersion')",
+                &[account, &now.to_string()],
+            )
+            .map_err(|_| STORAGE)?
+            .pop()
+            .and_then(|v| v.parse().ok())
+            .ok_or(STORAGE)
     }
 }

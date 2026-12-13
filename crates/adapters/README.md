@@ -15,6 +15,31 @@ The [Platform core](../core/README.md#platform-groups) owns cross-school policy,
 2. The handler normalizes dates, calls the [placement service](../core/school/src/services/enrollment/placement.rs) and signals the enrollment change to finance. The [core](../core/README.md#following-an-enrollment) owns the rules.
 3. The [enrollment ports](../core/school/src/ports/enrollment.rs) are implemented in [placement](sqlite/src/school/enrollment/placement.rs) and [participation](sqlite/src/school/enrollment/participation.rs). Both use the transaction supplied by the host.
 
+## Imports
+
+The [HTTP router](http/src/handlers/imports/mod.rs) matches import requests after session and school policy checks. The [Worker](../../apps/cloudflare/src/runtime/imports.rs) authorizes uploads before parsing, stores the original file and submits the normalized table. The two internal messages have no public route. The [school service](../core/school/src/services/imports) owns authorization, identity resolution, validation, approval and execution.
+
+| Operation | HTTP or formats | SQLite |
+| --- | --- | --- |
+| Upload a file or replace a revision | [Upload envelope](http/src/handlers/imports/upload.rs), [CSV](formats/src/tabular/csv.rs), [XLSX](formats/src/tabular/xlsx/reader.rs) and [table normalization](formats/src/tabular/table.rs) | [Batch and file records](sqlite/src/school/imports/batches.rs) and [row writes](sqlite/src/school/imports/rows.rs) |
+| Browse history and poll progress | [Batch requests](http/src/handlers/imports/batches.rs) | [History cursor](sqlite/src/school/imports/sql/history.sql) and [row summaries](sqlite/src/school/imports/sql/summaries.sql) |
+| Review, resolve and confirm | [Review requests](http/src/handlers/imports/review.rs) | [Source identities and completed outcomes](sqlite/src/school/imports/identities.rs) |
+| Download templates, corrections or exports | [Download envelope](http/src/handlers/imports/downloads.rs) and [workbook writer](formats/src/tabular/xlsx/writer.rs) | [Year scopes, export pages and related records](sqlite/src/school/imports/records.rs) |
+
+The [import port](../core/school/src/ports/imports.rs) separates full rows from the fields needed for status and history. All three views share [target and reference checks](../core/school/src/services/imports/queries.rs). History orders by creation time and ID, applies the cursor and limit, then hides inaccessible batches. Export pages fetch one extra record to decide whether to emit a cursor.
+
+The SQLite adapter groups up to 128 entries per statement. Row writes split earlier at 256 KiB and keep an oversized individual row intact. All chunks use the host transaction. Progress advances once per nonempty save. Review reuses a completed outcome only when both the row ID and input digest match. Execution still commits one operation or dependent collection at a time.
+
+Run these checks from the workspace root.
+
+```sh
+cargo test --locked -p edaya-tests --test query_cost --test sqlite imports:: -- --nocapture --test-threads=1
+cargo test --locked -p edaya-formats --test imports
+cargo bench --locked -p edaya-formats --bench imports
+```
+
+The [database tests](../../testing/backend/tests/query_cost/imports.rs) count driver calls and SQLite VM instructions. The [format benchmark](formats/benches/imports.rs) times parsing and serializing 10,000 CSV rows and 2,000 XLSX rows separately. Input construction, storage and network calls are excluded.
+
 ## Documents
 
 The [HTTP router](http/src/handlers/documents/mod.rs) dispatches issuance and file requests after session and school policy checks. The [document service](../core/school/src/services/documents) owns permissions, state transitions and the facts captured for rendering. Its [ports](../core/school/src/ports/documents.rs) distinguish public document summaries from full render packets.
@@ -104,6 +129,8 @@ The [native](sqlite-native) and [Durable Object](sqlite-do) drivers implement th
 
 The [school schema](sqlite/src/school/schema/mod.rs) lists fragments in initialization order. School and platform share the [language and delivery definitions](sqlite/src/common/schema). Keep synthetic [demo data](sqlite/src/fixtures) behind the `demo-history` feature.
 
+When changing a query or adding an index, run the [SQL plan and cost checks](../../docs/sql-performance.md). They cover generated filters, foreign-key lookups, deep cursors and populated histories. The guide also records the storage cost measured during the audit.
+
 ## Formats
 
 - [Tabular data](formats/src/tabular) shares limits and table normalization across CSV and XLSX. Workbook cells, reading and writing live in [xlsx](formats/src/tabular/xlsx).
@@ -115,5 +142,5 @@ Run these from the workspace root.
 
 ```sh
 cargo test --locked -p edaya-formats -p edaya-http -p edaya-sqlite --all-features
-cargo test --locked -p edaya-tests --test core_layers --test query_cost --test sqlite
+cargo test --locked -p edaya-tests --test core_layers --test sql_plans --test query_cost --test sqlite
 ```

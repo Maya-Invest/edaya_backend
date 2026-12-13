@@ -61,7 +61,10 @@ fn replay(p: &Profile, cmd: Command<'_>) -> Result<Receipt> {
     }
 }
 
-pub(in crate::school) const VISIBLE:&str=" WHERE EXISTS(SELECT 1 FROM json_each(?1) y WHERE y.value->>'$.id'=r.year AND (y.value->>'$.all'
+// Seek the requested years first. The correlated test still applies the
+// student and class grants belonging to each individual year.
+pub(in crate::school) const VISIBLE:&str=" WHERE r.year IN (SELECT value->>'$.id' FROM json_each(?1))
+    AND EXISTS(SELECT 1 FROM json_each(?1) y WHERE y.value->>'$.id'=r.year AND (y.value->>'$.all'
     OR r.student IN (SELECT value FROM json_each(y.value,'$.ids'))
     OR EXISTS (SELECT 1 FROM enrollments e WHERE e.student=r.student AND e.status='active' AND e.doc->>'$.academicYearId'=r.year
        AND e.class IN (SELECT value FROM json_each(y.value,'$.classes')))))";
@@ -262,7 +265,19 @@ impl<D: Sql> Finance for Store<D> {
         )
     }
     fn next_run(&self) -> Result<Option<Run>> {
-        Ok(self.query("SELECT doc FROM fee_runs WHERE doc->>'$.status' IN ('running','pending') ORDER BY rowid LIMIT 1",&[])?.pop())
+        // Each status has its own rowid-ordered range. Compare only the
+        // two heads, preserving FIFO across both states.
+        Ok(self
+            .query(
+                "WITH heads AS (
+                SELECT min(rowid) AS first_id FROM fee_runs WHERE doc->>'$.status'='pending'
+                UNION ALL
+                SELECT min(rowid) FROM fee_runs WHERE doc->>'$.status'='running'
+             )
+             SELECT doc FROM fee_runs WHERE rowid=(SELECT min(first_id) FROM heads)",
+                &[],
+            )?
+            .pop())
     }
     fn billing_students(&self, r: &Run) -> Result<Vec<(StudentId, GradeId, Option<String>)>> {
         self.query("SELECT json_array(e.student,c.doc->>'$.gradeLevelId',p.doc->>'$.placementStatusId') AS doc FROM enrollments e JOIN classes c ON e.class=c.id

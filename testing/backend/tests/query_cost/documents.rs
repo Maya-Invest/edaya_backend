@@ -32,6 +32,32 @@ fn document_queries_skip_unrelated_history() -> Result<()> {
     assert_eq!(rows.len(), 64);
     assert!(rows.iter().all(|r| q.includes(r)));
     let history = cost.take("student issuance history").1;
+    let unfiltered = Query {
+        student_id: None,
+        academic_year_id: None,
+        template_key: None,
+        class_group_id: None,
+        source_id: None,
+        status: None,
+    };
+    for filter in [
+        Query {
+            template_key: Some("absent".into()),
+            ..unfiltered.clone()
+        },
+        Query {
+            academic_year_id: Some(YearId::new("other")?),
+            ..unfiltered.clone()
+        },
+        Query {
+            class_group_id: Some(edaya_school::domain::ClassId::new("other")?),
+            ..unfiltered
+        },
+    ] {
+        assert!(repo.projections(&filter)?.is_empty());
+        let steps = cost.take("selective document history").1;
+        assert!(steps < 250, "history {steps}");
+    }
 
     let prior = repo.latest_ready("schooling-certificate.v1", "es001")?;
     assert_eq!(prior.unwrap().id, "d4064");

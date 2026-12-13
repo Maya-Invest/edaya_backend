@@ -30,3 +30,9 @@ CREATE INDEX IF NOT EXISTS discipline_by_incident ON applied_discipline(incident
 CREATE INDEX IF NOT EXISTS discipline_catalog_usage ON applied_discipline(action);
 CREATE INDEX IF NOT EXISTS assessments_period ON assessment_events(class,(doc->>'$.periodId'));
 CREATE INDEX IF NOT EXISTS assessments_lesson ON assessment_events((doc->>'$.lessonSessionId'));
+
+CREATE INDEX IF NOT EXISTS incidents_by_reporter ON incidents(reporter);
+CREATE INDEX IF NOT EXISTS incidents_by_resolver ON incidents(doc->>'$.resolvedByStaffId')
+    WHERE doc->>'$.resolvedByStaffId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS discipline_by_staff ON applied_discipline(doc->>'$.assignedByStaffId')
+    WHERE doc->>'$.assignedByStaffId' IS NOT NULL;

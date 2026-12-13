@@ -74,7 +74,9 @@ impl<D: Sql> Selections for Store<D> {
         self.query("SELECT json_array(json(e.doc),json(p.doc)) AS doc FROM subject_enrollments p JOIN enrollments e ON e.id=p.placement JOIN class_subjects c ON c.id=p.offering AND c.class=e.class WHERE c.id IN(SELECT value FROM json_each(?)) ORDER BY p.id",&[&encode(&ids)?])
     }
     fn selection_dependencies(&self, offering: &OfferingId, student: &StudentId) -> Result<bool> {
-        Ok(!self.0.documents("SELECT '1' AS doc WHERE EXISTS(SELECT 1 FROM attendance_sheets s JOIN lessons l ON s.doc->>'$.lessonSessionId'=l.id
+        // Both IDs are strings. Strip l.id's column affinity to allow a seek
+        // on the JSON expression for each lesson in this offering.
+        Ok(!self.0.documents("SELECT '1' AS doc WHERE EXISTS(SELECT 1 FROM lessons l CROSS JOIN attendance_sheets s ON s.doc->>'$.lessonSessionId'=+l.id
             WHERE l.doc->>'$.classSubjectId'=?1 AND (
                 EXISTS(SELECT 1 FROM attendance_marks m WHERE m.sheet=s.id AND m.student=?2)
                 OR EXISTS(SELECT 1 FROM json_each(s.doc,'$.draftEntries') WHERE value->>'$.studentId'=?2)

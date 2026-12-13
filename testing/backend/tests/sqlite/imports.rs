@@ -1,3 +1,4 @@
+mod batches;
 use super::*;
 
 use edaya_school::services::{imports as app, onboarding::link::Issuer};

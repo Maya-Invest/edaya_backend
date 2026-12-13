@@ -13,3 +13,7 @@ CREATE VIEW IF NOT EXISTS participation_windows AS
     FROM subject_enrollments p JOIN json_each(p.doc,'$.periods') w
     WHERE p.doc->>'$.deletedAt' IS NULL AND p.doc->>'$.scope'='periods';
 CREATE UNIQUE INDEX IF NOT EXISTS staff_identifier ON staff_members((doc->>'$.identifier'));
+
+CREATE INDEX IF NOT EXISTS assessments_by_offering ON assessment_events(doc->>'$.classSubjectId');
+CREATE INDEX IF NOT EXISTS assessments_by_period ON assessment_events(doc->>'$.periodId');
+CREATE INDEX IF NOT EXISTS assessments_by_end ON assessment_events(julianday(doc->>'$.endsAt'),julianday(doc->>'$.startsAt'));

@@ -33,16 +33,25 @@ impl<D: Sql> Calendar for Store<D> {
         scope: &LessonScope,
         range: Option<(Instant, Instant)>,
     ) -> Result<Vec<LessonSession>> {
-        let (from, to) = range
-            .map(|(a, b)| (a.to_rfc3339(), b.to_rfc3339()))
-            .unwrap_or_default();
+        let classes = encode(&scope.classes)?;
+        let subjects = encode(&scope.subjects)?;
+        let lessons = encode(&scope.lessons)?;
+        let Some((from, to)) = range else {
+            return self.query(
+                "SELECT doc FROM lessons WHERE class IN (SELECT value FROM json_each(?1))
+                OR doc->>'$.classSubjectId' IN (SELECT value FROM json_each(?2))
+                OR id IN (SELECT value FROM json_each(?3))
+                ORDER BY julianday(doc->>'$.startsAt'),id",
+                &[&classes, &subjects, &lessons],
+            );
+        };
         self.query("SELECT doc FROM lessons WHERE
             (class IN (SELECT value FROM json_each(?1))
              OR doc->>'$.classSubjectId' IN (SELECT value FROM json_each(?2))
              OR id IN (SELECT value FROM json_each(?3)))
-             AND (?4='' OR (julianday(doc->>'$.startsAt')>=julianday(?4) AND julianday(doc->>'$.startsAt')<julianday(?5)))
+             AND julianday(doc->>'$.startsAt')>=julianday(?4) AND julianday(doc->>'$.startsAt')<julianday(?5)
              ORDER BY julianday(doc->>'$.startsAt'),id",
-            &[&encode(&scope.classes)?,&encode(&scope.subjects)?,&encode(&scope.lessons)?,&from,&to])
+            &[&classes,&subjects,&lessons,&from.to_rfc3339(),&to.to_rfc3339()])
     }
     fn family_lessons(&self, guardian: &ActorId, year: &YearId) -> Result<Vec<LessonSession>> {
         self.query("SELECT json_remove(l.doc,'$.sessionNote') AS doc FROM lessons l JOIN classes c ON l.class=c.id

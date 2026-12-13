@@ -16,3 +16,10 @@ CREATE TABLE IF NOT EXISTS teacher_corrections(
 CREATE INDEX IF NOT EXISTS corrections_class ON teacher_corrections(workflow,class,created,id);
 CREATE INDEX IF NOT EXISTS corrections_target ON teacher_corrections(workflow,target,created,id);
 CREATE UNIQUE INDEX IF NOT EXISTS corrections_pending ON teacher_corrections(workflow,target) WHERE doc->>'$.status'='pending';
+
+CREATE INDEX IF NOT EXISTS workflow_by_target ON teacher_workflow_states(target);
+CREATE INDEX IF NOT EXISTS corrections_by_target ON teacher_corrections(target);
+CREATE INDEX IF NOT EXISTS corrections_by_lesson ON teacher_corrections(doc->>'$.lessonSessionId')
+    WHERE doc->>'$.lessonSessionId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS correction_snapshots_by_lesson ON teacher_corrections(snapshot->>'$.lessonSessionId')
+    WHERE snapshot->>'$.lessonSessionId' IS NOT NULL;

@@ -30,3 +30,15 @@ CREATE TABLE IF NOT EXISTS notification_outbox(
  next_attempt TEXT, last_failure TEXT, scope TEXT CHECK(json_valid(scope))
 );
 CREATE INDEX IF NOT EXISTS queued_notifications ON notification_outbox(status,next_attempt);
+
+CREATE INDEX IF NOT EXISTS deliveries_by_source ON message_deliveries(doc->>'$.sourceKey',created DESC,id DESC)
+    WHERE doc->>'$.sourceKey' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS deliveries_by_event ON message_deliveries(doc->>'$.eventKey',created DESC,id DESC)
+    WHERE doc->>'$.eventKey' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS deliveries_by_recipient_id ON message_deliveries(recipient,created DESC,id DESC)
+    WHERE recipient IS NOT NULL;
+CREATE INDEX IF NOT EXISTS deliveries_by_kind ON message_deliveries(kind,created DESC,id DESC)
+    WHERE kind IS NOT NULL;
+CREATE INDEX IF NOT EXISTS deliveries_by_instant ON message_deliveries(julianday(created));
+CREATE INDEX IF NOT EXISTS deliveries_by_announcement ON message_deliveries(doc->>'$.announcementId')
+ WHERE doc->>'$.announcementId' IS NOT NULL;

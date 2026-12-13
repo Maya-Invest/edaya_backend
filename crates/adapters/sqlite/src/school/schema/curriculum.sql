@@ -26,3 +26,12 @@ CREATE TABLE IF NOT EXISTS class_subject_progress(
     UNIQUE(lesson,link)
 );
 CREATE INDEX IF NOT EXISTS progress_by_link ON class_subject_progress(link,lesson);
+
+CREATE INDEX IF NOT EXISTS classes_by_grade ON classes(doc->>'$.gradeLevelId',year);
+CREATE INDEX IF NOT EXISTS subjects_by_grade ON subjects(doc->>'$.gradeLevelId');
+CREATE INDEX IF NOT EXISTS subjects_by_category ON subjects(doc->>'$.categoryId') WHERE doc->>'$.categoryId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS subjects_by_discipline ON subjects(doc->>'$.disciplineId') WHERE doc->>'$.disciplineId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS modules_by_grade ON report_modules(doc->>'$.gradeLevelId',doc->>'$.academicYearId',doc->>'$.order',id);
+CREATE INDEX IF NOT EXISTS modules_by_year ON report_modules(doc->>'$.academicYearId');
+
+CREATE INDEX IF NOT EXISTS report_module_order ON report_modules(doc->>'$.order',id);

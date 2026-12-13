@@ -28,7 +28,21 @@ impl<D: Sql> StaffReads for Store<D> {
         staff: Option<&ActorId>,
         year: Option<&YearId>,
     ) -> Result<Vec<Assignment>> {
-        self.query("SELECT doc FROM staff_assignments WHERE (?1='' OR staff=?1) AND (?2='' OR year=?2) ORDER BY id", &[staff.map_or("",ActorId::as_str),year.map_or("",YearId::as_str)])
+        match (staff, year) {
+            (Some(id), Some(y)) => self.query(
+                "SELECT doc FROM staff_assignments WHERE staff=? AND year=? ORDER BY id",
+                &[id.as_str(), y.as_str()],
+            ),
+            (Some(id), None) => self.query(
+                "SELECT doc FROM staff_assignments WHERE staff=? ORDER BY id",
+                &[id.as_str()],
+            ),
+            (None, Some(y)) => self.query(
+                "SELECT doc FROM staff_assignments WHERE year=? ORDER BY id",
+                &[y.as_str()],
+            ),
+            (None, None) => self.query("SELECT doc FROM staff_assignments ORDER BY id", &[]),
+        }
     }
     fn assignment_class(&self, id: &ClassId) -> Result<Class> {
         self.one("SELECT doc FROM classes WHERE id=?", id.as_str())

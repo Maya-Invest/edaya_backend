@@ -1,5 +1,5 @@
 use super::{BAD, LIMIT, MAX, TYPE};
-use crate::{Result, escape};
+use crate::{Result, escape::escaped};
 use serde_json::Value;
 use std::{
     fmt::Write,
@@ -21,6 +21,8 @@ pub(in crate::tabular) fn write(rows: &[&[Value]]) -> Result<Vec<u8>> {
     let mut xml = String::from(
         r#"<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>"#,
     );
+    let width = rows.iter().map(|row| row.len()).max().unwrap_or_default();
+    let columns: Vec<_> = (1..=width).map(letters).collect();
     for (i, row) in rows.iter().enumerate() {
         let n = i + 1;
         write!(xml, r#"<row r="{n}">"#).map_err(|_| BAD)?;
@@ -28,14 +30,14 @@ pub(in crate::tabular) fn write(rows: &[&[Value]]) -> Result<Vec<u8>> {
             if v.is_null() {
                 continue;
             }
-            let r = format!("{}{n}", letters(j + 1));
+            let column = &columns[j];
             match v {
-                Value::Number(number) => write!(xml, r#"<c r="{r}"><v>{number}</v></c>"#),
-                Value::Bool(b) => write!(xml, r#"<c r="{r}" t="b"><v>{}</v></c>"#, u8::from(*b)),
+                Value::Number(number) => write!(xml, r#"<c r="{column}{n}"><v>{number}</v></c>"#),
+                Value::Bool(b) => write!(xml, r#"<c r="{column}{n}" t="b"><v>{}</v></c>"#, u8::from(*b)),
                 Value::String(s) => write!(
                     xml,
-                    r#"<c r="{r}" t="inlineStr"><is><t xml:space="preserve">{}</t></is></c>"#,
-                    escape(s)
+                    r#"<c r="{column}{n}" t="inlineStr"><is><t xml:space="preserve">{}</t></is></c>"#,
+                    escaped(s)
                 ),
                 _ => return Err(TYPE),
             }

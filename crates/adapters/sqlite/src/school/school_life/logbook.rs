@@ -108,23 +108,33 @@ impl<D: Sql> Logbook for Store<D> {
         q: &PageQuery,
         before: Option<(Instant, LessonId)>,
     ) -> Result<Vec<Summary>> {
-        let (at, id) = before
-            .map(|(at, id)| {
-                (
-                    at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                    id.to_string(),
-                )
-            })
-            .unwrap_or_default();
         let blank = " \t\n\r\u{000b}\u{000c}\u{0085}\u{00a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
-        self.query("WITH items AS (
-            SELECT l.id,l.doc->>'$.displayLabel' AS label,l.doc->>'$.startsAt' AS starts,
-                (nullif(trim(l.doc->>'$.sessionNote',?1),'') IS NOT NULL OR EXISTS(
-                SELECT 1 FROM class_subject_progress p JOIN class_subject_matters m ON m.id=p.link
-                WHERE p.lesson=l.id AND m.doc->>'$.classSubjectId'=?2)) AS recorded
-                FROM lessons l WHERE l.doc->>'$.classSubjectId'=?2 AND l.class=?3 AND l.doc->>'$.schoolId'=?4)
-            SELECT json_object('id',id,'displayLabel',label,'startsAt',starts,'recorded',json(CASE WHEN recorded THEN 'true' ELSE 'false' END)) AS doc FROM items
-            WHERE (?5='' OR (starts,id)<(?5,?6)) AND (?7='all' OR recorded)
-            ORDER BY starts DESC,id DESC LIMIT 31",&[blank,q.class_subject_id.as_str(),q.class_group_id.as_str(),school.as_str(),&at,&id,&q.view])
+        let offering = q.class_subject_id.as_str();
+        let class = q.class_group_id.as_str();
+        let school = school.as_str();
+        match before {
+            None => self.query(
+                concat!(
+                    include_str!("sql/logbook.sql"),
+                    " ORDER BY starts DESC,id DESC LIMIT 31"
+                ),
+                &[blank, offering, class, school, &q.view],
+            ),
+            Some((at, id)) => self.query(
+                concat!(
+                    include_str!("sql/logbook.sql"),
+                    " AND starts<=?6 AND (starts,id)<(?6,?7) ORDER BY starts DESC,id DESC LIMIT 31"
+                ),
+                &[
+                    blank,
+                    offering,
+                    class,
+                    school,
+                    &q.view,
+                    &at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    id.as_str(),
+                ],
+            ),
+        }
     }
 }

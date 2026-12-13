@@ -125,13 +125,27 @@ impl<D: Sql> Incidents for Store<D> {
         class: &ClassId,
         before: Option<(Instant, String)>,
     ) -> Result<Vec<(Incident, bool)>> {
-        let (date, id) = before
-            .map(|(d, id)| (d.to_rfc3339_opts(chrono::SecondsFormat::Millis, true), id))
-            .unwrap_or_default();
-        self.query("SELECT json_array(json(i.doc),json(CASE WHEN (i.doc->>'$.status')!='open' OR s.doc->>'$.locked'
- OR EXISTS(SELECT 1 FROM applied_discipline a WHERE a.incident=i.id) THEN 'true' ELSE 'false' END)) AS doc
- FROM incidents i LEFT JOIN teacher_workflow_states s ON s.workflow='discipline' AND s.target=i.id
- WHERE i.reporter=?1 AND i.class=?2 AND (?3='' OR (i.occurred,i.id)<(?3,?4))
- ORDER BY i.occurred DESC,i.id DESC LIMIT 31",&[teacher.as_str(),class.as_str(),&date,&id])
+        let args = [teacher.as_str(), class.as_str()];
+        match before {
+            None => self.query(
+                concat!(
+                    include_str!("sql/authored.sql"),
+                    " ORDER BY i.occurred DESC,i.id DESC LIMIT 31"
+                ),
+                &args,
+            ),
+            Some((date, id)) => self.query(
+                concat!(
+                    include_str!("sql/authored.sql"),
+                    " AND (i.occurred,i.id)<(?3,?4) ORDER BY i.occurred DESC,i.id DESC LIMIT 31"
+                ),
+                &[
+                    args[0],
+                    args[1],
+                    &date.to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    &id,
+                ],
+            ),
+        }
     }
 }

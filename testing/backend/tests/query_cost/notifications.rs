@@ -58,6 +58,36 @@ fn notification_reads_stay_bounded_with_history() -> Result<()> {
     };
     assert!(repo.scan(&filter, 0, 50)?.is_empty());
     let inspection = cost.take("school inspection with no matches");
+    for filter in [
+        Filter {
+            recipient_id: Some(ActorId::new("absent")?),
+            ..Default::default()
+        },
+        Filter {
+            announcement_id: Some("absent".into()),
+            ..Default::default()
+        },
+        Filter {
+            event_key: Some("absent".into()),
+            ..Default::default()
+        },
+        Filter {
+            source_key: Some("absent".into()),
+            ..Default::default()
+        },
+        Filter {
+            recipient_kind: Some(Kind::Teacher),
+            ..Default::default()
+        },
+        Filter {
+            to: Some("2025-12-31T23:59:00Z".parse().unwrap()),
+            ..Default::default()
+        },
+    ] {
+        assert!(repo.scan(&filter, 0, 10)?.is_empty());
+        let steps = cost.take("selective delivery inspection").1;
+        assert!(steps < 250, "inspection {steps}");
+    }
 
     assert!(inbox.1 < 3_000, "inbox {inbox:?}");
     assert!(due.1 < 500, "queue {due:?}");

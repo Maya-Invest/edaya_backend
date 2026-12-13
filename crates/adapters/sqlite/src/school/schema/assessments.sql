@@ -29,3 +29,5 @@ CREATE TABLE IF NOT EXISTS report_replacements(
     status TEXT NOT NULL CHECK(status IN('requested','ready','failed'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS report_pending ON report_replacements(report) WHERE status='requested';
+
+CREATE INDEX IF NOT EXISTS reports_by_grade ON report_cards(doc->>'$.gradeLevelId',doc->>'$.academicYearId',id);

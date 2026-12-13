@@ -66,3 +66,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS one_ledger_post ON fee_entries(account,(doc->>
 CREATE INDEX IF NOT EXISTS account_allocations ON fee_allocations(account);
 CREATE INDEX IF NOT EXISTS account_payments ON fee_payments(account);
 CREATE INDEX IF NOT EXISTS fee_history ON fee_runs(fee);
+
+CREATE INDEX IF NOT EXISTS active_fee_runs ON fee_runs(doc->>'$.status')
+    WHERE doc->>'$.status'='running' OR doc->>'$.status'='pending';
+CREATE INDEX IF NOT EXISTS annual_by_placement_status ON student_annual_profiles(doc->>'$.placementStatusId')
+    WHERE doc->>'$.placementStatusId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS allocations_by_payment ON fee_allocations(doc->>'$.causedByPaymentId')
+    WHERE doc->>'$.causedByPaymentId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS matching_fee_rules ON fee_catalog(doc->>'$.autoBilling.mode')
+    WHERE doc->>'$.autoBilling.mode'='matching';

@@ -17,15 +17,40 @@ impl<D: Sql> TeachingReads for Store<D> {
         teacher: Option<&ActorId>,
         year: Option<&YearId>,
     ) -> Result<Vec<Assignment>> {
-        self.query("SELECT doc FROM teacher_assignments WHERE (?1='' OR teacher=?1) AND (?2='' OR year=?2) ORDER BY rowid",
-            &[teacher.map_or("",ActorId::as_str),year.map_or("",YearId::as_str)])
+        match (teacher, year) {
+            (Some(id), Some(y)) => self.query(
+                "SELECT doc FROM teacher_assignments WHERE teacher=? AND year=? ORDER BY rowid",
+                &[id.as_str(), y.as_str()],
+            ),
+            (Some(id), None) => self.query(
+                "SELECT doc FROM teacher_assignments WHERE teacher=? ORDER BY rowid",
+                &[id.as_str()],
+            ),
+            (None, Some(y)) => self.query(
+                "SELECT doc FROM teacher_assignments WHERE year=? ORDER BY rowid",
+                &[y.as_str()],
+            ),
+            (None, None) => self.query("SELECT doc FROM teacher_assignments ORDER BY rowid", &[]),
+        }
     }
     fn program(&self, year: Option<&YearId>) -> Result<Program> {
-        let y = year.map_or("", YearId::as_str);
-        Ok(Program{
-            subjects:self.query("SELECT doc FROM subjects WHERE ?1='' OR year=?1 ORDER BY rowid",&[y])?,
-            offerings:self.query("SELECT o.doc AS doc FROM class_subjects o JOIN classes c ON c.id=o.class WHERE ?1='' OR c.year=?1 ORDER BY o.rowid",&[y])?,
-        })
+        match year {
+            Some(y) => Ok(Program {
+                subjects: self.query("SELECT doc FROM subjects WHERE year=? ORDER BY rowid", &[y.as_str()])?,
+                offerings: self.query(
+                    "SELECT o.doc FROM classes c JOIN class_subjects o ON o.class=c.id
+                     WHERE c.year=? ORDER BY o.rowid",
+                    &[y.as_str()],
+                )?,
+            }),
+            None => Ok(Program {
+                subjects: self.query("SELECT doc FROM subjects ORDER BY rowid", &[])?,
+                offerings: self.query(
+                    "SELECT o.doc FROM class_subjects o JOIN classes c ON c.id=o.class ORDER BY o.rowid",
+                    &[],
+                )?,
+            }),
+        }
     }
     fn teacher_offerings(&self, ids: &[OfferingId]) -> Result<Vec<AssignedSubject>> {
         self.query("SELECT json_object('offering',o.id,'class',o.class,'year',c.year,'grade',c.doc->>'$.gradeLevelId','subject',o.subject) AS doc FROM class_subjects o JOIN classes c ON c.id=o.class WHERE o.id IN (SELECT value FROM json_each(?))",&[&encode(&ids)?])

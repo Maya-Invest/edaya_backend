@@ -49,7 +49,17 @@ impl<D: Sql> Claims for PlatformStore<D> {
         Ok(true)
     }
     fn outstanding(&self, school: Option<&SchoolId>) -> Result<Option<Transfer>> {
-        Ok(self.0.query("SELECT plan AS doc FROM ownership_transfers WHERE ?1='' OR school=?1 ORDER BY rowid LIMIT 1",&[school.map_or("",SchoolId::as_str)])?.pop())
+        let rows = match school {
+            Some(id) => self.0.query(
+                "SELECT plan AS doc FROM ownership_transfers WHERE school=?",
+                &[id.as_str()],
+            )?,
+            None => self.0.query(
+                "SELECT plan AS doc FROM ownership_transfers ORDER BY rowid LIMIT 1",
+                &[],
+            )?,
+        };
+        Ok(rows.into_iter().next())
     }
     fn reserve(&self, t: &Transfer) -> Result<()> {
         self.0.0.execute(

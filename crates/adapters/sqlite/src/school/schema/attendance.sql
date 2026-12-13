@@ -16,3 +16,6 @@ CREATE TABLE IF NOT EXISTS attendance_marks(
 CREATE INDEX IF NOT EXISTS student_attendance ON attendance_marks(student,sheet);
 CREATE INDEX IF NOT EXISTS pending_justifications ON attendance_marks(sheet)
     WHERE doc->>'$.justificationStatus'='pending';
+
+CREATE INDEX IF NOT EXISTS attendance_by_lesson ON attendance_sheets(doc->>'$.lessonSessionId')
+    WHERE doc->>'$.lessonSessionId' IS NOT NULL;

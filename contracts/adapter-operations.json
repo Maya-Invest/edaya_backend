@@ -111,7 +111,10 @@
     "tooling/xtask/src/smoke.rs"
   ],
   "POST /core/imports/submit": [
-    "testing/backend/tests/sqlite/imports.rs"
+    "testing/backend/tests/sqlite/imports.rs",
+    "testing/backend/tests/sqlite/imports/batches.rs",
+    "crates/adapters/formats/tests/imports.rs",
+    "tooling/xtask/src/smoke.rs"
   ],
   "POST /core/me/messaging/confirm": [
     "testing/backend/tests/sqlite/notifications.rs"

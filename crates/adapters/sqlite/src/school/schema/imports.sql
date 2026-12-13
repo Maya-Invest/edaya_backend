@@ -2,6 +2,9 @@ CREATE TABLE IF NOT EXISTS import_batches(
  id TEXT PRIMARY KEY,doc TEXT NOT NULL CHECK(json_valid(doc)), version INTEGER NOT NULL DEFAULT 0,progress_at TEXT
 );
 CREATE INDEX IF NOT EXISTS import_chronology ON import_batches((doc->>'$.createdAt'),id);
+-- For a fixed state the rowid tie-breaker keeps running batches in FIFO order.
+CREATE INDEX IF NOT EXISTS running_imports ON import_batches((doc->>'$.state'))
+ WHERE doc->>'$.state'='running';
 CREATE TABLE IF NOT EXISTS import_files(
  id TEXT PRIMARY KEY,batch TEXT NOT NULL REFERENCES import_batches(id),doc TEXT NOT NULL CHECK(json_valid(doc))
 );

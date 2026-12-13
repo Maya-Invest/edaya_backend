@@ -5,16 +5,24 @@ use crate::school::read_models::records::year_grants;
 use edaya_school::domain::school_life::*;
 use edaya_school::ports::{read_models::YearScopes, school_life::SchoolLife};
 
-const VISIBLE:&str=" WHERE EXISTS (SELECT 1 FROM json_each(?1) y WHERE y.value->>'$.all'
-    OR r.student IN(SELECT value FROM json_each(y.value,'$.ids'))
-    OR EXISTS (SELECT 1 FROM enrollments e WHERE e.student=r.student AND e.status='active'
-       AND e.class IN(SELECT value FROM json_each(y.value,'$.classes')) AND e.doc->>'$.academicYearId'=y.value->>'$.id'))";
+// Notes and health records belong to a student across years. Resolve the
+// allowed student IDs once, retaining the year of each class grant.
+const VISIBLE: &str = " WHERE r.student IN (
+    SELECT s.value FROM json_each(?1) y, json_each(y.value,'$.ids') s
+    UNION ALL
+    SELECT e.student FROM json_each(?1) y
+      CROSS JOIN json_each(y.value,'$.classes') c
+      CROSS JOIN enrollments e ON e.class=c.value AND e.status='active'
+        AND e.doc->>'$.academicYearId'=y.value->>'$.id')";
 impl<D: Sql> SchoolLife for Store<D> {
     fn calendar_events(&self, year: Option<&YearId>) -> Result<Vec<CalendarEntry>> {
-        self.query(
-            "SELECT doc FROM calendar_events WHERE (?1='' OR year=?1) ORDER BY id",
-            &[year.map_or("", YearId::as_str)],
-        )
+        match year {
+            Some(y) => self.query(
+                "SELECT doc FROM calendar_events WHERE year=? ORDER BY id",
+                &[y.as_str()],
+            ),
+            None => self.query("SELECT doc FROM calendar_events ORDER BY id", &[]),
+        }
     }
     fn calendar_event(&self, id: &str) -> Result<Option<CalendarEntry>> {
         Ok(self
@@ -34,7 +42,28 @@ impl<D: Sql> SchoolLife for Store<D> {
             .execute("DELETE FROM calendar_events WHERE id=?", &[id])
     }
     fn notes_in(&self, scope: &YearScopes, student: Option<&StudentId>) -> Result<Vec<Note>> {
-        self.query(&format!("SELECT r.doc FROM student_notes r {VISIBLE} AND (?2='' OR r.student=?2) ORDER BY r.id"),&[&encode(&year_grants(scope))?,student.map_or("",StudentId::as_str)])
+        if scope.iter().any(|(_, grant)| grant.all) {
+            return match student {
+                Some(id) => self.query(
+                    "SELECT doc FROM student_notes WHERE student=? ORDER BY id",
+                    &[id.as_str()],
+                ),
+                None => self.query("SELECT doc FROM student_notes ORDER BY id", &[]),
+            };
+        }
+        let access = encode(&year_grants(scope))?;
+        match student {
+            Some(id) => self.query(
+                &format!(
+                    "SELECT r.doc FROM student_notes r {VISIBLE} AND r.student=?2 ORDER BY r.id"
+                ),
+                &[&access, id.as_str()],
+            ),
+            None => self.query(
+                &format!("SELECT r.doc FROM student_notes r {VISIBLE} ORDER BY r.id"),
+                &[&access],
+            ),
+        }
     }
     fn note(&self, id: &str) -> Result<Option<Note>> {
         Ok(self
@@ -45,6 +74,9 @@ impl<D: Sql> SchoolLife for Store<D> {
         self.0.execute("INSERT INTO student_notes(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",&[&encode(note)?])
     }
     fn health_in(&self, scope: &YearScopes) -> Result<Vec<Health>> {
+        if scope.iter().any(|(_, grant)| grant.all) {
+            return self.query("SELECT doc FROM student_health ORDER BY id", &[]);
+        }
         self.query(
             &format!("SELECT r.doc FROM student_health r {VISIBLE} ORDER BY r.id"),
             &[&encode(&year_grants(scope))?],

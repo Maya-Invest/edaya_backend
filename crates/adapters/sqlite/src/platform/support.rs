@@ -19,9 +19,21 @@ impl<D: Sql> Store<D> {
         } else {
             ""
         };
-        self.query(&format!("SELECT doc FROM {table} WHERE doc IS NOT NULL AND (?1='' OR school_id=?1)
-            AND (?2='' OR instr(search,?2)>0){unresolved} ORDER BY created_at DESC,id LIMIT CAST(?3 AS INTEGER) OFFSET CAST(?4 AS INTEGER)"),
-            &[school.map_or("",SchoolId::as_str),q.search.as_deref().unwrap_or_default(),&q.limit.unwrap_or(25).to_string(),&q.offset.to_string()])
+        let mut sql = format!("SELECT doc FROM {table} WHERE doc IS NOT NULL{unresolved}");
+        let mut args = Vec::new();
+        if let Some(id) = school {
+            sql.push_str(" AND school_id=?");
+            args.push(id.as_str());
+        }
+        if let Some(search) = q.search.as_deref().filter(|s| !s.is_empty()) {
+            sql.push_str(" AND instr(search,?)>0");
+            args.push(search);
+        }
+        let limit = q.limit.unwrap_or(25).to_string();
+        let offset = q.offset.to_string();
+        sql.push_str(" ORDER BY created_at DESC,id LIMIT ? OFFSET ?");
+        args.extend([limit.as_str(), offset.as_str()]);
+        self.query(&sql, &args)
     }
 }
 

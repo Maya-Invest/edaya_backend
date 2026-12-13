@@ -153,3 +153,43 @@ BEGIN
     ON CONFLICT(subject,school) DO UPDATE SET revision=excluded.revision;
 END;
 CREATE INDEX IF NOT EXISTS tenant_owner ON tenants(json_extract(doc,'$.ownerSubjectId'));
+
+-- Reverse lookups for tenant, support case and operator writes.
+CREATE INDEX IF NOT EXISTS support_grants_by_operator ON support_grants(operator_id,revoked_at);
+CREATE INDEX IF NOT EXISTS support_grants_by_case ON support_grants(case_id) WHERE case_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS administrative_invitations_by_school ON administrative_invitations(school,created DESC,id) WHERE school IS NOT NULL;
+
+-- School-scoped pages and chronological administrative feeds.
+CREATE INDEX IF NOT EXISTS organization_time ON organizations(json_extract(doc,'$.createdAt') DESC,id);
+CREATE INDEX IF NOT EXISTS operators_by_email ON operators(lower(json_extract(doc,'$.email')));
+CREATE INDEX IF NOT EXISTS tenants_by_state ON tenants(active,name_key,id);
+CREATE INDEX IF NOT EXISTS membership_by_school ON membership_index(school);
+CREATE INDEX IF NOT EXISTS routes_by_school ON profile_routes(school);
+CREATE INDEX IF NOT EXISTS integrations_by_school_time ON integrations(school,created DESC,id);
+CREATE INDEX IF NOT EXISTS invitations_by_kind_time ON administrative_invitations(kind,created DESC,id);
+CREATE INDEX IF NOT EXISTS support_status ON support_cases(status);
+CREATE INDEX IF NOT EXISTS support_case_feed ON support_cases(created_at DESC,id) WHERE doc IS NOT NULL;
+CREATE INDEX IF NOT EXISTS support_grant_feed ON support_grants(created_at DESC,id) WHERE doc IS NOT NULL;
+
+-- Job counts and pages exclude successful school jobs. Match the view's
+-- eligibility conditions so old successes never populate these indexes.
+CREATE INDEX IF NOT EXISTS failed_school_jobs ON platform_jobs(school,updated_at DESC,id)
+ WHERE school IS NOT NULL AND status IN ('failed','dead');
+CREATE INDEX IF NOT EXISTS diagnostic_job_feed ON platform_jobs(updated_at DESC,id)
+ WHERE (school IS NOT NULL AND status IN ('failed','dead')) OR (school IS NULL AND status IN ('pending','uncertain'));
+CREATE INDEX IF NOT EXISTS activity_by_school ON platform_audit(school,created_at DESC,id);
+CREATE INDEX IF NOT EXISTS activity_by_actor ON platform_audit(actor,created_at DESC,id);
+CREATE INDEX IF NOT EXISTS activity_by_action ON platform_audit(action,created_at DESC,id);
+CREATE INDEX IF NOT EXISTS activity_by_outcome ON platform_audit(outcome,created_at DESC,id);
+CREATE INDEX IF NOT EXISTS activity_by_instant ON platform_audit(julianday(created_at));
+
+-- Only the subset exposed by diagnostic_jobs needs secondary filters.
+CREATE INDEX IF NOT EXISTS diagnostic_kind ON platform_jobs(kind,updated_at DESC,id)
+ WHERE (school IS NOT NULL AND status IN ('failed','dead')) OR (school IS NULL AND status IN ('pending','uncertain'));
+CREATE INDEX IF NOT EXISTS diagnostic_status ON platform_jobs(status,updated_at DESC,id)
+ WHERE (school IS NOT NULL AND status IN ('failed','dead')) OR (school IS NULL AND status IN ('pending','uncertain'));
+CREATE INDEX IF NOT EXISTS diagnostic_failure ON platform_jobs(failure_code,updated_at DESC,id)
+ WHERE (school IS NOT NULL AND status IN ('failed','dead')) OR (school IS NULL AND status IN ('pending','uncertain'));
+CREATE INDEX IF NOT EXISTS diagnostic_instant ON platform_jobs(julianday(updated_at))
+ WHERE (school IS NOT NULL AND status IN ('failed','dead')) OR (school IS NULL AND status IN ('pending','uncertain'));
+CREATE INDEX IF NOT EXISTS language_by_school ON language_outbox(school);

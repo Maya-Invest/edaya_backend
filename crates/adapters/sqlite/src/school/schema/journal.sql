@@ -10,3 +10,6 @@ CREATE TABLE IF NOT EXISTS command_outbox(
     event TEXT NOT NULL, resource TEXT NOT NULL, processed_at TEXT,
     PRIMARY KEY(scope,event)
 );
+
+CREATE INDEX IF NOT EXISTS bulletin_replacement_outbox ON command_outbox(resource)
+    WHERE event='bulletin.replacement';

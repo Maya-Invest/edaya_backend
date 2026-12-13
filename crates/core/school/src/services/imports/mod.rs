@@ -32,4 +32,4 @@ pub use commands::{authorize, cancel, create, settings, submit};
 pub use execute::{advance, failed};
 pub use output::{export, report, template};
 pub use preview::{Resolution, candidates, confirm, resolve, validate};
-pub use queries::{detail, history};
+pub use queries::{detail, history, status};

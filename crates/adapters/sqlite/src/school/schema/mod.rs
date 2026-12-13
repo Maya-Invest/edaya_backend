@@ -39,5 +39,7 @@ pub const SCHEMA: &str = concat!(
     "\n",
     include_str!("imports.sql"),
     "\n",
-    include_str!("read_models.sql")
+    include_str!("read_models.sql"),
+    "\n",
+    include_str!("references.sql")
 );

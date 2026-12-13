@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS student_health(
     id TEXT GENERATED ALWAYS AS (doc->>'$.id') STORED NOT NULL UNIQUE,
     student TEXT GENERATED ALWAYS AS (doc->>'$.studentId') STORED NOT NULL UNIQUE REFERENCES students(id)
 );
+
+CREATE INDEX IF NOT EXISTS events_by_class ON calendar_events(doc->>'$.scopeId') WHERE doc->>'$.scopeKind'='class_group';

@@ -99,14 +99,12 @@ pub fn submit(
         headers: parsed.headers,
         created_at: at,
     };
-    let old = repo.import_rows(&b.id)?;
-    if old
-        .iter()
-        .filter(|r| r.source.file_id != file.file_id)
-        .count()
-        + parsed.rows.len()
-        > 10000
-    {
+    let old = if revision == 1 {
+        Vec::new()
+    } else {
+        repo.import_file_rows(&b.id, &file.file_id)?
+    };
+    if repo.import_row_count(&b.id)? - old.len() + parsed.rows.len() > 10000 {
         return Err(violation("IMPORT_BATCH_ROW_LIMIT"));
     }
     let previous: HashMap<_, _> = old
@@ -115,7 +113,7 @@ pub fn submit(
         .map(|r| (r.id.as_str(), r))
         .collect();
     let mut seen = HashSet::new();
-    let mut rows = Vec::new();
+    let mut rows = Vec::with_capacity(parsed.rows.len());
     for line in parsed.rows {
         let (raw, mut values, issues) = headers.cells(line.cells);
         let requested = scalar(&values["row_id"]);
@@ -145,15 +143,10 @@ pub fn submit(
                 |v| v.source_key.clone(),
             )
         };
-        let identity = repo.import_identity(q.kind, &source_key)?;
-        let target_id = identity
-            .map(|i| i.target_id)
-            .or_else(|| {
-                prior
-                    .filter(|v| v.source_key == source_key)
-                    .map(|v| v.target_id.clone())
-            })
-            .unwrap_or_else(|| repo.import_id());
+        let target_id = prior
+            .filter(|v| v.source_key == source_key)
+            .map(|v| v.target_id.clone())
+            .unwrap_or_default();
         values["row_id"] = json!(id);
         let row = Row {
             id,
@@ -189,9 +182,26 @@ pub fn submit(
             issues,
             result: None,
         };
-        repo.save_identity(&row, false)?;
         rows.push(row);
     }
+    // The first occurrence of a source reserves its target for later lines
+    // in this upload, including identical sources in different SQL chunks.
+    let keys: Vec<_> = rows.iter().map(|r| r.source_key.as_str()).collect();
+    let mut identities = repo.import_identities(q.kind, &keys)?;
+    for row in &mut rows {
+        let identity = identities
+            .entry(row.source_key.clone())
+            .or_insert_with(|| Identity {
+                target_id: if row.target_id.is_empty() {
+                    repo.import_id()
+                } else {
+                    row.target_id.clone()
+                },
+                bound: false,
+            });
+        row.target_id.clone_from(&identity.target_id);
+    }
+    repo.reserve_identities(&rows.iter().collect::<Vec<_>>())?;
     for mut row in old {
         if row.source.file_id == file.file_id && !seen.contains(&row.id) && !row.outcome.done() {
             row.outcome = Outcome::Cancelled;

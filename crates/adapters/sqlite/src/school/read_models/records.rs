@@ -141,7 +141,8 @@ pub(in crate::school) fn visible(c: Collection) -> &'static str {
                 r.student IN (SELECT student FROM enrollments WHERE status='active' AND class IN (SELECT value FROM json_each(?1,'$.classes'))))",
             Collection::Students=>"students r WHERE (?1->>'$.all' OR r.id IN (SELECT value FROM json_each(?1,'$.ids')) OR
               r.id IN (SELECT student FROM enrollments WHERE status='active' AND class IN (SELECT value FROM json_each(?1,'$.classes'))))",
-            Collection::Enrollments=>"enrollments r WHERE EXISTS (
+            Collection::Enrollments=>"enrollments r WHERE json_extract(r.doc,'$.academicYearId') IN
+                (SELECT value->>'$.id' FROM json_each(?1,'$.years')) AND EXISTS (
                 SELECT 1 FROM json_each(?1,'$.years') y WHERE y.value->>'$.id'=r.doc->>'$.academicYearId'
                 AND (y.value->>'$.all' OR r.student IN (SELECT value FROM json_each(y.value,'$.ids'))
                 OR r.class IN (SELECT value FROM json_each(y.value,'$.classes'))))"

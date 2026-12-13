@@ -76,7 +76,10 @@ impl<D: Sql> Intake for Store<D> {
         )
     }
     fn teacher_profiles(&self, years: &[YearId]) -> Result<Vec<TeacherAnnual>> {
-        self.query("SELECT doc FROM teacher_annual_profiles WHERE year IN (SELECT value FROM json_each(?))",&[&encode(&years)?])
+        self.query(
+            "SELECT doc FROM teacher_annual_profiles WHERE year IN (SELECT value FROM json_each(?)) ORDER BY rowid",
+            &[&encode(&years)?],
+        )
     }
     fn student_annual(&self, id: &StudentId, y: &YearId) -> Result<Option<StudentAnnual>> {
         Ok(self

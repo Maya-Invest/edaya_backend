@@ -30,6 +30,12 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
     while start < rows.len() {
         let k = rows[start].kind;
         let end = start + rows[start..].iter().take_while(|r| r.kind == k).count();
+        let sources: Vec<_> = rows[start..end]
+            .iter()
+            .map(|r| r.source_key.as_str())
+            .collect();
+        let identities = repo.import_identities(k, &sources)?;
+        let mut prepared = Vec::new();
         for r in &mut rows[start..end] {
             r.current = None;
             r.proposed = None;
@@ -50,18 +56,29 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
                 r.outcome = Outcome::Blocked;
                 continue;
             }
-            match facts.prepare(a, r, at) {
+            let identity = identities.get(&r.source_key);
+            match facts.prepare(a, r, identity, at) {
                 Ok(()) => {
                     r.operation_id = repo.import_id();
-                    if let Some(done) = repo.import_outcome(r)? {
-                        r.outcome = done.outcome;
-                        r.target_id = done.target_id;
-                        r.result = done.result;
-                        r.operation_id = done.operation_id;
-                    }
+                    prepared.push(r);
                 }
                 Err(e) if e.code == "IMPORT_TRANSIENT_FAILURE" => return Err(Error::Storage),
                 Err(e) => r.block(e),
+            }
+        }
+        // Restore only exact (row, input digest) matches before staging
+        // dependencies or checking for duplicate targets.
+        let keys: Vec<_> = prepared
+            .iter()
+            .map(|r| (r.id.as_str(), r.input_digest.as_str()))
+            .collect();
+        let mut outcomes = repo.import_outcomes(&keys)?;
+        for r in prepared {
+            if let Some(done) = outcomes.remove(&r.id) {
+                r.outcome = done.outcome;
+                r.target_id = done.target_id;
+                r.result = done.result;
+                r.operation_id = done.operation_id;
             }
         }
         if k.named() {

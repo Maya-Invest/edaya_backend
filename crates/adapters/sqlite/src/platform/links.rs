@@ -46,9 +46,20 @@ impl<D: Sql> PlatformStore<D> {
         id: Option<&str>,
         now: Instant,
     ) -> Result<Vec<SchoolId>> {
-        self.0.query("SELECT DISTINCT json_quote(school) AS doc FROM profile_routes WHERE kind='guardian'
-          AND contact IN (SELECT value FROM json_each(?1)) AND ((?2='' AND pending=1 AND expires>?3) OR id=?2) ORDER BY school",
-          &[&encode(&contacts)?,id.unwrap_or_default(),&at(now)])
+        let contacts = encode(&contacts)?;
+        match id.filter(|s|!s.is_empty()){
+            Some(id)=> self.0.query(
+                "SELECT json_quote(school) AS doc FROM profile_routes WHERE id=? AND kind='guardian'
+                 AND contact IN (SELECT value FROM json_each(?))",
+                &[id,&contacts],
+            ),
+            None=>self.0.query(
+                "SELECT DISTINCT json_quote(school) AS doc FROM profile_routes
+                 WHERE contact IN (SELECT value FROM json_each(?)) AND kind='guardian'
+                   AND pending=1 AND expires>? ORDER BY school",
+                &[&contacts,&at(now)],
+            )
+        }
     }
     pub fn queued_invites(&self) -> Result<Vec<(SchoolId, String)>> {
         self.0.query("SELECT json_array(i.school,i.id) AS doc FROM profile_routes i JOIN tenants t ON t.id=i.school

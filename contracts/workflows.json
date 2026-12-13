@@ -24,7 +24,10 @@
     "tests": [
       "testing/backend/tests/contracts.rs",
       "testing/backend/fixtures/contracts/responses.jsonl",
-      "testing/backend/tests/sqlite/imports.rs"
+      "testing/backend/tests/sqlite/imports.rs",
+      "testing/backend/tests/sqlite/imports/batches.rs",
+      "crates/adapters/formats/tests/imports.rs",
+      "tooling/xtask/src/smoke.rs"
     ],
     "operations": [
       "POST /core/imports/candidates",

@@ -9,15 +9,18 @@ use edaya_platform::ports::Integrations;
 
 impl<D: Sql> Integrations for PlatformStore<D> {
     fn integrations(&self, q: &JobsFilter) -> Result<Vec<Client>> {
-        self.0.query(
-            "SELECT doc FROM integrations WHERE (?1='' OR school=?1)
-          ORDER BY created DESC,id LIMIT CAST(?2 AS INTEGER) OFFSET CAST(?3 AS INTEGER)",
-            &[
-                q.school_id.as_ref().map_or("", SchoolId::as_str),
-                &q.limit.unwrap_or(25).to_string(),
-                &q.offset.to_string(),
-            ],
-        )
+        let limit = q.limit.unwrap_or(25).to_string();
+        let offset = q.offset.to_string();
+        match &q.school_id {
+            Some(id)=>self.0.query(
+                "SELECT doc FROM integrations WHERE school=? ORDER BY created DESC,id LIMIT ? OFFSET ?",
+                &[id.as_str(),&limit,&offset],
+            ),
+            None=>self.0.query(
+                "SELECT doc FROM integrations ORDER BY created DESC,id LIMIT ? OFFSET ?",
+                &[&limit,&offset],
+            ),
+        }
     }
     fn integration(&self, id: &str) -> Result<Option<Client>> {
         Ok(self

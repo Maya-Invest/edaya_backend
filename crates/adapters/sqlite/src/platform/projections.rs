@@ -57,7 +57,7 @@ impl<D: Sql> PlatformChanges for PlatformStore<D> {
             .execute("INSERT INTO retryable_sources(id) VALUES(?)", &[&f.id])
     }
     fn resolved(&self, school: &SchoolId, id: &str) -> Result<()> {
-        self.0.0.execute("DELETE FROM platform_jobs WHERE school=? AND id=? AND id IN (SELECT id FROM retryable_sources)",&[school.as_str(),id])
+        self.0.0.execute("DELETE FROM platform_jobs WHERE school=? AND id=? AND EXISTS (SELECT 1 FROM retryable_sources WHERE id=?2)",&[school.as_str(),id])
     }
     fn pending_retry(&self) -> Result<Option<Ticket>> {
         Ok(self.0.query("SELECT json_object('id',r.id,'school',r.school) AS doc FROM school_retries r JOIN tenants t ON t.id=r.school WHERE t.active=1 ORDER BY r.rowid LIMIT 1",&[])?.pop())

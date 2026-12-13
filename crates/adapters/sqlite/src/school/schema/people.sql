@@ -26,3 +26,5 @@ CREATE TABLE IF NOT EXISTS staff_members(
     doc TEXT NOT NULL CHECK(json_valid(doc)),
     id TEXT GENERATED ALWAYS AS (json_extract(doc,'$.id')) STORED NOT NULL UNIQUE
 );
+
+CREATE INDEX IF NOT EXISTS staff_by_role ON staff_members(doc->>'$.profileRole');

@@ -10,10 +10,18 @@ use std::cell::Cell;
 mod communications;
 #[path = "query_cost/documents.rs"]
 mod documents;
+#[path = "query_cost/imports.rs"]
+mod imports;
 #[path = "query_cost/notifications.rs"]
 mod notifications;
+#[path = "query_cost/platform.rs"]
+mod platform;
 #[path = "query_cost/read_models.rs"]
 mod read_models;
+#[path = "query_cost/references.rs"]
+mod references;
+#[path = "query_cost/scheduling.rs"]
+mod scheduling;
 
 #[derive(Default)]
 struct Cost {

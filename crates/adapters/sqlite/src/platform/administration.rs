@@ -71,10 +71,21 @@ impl<D: Sql> Tenants for PlatformStore<D> {
         Ok((rows, total))
     }
     fn organizations(&self, q: &OrganizationQuery) -> Result<Vec<Organization>> {
-        let ids = encode(&q.ids)?;
-        self.0.query("SELECT doc FROM organizations WHERE (?1='null' OR id IN (SELECT value FROM json_each(?1)))
-            AND instr(search,?2)>0 ORDER BY json_extract(doc,'$.createdAt') DESC, id LIMIT ?3 OFFSET ?4",
-            &[&ids,&q.search.as_deref().unwrap_or_default().to_lowercase(),&q.limit.to_string(),&q.offset.to_string()])
+        let search = q.search.as_deref().unwrap_or_default().to_lowercase();
+        let limit = q.limit.to_string();
+        let offset = q.offset.to_string();
+        match &q.ids {
+            Some(ids)=>self.0.query(
+                "SELECT doc FROM organizations WHERE id IN (SELECT value FROM json_each(?))
+                 AND instr(search,?)>0 ORDER BY json_extract(doc,'$.createdAt') DESC,id LIMIT ? OFFSET ?",
+                &[&encode(ids)?, &search,&limit,&offset],
+            ),
+            None=>self.0.query(
+                "SELECT doc FROM organizations WHERE instr(search,?)>0
+                 ORDER BY json_extract(doc,'$.createdAt') DESC,id LIMIT ? OFFSET ?",
+                &[&search,&limit,&offset],
+            ),
+        }
     }
 }
 
@@ -166,7 +177,8 @@ impl<D: Sql> Policies for PlatformStore<D> {
                     return Err(Error::Storage);
                 };
                 let ids=self.0.0.documents("UPDATE platform_jobs SET status='pending',attempts=0,next_attempt_at=?1,updated_at=?1,lease_id=NULL,lease_expires_at=NULL,failure_code=NULL
-                    WHERE id=?2 AND school=?3 AND updated_at=?4 AND id IN (SELECT id FROM diagnostic_jobs WHERE retryable=1) RETURNING id AS doc",
+                    WHERE id=?2 AND school=?3 AND updated_at=?4
+                      AND EXISTS(SELECT 1 FROM diagnostic_jobs WHERE id=?2 AND retryable=1) RETURNING id AS doc",
                     &[&iso(now),id,cmd.school_id.as_str(),&iso(cmd.updated_at)])?;
                 if ids.len() != 1 {
                     return Err(Retry::unavailable());
@@ -275,36 +287,18 @@ impl<D: Sql> Monitoring for PlatformStore<D> {
             .pop())
     }
     fn diagnostics(&self, q: &JobsFilter) -> Result<Vec<Job>> {
-        self.0.query(
-            "SELECT doc FROM job_projections WHERE
-            (?1->>'$.schoolId' IS NULL OR school=?1->>'$.schoolId') AND
-            (?1->>'$.kind' IS NULL OR kind=?1->>'$.kind') AND
-            (?1->>'$.status' IS NULL OR status=?1->>'$.status') AND
-            (?1->>'$.failureCode' IS NULL OR failure_code=?1->>'$.failureCode') AND
-            (?1->>'$.retryable' IS NULL OR retryable=?1->>'$.retryable') AND
-            (?1->>'$.from' IS NULL OR julianday(updated_at)>=julianday(?1->>'$.from')) AND
-            (?1->>'$.to' IS NULL OR julianday(updated_at)<=julianday(?1->>'$.to'))
-            ORDER BY updated_at DESC,id LIMIT coalesce(?1->>'$.limit',25) OFFSET ?1->>'$.offset'",
-            &[&encode(q)?],
-        )
+        self.0.query(&super::monitoring::jobs(q), &[&encode(q)?])
     }
     fn activity(&self, q: &AuditFilter) -> Result<Vec<Activity>> {
-        self.0.query("SELECT json_object('id',id,'actorId',actor,'schoolId',school,'action',action,'resourceType',resource_type,
-             'resourceId',resource_id,'reason',reason,'outcome',outcome,'createdAt',created_at) AS doc FROM platform_audit
-             WHERE (?1->>'$.schoolId' IS NULL OR school=?1->>'$.schoolId') AND
-             (?1->>'$.actorId' IS NULL OR actor=?1->>'$.actorId') AND
-             (?1->>'$.action' IS NULL OR action=?1->>'$.action') AND
-             (?1->>'$.outcome' IS NULL OR outcome=?1->>'$.outcome') AND
-             (?1->>'$.from' IS NULL OR julianday(created_at)>=julianday(?1->>'$.from')) AND
-             (?1->>'$.to' IS NULL OR julianday(created_at)<=julianday(?1->>'$.to'))
-             ORDER BY created_at DESC,id LIMIT coalesce(?1->>'$.limit',25) OFFSET ?1->>'$.offset'",&[&encode(q)?])
+        self.0.query(&super::monitoring::audit(q), &[&encode(q)?])
     }
     fn usage(&self, today: NaiveDate) -> Result<Usage> {
-        self.0.query("SELECT json_object('coverageStart',min(day),
+        self.0.query("SELECT json_object('coverageStart',(SELECT min(day) FROM daily_usage),
             'humanActive7',count(DISTINCT school) FILTER(WHERE kind='human' AND day>=date(?1,'-6 days')),
-            'humanActive30',count(DISTINCT school) FILTER(WHERE kind='human' AND day>=date(?1,'-29 days')),
-            'machineRequests30',coalesce(sum(requests) FILTER(WHERE kind='machine' AND day>=date(?1,'-29 days')),0),
-            'schools',(SELECT count(*) FROM tenants)) AS doc FROM daily_usage",&[&today.to_string()])?.pop().ok_or(Error::Storage)
+            'humanActive30',count(DISTINCT school) FILTER(WHERE kind='human'),
+            'machineRequests30',coalesce(sum(requests) FILTER(WHERE kind='machine'),0),
+            'schools',(SELECT count(*) FROM tenants)) AS doc FROM daily_usage
+            WHERE day>=date(?1,'-29 days')",&[&today.to_string()])?.pop().ok_or(Error::Storage)
     }
     fn conversions(&self, from: Instant, to: Instant) -> Result<Conversions> {
         self.0.query("SELECT json_object('issued',count(*),'converted',count(*) FILTER(WHERE i.status='consumed'),
@@ -319,7 +313,8 @@ impl<D: Sql> Monitoring for PlatformStore<D> {
     }
     fn jobs(&self) -> Result<u64> {
         self.count(
-            "SELECT CAST(count(*) AS TEXT) AS doc FROM diagnostic_jobs WHERE retryable=1",
+            "SELECT CAST(count(*) AS TEXT) AS doc FROM diagnostic_jobs
+             WHERE school IS NOT NULL AND status IN ('failed','dead') AND retryable=1",
             &[],
         )
     }

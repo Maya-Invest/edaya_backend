@@ -34,3 +34,10 @@ CREATE INDEX IF NOT EXISTS family_paper_page ON family_papers(student, year, id)
 CREATE INDEX IF NOT EXISTS requested_documents ON documents(state) WHERE state='requested';
 CREATE INDEX IF NOT EXISTS rendering_deadlines ON documents(state, julianday(lease)) WHERE state='rendering';
 CREATE INDEX IF NOT EXISTS photo_by_attachment ON photo_submissions(attachment, student, updated DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS photo_review_order ON photo_submissions(updated DESC,id DESC);
+CREATE INDEX IF NOT EXISTS documents_by_year ON documents(doc->>'$.projection.academicYearId')
+ WHERE doc->>'$.projection.academicYearId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS documents_by_class ON documents(doc->>'$.projection.classGroupId')
+ WHERE doc->>'$.projection.classGroupId' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS documents_by_template ON documents(doc->>'$.projection.templateKey');

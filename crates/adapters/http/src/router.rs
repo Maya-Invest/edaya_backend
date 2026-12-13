@@ -109,18 +109,12 @@ fn handle(
             .map_or(1_048_576, |v| v.profile_photo_max_bytes);
         return route.handle(repo, &session, req.body, max, now);
     }
+    if let Some(route) = imports::route(&req.method, &req.path) {
+        return route.handle(repo, &session, req.body, now);
+    }
     match (req.method.as_str(), req.path.as_str()) {
         (method, path) if access::accepts(method, path) => {
             access::handle(repo, &session, method, path, req.body, now)
-        }
-        ("POST", path)
-            if path.starts_with("/core/imports/")
-                || matches!(
-                    path,
-                    "internal-import-parsed" | "internal-import-authorization"
-                ) =>
-        {
-            imports::handle(repo, &session, path, req.body, now)
         }
         (method, path) if scheduling::accepts(method, path) => {
             scheduling::handle(repo, &session, method, path, req.body, now)

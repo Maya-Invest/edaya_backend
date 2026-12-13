@@ -35,11 +35,8 @@ pub fn validate(
         b.mutable()?
     }
     let rows = review(repo, a, &b, at)?;
-    for r in &rows {
-        if r.proposed.is_some() {
-            repo.save_identity(r, false)?
-        }
-    }
+    let proposed: Vec<_> = rows.iter().filter(|r| r.proposed.is_some()).collect();
+    repo.reserve_identities(&proposed)?;
     b.revision += 1;
     b.state = State::Validated;
     b.approval = None;

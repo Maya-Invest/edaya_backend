@@ -49,6 +49,7 @@ impl<R: Imports> Facts<'_, R> {
         &mut self,
         a: &Actor,
         r: &mut Row,
+        identity: Option<&Identity>,
         at: Instant,
     ) -> Check<()> {
         let k = r.kind;
@@ -107,11 +108,7 @@ impl<R: Imports> Facts<'_, R> {
             r.target_id = text(&orig["id"]).to_owned();
             current = Some(self.projected(k, &orig)?);
         }
-        if self
-            .repo
-            .import_identity(k, &r.source_key)?
-            .is_some_and(|i| i.bound && i.target_id != r.target_id)
-        {
+        if identity.is_some_and(|i| i.bound && i.target_id != r.target_id) {
             return Err(Issue::error("IMPORT_IDENTITY_CONFLICT"));
         }
         let mode = if current.is_none() {

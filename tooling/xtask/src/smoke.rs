@@ -166,6 +166,60 @@ impl Suite {
         auth.as_object_mut().unwrap().remove("x-edaya-client");
         Ok(auth)
     }
+    fn demo_imports(&self, headers: &V) -> Result<()> {
+        let call = |action: &str, input| -> Result<V> {
+            Ok(self
+                .http(
+                    &format!("/core/imports/{action}"),
+                    input,
+                    headers.clone(),
+                    200,
+                )?
+                .data)
+        };
+        let batch = call("create", json!({"academicYearId":"2025-ci"}))?;
+        let id = json!({"batchId":batch["id"]});
+        let csv =
+            "identifier;first_name;last_name\r\nSAMPLE001;Anna;Kouamé\r\nSAMPLE002;Noé;Traoré";
+        let upload = json!({"batchId":batch["id"],"fileName":"students.csv","type":"students",
+            "base64":STANDARD.encode(csv)});
+        let file = call("submit", upload.clone())?;
+        ensure!(
+            call("submit", upload)?["id"] == file["id"],
+            "Import replay changed the file revision"
+        );
+        let review = call("validate", id.clone())?;
+        let status = call("status", id.clone())?;
+        ensure!(
+            review["counts"]["pending"] == 2
+                && status["counts"] == review["counts"]
+                && status["version"] == 2
+                && status.get("rows").is_none(),
+            "Unexpected import progress"
+        );
+        let report = call(
+            "report",
+            json!({"batchId":batch["id"],"fileId":file["fileId"],"format":"xlsx"}),
+        )?;
+        let revision = call(
+            "submit",
+            json!({"batchId":batch["id"],"fileId":file["fileId"],
+            "fileName":"corrections.xlsx","type":"students","base64":report["base64"]}),
+        )?;
+        ensure!(
+            revision["revision"] == 2
+                && call("detail", id.clone())?["rows"]
+                    .as_array()
+                    .is_some_and(|v| v.len() == 2),
+            "Reimporting the workbook duplicated student rows"
+        );
+        ensure!(
+            call("cancel", id)?["state"] == "cancelled",
+            "Import was not cancelled"
+        );
+        Ok(())
+    }
+
     fn demo(&mut self, terms: &V) -> Result<()> {
         let accounts = json!({"staff":"head@example.test","teacher":"teacher@example.test","guardian":"family@example.test"});
         let mut command = seed::command("seed", &accounts)?;
@@ -304,6 +358,9 @@ impl Suite {
                     "Incorrect {kind} data"
                 );
                 if *kind == "staff" {
+                    if pass == 0 {
+                        self.demo_imports(&h)?;
+                    }
                     let templates = self
                         .http(
                             "/core/queries/list-document-templates",

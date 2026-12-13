@@ -55,9 +55,15 @@ impl<D: Sql> InspectionStore for Store<D> {
                 args.push(value);
             }
         }
-        sql.push_str(
-            " ORDER BY created DESC, id DESC LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)",
-        );
+        // Raw timestamps define API order, but the interval compares actual
+        // instants. For a time-only query, seek the interval before sorting.
+        let dates = usize::from(from.is_some()) + usize::from(to.is_some());
+        sql.push_str(if dates != 0 && dates == args.len() {
+            " ORDER BY +created DESC, id DESC"
+        } else {
+            " ORDER BY created DESC, id DESC"
+        });
+        sql.push_str(" LIMIT CAST(? AS INTEGER) OFFSET CAST(? AS INTEGER)");
         let limit = limit.to_string();
         let offset = offset.to_string();
         args.extend([limit.as_str(), offset.as_str()]);

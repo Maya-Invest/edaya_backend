@@ -22,3 +22,16 @@ CREATE TABLE IF NOT EXISTS subject_enrollments(
     offering TEXT GENERATED ALWAYS AS (json_extract(doc,'$.classSubjectId')) STORED NOT NULL REFERENCES class_subjects(id)
 );
 CREATE INDEX IF NOT EXISTS student_selections ON subject_enrollments(placement,offering);
+
+CREATE INDEX IF NOT EXISTS lessons_by_offering_time ON lessons(doc->>'$.classSubjectId', julianday(doc->>'$.startsAt'));
+CREATE INDEX IF NOT EXISTS lessons_by_end ON lessons(julianday(doc->>'$.endsAt'),julianday(doc->>'$.startsAt'));
+
+-- Annual selections without periods cannot refer to an individual period.
+CREATE INDEX IF NOT EXISTS enrollment_periods ON subject_enrollments(json_array_length(doc,'$.periods'))
+    WHERE json_array_length(doc,'$.periods')>0;
+
+-- Logbooks use the stored timestamp and ID for their cursor, unlike the
+-- scheduling window which compares instants.
+CREATE INDEX IF NOT EXISTS lesson_logbook ON lessons(
+    doc->>'$.classSubjectId',class,doc->>'$.schoolId',doc->>'$.startsAt' DESC,id DESC
+);

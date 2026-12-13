@@ -23,8 +23,11 @@ pub fn serialize(input: &Value) -> Result<Value> {
     fn row(v: &Value) -> Result<&[Value]> {
         v.as_array().map(Vec::as_slice).ok_or("IMPORT_ROW_WIDTH")
     }
-    let mut rows = vec![row(&input["headers"])?];
-    for v in input["rows"].as_array().ok_or("IMPORT_TABLE_EMPTY")? {
+    let headers = row(&input["headers"])?;
+    let data = input["rows"].as_array().ok_or("IMPORT_TABLE_EMPTY")?;
+    let mut rows = Vec::with_capacity(data.len() + 1);
+    rows.push(headers);
+    for v in data {
         rows.push(row(v)?)
     }
     let bytes = match input["format"].as_str() {
@@ -32,7 +35,8 @@ pub fn serialize(input: &Value) -> Result<Value> {
         Some("xlsx") => xlsx::write(&rows)?,
         _ => return Err("IMPORT_FORMAT_UNSUPPORTED"),
     };
-    let mut out = json!({"fileName":input["fileName"],"contentType":input["contentType"],"base64":STANDARD.encode(bytes)});
+    let mut out = json!({"fileName":input["fileName"],"contentType":input["contentType"]});
+    out["base64"] = Value::String(STANDARD.encode(bytes));
     if let Some(cursor) = input.get("nextCursor") {
         out["nextCursor"] = cursor.clone()
     }

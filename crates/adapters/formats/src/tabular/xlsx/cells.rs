@@ -26,7 +26,7 @@ pub(super) fn value(c: Node, strings: &[String], styles: &[String], epoch: bool)
         return Err(TYPE);
     }
     if c.attribute("t") == Some("inlineStr") {
-        return Ok(json!(texts(c)));
+        return Ok(Value::String(texts(c)));
     }
     let Some(s) = c
         .children()
@@ -36,10 +36,11 @@ pub(super) fn value(c: Node, strings: &[String], styles: &[String], epoch: bool)
         return Ok(Value::Null);
     };
     match c.attribute("t").unwrap_or("n") {
-        "s" => Ok(json!(
+        "s" => Ok(Value::String(
             strings
                 .get(s.parse::<usize>().map_err(|_| BAD)?)
                 .ok_or(BAD)?
+                .clone(),
         )),
         "str" => Ok(json!(s)),
         "d" => Ok(json!(s.split('T').next())),
@@ -56,20 +57,18 @@ pub(super) fn value(c: Node, strings: &[String], styles: &[String], epoch: bool)
                 if style.len() > 255 {
                     return Err(LIMIT);
                 }
-                return Ok(json!(format!(
+                return Ok(Value::String(format!(
                     "{:0>width$}",
                     n.to_string(),
                     width = style.len()
                 )));
             }
-            if style == "date"
-                || style.to_ascii_lowercase().contains(['y', 'd']) && !style.contains('"')
-            {
+            if style == "date" || style.contains(['y', 'Y', 'd', 'D']) && !style.contains('"') {
                 let base = if epoch { (1904, 1, 1) } else { (1899, 12, 30) };
                 let date = chrono::NaiveDate::from_ymd_opt(base.0, base.1, base.2)
                     .and_then(|base| base.checked_add_days(chrono::Days::new(n.floor() as u64)))
                     .ok_or(BAD)?;
-                return Ok(json!(date.to_string()));
+                return Ok(Value::String(date.to_string()));
             }
             if n.fract() == 0. && n.abs() < 9e15 {
                 Ok(json!(n as i64))

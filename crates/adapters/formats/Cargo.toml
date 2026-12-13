@@ -15,3 +15,7 @@ zip = {version = "8", default-features=false, features=["deflate-flate2-zlib-rs"
 [[bench]]
 name = "documents"
 harness = false
+
+[[bench]]
+name = "imports"
+harness = false

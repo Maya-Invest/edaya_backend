@@ -22,3 +22,7 @@ CREATE TABLE IF NOT EXISTS enrollments (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON enrollments(student) WHERE status='active';
 CREATE INDEX IF NOT EXISTS class_roster ON enrollments(class,status,student);
+
+-- Whole-year reads use json_extract. Profile queries use ->> so they seek
+-- by student or class instead of reading an entire enrollment year.
+CREATE INDEX IF NOT EXISTS enrollments_by_year ON enrollments(json_extract(doc,'$.academicYearId'),id);

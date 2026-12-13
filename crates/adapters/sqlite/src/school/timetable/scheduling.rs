@@ -7,10 +7,22 @@ use edaya_school::ports::timetable::Scheduling;
 
 impl<D: Sql> Scheduling for Store<D> {
     fn lessons_between(&self, start: Instant, end: Instant) -> Result<Vec<LessonSession>> {
-        self.query("SELECT doc FROM lessons WHERE julianday(doc->>'$.startsAt')<julianday(?2) AND julianday(doc->>'$.endsAt')>julianday(?1) ORDER BY id",&[&start.to_rfc3339(),&end.to_rfc3339()])
+        // An ID-ordered scan walks the entire archive. Seek past completed
+        // sessions first, then sort just the overlapping rows by ID.
+        self.query(
+            "SELECT doc FROM lessons INDEXED BY lessons_by_end
+             WHERE julianday(doc->>'$.endsAt')>julianday(?1)
+               AND julianday(doc->>'$.startsAt')<julianday(?2) ORDER BY id",
+            &[&start.to_rfc3339(), &end.to_rfc3339()],
+        )
     }
     fn assessments_between(&self, start: Instant, end: Instant) -> Result<Vec<assessments::Sheet>> {
-        self.query("SELECT doc FROM assessment_events WHERE julianday(doc->>'$.startsAt')<julianday(?2) AND julianday(doc->>'$.endsAt')>julianday(?1) ORDER BY id",&[&start.to_rfc3339(),&end.to_rfc3339()])
+        self.query(
+            "SELECT doc FROM assessment_events INDEXED BY assessments_by_end
+             WHERE julianday(doc->>'$.endsAt')>julianday(?1)
+               AND julianday(doc->>'$.startsAt')<julianday(?2) ORDER BY id",
+            &[&start.to_rfc3339(), &end.to_rfc3339()],
+        )
     }
     fn protected_sessions(&self, ids: &[LessonId]) -> Result<Vec<LessonId>> {
         self.query("SELECT json_quote(value) AS doc FROM json_each(?1) AS candidate WHERE

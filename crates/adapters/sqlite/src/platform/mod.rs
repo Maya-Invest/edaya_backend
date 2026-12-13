@@ -8,6 +8,7 @@ mod integrations;
 mod invitations;
 mod links;
 mod messaging;
+mod monitoring;
 mod onboarding;
 mod projections;
 mod store;

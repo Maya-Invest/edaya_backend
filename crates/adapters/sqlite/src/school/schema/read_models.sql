@@ -16,3 +16,14 @@ CREATE INDEX IF NOT EXISTS latest_portrait_by_child ON family_portraits(student,
 CREATE INDEX IF NOT EXISTS lessons_by_class_time ON lessons(class, julianday(doc->>'$.startsAt'));
 CREATE INDEX IF NOT EXISTS assessments_by_class_time ON assessment_events(class, julianday(doc->>'$.startsAt'))
     WHERE doc->>'$.startsAt' IS NOT NULL;
+
+-- Exact matches in the records API. Sparse contact fields should not
+-- allocate index entries for profiles without a value.
+CREATE INDEX IF NOT EXISTS students_by_global_id ON students(doc->>'$.globalIdentifier')
+    WHERE doc->>'$.globalIdentifier' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS guardians_by_phone ON guardians(doc->>'$.phone')
+    WHERE doc->>'$.phone' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS guardians_by_email ON guardians(doc->>'$.email')
+    WHERE doc->>'$.email' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS invitations_by_target_id ON profile_invitations(doc->>'$.targetId');
+CREATE INDEX IF NOT EXISTS attendance_by_date ON attendance_sheets(day);

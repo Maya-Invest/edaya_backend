@@ -50,8 +50,9 @@ impl<D: Sql> CalendarWrites for Store<D> {
               OR EXISTS(SELECT 1 FROM teacher_assignments WHERE year=?1) OR EXISTS(SELECT 1 FROM staff_assignments WHERE year=?1)
               OR EXISTS(SELECT 1 FROM permission_manuals WHERE year=?1) OR EXISTS(SELECT 1 FROM teacher_absences WHERE year=?1) OR EXISTS(SELECT 1 FROM permission_defaults WHERE year=?1) OR EXISTS(SELECT 1 FROM permission_bindings WHERE year=?1) OR EXISTS(SELECT 1 FROM permission_assignments WHERE year=?1)
               OR EXISTS(SELECT 1 FROM report_modules WHERE doc->>'$.academicYearId'=?1)
-              OR EXISTS(SELECT 1 FROM grade_levels g,json_each(g.doc,'$.gradingPolicies') p WHERE p.value->>'$.academicYearId'=?1)
-              OR EXISTS(SELECT 1 FROM grade_levels g,json_each(g.doc,'$.reportSettings') p WHERE p.value->>'$.academicYearId'=?1)
+              OR EXISTS(SELECT 1 FROM grade_levels g WHERE
+                   EXISTS(SELECT 1 FROM json_each(g.doc,'$.gradingPolicies') p WHERE p.value->>'$.academicYearId'=?1)
+                OR EXISTS(SELECT 1 FROM json_each(g.doc,'$.reportSettings') p WHERE p.value->>'$.academicYearId'=?1))
               OR EXISTS(SELECT 1 FROM calendar_events WHERE year=?1) OR EXISTS(SELECT 1 FROM dashboard_events WHERE year=?1) OR EXISTS(SELECT 1 FROM dashboard_dues WHERE year=?1)
               OR EXISTS(SELECT 1 FROM dashboard_receipts WHERE year=?1)
 OR EXISTS(SELECT 1 FROM fee_catalog WHERE year=?1) OR EXISTS(SELECT 1 FROM fee_accounts WHERE year=?1)
@@ -60,7 +61,7 @@ OR EXISTS(SELECT 1 FROM feedback_rounds WHERE doc->>'$.academicYearId'=?1)",
             Resource::Period=>"SELECT 'true' AS doc WHERE EXISTS(SELECT 1 FROM dashboard_events WHERE period=?1)
               OR EXISTS(SELECT 1 FROM feedback_rounds WHERE doc->>'$.periodId'=?1)
 OR EXISTS(SELECT 1 FROM assessment_events WHERE doc->>'$.periodId'=?1) OR EXISTS(SELECT 1 FROM dashboard_grading WHERE period=?1) OR EXISTS(SELECT 1 FROM dashboard_reports WHERE period=?1)
-              OR EXISTS(SELECT 1 FROM subject_enrollments s,json_each(s.doc,'$.periods') w WHERE w.value->>'$.periodId'=?1)",
+              OR EXISTS(SELECT 1 FROM subject_enrollments s,json_each(s.doc,'$.periods') w WHERE json_array_length(s.doc,'$.periods')>0 AND w.value->>'$.periodId'=?1)",
             Resource::Definition=>return Ok(false)
         };
         Ok(!self.0.documents(query, &[id])?.is_empty())

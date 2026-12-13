@@ -25,16 +25,40 @@ impl<'a, R: Imports> Facts<'a, R> {
             staged: HashMap::new(),
         }
     }
+    /// This cache is used only for projecting this export page. Preview and
+    /// execution still resolve references against the entire selected year.
+    pub(in crate::services::imports) fn for_export(
+        repo: &'a R,
+        b: &'a Batch,
+        kind: ImportKind,
+        page: &[Value],
+    ) -> Result<Self> {
+        let mut facts = Self::new(repo, b);
+        let keys: &[&str] = match kind {
+            Students => &["studentAcademicYearProfiles", "enrollments"],
+            Teachers => &["teacherAcademicYearProfiles"],
+            _ => return Ok(facts),
+        };
+        let people: Vec<_> = page.iter().map(|v| text(&v["id"])).collect();
+        for &key in keys {
+            let values = repo.import_person_records(key, &b.academic_year_id, &people)?;
+            facts.cache(key, values);
+        }
+        Ok(facts)
+    }
+    fn cache(&mut self, key: &str, values: Vec<Value>) {
+        self.records.insert(
+            key.into(),
+            values
+                .into_iter()
+                .map(|v| (text(&v["id"]).to_string(), v))
+                .collect(),
+        );
+    }
     pub(in crate::services::imports) fn all(&mut self, k: &str) -> Result<&Records> {
         if !self.records.contains_key(k) {
             let values = self.repo.import_records(k, &self.b.academic_year_id)?;
-            self.records.insert(
-                k.into(),
-                values
-                    .into_iter()
-                    .map(|v| (text(&v["id"]).to_string(), v))
-                    .collect(),
-            );
+            self.cache(k, values);
         }
         self.records.get(k).ok_or(Error::Storage)
     }

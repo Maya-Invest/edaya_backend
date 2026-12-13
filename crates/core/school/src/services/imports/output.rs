@@ -56,14 +56,8 @@ pub fn export(
         created_at: at,
         updated_at: at,
     };
-    let mut facts = Facts::new(repo, &b);
-    let records: Vec<_> = facts
-        .all(k.name())?
-        .iter()
-        .filter(|(id, _)| after.is_none_or(|v| id.as_str() > v))
-        .take(limit + 1)
-        .map(|(_, v)| v.clone())
-        .collect();
+    let records = repo.import_page(k, &b.academic_year_id, after, limit + 1)?;
+    let mut facts = Facts::for_export(repo, &b, k, &records[..limit.min(records.len())])?;
     let columns: Vec<_> = k
         .template()
         .columns

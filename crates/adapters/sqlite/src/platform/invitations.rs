@@ -14,9 +14,21 @@ impl<D: Sql> InvitationStore for PlatformStore<D> {
         uuid::Uuid::new_v4().to_string()
     }
     fn invitations(&self, c: &Caller, q: &Filter) -> Result<Vec<Invitation>> {
-        self.0.query("SELECT doc FROM administrative_invitations WHERE kind=?1 AND (?2='' OR school=?2)
-        AND (?3='' OR instr(search,?3)>0) ORDER BY created DESC,id LIMIT CAST(?4 AS INTEGER) OFFSET CAST(?5 AS INTEGER)",
-        &[c.kind.kind(),c.school.as_ref().map_or("",SchoolId::as_str),q.search.as_deref().unwrap_or_default(),&q.limit.unwrap_or(25).to_string(),&q.offset.to_string()])
+        let search = q.search.as_deref().unwrap_or_default();
+        let limit = q.limit.unwrap_or(25).to_string();
+        let offset = q.offset.to_string();
+        match &c.school {
+            Some(id) => self.0.query(
+                "SELECT doc FROM administrative_invitations WHERE kind=? AND school=?
+                 AND instr(search,?)>0 ORDER BY created DESC,id LIMIT ? OFFSET ?",
+                &[c.kind.kind(), id.as_str(), search, &limit, &offset],
+            ),
+            None => self.0.query(
+                "SELECT doc FROM administrative_invitations WHERE kind=? AND instr(search,?)>0
+                 ORDER BY created DESC,id LIMIT ? OFFSET ?",
+                &[c.kind.kind(), search, &limit, &offset],
+            ),
+        }
     }
     fn invitation(&self, id: &str, kind: Purpose) -> Result<Option<Invitation>> {
         Ok(self
