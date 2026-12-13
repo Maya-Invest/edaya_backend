@@ -36,6 +36,17 @@ const transport = async (request) => {
   if (path === '/controls') return Response.json({ subjects: [] })
   assert.ok(['/invite', '/deliver'].includes(path))
   const item = await request.json()
+  if (path === '/invite') {
+    const link = new URL(item.invitePath, 'https://app.example.test')
+    assert.equal(link.search, '?b=1')
+    if (item.actorKind) {
+      assert.equal(link.pathname, '/invite/' + item.actorKind + '/' + item.token)
+      assert.equal(link.hash, '')
+    } else {
+      assert.equal(link.pathname, '/invite/school-creation/link')
+      assert.equal(link.hash, '#token=' + item.token)
+    }
+  }
   if (path === '/deliver') {
     attempts++
     if (failNext) {

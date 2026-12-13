@@ -164,15 +164,29 @@ pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
     Ok("accepted")
 }
 pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
+    let token = field(&m["token"])?;
+    // The same suffix follows /invite/ in email and the approved WhatsApp base.
+    // Administrative tokens stay in the fragment so only the client receives them.
+    let link = if m["email"].is_string() {
+        let role = if m["kind"] == "ownership-transfer" {
+            "school-ownership"
+        } else {
+            "school-creation"
+        };
+        format!("{role}/link?b=1#token={token}")
+    } else {
+        format!("{}/{token}?b=1", field(&m["actorKind"])?)
+    };
     #[cfg(feature = "local-fixtures")]
     if env.service("TEST_TRANSPORT").is_ok() {
-        fixture(env, "invite", &json!(m)).await?;
+        let mut captured = m.clone();
+        captured["invitePath"] = Value::String(format!("/invite/{link}"));
+        fixture(env, "invite", &captured).await?;
         return Ok(());
     }
     let origin = env.var("WEBAPP_ORIGIN")?.to_string();
-    let token = field(&m["token"])?;
     let en = m["locale"] == "en";
-    let (to, title, path) = if let Some(email) = m["email"].as_str() {
+    let (to, title) = if let Some(email) = m["email"].as_str() {
         if m["kind"] == "ownership-transfer" {
             (
                 email,
@@ -181,7 +195,6 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
                 } else {
                     "Accepter la propriété d’une école"
                 },
-                format!("/invite/school-ownership/link#token={token}"),
             )
         } else {
             (
@@ -191,7 +204,6 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
                 } else {
                     "Créer votre école sur EDaya"
                 },
-                format!("/invite/school-creation/link#token={token}"),
             )
         }
     } else {
@@ -217,7 +229,7 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
                     field(&m["schoolName"])?.into(),
                     workspace.into(),
                 ],
-                Some(&format!("{actor}/{token}")),
+                Some(&link),
                 field(&m["invitationId"])?,
             )
             .await?;
@@ -230,7 +242,6 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
             } else {
                 "Rejoindre votre école sur EDaya"
             },
-            format!("/invite/{actor}/{token}"),
         )
     };
     let school = m["schoolName"].as_str().unwrap_or("EDaya");
@@ -239,7 +250,7 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
         to,
         title,
         &format!(
-            "{school}\n\n{title}\n{origin}{path}\n\n{}",
+            "{school}\n\n{title}\n{origin}/invite/{link}\n\n{}",
             field(&m["expiresAt"])?
         ),
     )

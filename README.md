@@ -107,6 +107,8 @@ The [template catalog](data/catalogs/document-templates.json) is pinned with the
 
 ### Delivery and synchronization
 
+Rust invitation links carry `b=1`. Email profile links use `/invite/{role}/{token}?b=1` and WhatsApp buttons append `{role}/{token}?b=1` to the approved base. School creation and ownership links use `/link?b=1#token=…`, keeping the token in the fragment. The marker selects the issuing API within the client environment. It grants no access.
+
 School transactions persist inbox messages and delivery jobs. Platform tracks creation, ownership and profile invitations. After commit, the owning Durable Object publishes due jobs to Cloudflare Queues. Each message contains an opaque ticket and, for school deliveries, a school ID. Contact details, message text and invitation tokens stay out of the queue. Alarms publish future work, recover lost tickets and continue large batches. Cron still handles maintenance and invitation recovery.
 
 The [queue consumer](apps/cloudflare/src/runtime/dispatch.rs) runs in the same Rust Worker. It asks the owner to claim the current job before sending. The school checks access, policy and current contact or device. The [delivery adapter](apps/cloudflare/src/runtime/providers.rs) calls Cloudflare Email, WhatsApp and FCM outside the object. A confirmed throttle allows a retry. An inconclusive send stops for inspection. Delivery receipts leave the issuer's invitation edit revision intact. Sign-in codes keep their synchronous path.

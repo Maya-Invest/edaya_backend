@@ -73,9 +73,8 @@ const transport = async (request) => {
       actorKind ??
       (kind === 'ownership-transfer' ? 'school-ownership' : 'school-creation')
     const destination = data.email ?? data.destination
-    const inviteUrl =
-      web + '/invite/' + role + '/' + (actorKind ? '' : 'link#token=') + token
-    invitations.set(destination, { token, kind })
+    const inviteUrl = web + data.invitePath
+    invitations.set(destination, { token, kind, inviteUrl })
     appendFileSync(
       file('otp.jsonl'),
       JSON.stringify({
