@@ -113,14 +113,15 @@ impl<D: Sql> InvitationStore for PlatformStore<D> {
         db.execute("INSERT INTO platform_audit(id,actor,school,action,resource_type,resource_id,outcome,created_at)
             VALUES(?,?,nullif(?,''),?,?,?,'succeeded',?)",&[&self.invitation_id(),c.subject.as_str(),school,&action,resource,target,&at])
     }
-    fn pending(&self, creation: bool, now: Instant) -> Result<Option<Queued>> {
+    fn pending(&self, creation: bool, now: Instant, key: Option<&str>) -> Result<Option<Queued>> {
         let at = now.to_rfc3339_opts(SecondsFormat::Millis, true);
         let row:Option<(String,Invitation,String,Purpose)>=self.0.query("SELECT json_array(j.id,json(i.doc),i.envelope,i.kind) AS doc
           FROM administrative_mail j JOIN administrative_invitations i ON i.id=j.invitation_id
           LEFT JOIN tenants t ON t.id=i.school WHERE j.status='pending' AND j.version=i.doc->>'$.deliveryVersion'
           AND i.doc->>'$.status'='pending' AND i.doc->>'$.delivery'='pending' AND i.doc->>'$.expiresAt'>?
           AND i.envelope IS NOT NULL AND ((i.kind='creation-invitation' AND ?='1') OR (i.kind='ownership-transfer' AND t.active=1))
-          ORDER BY j.rowid LIMIT 1",&[&at,if creation{"1"}else{"0"}])?.pop();
+          AND (?3='' OR j.id=?3)
+          ORDER BY j.rowid LIMIT 1",&[&at,if creation{"1"}else{"0"},key.unwrap_or_default()])?.pop();
         Ok(row.map(|(key, row, envelope, kind)| Queued {
             key,
             row,
@@ -129,6 +130,10 @@ impl<D: Sql> InvitationStore for PlatformStore<D> {
         }))
     }
     fn claim(&self, key: &str, row: &Invitation) -> Result<()> {
+        self.0.0.execute(
+            "DELETE FROM dispatch_leases WHERE kind='admin' AND id=?",
+            &[key],
+        )?;
         self.0.0.execute("UPDATE administrative_mail SET status='claimed',failure='DELIVERY_UNCERTAIN' WHERE id=?",&[key])?;
         self.0.0.execute(
             "UPDATE administrative_invitations SET doc=? WHERE id=?",

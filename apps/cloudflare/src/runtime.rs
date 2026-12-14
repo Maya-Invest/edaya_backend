@@ -16,6 +16,7 @@ use worker::{
 mod accounts;
 #[cfg(feature = "staging-seed")]
 mod demo;
+mod dispatch;
 mod documents;
 mod files;
 mod identity;
@@ -130,7 +131,7 @@ pub async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         || (req.path().starts_with("/public/invitation-claims/")
             && env.durable_object("IDENTITY_DB").is_ok())
     {
-        identity::http(&env, req, allowed).await?
+        identity::http(&env, req, origin.as_deref().filter(|_| allowed)).await?
     } else {
         match routing::route(req, &env).await {
             Ok(r) => r,
@@ -160,12 +161,22 @@ pub async fn drain(_event: worker::ScheduledEvent, env: Env, _ctx: worker::Sched
     if invitation::resume(&env).await.is_err() {
         worker::console_error!("Ownership recovery interrupted")
     }
-    if providers::available(&env) && link::drain(&env).await.is_err() {
-        worker::console_error!("Profile invitation delivery interrupted")
+    if providers::available(&env)
+        && dispatch::call(&env, None, dispatch::RECOVER, ())
+            .await
+            .is_err()
+    {
+        worker::console_error!("Invitation recovery interrupted")
     }
-    if providers::available(&env) && invitation::drain(&env).await.is_err() {
-        worker::console_error!("Invitation delivery interrupted")
-    }
+}
+
+#[event(queue)]
+pub async fn dispatch_jobs(
+    batch: worker::MessageBatch<Value>,
+    env: Env,
+    _ctx: Context,
+) -> Result<()> {
+    dispatch::consume(batch, env).await
 }
 
 async fn transact(

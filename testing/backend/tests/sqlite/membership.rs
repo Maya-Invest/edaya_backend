@@ -239,9 +239,123 @@ fn link_actor_subject_is_unique_school_scoped_and_discoverable() -> Result<()> {
     Ok(())
 }
 
+fn invitation_command(
+    db: &Connection,
+    index: &edaya_sqlite::platform::PlatformStore<Native<'_>>,
+    school: &SchoolId,
+    now: Instant,
+    path: &str,
+    body: Value,
+) -> Result<Value> {
+    let policy = edaya_platform::services::capabilities(index, school)?;
+    edaya_http::with_delivery(
+        &Store::open(Native(db), school)?,
+        SchoolRequest {
+            policy: Some(Box::new(policy)),
+            school: school.clone(),
+            actor: Some(ActorId::new("staff-id")?),
+            kind: Some(Kind::Staff),
+            year: None,
+            principal: Principal {
+                subject: SubjectId::new("owner")?,
+                assurance: Assurance::Verified,
+                teacher_scope: None,
+            },
+            path: format!("/core/commands/{path}"),
+            method: "POST".into(),
+            body,
+        },
+        now,
+        Some("fixture-key"),
+        edaya_school::domain::communications::DeliveryMethods {
+            email: true,
+            ..Default::default()
+        },
+    )
+}
+
+#[test]
+fn teacher_registration_waits_for_an_explicit_invitation() -> Result<()> {
+    use edaya_platform::services::capabilities;
+    use edaya_school::{ports::onboarding::Local, services::onboarding::link};
+    use edaya_sqlite::platform::PlatformStore;
+
+    let platform = platform_db();
+    let index = PlatformStore::new(Native(&platform));
+    let db = school();
+    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
+        .unwrap();
+    let school = SchoolId::new("eden")?;
+    let repo = Store::open(Native(&db), &school)?;
+    let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
+    assert!(capabilities(&index, &school)?.automatic_invitations);
+    let command =
+        |path: &str, body: Value| invitation_command(&db, &index, &school, now, path, body);
+    let teacher = ActorId::new("new-teacher")?;
+    let email = "teacher@example.test";
+    let profile = json!({
+        "id": teacher, "requestId": "create-teacher", "schoolId": school,
+        "firstName": "Kat", "lastName": "Jones", "email": email
+    });
+    let created = command("register-teacher", profile.clone())?;
+    assert!(repo.latest(Kind::Teacher, &teacher)?.is_none());
+    assert!(repo.unpublished_invites()?.is_empty());
+
+    let sent = command(
+        "send-account-invitation",
+        json!({"kind":"teacher","targetId":teacher,"contactChannel":"email","contactValue":email}),
+    )?;
+    assert_eq!(command("register-teacher", profile)?, created);
+    let first = sent["invitation"]["id"].as_str().unwrap();
+    let routes = repo.unpublished_invites()?;
+    assert_eq!(routes.len(), 1);
+    assert_eq!(routes[0].id, first);
+    assert!(link::review(&repo, first, true, now)?.is_some());
+
+    let resent = command("resend-account-invitation", json!({"invitationId":first}))?;
+    let second = resent["invitation"]["id"].as_str().unwrap();
+    assert_ne!(first, second);
+    assert!(link::review(&repo, first, true, now)?.is_none());
+    assert!(link::review(&repo, second, true, now)?.is_some());
+    Ok(())
+}
+
+#[test]
+fn staff_and_guardian_registration_keep_automatic_invitations() -> Result<()> {
+    use edaya_school::ports::onboarding::Local;
+    use edaya_sqlite::platform::PlatformStore;
+
+    let platform = platform_db();
+    let index = PlatformStore::new(Native(&platform));
+    let db = school();
+    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
+        .unwrap();
+    let school = SchoolId::new("eden")?;
+    let repo = Store::open(Native(&db), &school)?;
+    let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
+    for (path, kind, id) in [
+        ("register-staff-member", Kind::Staff, "new-staff"),
+        ("register-guardian", Kind::Guardian, "new-guardian"),
+    ] {
+        invitation_command(
+            &db,
+            &index,
+            &school,
+            now,
+            path,
+            json!({
+                "id": id, "requestId": id, "schoolId": school,
+                "firstName": "Sam", "lastName": "Jones", "email": format!("{id}@example.test")
+            }),
+        )?;
+        assert!(repo.latest(kind, &ActorId::new(id)?)?.is_some());
+    }
+    assert_eq!(repo.unpublished_invites()?.len(), 2);
+    Ok(())
+}
+
 #[test]
 fn profile_invitation_rolls_back_with_registration_and_late_index_writes_cannot_reopen_it() {
-    use edaya_platform::services::capabilities;
     use edaya_school::{ports::onboarding::Local, services::onboarding::link};
     use edaya_sqlite::platform::PlatformStore;
     let platform = platform_db();
@@ -253,30 +367,17 @@ fn profile_invitation_rolls_back_with_registration_and_late_index_writes_cannot_
     let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
     let issue = |db: &mut Connection| -> Result<Value> {
         let tx = db.transaction().unwrap();
-        let context = SchoolRequest {
-            policy: Some(Box::new(capabilities(&index, &id)?)),
-            school: id.clone(),
-            actor: Some(ActorId::new("staff-id")?),
-            kind: Some(Kind::Staff),
-            year: None,
-            principal: Principal {
-                subject: SubjectId::new("owner")?,
-                assurance: Assurance::Verified,
-                teacher_scope: None,
-            },
-            path: "/core/commands/register-guardian".into(),
-            method: "POST".into(),
-            body: json!({"id":"new-offer","requestId":"request","firstName":"Kat","lastName":"Jones","schoolId":"eden","email":"recipient@example.test","sendAccountInvitation":true}),
-        };
-        let result = edaya_http::with_delivery(
-            &Store::open(Native(&tx), &id)?,
-            context,
+        let result = invitation_command(
+            &tx,
+            &index,
+            &id,
             now,
-            Some("fixture-key"),
-            edaya_school::domain::communications::DeliveryMethods {
-                email: true,
-                ..Default::default()
-            },
+            "register-guardian",
+            json!({
+                "id": "new-offer", "requestId": "request", "schoolId": "eden",
+                "firstName": "Kat", "lastName": "Jones", "email": "recipient@example.test",
+                "sendAccountInvitation": true
+            }),
         )?;
         tx.commit().unwrap();
         Ok(result)

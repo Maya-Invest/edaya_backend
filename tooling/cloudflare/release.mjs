@@ -2,6 +2,7 @@
 // to the Rust parent, never mounted on the public HTTP listener.
 import { createInterface } from 'node:readline'
 import { resolve } from 'node:path'
+import { queueOptions } from './queues.mjs'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 
 const lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]()
@@ -42,6 +43,7 @@ const worker = {
       { className: b.class_name, useSQLite: true },
     ]),
   ),
+  ...queueOptions(config),
   r2Buckets: ['FILES'],
   bindings,
   outboundService,

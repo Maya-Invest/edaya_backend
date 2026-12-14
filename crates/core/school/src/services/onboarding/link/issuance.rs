@@ -63,8 +63,12 @@ impl Issuer<'_> {
         let Some(policy) = self.policy else {
             return Ok(());
         };
+        // Teachers are invited separately. An automatic send here would leave
+        // the first email with a revoked link when the explicit send follows.
+        let automatic =
+            policy.automatic_invitations && matches!(kind, Kind::Staff | Kind::Guardian);
         if !policy.account_invitations_enabled
-            || !requested.unwrap_or(policy.automatic_invitations)
+            || !requested.unwrap_or(automatic)
             || !actor.school_grant("ACCESS_CONTROL_MANAGE")
         {
             return Ok(());

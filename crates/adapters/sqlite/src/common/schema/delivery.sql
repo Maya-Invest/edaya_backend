@@ -31,6 +31,14 @@ CREATE TABLE IF NOT EXISTS notification_outbox(
 );
 CREATE INDEX IF NOT EXISTS queued_notifications ON notification_outbox(status,next_attempt);
 
+-- A publication lease suppresses repeated queue sends. It never marks a provider attempt.
+CREATE TABLE IF NOT EXISTS dispatch_leases(
+ kind TEXT NOT NULL, id TEXT NOT NULL, version INTEGER NOT NULL, expires INTEGER,
+ ticket TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16)))),
+ PRIMARY KEY(kind,id)
+);
+CREATE INDEX IF NOT EXISTS dispatch_expiry ON dispatch_leases(expires);
+
 CREATE INDEX IF NOT EXISTS deliveries_by_source ON message_deliveries(doc->>'$.sourceKey',created DESC,id DESC)
     WHERE doc->>'$.sourceKey' IS NOT NULL;
 CREATE INDEX IF NOT EXISTS deliveries_by_event ON message_deliveries(doc->>'$.eventKey',created DESC,id DESC)

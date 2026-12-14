@@ -56,7 +56,7 @@ pub trait InvitationStore {
         sealed: Option<Sealed>,
         now: Instant,
     ) -> Result<()>;
-    fn pending(&self, creation: bool, now: Instant) -> Result<Option<Queued>>;
+    fn pending(&self, creation: bool, now: Instant, key: Option<&str>) -> Result<Option<Queued>>;
     fn claim(&self, key: &str, row: &Invitation) -> Result<()>;
     fn claimed(&self, receipt: &Receipt) -> Result<Option<Invitation>>;
     fn complete(&self, receipt: &Receipt, row: &Invitation) -> Result<()>;

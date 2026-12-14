@@ -15,6 +15,10 @@ impl<D: Sql> PlatformStore<D> {
                 return Err(Error::Forbidden);
             }
             let db = &self.0.0;
+            db.execute(
+                "DELETE FROM dispatch_leases WHERE kind='profile' AND id=? AND version<?",
+                &[&r.id, &r.revision.to_string()],
+            )?;
             db.execute("INSERT INTO profile_routes(id,school,digest,contact,revision,kind,pending,queued,expires)
              VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)
              ON CONFLICT(id) DO UPDATE SET revision=excluded.revision,pending=excluded.pending,queued=excluded.queued

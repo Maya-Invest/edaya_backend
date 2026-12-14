@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
+import { queueOptions } from './queues.mjs'
 
 import {
   convertV4MiniflareOptions,
@@ -72,9 +73,8 @@ const transport = async (request) => {
       actorKind ??
       (kind === 'ownership-transfer' ? 'school-ownership' : 'school-creation')
     const destination = data.email ?? data.destination
-    const inviteUrl =
-      web + '/invite/' + role + '/' + (actorKind ? '' : 'link#token=') + token
-    invitations.set(destination, { token, kind })
+    const inviteUrl = web + data.invitePath
+    invitations.set(destination, { token, kind, inviteUrl })
     appendFileSync(
       file('otp.jsonl'),
       JSON.stringify({
@@ -114,6 +114,7 @@ const options = () =>
             },
           ]),
         ),
+        ...queueOptions(cfg),
         r2Buckets: ['FILES'],
         bindings,
         serviceBindings: { TEST_TRANSPORT: transport },
@@ -144,7 +145,7 @@ if (schools) {
 }
 if (new URL(local).hostname !== '127.0.0.1') throw Error('Loopback required')
 const worker = await mf.getWorker(cfg.name)
-const schedulerIntervalMs = 1000
+const schedulerIntervalMs = 300_000
 let draining
 function drain() {
   draining ??= worker.scheduled({ cron: '* * * * *' }).finally(() => {
@@ -152,15 +153,11 @@ function drain() {
   })
   return draining
 }
-// Admin explicitly requests a mail drain from its test mailbox. Avoid
-// injecting scheduled events mid-edit while that client holds a revision.
-const interval =
-  label === 'admin'
-    ? undefined
-    : setInterval(
-        () => drain().catch(() => console.error('Scheduler error')),
-        schedulerIntervalMs,
-      )
+// Queue delivery must work without synthetic cron ticks.
+const interval = setInterval(
+  () => drain().catch(() => console.error('Scheduler error')),
+  schedulerIntervalMs,
+)
 const server = createServer(async (req, res) => {
   try {
     const path = req.url.split('?')[0]
@@ -234,8 +231,10 @@ const server = createServer(async (req, res) => {
         }
       }
       if (path === '/__fixture/invitation-mail') {
-        await drain()
-        return send(invitations.get(JSON.parse(body).email) ?? null)
+        const { email } = JSON.parse(body)
+        for (let i = 0; i < 100 && !invitations.has(email); i++)
+          await new Promise((resolve) => setTimeout(resolve, 20))
+        return send(invitations.get(email) ?? null)
       }
       if (path === '/__fixture/require-mfa') {
         adminMfa = true
@@ -255,34 +254,6 @@ const server = createServer(async (req, res) => {
       redirect: 'manual',
     })
     const bytes = Buffer.from(await result.arrayBuffer())
-    // The disposable recipient mailbox returns the last delivered message.
-    // Dispatch a newly queued invitation before exposing its create response
-    // so an existing account cannot pick up a prior school creation link.
-    if (
-      result.ok &&
-      req.method === 'POST' &&
-      path === '/core/onboarding/provision'
-    ) {
-      // Provisioning can queue an entire staff list. Allow a complete local
-      // delivery cycle before reporting this batch settled to the fixture client.
-      await new Promise((resolve) => setTimeout(resolve, schedulerIntervalMs))
-      await draining
-      await drain()
-    } else if (
-      result.ok &&
-      req.method === 'POST' &&
-      [
-        '/core/commands/register-staff-member',
-        '/core/commands/register-teacher',
-        '/core/commands/register-guardian',
-        '/core/commands/send-account-invitation',
-        '/core/commands/resend-account-invitation',
-        '/core/onboarding/invite-staff-members',
-      ].includes(path)
-    ) {
-      await draining
-      await drain()
-    }
     let code = ''
     if (result.status >= 400)
       try {

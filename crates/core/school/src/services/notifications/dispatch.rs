@@ -318,16 +318,35 @@ pub fn finish(
     outcome: Acknowledgment,
     at: Instant,
 ) -> Result<bool> {
-    let Some(mut item) = repo.delivery(&sent.delivery_id)? else {
+    finish_attempt(
+        repo,
+        &sent.school_id,
+        &sent.delivery_id,
+        &sent.attempt_id,
+        outcome,
+        at,
+    )
+}
+
+pub fn finish_attempt(
+    repo: &impl Queue,
+    school: &SchoolId,
+    delivery_id: &str,
+    attempt_id: &str,
+    outcome: Acknowledgment,
+    at: Instant,
+) -> Result<bool> {
+    let Some(mut item) = repo.delivery(delivery_id)? else {
         return Ok(false);
     };
-    if item.message.summary.school_id != sent.school_id {
+    if &item.message.summary.school_id != school {
         return Ok(false);
     }
     let Some(channel) = item.trail.as_mut().and_then(|trail| {
-        trail.channels.iter_mut().find(|c| {
-            c.current_attempt_id.as_ref() == Some(&sent.attempt_id) && c.status == "sending"
-        })
+        trail
+            .channels
+            .iter_mut()
+            .find(|c| c.current_attempt_id.as_deref() == Some(attempt_id) && c.status == "sending")
     }) else {
         return Ok(false);
     };

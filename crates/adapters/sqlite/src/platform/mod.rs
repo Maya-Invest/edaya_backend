@@ -4,6 +4,7 @@ mod administration;
 mod bootstrap;
 mod claims;
 mod directory;
+mod dispatch;
 mod integrations;
 mod invitations;
 mod links;

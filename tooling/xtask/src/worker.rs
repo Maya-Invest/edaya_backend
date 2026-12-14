@@ -153,7 +153,7 @@ pub fn launch(label: &str, port: u16, demo: bool) -> Result<(Bridge, V)> {
     } else {
         "http://127.0.0.1:14173"
     };
-    let mut allowed: Vec<_> = [14173, 14174, 14176, 14177, 4173, 5173, 8787]
+    let mut allowed: Vec<_> = [14173, 14174, 14176, 14177, 4173, 5173, 5174, 8787]
         .iter()
         .flat_map(|port| ["localhost", "127.0.0.1"].map(|host| format!("http://{host}:{port}")))
         .collect();

@@ -173,6 +173,15 @@ impl<'a, R: Administration> Invitations<'a, R> {
 }
 
 pub fn claim(repo: &impl Administration, vault: &impl Vault, now: Instant) -> Result<Option<Work>> {
+    claim_mail(repo, vault, now, None)
+}
+
+pub fn claim_mail(
+    repo: &impl Administration,
+    vault: &impl Vault,
+    now: Instant,
+    mail_id: Option<&str>,
+) -> Result<Option<Work>> {
     let settings = repo.settings()?.settings;
     if !settings.account_invitations_enabled {
         return Ok(None);
@@ -182,7 +191,7 @@ pub fn claim(repo: &impl Administration, vault: &impl Vault, now: Instant) -> Re
         mut row,
         envelope,
         kind,
-    }) = repo.pending(settings.creation_invitations_enabled, now)?
+    }) = repo.pending(settings.creation_invitations_enabled, now, mail_id)?
     else {
         return Ok(None);
     };

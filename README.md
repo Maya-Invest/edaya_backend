@@ -107,7 +107,15 @@ The [template catalog](data/catalogs/document-templates.json) is pinned with the
 
 ### Delivery and synchronization
 
-The school transaction writes personal inbox messages and a durable delivery queue. Before calling a provider, the alarm checks current access, the school policy and the selected contact or device. An explicit refusal before acceptance allows another attempt. An inconclusive send stops for inspection. The [delivery adapter](apps/cloudflare/src/runtime/providers.rs) calls Cloudflare Email, WhatsApp and FCM. Its preview uses the local message catalog. Live provider status and delivery callbacks are outside the standalone smoke test.
+Rust invitation links carry `b=1`. Email profile links use `/invite/{role}/{token}?b=1` and WhatsApp buttons append `{role}/{token}?b=1` to the approved base. School creation and ownership links use `/link?b=1#token=…`, keeping the token in the fragment. The marker selects the issuing API within the client environment. It grants no access.
+
+School transactions persist inbox messages and delivery jobs. Platform tracks creation, ownership and profile invitations. After commit, the owning Durable Object publishes due jobs to Cloudflare Queues. Each message contains an opaque ticket and, for school deliveries, a school ID. Contact details, message text and invitation tokens stay out of the queue. Alarms publish future work, recover lost tickets and continue large batches. Cron still handles maintenance and invitation recovery.
+
+The [queue consumer](apps/cloudflare/src/runtime/dispatch.rs) runs in the same Rust Worker. It asks the owner to claim the current job before sending. The school checks access, policy and current contact or device. The [delivery adapter](apps/cloudflare/src/runtime/providers.rs) calls Cloudflare Email, WhatsApp and FCM outside the object. A confirmed throttle allows a retry. An inconclusive send stops for inspection. Delivery receipts leave the issuer's invitation edit revision intact. Sign-in codes keep their synchronous path.
+
+Before the first deployment, provision the two queues named in the target Wrangler configuration. Staging uses `edaya-staging-rs-notifications` and `edaya-staging-rs-notifications-dlq`. The consumer takes up to four messages per batch with zero configured batching delay and up to four concurrent batches. A failed queue operation gets four retries at five-second intervals. Check `dispatch.completed` for queue wait, processing time and outcome. Inspect `dispatch.publish_failed`, `dispatch.retry` and `dispatch.dead_letter` for failures. After fixing a processing failure, replay the original dead-letter message to the same environment's main queue. Stale tickets cannot claim a new attempt. Review uncertain provider outcomes before any manual resend.
+
+Run `cargo xtask build fixtures && node tooling/cloudflare/dispatch-test.mjs` to exercise invitations, school notifications and throttling without cron or external providers. Live provider status and delivery callbacks are outside the standalone smoke test.
 
 Identity projects language changes and revocation events to Platform with a retry queue. Platform keeps the account revision and queues each school copy, including memberships added after the language choice. A school uses its default if the account has no override. Platform activity and delivery details can lag their source school. Acknowledgements only retire the change that was actually delivered.
 
@@ -119,10 +127,14 @@ Identity projects language changes and revocation events to Platform with a retr
 
 | Setting | Purpose |
 | --- | --- |
+| `EDAYA_ORIGINS` | List each trusted browser origin, including the port for local development. WebAdmin and WebApp must use distinct origins. Each gets its own HttpOnly session cookie on the API host. |
 | `EDAYA_PLATFORM_BOOTSTRAP` | Optional private JSON secret with `subjectId` and `email` of a preverified operator from the issuer. Only used when the operator table is empty. Remove after setup. It cannot restore a disabled operator or overwrite existing settings. |
 | `EDAYA_INVITATION_SECRET`, `EDAYA_FILE_SECRET` | Separate private keys shared only by the relevant services. Keep them out of source control. |
 | `REQUIRE_PRIVILEGED_TOTP` | Set to `true` to require an authenticator for privileged accounts. |
 | `EDAYA_PHONE_METHODS` | A JSON string listing `business` and `invitation` arrays of supported `sms` and `whatsapp` methods. Lists default to empty. Configure only routes supported by the private providers and issuer. |
 | `EDAYA_DELIVERY_DETAIL_DAYS` | Optional positive number of days to retain detailed delivery trails. School alarms prune eligible detail while keeping summaries. |
+| `EDAYA_EMAIL_PER_SECOND`, `EDAYA_WHATSAPP_PER_SECOND`, `EDAYA_PUSH_PER_SECOND` | Queued sends per second across schools. Initial settings are 10, 10 and 50 respectively. Tune them to the provider quotas. |
+
+Browser requests use credentialed fetch. The API appends the unpadded base64url encoding of the trusted browser origin to the session cookie name. Each app requires a fresh sign-in after moving from the shared cookie. Ordinary sign-out ends only that session. Sign-out-all revokes every session for the account, including other apps and devices. Native bearer credentials and API-origin provisioning are unchanged.
 
 The Worker expects SQLite-backed `IDENTITY_DB`, `SCHOOLS` and `PLATFORM` namespaces. From `apps/cloudflare` the normal build command is `worker-build --release --no-opt . --locked`. The local test feature enables synthetic data and local delivery capture for isolated client tests. Never deploy a fixture build.

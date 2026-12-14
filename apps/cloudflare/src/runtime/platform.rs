@@ -32,11 +32,33 @@ impl DurableObject for Platform {
         if self.state.id().name().as_deref() != Some("platform") {
             return reply(Err(Error::Forbidden));
         }
+        if req.path() == dispatch::QUARANTINE {
+            return dispatch::quarantine(&self.state, req).await;
+        }
+        if matches!(
+            req.path().as_str(),
+            dispatch::CLAIM | dispatch::SLOT | dispatch::RECOVER
+        ) {
+            return dispatch::platform(self, req).await;
+        }
         #[cfg(feature = "staging-seed")]
         if req.path() == "/demo" {
             return demo::run(self, req).await;
         }
         let input: PlatformRequest = req.json().await?;
+        let invitations = input.method == "POST"
+            && providers::available(&self.env)
+            && (matches!(
+                input.path.as_str(),
+                "internal-publish-invites"
+                    | "internal-mail-complete"
+                    | "internal-ownership"
+                    | "/core/platform/creation-invitations/issue"
+                    | "/core/platform/creation-invitations/act"
+            ));
+        if invitations {
+            wake_before(&self.state, 2000).await?;
+        }
         if input.method == "POST"
             && (matches!(
                 input.path.as_str(),
@@ -232,6 +254,9 @@ impl DurableObject for Platform {
             edaya_http::platform::dispatch(&repo, input, now())
         })
         .await?;
+        if invitations && response.status_code() == 200 {
+            dispatch::after_commit(&self.env, &self.state, None).await;
+        }
         if language_sync
             && response.status_code() == 200
             && projection::languages(self).await.is_err()
@@ -271,6 +296,7 @@ impl DurableObject for Platform {
         Ok(response)
     }
     async fn alarm(&self) -> Result<Response> {
+        dispatch::signal(&self.env, &self.state, None).await?;
         if projection::languages(self).await.is_err() {
             wake_before(&self.state, 30000).await?;
         }

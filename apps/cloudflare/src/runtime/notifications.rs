@@ -3,7 +3,7 @@ use domain::notifications::{
     dispatch::{Acknowledgment, Contacts, Send},
     messaging::Account,
 };
-use edaya_school::{ports::notifications::Queue, services::notifications::dispatch};
+use edaya_school::services::notifications::dispatch as delivery;
 
 async fn resolve(env: &Env, a: &Account) -> Result<Contacts> {
     let input = PlatformRequest {
@@ -44,53 +44,89 @@ async fn resolve(env: &Env, a: &Account) -> Result<Contacts> {
         primary,
     })
 }
-async fn deliver(env: &Env, v: &Send) -> Result<Acknowledgment> {
-    providers::deliver(env, v).await
+
+#[derive(serde::Serialize, Deserialize)]
+struct Receipt {
+    delivery_id: String,
+    attempt_id: String,
+    outcome: Acknowledgment,
 }
 
-pub(super) async fn advance(env: &Env, state: &State, school: &SchoolId) -> Result<()> {
-    if !providers::available(env) {
-        return Ok(());
-    }
-    for _ in 0..8 {
-        let next = Store::open(Driver(state.storage().sql()), school)
-            .and_then(|r| r.next_delivery())
-            .map_err(|_| worker::Error::RustError("Notification lookup failed".into()))?;
-        let Some(next) = next else { return Ok(()) };
-        if let Some(at) = next.at
-            && at > now()
-        {
-            return wake_before(state, (at - now()).num_milliseconds().max(1)).await;
-        }
-        let contacts = resolve(env, &next.account).await?;
-        let id = school.clone();
-        let mut claim = transact(state, move |db| {
-            let item = dispatch::reserve(&Store::open(db, &id)?, next, contacts, now())?;
-            serde_json::to_value(item).map_err(|_| Error::Storage)
+// Private Durable Object requests. Contacts are resolved outside SQLite and the
+// current version, deadline, permissions and devices are checked during reserve.
+pub(super) async fn handle(object: &School, mut req: Request) -> Result<Response> {
+    let state = &object.state;
+    let school = SchoolId::new(&state.id().name().ok_or_else(dispatch::unavailable)?)
+        .map_err(|_| dispatch::unavailable())?;
+    let id = school.clone();
+    if req.path() == dispatch::FINISH {
+        let receipt: Receipt = req.json().await?;
+        let changed = edaya_sqlite_do::transaction(state, move |db| {
+            delivery::finish_attempt(
+                &Store::open(db, &id)?,
+                &id,
+                &receipt.delivery_id,
+                &receipt.attempt_id,
+                receipt.outcome,
+                now(),
+            )
         })
-        .await?;
-        if claim.status_code() != 200 {
-            return wake_before(state, 30000).await;
+        .await
+        .map_err(|_| dispatch::unavailable())?;
+        if changed {
+            dispatch::signal(&object.env, state, Some(&school)).await?;
+            wake_before(state, 1000).await?;
         }
-        let Some(send) = claim.json::<Option<Send>>().await? else {
-            continue;
-        };
-        wake_before(state, 61000).await?;
-        let outcome = deliver(env, &send)
-            .await
-            .unwrap_or(Acknowledgment::Uncertain);
-        let id = school.clone();
-        let done = transact(state, move |db| {
-            dispatch::finish(&Store::open(db, &id)?, &send, outcome, now())?;
-            Ok(Value::Null)
-        })
-        .await?;
-        if done.status_code() != 200 {
-            return wake_before(state, 30000).await;
-        }
+        return Response::empty();
     }
-    wake_before(state, 100).await
+    let ticket: String = req.json().await?;
+    let candidate = Store::open(Driver(state.storage().sql()), &id)
+        .and_then(|repo| repo.delivery_candidate(&ticket, now()))
+        .map_err(|_| dispatch::unavailable())?;
+    let Some(candidate) = candidate else {
+        return Response::from_json(&Value::Null);
+    };
+    let contacts = resolve(&object.env, &candidate.account).await?;
+    // An interrupted provider call must be classified as uncertain after expiry.
+    wake_before(state, 61_000).await?;
+    let send = edaya_sqlite_do::transaction(state, move |db| {
+        delivery::reserve(&Store::open(db, &id)?, candidate, contacts, now())
+    })
+    .await
+    .map_err(|_| dispatch::unavailable())?;
+    if send.is_none() {
+        wake_before(state, 1000).await?;
+    }
+    Response::from_json(&send)
 }
+
+pub(super) async fn deliver(
+    env: &Env,
+    school: &SchoolId,
+    send: Option<Send>,
+) -> Result<&'static str> {
+    let Some(send) = send else { return Ok("stale") };
+    let outcome = match dispatch::pace(env, &send.method).await {
+        Ok(()) => providers::deliver(env, &send)
+            .await
+            .unwrap_or_else(providers::failure),
+        Err(_) => Acknowledgment::Retry,
+    };
+    let status = match outcome {
+        Acknowledgment::Retry => "retry_scheduled",
+        Acknowledgment::Uncertain => "uncertain",
+        Acknowledgment::Rejected => "rejected",
+        _ => "sent",
+    };
+    let receipt = Receipt {
+        delivery_id: send.delivery_id,
+        attempt_id: send.attempt_id,
+        outcome,
+    };
+    dispatch::call(env, Some(school), dispatch::FINISH, receipt).await?;
+    Ok(status)
+}
+
 pub(super) fn methods(env: &Env) -> domain::communications::DeliveryMethods {
     let mut configured: domain::communications::DeliveryMethods = var(env, "EDAYA_PHONE_METHODS")
         .ok()
