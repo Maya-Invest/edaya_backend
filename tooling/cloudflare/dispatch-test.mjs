@@ -15,6 +15,7 @@ platform.operators[0].permissions.push(
   'PLATFORM_INVITATION_READ',
 )
 platform.schools[0].policy.notifications = null
+platform.schools[0].policy.automaticInvitations = true
 const bindings = {
   ...cfg.vars,
   EDAYA_PUBLIC_ORIGIN: 'http://127.0.0.1:9999',
@@ -28,6 +29,7 @@ const bindings = {
   AUTH_TERMS_MODE: 'off',
 }
 const sent = []
+const teacherTokens = []
 const deadLetters = []
 let failNext = false
 let attempts = 0
@@ -42,6 +44,7 @@ const transport = async (request) => {
     if (item.actorKind) {
       assert.equal(link.pathname, '/invite/' + item.actorKind + '/' + item.token)
       assert.equal(link.hash, '')
+      if (item.actorKind === 'teacher') teacherTokens.push(item.token)
     } else {
       assert.equal(link.pathname, '/invite/school-creation/link')
       assert.equal(link.hash, '#token=' + item.token)
@@ -200,6 +203,21 @@ try {
   }
   const issued = await admin('/core/platform/creation-invitations/issue', issue)
   await admin('/core/platform/creation-invitations/issue', issue)
+  const teacher = {
+    id: 'invited-teacher',
+    requestId: randomUUID(),
+    firstName: 'Sam',
+    lastName: 'Jones',
+    schoolId: 'eden',
+    email: 'teacher@example.test',
+  }
+  await command('register-teacher', teacher)
+  await command('send-account-invitation', {
+    kind: 'teacher',
+    targetId: teacher.id,
+    contactChannel: 'email',
+    contactValue: teacher.email,
+  })
   await command('register-guardian', {
     id: 'invitee',
     requestId: randomUUID(),
@@ -223,14 +241,26 @@ try {
       entries: [{ status: 'absent', studentId: 's1' }],
     })
   await attendance('2026-09-02')
-  for (let i = 0; i < 100 && sent.length < 3; i++) await delay(50)
+  for (let i = 0; i < 100 && sent.length < 4; i++) await delay(50)
   const elapsed = Date.now() - start
   await delay(400)
   assert.deepEqual(sent.sort(), [
     ['/deliver', 'family@example.test'],
     ['/invite', 'head@example.test'],
     ['/invite', 'profile@example.test'],
+    ['/invite', teacher.email],
   ])
+  assert.equal(teacherTokens.length, 1)
+  const verified = await mf.dispatchFetch(
+    bindings.EDAYA_PUBLIC_ORIGIN + '/public/invitation-claims/verify',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: teacherTokens[0] }),
+    },
+  )
+  assert.equal(verified.status, 200)
+  assert.equal((await verified.json()).action, 'register')
   console.log('Queue dispatch passed without cron in ' + elapsed + ' ms')
   const revoked = await admin('/core/platform/creation-invitations/act', {
     requestId: randomUUID(),
@@ -241,16 +271,16 @@ try {
   assert.equal(revoked.status, 'revoked')
   failNext = true
   await attendance('2026-09-03')
-  for (let i = 0; i < 300 && sent.length < 4; i++) await delay(50)
+  for (let i = 0; i < 300 && sent.length < 5; i++) await delay(50)
   assert.equal(attempts, 3)
-  assert.equal(sent.length, 4)
-  assert.deepEqual(sent[3], ['/deliver', 'family@example.test'])
+  assert.equal(sent.length, 5)
+  assert.deepEqual(sent[4], ['/deliver', 'family@example.test'])
   console.log(
     'Invitation revision and scheduled retry after a provider throttle passed',
   )
   for (let i = 0; i < 450 && !deadLetters.length; i++) await delay(50)
   assert.deepEqual(deadLetters, [invalid])
-  assert.equal(sent.length, 4)
+  assert.equal(sent.length, 5)
   console.log(
     'Malformed message reached the dead-letter queue without blocking valid messages',
   )
