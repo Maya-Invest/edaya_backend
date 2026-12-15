@@ -1,5 +1,5 @@
 use super::*;
-use crate::domain::finance::Allocation;
+use crate::domain::finance::{Account, Allocation};
 use crate::services::finance::{agreement, one};
 
 /// Freeze the balance and application of payments at issue time. A queued renderer
@@ -23,10 +23,6 @@ pub(super) fn financial_source(
         None
     };
     let id = payment.as_ref().map_or(&q.source_id, |p| &p.account_id);
-    let account = repo
-        .account(id)?
-        .filter(|a| a.school_id == school.id)
-        .ok_or_else(missing)?;
     let currency = school
         .finance_currency
         .as_deref()
@@ -37,6 +33,26 @@ pub(super) fn financial_source(
                 "Configure the school currency before issuing financial documents",
             )
         })?;
+    let account = match repo.account(id)? {
+        Some(a) if a.school_id == school.id => a,
+        // A debt can predate the first receipt, which is what persists the
+        // account. Resolve only the canonical address for this pupil and year.
+        // The open charge and document permission checks still apply below.
+        None if matches!(key, "invoice.v1" | "payment-reminder.v1") => {
+            let a = Account::open(
+                school.id.clone(),
+                q.student_id.clone().ok_or_else(missing)?,
+                q.academic_year_id.clone().ok_or_else(missing)?,
+                currency.into(),
+                now,
+            );
+            if &a.id != id {
+                return Err(missing());
+            }
+            a
+        }
+        _ => return Err(missing()),
+    };
     agreement(currency, &account.currency)?;
     let student = repo
         .registered_student(&account.student_id)?

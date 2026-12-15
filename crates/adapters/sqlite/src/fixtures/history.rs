@@ -25,6 +25,7 @@ use edaya_school::{
         documents::Files,
         enrollment::Placements,
         feedback::Feedback,
+        finance::Finance,
         reporting::Reports,
         school_life::{Attendance, Logbook},
     },
@@ -55,6 +56,9 @@ pub(crate) struct History {
     campaigns: Vec<Round>,
     chapters: Vec<Matter>,
     services: Vec<ServiceEdit>,
+    /// Optional QA starting state for retrying an interrupted billing run.
+    #[serde(default)]
+    failed_billing_services: Vec<String>,
     subscriptions: Vec<FeeEnrollment>,
     pub(super) payments: Vec<PaymentHistory>,
     scales: Vec<GradeScale>,
@@ -203,6 +207,14 @@ impl History {
         }
         for service in &self.services {
             ledger::edit(&store, &actor, Action::Create, service.clone(), at)?;
+        }
+        for service_id in &self.failed_billing_services {
+            let run = store
+                .fee_runs(service_id)?
+                .into_iter()
+                .find(|run| run.status == "pending")
+                .ok_or(Error::Invalid("Expected a pending demo billing run"))?;
+            ledger::mark_failed(&store, &run.id, at)?;
         }
         for row in &self.subscriptions {
             ledger::enroll(&store, &actor, row.clone(), at)?;

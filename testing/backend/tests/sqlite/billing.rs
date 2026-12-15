@@ -14,6 +14,25 @@ fn receipt_cmd(id: &str) -> Value {
 }
 
 #[test]
+fn fee_short_name_changes_are_normalized_and_preserved_when_omitted() {
+    let mut db = fee_school(false);
+    let command = "commands/update-catalog-service";
+    let change = json!({"id":"fee","requestId":"change","shortName":"  Lab   kit  "});
+    let changed = post(&mut db, command, change.clone()).unwrap();
+    assert_eq!(changed["shortName"], "Lab kit");
+    assert_eq!(post(&mut db, command, change).unwrap(), changed);
+    let invalid = json!({"id":"fee","requestId":"blank","shortName":" "});
+    assert!(matches!(
+        post(&mut db, command, invalid),
+        Err(Error::Invalid(_))
+    ));
+    let rename = json!({"id":"fee","requestId":"rename","name":"Lab supplies"});
+    let renamed = post(&mut db, command, rename).unwrap();
+    assert_eq!(renamed["name"], "Lab supplies");
+    assert_eq!(renamed["shortName"], "Lab kit");
+}
+
+#[test]
 fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
     let mut db = fee_school(false);
     db.execute_batch("CREATE TRIGGER stop_receipt BEFORE INSERT ON command_audit WHEN new.action='recordPayment' BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
@@ -202,6 +221,47 @@ fn placement_status_change_and_automatic_fee_are_atomic_and_idempotent() {
     ));
     assert!(!billing_tick(&mut db).unwrap());
     assert_eq!(count_rows(&db, "fee_charges"), 1);
+}
+
+#[test]
+fn charge_documents_before_first_receipt_require_canonical_source_and_permission() {
+    let mut db = fee_school(false);
+    let submit = "commands/request-document-issuance";
+    let base = json!({
+        "templateKey":"invoice.v1","sourceId":"sya:eden:s1:y1:USD",
+        "studentId":"s1","academicYearId":"y1","requestId":"invoice"
+    });
+    let invoice = post(&mut db, submit, base.clone()).unwrap();
+    assert_eq!(invoice["status"], "requested");
+    assert_eq!(invoice["studentId"], "s1");
+    assert_eq!(post(&mut db, submit, base.clone()).unwrap(), invoice);
+    let mut reminder = base.clone();
+    reminder["templateKey"] = json!("payment-reminder.v1");
+    reminder["requestId"] = json!("reminder");
+    assert_eq!(
+        post(&mut db, submit, reminder).unwrap()["status"],
+        "requested"
+    );
+    for (key, value) in [
+        ("sourceId", "sya:other:s1:y1:USD"),
+        ("sourceId", "sya:eden:s1:y1:XOF"),
+        ("studentId", "s2"),
+        ("academicYearId", "y2"),
+        ("templateKey", "account-statement.v1"),
+        ("templateKey", "receipt.v1"),
+    ] {
+        let mut invalid = base.clone();
+        invalid["requestId"] = json!(format!("bad-{value}"));
+        invalid[key] = json!(value);
+        assert!(post(&mut db, submit, invalid).is_err());
+    }
+    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId')")
+        .unwrap();
+    let mut denied = base;
+    denied["requestId"] = json!("revoked");
+    assert_eq!(post(&mut db, submit, denied), Err(Error::Forbidden));
+    assert_eq!(count_rows(&db, "fee_accounts"), 0);
+    assert_eq!(count_rows(&db, "fee_entries"), 0);
 }
 
 #[test]

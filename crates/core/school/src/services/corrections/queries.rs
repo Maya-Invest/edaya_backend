@@ -13,12 +13,16 @@ pub struct Context {
     pub class_name: String,
     pub students: Vec<(StudentId, String)>,
 }
-struct Names {
+pub(super) struct Names {
     teachers: BTreeMap<String, String>,
     students: BTreeMap<String, String>,
 }
 impl Names {
-    fn load(repo: &impl Corrections, school: &SchoolId, students: &[StudentId]) -> Result<Self> {
+    pub(super) fn load(
+        repo: &impl Corrections,
+        school: &SchoolId,
+        students: &[StudentId],
+    ) -> Result<Self> {
         let mut t = BTreeMap::new();
         for member in repo
             .members()?
@@ -60,7 +64,12 @@ impl Names {
             students,
         })
     }
-    fn context(&self, author: &SubjectId, class: &Class, students: &[StudentId]) -> Context {
+    pub(super) fn context(
+        &self,
+        author: &SubjectId,
+        class: &Class,
+        students: &[StudentId],
+    ) -> Context {
         Context {
             class_name: class.name.clone(),
             teacher: self
@@ -286,7 +295,7 @@ pub fn detail(
 }
 #[derive(Default)]
 pub struct Queue {
-    pub items: Vec<(Correction, Context)>,
+    pub items: Vec<(QueueRequest, Context)>,
     pub classes: BTreeMap<String, String>,
     pub teachers: BTreeMap<String, String>,
     pub students: BTreeMap<String, String>,
@@ -294,7 +303,11 @@ pub struct Queue {
     pub offset: usize,
     pub limit: usize,
 }
-pub fn list(repo: &impl Corrections, actor: &Actor, q: Search) -> Result<Queue> {
+pub fn list(
+    repo: &impl crate::ports::documents::Documents,
+    actor: &Actor,
+    q: Search,
+) -> Result<Queue> {
     let school = &actor.profile().school_id;
     actor.require_staff(school)?;
     let classes = repo.classes()?;
@@ -331,24 +344,35 @@ pub fn list(repo: &impl Corrections, actor: &Actor, q: Search) -> Result<Queue> 
             .filter(|c| can_read(actor, c, workflow))
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
-        rows.extend(repo.review_queue(workflow, &ids)?.into_iter().map(|mut r| {
+        for mut r in repo.review_queue(workflow, &ids)? {
+            if r.school_id != *school || r.workflow != workflow || !ids.contains(&r.class_group_id)
+            {
+                return Err(Error::Forbidden);
+            }
             r.document_issuance_id = None;
-            r
-        }))
+            rows.push(QueueRequest::Teacher(Box::new(r)));
+        }
     }
-    rows.sort_by(|a, b| a.created_at.cmp(&b.created_at).then(a.id.cmp(&b.id)));
+    if q.workflow.as_deref().is_none_or(|w| w == "grades") {
+        rows.extend(grades::requests(repo, actor)?);
+    }
+    rows.sort_by(|a, b| {
+        let (a, b) = (a.summary(), b.summary());
+        a.created_at.cmp(&b.created_at).then(a.id.cmp(b.id))
+    });
     let students = rows
         .iter()
-        .flat_map(|r| r.student_ids.iter().cloned())
+        .flat_map(|r| r.summary().student_ids.iter().cloned())
         .collect::<Vec<_>>();
     let labels = Names::load(repo, school, &students)?;
     let search = q.search.unwrap_or_default().to_lowercase();
-    for row in rows {
+    for request in rows {
+        let row = request.summary();
         let class = classes
             .iter()
-            .find(|c| c.id == row.class_group_id && can_read(actor, c, &row.workflow))
+            .find(|c| &c.id == row.class_group_id && &c.school_id == school)
             .ok_or(Error::Forbidden)?;
-        let context = labels.context(&row.author_subject_id, class, &row.student_ids);
+        let context = labels.context(row.author_subject_id, class, row.student_ids);
         queue
             .classes
             .insert(row.class_group_id.to_string(), context.class_name.clone());
@@ -361,13 +385,13 @@ pub fn list(repo: &impl Corrections, actor: &Actor, q: Search) -> Result<Queue> 
         if row.status != status
             || q.period_id
                 .as_ref()
-                .is_some_and(|period| Some(period) != row.period_id.as_ref())
+                .is_some_and(|period| Some(period) != row.period_id)
             || q.class_group_id
                 .as_ref()
-                .is_some_and(|id| *id != row.class_group_id)
+                .is_some_and(|id| id != row.class_group_id)
             || q.teacher_subject_id
                 .as_ref()
-                .is_some_and(|id| *id != row.author_subject_id)
+                .is_some_and(|id| id != row.author_subject_id)
             || q.student_id
                 .as_ref()
                 .is_some_and(|id| !row.student_ids.contains(id))
@@ -377,15 +401,15 @@ pub fn list(repo: &impl Corrections, actor: &Actor, q: Search) -> Result<Queue> 
             continue;
         }
         if !search.is_empty()
-            && ![&row.reason, &context.class_name, &context.teacher]
+            && ![row.reason, row.title, &context.class_name, &context.teacher]
                 .into_iter()
-                .chain(context.students.iter().map(|(_, name)| name))
+                .chain(context.students.iter().map(|(_, name)| name.as_str()))
                 .any(|value| value.to_lowercase().contains(&search))
         {
             continue;
         }
         if queue.total >= queue.offset && queue.items.len() < queue.limit {
-            queue.items.push((row, context));
+            queue.items.push((request, context));
         }
         queue.total += 1;
     }

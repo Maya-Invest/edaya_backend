@@ -164,6 +164,69 @@ fn grading_configuration_and_published_reports_guard_marks() {
 }
 
 #[test]
+fn unified_review_includes_grade_requests_and_checks_staff_scope() {
+    let mut db = marks_db();
+    teacher_request(
+        &mut db,
+        "POST",
+        "commands/record-assessment-results",
+        write_scores(),
+    )
+    .unwrap();
+    teacher_request(
+        &mut db,
+        "POST",
+        "commands/submit-assessment-marks",
+        json!({"requestId":"submit","assessmentId":"quiz","expectedRevision":1}),
+    )
+    .unwrap();
+    let change = teacher_request(&mut db, "POST", "commands/request-assessment-marks-correction",
+        json!({"requestId":"change","expectedRevision":2,"assessmentId":"quiz","reason":"Review",
+            "changes":[{"resultId":"first","proposed":{"score":16,"designation":"scored","notes":null}}]})).unwrap();
+    let list = "queries/list-teacher-corrections";
+    let detail = "queries/get-teacher-correction";
+    let id = json!({"correctionId":change["id"]});
+    let all = post(&mut db, list, json!({})).unwrap();
+    assert_eq!(all["total"], 1);
+    let page = post(
+        &mut db,
+        list,
+        json!({"workflow":"grades","search":"quiz","studentId":"s1","periodId":"p1"}),
+    )
+    .unwrap();
+    assert_eq!(all, page);
+    assert_eq!(page["items"][0]["title"], "Quiz");
+    assert_eq!(page["items"][0]["workflow"], "grades");
+    assert_eq!(page["items"][0]["students"][0]["id"], "s1");
+    assert_eq!(
+        post(&mut db, list, json!({"workflow":"logbook"})).unwrap()["total"],
+        0
+    );
+    assert_eq!(
+        post(&mut db, list, json!({"offset":1})).unwrap()["items"],
+        json!([])
+    );
+    let item = post(&mut db, detail, id.clone()).unwrap();
+    assert_eq!(item["allowedActions"]["approve"], true);
+    assert_eq!(item["allowedActions"]["withdraw"], false);
+    assert_eq!(item["correction"]["changes"][0]["proposed"]["score"], 16.0);
+    assert_eq!(
+        teacher_request(&mut db, "POST", detail, id.clone()),
+        Err(Error::Forbidden)
+    );
+    db.execute(
+        "UPDATE profiles SET doc=json_set(doc,'$.grants',json('[]')) WHERE actor='staff-id'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(post(&mut db, detail, id), Err(Error::Forbidden));
+    assert_eq!(
+        post(&mut db, list, json!({"workflow":"grades"})).unwrap()["total"],
+        0
+    );
+}
+
+#[test]
 fn moving_a_lesson_checks_saved_marks_and_invalidates_the_sheet_revision() {
     let mut db = marks_db();
     teacher_request(

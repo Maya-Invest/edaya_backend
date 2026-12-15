@@ -149,15 +149,33 @@ fn options(values: BTreeMap<String, String>) -> Vec<Value> {
         .collect()
 }
 
+fn grade(row: app::GradeRequest) -> Result<Value> {
+    let mut item = render(row.row)?;
+    item["workflow"] = json!("grades");
+    item["title"] = json!(row.title);
+    item["targetId"] = item["assessmentId"].clone();
+    item["classGroupId"] = json!(row.class_group_id);
+    item["periodId"] = json!(row.period_id);
+    item["studentIds"] = json!(row.student_ids);
+    item["consequences"] = json!([]);
+    Ok(item)
+}
+
 fn list(data: app::Queue) -> Result<Value> {
     let mut items = vec![];
     for (row, labels) in data.items {
-        let title = match &row.before {
-            Proposal::Incident(p) => json!(p.title),
-            _ => json!(labels.class_name),
+        let mut item = match row {
+            app::QueueRequest::Grade(r) => grade(*r)?,
+            app::QueueRequest::Teacher(r) => {
+                let title = match &r.before {
+                    Proposal::Incident(p) => json!(p.title),
+                    _ => json!(labels.class_name),
+                };
+                let mut item = render(r)?;
+                item["title"] = title;
+                item
+            }
         };
-        let mut item = render(row)?;
-        item["title"] = title;
         item.as_object_mut()
             .ok_or(Error::Storage)?
             .extend(context(labels).as_object().ok_or(Error::Storage)?.clone());
@@ -231,13 +249,21 @@ pub(crate) fn handle(
             now,
         )?),
         "/core/queries/get-teacher-workflow-state" => eligibility(repo, session, body(input)?),
-        "/core/queries/get-teacher-correction" => detail(app::detail(
-            repo,
-            actor,
-            input["correctionId"]
+        "/core/queries/get-teacher-correction" => {
+            let id = input["correctionId"]
                 .as_str()
-                .ok_or(Error::Invalid("Missing correction"))?,
-        )?),
+                .ok_or(Error::Invalid("Missing correction"))?;
+            if let Some(d) = app::grade_detail(repo, actor, id)? {
+                Ok(
+                    json!({"correction":grade(d.request)?, "context":context(d.context),
+                    "allowedActions":{"approve":d.actions.review,"reject":d.actions.review,
+                        "withdraw":d.actions.withdraw,"publish":false},
+                    "original":{}, "history":[]}),
+                )
+            } else {
+                detail(app::detail(repo, actor, id)?)
+            }
+        }
         "/core/queries/list-teacher-corrections" => {
             entities::dated(&mut input, &["from", "to"])?;
             list(app::list(repo, actor, body(input)?)?)

@@ -34,4 +34,5 @@ pub use queries::{
     Editor, Evaluations, FamilyMark, Standing, Summary, child_result, editor, evaluations, marks,
     period_marks, sheets, summary,
 };
+pub(crate) use review_queue::permissions as correction_permissions;
 pub use review_queue::{Permissions, Queue, ReviewPage, queue, review};

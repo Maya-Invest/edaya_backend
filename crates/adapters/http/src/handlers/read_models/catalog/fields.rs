@@ -2,6 +2,8 @@
 
 pub(super) const MESSAGE_DELIVERIES: &[&str] = &[
     "id",
+    "title",
+    "body",
     "subjectId",
     "recipientId",
     "recipientKind",

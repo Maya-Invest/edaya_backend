@@ -98,3 +98,41 @@ pub(super) fn read(
     };
     filtering::resource(rows, method, action, input, fields)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn inbox_search_keeps_count_recipient_and_literal_text_in_sync() {
+        let query = |action, input| {
+            filtering::resource(
+                vec![
+                    json!({"id":"a","recipientId":"me","title":"ÉCOLE","body":"hello"}),
+                    json!({"id":"b","recipientId":"me","title":"Fees","body":"100%_"}),
+                    json!({"id":"c","recipientId":"me","title":"Fees","body":"100x"}),
+                    json!({"id":"d","recipientId":"other","title":"École","body":"100%_"}),
+                ],
+                "POST",
+                action,
+                input,
+                fields::MESSAGE_DELIVERIES,
+            )
+        };
+        for (text, id) in [("école", "a"), ("100%_", "b")] {
+            let filter = json!({"recipientId": "me", "$and":[{"$or":[
+                {"title":{"$contains":text}}, {"body":{"$contains":text}}
+            ]}]});
+            assert_eq!(query("count", filter.clone()).unwrap(), json!({"count":1}));
+            assert_eq!(query("list", filter).unwrap()[0]["id"], id);
+        }
+        for bad in [
+            json!({"recipientId":{"$contains":"m"}}),
+            json!({"body":{"$contains":1}}),
+            json!({"body":{"$contains":"a".repeat(201)}}),
+        ] {
+            assert!(query("list", bad).is_err());
+        }
+    }
+}

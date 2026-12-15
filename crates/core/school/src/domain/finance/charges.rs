@@ -44,6 +44,9 @@ impl Service {
                     ));
                 }
                 self.validate(q)?;
+                if let Some(value) = q.short_name.as_deref() {
+                    self.short_name = academic::short_name(&self.name, Some(value))?;
+                }
                 self.updated_at = Some(at);
                 return Ok(());
             }

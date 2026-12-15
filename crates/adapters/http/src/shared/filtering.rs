@@ -22,7 +22,7 @@ struct Order {
     direction: Direction,
 }
 
-fn condition(field: &str, query: &Value) -> Result<bool> {
+fn condition(key: &str, field: &str, query: &Value) -> Result<bool> {
     if let Some(s) = query.as_str() {
         return Ok(field == s);
     }
@@ -33,6 +33,15 @@ fn condition(field: &str, query: &Value) -> Result<bool> {
         pass &= match op.as_str() {
             "$eq" => field == text()?,
             "$ne" => field != text()?,
+            // The inbox searches the authorized message text literally. In
+            // particular, percent signs and underscores are ordinary text.
+            "$contains" if matches!(key, "title" | "body") => {
+                let needle = text()?;
+                if needle.chars().count() > 200 {
+                    return Err(BAD);
+                }
+                field.to_lowercase().contains(&needle.to_lowercase())
+            }
             "$exists" => value.as_bool().ok_or(BAD)?,
             "$lt" => field < text()?,
             "$gt" => field > text()?,
@@ -67,7 +76,7 @@ fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<
                 result
             }
             field if fields.contains(&field) => match &row[field] {
-                Value::String(s) => condition(s, query)?,
+                Value::String(s) => condition(field, s, query)?,
                 Value::Bool(v) => match query {
                     Value::Bool(b) => v == b,
                     Value::Object(o) if o.len() == 1 && o.contains_key("$eq") => {

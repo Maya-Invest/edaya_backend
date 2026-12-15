@@ -16,7 +16,7 @@ pub struct Permissions {
     pub review: bool,
     pub withdraw: bool,
 }
-fn permissions(actor: &Actor, c: &Class, row: &Correction) -> Permissions {
+pub(crate) fn permissions(actor: &Actor, c: &Class, row: &Correction) -> Permissions {
     let pending = row.status == "pending";
     let author = row.author_subject_id == actor.profile().subject_id;
     Permissions {
