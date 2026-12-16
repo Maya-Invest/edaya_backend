@@ -18,18 +18,12 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
             .map(Target::School);
     }
     let authorization = header(req, "Authorization").ok_or(Error::Unauthorized)?;
-    let principal = if env.durable_object("IDENTITY_DB").is_ok() {
-        identity::principal(env, authorization).await?
-    } else {
-        let keys: Jwks =
-            serde_json::from_str(&var(env, "EDAYA_JWKS")?).map_err(|_| Error::Storage)?;
-        keys.verify(
-            &authorization,
-            &var(env, "EDAYA_ISSUER")?,
-            &var(env, "EDAYA_AUDIENCE")?,
-            now().timestamp(),
-        )?
-    };
+    let principal = identity::principal(
+        env,
+        authorization,
+        annual::accepts(req.method().as_ref(), &req.path()),
+    )
+    .await?;
     if req.method() == Method::Get && req.path() == "/core/authorization/profiles" {
         return Ok(Target::Discover(principal));
     }
@@ -196,22 +190,6 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
     }))
 }
 
-pub(super) async fn load_policy(env: &Env, req: &mut SchoolRequest) -> Result<()> {
-    let lookup = PlatformRequest {
-        method: "GET".into(),
-        path: "internal-school-policy".into(),
-        principal: req.principal.clone(),
-        body: serde_json::to_value(&req.school)?,
-    };
-    let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
-    let mut context = internal(platform, serde_json::to_string(&lookup)?).await?;
-    if context.status_code() != 200 {
-        return Err(worker::Error::RustError("School policy unavailable".into()));
-    }
-    req.policy = Some(context.json().await?);
-    Ok(())
-}
-
 pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
     // Existing web clients gate login on a successful GET /reference.
     if req.method() == Method::Get && req.path() == "/reference" {
@@ -268,10 +246,19 @@ pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
             return link::inbox(env, &external_request, principal, id).await;
         }
         Target::Discover(principal) => return discover(env, principal).await,
-        Target::School(mut req) => {
-            load_policy(env, &mut req).await?;
-            if edaya_http::timetable_generation::accepts(&req.method, &req.path) {
-                return timetable::generate(env, req).await;
+        Target::School(req) => {
+            if notifications::has_adapter(env, &req) {
+                return notifications::inspect(env, req).await;
+            }
+            if annual::accepts(&req.method, &req.path) {
+                let cache_key = (req.method == "GET" && req.path == "/core/directory/students")
+                    .then(|| serde_json::to_string(&req))
+                    .transpose()?;
+                let result = annual::route(env, req).await?;
+                return match cache_key {
+                    Some(payload) => directory_response(&external_request, payload, result).await,
+                    None => Ok(result),
+                };
             }
             if req.method == "POST" && req.path.starts_with("/core/imports/") {
                 return imports::handle(env, req).await;
@@ -296,15 +283,12 @@ pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
             if edaya_http::quick_code::path(&req.path).is_some() {
                 return accounts::quick_code(env, req).await;
             }
-            if notifications::has_adapter(env, &req) {
-                return notifications::inspect(env, req).await;
-            }
             if req.path.starts_with("/core/me/messaging") {
                 return messaging::handle(env, req).await;
             }
             (
                 env.durable_object("SCHOOLS")?
-                    .get_by_name(req.school.as_str())?,
+                    .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?,
                 serde_json::to_string(&req)?,
             )
         }
@@ -325,7 +309,8 @@ pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
             return support::read(env, req).await;
         }
         Target::Platform(req) => (
-            env.durable_object("PLATFORM")?.get_by_name("platform")?,
+            env.durable_object("PLATFORM")?
+                .get_by_name(&Key::Platform.name())?,
             serde_json::to_string(&req)?,
         ),
     };
@@ -339,48 +324,59 @@ pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
                 | "/core/directory/staff"
         )
     {
-        let mut result = internal(stub, payload.clone()).await?;
-        if result.status_code() != 200 {
-            return Ok(result);
-        }
-        // Only revalidate after all authorization checks, scoped to this exact representation.
-        let bytes = result.bytes().await?;
-        let (etag, unchanged) = edaya_http::cache::revalidate(
-            payload.as_bytes(),
-            &bytes,
-            header(&req, "If-None-Match").as_deref(),
-        );
-        let mut response = if unchanged {
-            Response::empty()?.with_status(304)
-        } else {
-            let mut page = Response::from_bytes(bytes)?;
-            page.headers_mut().set("Content-Type", "application/json")?;
-            page
-        };
-        response.headers_mut().set("ETag", &etag)?;
-        response
-            .headers_mut()
-            .set("Cache-Control", "private, no-cache")?;
-        response.headers_mut().set("Vary","Authorization, X-Actor-Kind, X-Actor-Id, X-School-Id, X-Academic-Year-Id, Accept-Language")?;
-        return Ok(response);
+        let result = internal(stub, payload.clone()).await?;
+        return directory_response(&req, payload, result).await;
     }
     internal(stub, payload).await
+}
+async fn directory_response(
+    req: &Request,
+    payload: String,
+    mut result: Response,
+) -> Result<Response> {
+    if result.status_code() != 200 {
+        return Ok(result);
+    }
+    // Only revalidate after all authorization checks, scoped to this exact representation.
+    let bytes = result.bytes().await?;
+    let (etag, unchanged) = edaya_http::cache::revalidate(
+        payload.as_bytes(),
+        &bytes,
+        header(req, "If-None-Match").as_deref(),
+    );
+    let mut response = if unchanged {
+        Response::empty()?.with_status(304)
+    } else {
+        let mut page = Response::from_bytes(bytes)?;
+        page.headers_mut().set("Content-Type", "application/json")?;
+        page
+    };
+    response.headers_mut().set("ETag", &etag)?;
+    response
+        .headers_mut()
+        .set("Cache-Control", "private, no-cache")?;
+    response.headers_mut().set(
+        "Vary",
+        "Authorization, X-Actor-Kind, X-Actor-Id, X-School-Id, X-Academic-Year-Id, Accept-Language",
+    )?;
+    Ok(response)
 }
 
 async fn discover(env: &Env, principal: domain::Principal) -> Result<Response> {
     let path = "/core/authorization/profiles";
-    let lookup = PlatformRequest {
-        method: "GET".into(),
-        path: path.into(),
-        principal: principal.clone(),
-        body: Value::Null,
-    };
-    let index = env.durable_object("PLATFORM")?.get_by_name("platform")?;
-    let mut response = internal(index, serde_json::to_string(&lookup)?).await?;
+    let mut response = partition::send(
+        env,
+        Key::Account(principal.subject.as_str().to_owned()),
+        partition::Command::Candidates,
+    )
+    .await?;
     if response.status_code() != 200 {
         return Ok(response);
     }
-    let candidates: Vec<SchoolId> = response.json().await?;
+    let mut candidates: Vec<SchoolId> = response.json().await?;
+    if let Some(scope) = &principal.teacher_scope {
+        candidates.retain(|id| id == &scope.school_id)
+    }
     // Candidate schools are independent routing hints. Keep a bounded number
     // of reads in flight and consume replies in the same order as the index.
     let mut replies = futures_util::stream::iter(candidates)
@@ -399,7 +395,7 @@ async fn discover(env: &Env, principal: domain::Principal) -> Result<Response> {
             async move {
                 let stub = env
                     .durable_object("SCHOOLS")?
-                    .get_by_name(request.school.as_str())?;
+                    .get_by_name(&Key::School(request.school.as_str().to_owned()).name())?;
                 internal(stub, serde_json::to_string(&request)?).await
             }
         })

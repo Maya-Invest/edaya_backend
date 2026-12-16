@@ -19,3 +19,6 @@ uuid = {version="1", features=["v4","js"]}
 [features]
 local-fixtures = ["demo-history"]
 demo-history = []
+
+[build-dependencies]
+rusqlite.workspace = true

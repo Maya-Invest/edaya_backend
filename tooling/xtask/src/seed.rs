@@ -1,6 +1,6 @@
 use super::*;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-pub const KEYS: [&str; 12] = [
+pub const KEYS: [&str; 13] = [
     "R2_ACCESS_KEY_ID",
     "R2_SECRET_ACCESS_KEY",
     "AFRICAS_TALKING_API_KEY",
@@ -13,6 +13,7 @@ pub const KEYS: [&str; 12] = [
     "PLATFORM_BOOTSTRAP_EMAILS",
     "EDAYA_FILE_SECRET",
     "EDAYA_INVITATION_SECRET",
+    "EDAYA_SIGNING_KEY",
 ];
 const TARGET: &str = "edaya-staging-rs";
 const ADMIN: &str = "PLATFORM_BOOTSTRAP_EMAILS";
@@ -26,6 +27,12 @@ pub fn credentials() -> Result<()> {
         )
     }
     Ok(())
+}
+pub fn signing_key() -> Result<String> {
+    use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
+    let key = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &SystemRandom::new())
+        .map_err(|_| anyhow::anyhow!("Generate signing key"))?;
+    Ok(URL_SAFE_NO_PAD.encode(key.as_ref()))
 }
 pub fn validate(vars: &V, values: &V) -> Result<()> {
     ensure!(
@@ -42,6 +49,12 @@ pub fn validate(vars: &V, values: &V) -> Result<()> {
     ] {
         ensure!(strval(&values[k])?.len() >= 32, "Invalid signing secret")
     }
+    ring::signature::EcdsaKeyPair::from_pkcs8(
+        &ring::signature::ECDSA_P256_SHA256_FIXED_SIGNING,
+        &URL_SAFE_NO_PAD.decode(strval(&values["EDAYA_SIGNING_KEY"])?)?,
+        &SystemRandom::new(),
+    )
+    .map_err(|_| anyhow::anyhow!("Invalid ES256 key"))?;
     let keys: V = serde_json::from_str(strval(&values["ACCOUNT_SECURITY_KEYS"])?)?;
     ensure!(
         STANDARD
@@ -130,9 +143,10 @@ fn provision(vars: &V, prepare: bool) -> Result<()> {
         }
     } else {
         let mut data = inputs(vars)?;
-        for k in &KEYS[10..] {
+        for k in &KEYS[10..12] {
             data[*k] = json!(secret());
         }
+        data["EDAYA_SIGNING_KEY"] = json!(signing_key()?);
         validate(vars, &data)?;
         if prepare {
             ensure!(!Path::new(".local").is_symlink(), "Unsafe output path");
@@ -287,6 +301,8 @@ mod tests {
         values[FCM]=json!(json!({"type":"service_account","client_email":"fcm@example.test","project_id":"example","private_key":"BEGIN PRIVATE KEY"}).to_string());
         values["ACCOUNT_SECURITY_KEYS"] = json!(json!({"v1":STANDARD.encode([0;32])}).to_string());
         let vars = json!({"ACCOUNT_SECURITY_KEY_VERSION":"v1"});
+        assert!(validate(&vars, &values).is_err());
+        values["EDAYA_SIGNING_KEY"] = json!(signing_key()?);
         validate(&vars, &values)?;
         assert!(validate(&json!({"ACCOUNT_SECURITY_KEY_VERSION":"v2"}), &values).is_err());
         for name in KEYS {
@@ -302,6 +318,8 @@ mod tests {
     fn guarded_reset() {
         assert!(action(&["reset"]).is_err());
         assert!(action(&["reset", "--confirm", "edaya-production-rs"]).is_err());
+        assert!(action(&["reset", "--confirm", "edaya-staging-rs-v2"]).is_err());
+        assert!(action(&["reset", "--confirm", "edaya-production-rs-v2"]).is_err());
         assert!(action(&["seed", "--url", "x"]).is_err());
         assert_eq!(action(&["reset", "--confirm", TARGET]).unwrap(), "reset");
         assert!(

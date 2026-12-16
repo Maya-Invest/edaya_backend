@@ -10,6 +10,10 @@ const ROLES: [(&str, &str, &str); 3] = [
 ];
 const STAGING: &str = "https://staging.api-rs.edayaplus.com";
 
+fn local_base(base: &str) -> bool {
+    matches!(base, "http://127.0.0.1:14982" | "http://127.0.0.1:14989")
+}
+
 fn session(client: &ureq::Agent, base: &str, email: &str) -> Result<V> {
     let post = |path: &str, data: V| -> Result<V> {
         Ok(client
@@ -28,7 +32,7 @@ fn refresh(client: &ureq::Agent, store: &mut V) -> Result<()> {
     for (role, _, _) in ROLES {
         let actor = &mut store[role];
         let base = strval(&actor["base"])?;
-        ensure!(base == "http://127.0.0.1:14982", "Local tokens only");
+        ensure!(local_base(base), "Local tokens only");
         let data: V = client
             .post(&format!("{base}/auth/edaya/access-token"))
             .set("x-edaya-client", "native")
@@ -93,7 +97,7 @@ fn sample(client: &ureq::Agent, store: &V, case: &V, i: usize) -> Result<(f64, u
     let base = strval(&a["base"])?;
     let auth = path.starts_with("/auth/");
     ensure!(
-        base == "http://127.0.0.1:14982" || (base == STAGING && read_only(path)),
+        local_base(base) || (base == STAGING && read_only(path)),
         "Unsafe benchmark target"
     );
     let mut body = case["body"].clone();
@@ -124,12 +128,16 @@ fn sample(client: &ureq::Agent, store: &V, case: &V, i: usize) -> Result<(f64, u
         }
     }
     let start = Instant::now();
-    let res = if body.is_null() {
+    let res = response(if body.is_null() {
         req.call()
     } else {
         req.send_json(&body)
-    }?;
-    ensure!(res.status() == 200, "HTTP {}", res.status());
+    })?;
+    if res.status() != 200 {
+        // Keep the sample visible without logging a request, token or body.
+        eprintln!("Benchmark {name} sample {i} returned HTTP {}", res.status());
+        bail!("HTTP {}", res.status());
+    }
     let mut bytes = Vec::new();
     res.into_reader().read_to_end(&mut bytes)?;
     let elapsed = start.elapsed().as_secs_f64() * 1000.;
@@ -199,6 +207,21 @@ fn block(
     println!("{row}");
     row
 }
+pub(super) fn local_actors(client: &ureq::Agent, ready: &V) -> Result<V> {
+    let base = strval(&ready["url"])?;
+    ensure!(local_base(base), "Expected loopback fixture");
+    let mut value = json!({});
+    for (role, id, email) in ROLES {
+        value[role] = json!({
+            "base": base, "kind": role, "actorId": id,
+            "schoolId": SCHOOL, "year": "2025-ci",
+            "renewal": session(client, base, email)?,
+        });
+    }
+    refresh(client, &mut value)?;
+    Ok(value)
+}
+
 pub fn run_bench(args: &[&str]) -> Result<()> {
     let staging = match args {
         ["--staging"] => true,
@@ -223,18 +246,30 @@ pub fn run_bench(args: &[&str]) -> Result<()> {
         }
         let ready;
         (_worker, ready) = worker::launch("benchmark", 14982, true)?;
-        let base = strval(&ready["url"])?;
-        let mut value = json!({});
-        for (role, id, email) in ROLES {
-            value[role] = json!({
-                "base": base, "kind": role, "actorId": id,
-                "schoolId": SCHOOL, "year": "2025-ci",
-                "renewal": session(&client, base, email)?,
-            });
-        }
-        refresh(&client, &mut value)?;
-        value
+        local_actors(&client, &ready)?
     };
+    let sizes = env::var("SCHOOL_SIZES").unwrap_or("30,300".into());
+    let rows = measure(&client, &mut store, staging, n, &sizes)?;
+    let file = if staging {
+        ".local/bench/staging.json"
+    } else {
+        ".local/bench/api.json"
+    };
+    save(file, &json!({"staging":staging,"blocks":rows}))?;
+    ensure!(
+        rows.iter().all(|r| r["errors"] == 0),
+        "Some samples failed, see {file}"
+    );
+    Ok(())
+}
+
+pub(super) fn measure(
+    client: &ureq::Agent,
+    store: &mut V,
+    staging: bool,
+    n: usize,
+    sizes: &str,
+) -> Result<Vec<V>> {
     let cases = load("testing/benchmarks/workloads.json")?;
     let suite: Vec<_> = array(&cases)?
         .iter()
@@ -244,12 +279,12 @@ pub fn run_bench(args: &[&str]) -> Result<()> {
     let mut renewed = Instant::now();
     for t in &suite {
         if !staging && renewed.elapsed() > Duration::from_secs(120) {
-            refresh(&client, &mut store)?;
+            refresh(client, store)?;
             renewed = Instant::now();
         }
         let name = strval(&t["name"])?;
-        sample(&client, &store, t, 1).with_context(|| format!("Preflight failed for {name}"))?;
-        rows.push(block(&client, &store, &[t], n, 1, name));
+        sample(client, store, t, 1).with_context(|| format!("Preflight failed for {name}"))?;
+        rows.push(block(client, store, &[t], n, 1, name));
     }
     if !staging {
         let find = |name: &str| {
@@ -271,27 +306,17 @@ pub fn run_bench(args: &[&str]) -> Result<()> {
         ]
         .map(find);
         for c in [1, 10, 50, 100] {
-            refresh(&client, &mut store)?;
-            rows.push(block(
-                &client,
-                &store,
-                &mix,
-                80.max(2 * c),
-                c,
-                "Mixed reads",
-            ));
+            refresh(client, store)?;
+            rows.push(block(client, store, &mix, 80.max(2 * c), c, "Mixed reads"));
         }
         let mut total = 30;
         let mut timer = Instant::now();
-        for size in env::var("SCHOOL_SIZES")
-            .unwrap_or("30,300".into())
-            .split(',')
-        {
+        for size in sizes.split(',') {
             let size: usize = size.parse()?;
             ensure!((total..=10000).contains(&size), "Invalid SCHOOL_SIZES");
             while total < size {
                 if timer.elapsed().as_secs() > 120 {
-                    refresh(&client, &mut store)?;
+                    refresh(client, store)?;
                     timer = Instant::now();
                 }
                 let register = json!({
@@ -302,16 +327,16 @@ pub fn run_bench(args: &[&str]) -> Result<()> {
                         "firstName": "Synthetic", "lastName": format!("Student{total:05}"),
                     }
                 });
-                sample(&client, &store, &register, total)?;
+                sample(client, store, &register, total)?;
                 total += 1;
             }
             ensure!(
-                sample(&client, &store, mix[0], 0)?.2["total"] == size,
+                sample(client, store, mix[0], 0)?.2["total"] == size,
                 "Directory size mismatch"
             );
             rows.push(block(
-                &client,
-                &store,
+                client,
+                store,
                 &[mix[0], mix[3]],
                 40,
                 1,
@@ -319,17 +344,7 @@ pub fn run_bench(args: &[&str]) -> Result<()> {
             ));
         }
     }
-    let file = if staging {
-        ".local/bench/staging.json"
-    } else {
-        ".local/bench/api.json"
-    };
-    save(file, &json!({"staging":staging,"blocks":rows}))?;
-    ensure!(
-        rows.iter().all(|r| r["errors"] == 0),
-        "Some samples failed, see {file}"
-    );
-    Ok(())
+    Ok(rows)
 }
 #[cfg(test)]
 mod tests {

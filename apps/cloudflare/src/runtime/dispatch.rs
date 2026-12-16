@@ -5,9 +5,9 @@ use edaya_platform::domain::onboarding::invitation::Work;
 use edaya_sqlite::{dispatch::Invitation, platform::PlatformStore};
 use worker::MessageExt;
 
+pub(super) const DEFER: &str = "/notifications/defer";
 pub(super) const CLAIM: &str = "/notifications/claim";
 pub(super) const FINISH: &str = "/notifications/finish";
-pub(super) const SLOT: &str = "/notifications/slot";
 pub(super) const RECOVER: &str = "/notifications/recover";
 pub(super) const QUARANTINE: &str = "/notifications/quarantine";
 // One initial delivery and four retries, pinned by the release configuration.
@@ -40,6 +40,13 @@ async fn publish(env: &Env, state: &State, owner: Option<&SchoolId>) -> Result<(
     }
     if paused(env) {
         return wake_before(state, 60_000).await;
+    }
+    if let Some(id) = owner
+        && matches!(partition::key(state), Some(Key::School(_)))
+    {
+        // Only the notification owner publishes and claims delivery tickets.
+        call(env, Some(id), RECOVER, ()).await?;
+        return Ok(());
     }
     let queue = env.queue("NOTIFICATION_JOBS")?;
     let school = owner.cloned();
@@ -98,6 +105,16 @@ pub(super) async fn after_commit(env: &Env, state: &State, owner: Option<&School
     }
 }
 
+/// On pause, transfer the obligation back to the durable outbox before
+/// acknowledging the queue ticket. Never reserve another provider attempt.
+pub(super) async fn defer(state: &State, mut req: Request) -> Result<Response> {
+    wake_before(state, 60_000).await?;
+    let ticket: String = req.json().await?;
+    edaya_sqlite::dispatch::release(&Driver(state.storage().sql()), &[ticket])
+        .map_err(|_| unavailable())?;
+    Response::empty()
+}
+
 pub(super) async fn quarantine(state: &State, mut req: Request) -> Result<Response> {
     let ticket: String = req.json().await?;
     edaya_sqlite::dispatch::quarantine(&Driver(state.storage().sql()), &ticket)
@@ -110,23 +127,6 @@ pub(super) async fn platform(object: &Platform, mut req: Request) -> Result<Resp
         RECOVER => {
             signal(&object.env, &object.state, None).await?;
             Response::empty()
-        }
-        SLOT => {
-            let method: String = req.json().await?;
-            let key = match method.as_str() {
-                "email" => "EDAYA_EMAIL_PER_SECOND",
-                "whatsapp" => "EDAYA_WHATSAPP_PER_SECOND",
-                "push" => "EDAYA_PUSH_PER_SECOND",
-                _ => return reply(Err(Error::Invalid("Unsupported provider"))),
-            };
-            let rate = var(&object.env, key)
-                .ok()
-                .and_then(|s| s.parse::<u32>().ok())
-                .unwrap_or(10);
-            let delay = PlatformStore::new(Driver(object.state.storage().sql()))
-                .provider_slot(&method, now(), rate)
-                .map_err(|_| unavailable())?;
-            Response::from_json(&delay)
         }
         CLAIM => {
             let ticket: String = req.json().await?;
@@ -167,8 +167,12 @@ pub(super) async fn call(
     body: impl serde::Serialize,
 ) -> Result<Response> {
     let stub = match school {
-        Some(id) => env.durable_object("SCHOOLS")?.get_by_name(id.as_str())?,
-        None => env.durable_object("PLATFORM")?.get_by_name("platform")?,
+        Some(id) => env
+            .durable_object("SCHOOL_NOTIFICATIONS")?
+            .get_by_name(&Key::SchoolNotifications(id.as_str().to_owned()).name())?,
+        None => env
+            .durable_object("PLATFORM")?
+            .get_by_name(&Key::Platform.name())?,
     };
     let response = internal_at(stub, path, serde_json::to_string(&body)?).await?;
     if response.status_code() != 200 {
@@ -177,10 +181,20 @@ pub(super) async fn call(
     Ok(response)
 }
 
-pub(super) async fn pace(env: &Env, method: &str) -> Result<()> {
-    let delay = call(env, None, SLOT, method).await?.json::<u64>().await?;
+pub(super) async fn pace(env: &Env, method: &str, attempt: &str) -> Result<()> {
+    let mut reply = partition::send(
+        env,
+        Key::DeliveryLimiter(method.into(), "primary".into()),
+        partition::Command::Quota(attempt.to_owned()),
+    )
+    .await?;
+    if reply.status_code() != 200 {
+        return Err(unavailable());
+    }
+    let due = reply.json::<i64>().await?;
+    let delay = due - now().timestamp_millis();
     if delay > 0 {
-        worker::Delay::from(std::time::Duration::from_millis(delay)).await;
+        worker::Delay::from(std::time::Duration::from_millis(delay as u64)).await
     }
     Ok(())
 }
@@ -212,6 +226,12 @@ pub(super) async fn consume(batch: worker::MessageBatch<Value>, env: Env) -> Res
                     message.retry();
                     return;
                 };
+                if paused(env) {
+                    if call(env,job.school.as_ref(),DEFER,&job.ticket).await.is_ok(){
+                        message.ack();
+                    } else {message.retry();}
+                    return
+                }
                 let start = now().timestamp_millis();
                 let age = start - message.timestamp().as_millis() as i64;
                 match process(env, &job).await {
@@ -258,7 +278,10 @@ pub(super) async fn invite(env: &Env, message: Value) -> MailOutcome {
     // An invitation token is unsealed only once. Retry a confirmed throttle
     // in this invocation only. Ambiguous provider outcomes cannot be replayed.
     for attempt in 0..=1 {
-        if pace(env, method).await.is_err() {
+        if pace(env, method, &edaya_sqlite::generate_id())
+            .await
+            .is_err()
+        {
             return MailOutcome::Failed;
         }
         let Err(error) = providers::invite(env, &message).await else {

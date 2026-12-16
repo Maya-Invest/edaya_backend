@@ -8,7 +8,7 @@ use edaya_kernel::{
 pub struct PlatformStore<D>(pub(super) Store<D>);
 impl<D: Sql> PlatformStore<D> {
     pub fn new(db: D) -> Self {
-        Self(Store(db))
+        Self(Store(db, None))
     }
     pub(super) fn count(&self, sql: &str, args: &[&str]) -> Result<u64> {
         self.0.query(sql, args)?.pop().ok_or(Error::Storage)

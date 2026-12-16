@@ -1,6 +1,10 @@
 # EDaya Rust staging
 
-This release targets `edaya-staging-rs` at `https://staging.api-rs.edayaplus.com`. The existing API remains at `https://staging.api.edayaplus.com`. The [Wrangler file](../apps/cloudflare/wrangler.staging.jsonc) declares a separate custom domain, three SQLite-backed Durable Object classes, the existing private R2 bucket `edaya-staging`, Cloudflare Email and Browser Run.
+This release targets `edaya-staging-rs` at `https://staging.api-rs.edayaplus.com`. The existing API remains at `https://staging.api.edayaplus.com`. The [Wrangler file](../apps/cloudflare/wrangler.staging.jsonc) declares a separate custom domain, ten SQLite-backed Durable Object classes, the existing private R2 bucket `edaya-staging`, Cloudflare Email and Browser Run.
+
+The `v2` migration creates ten fresh namespaces. Existing accounts, sessions, schools and outstanding jobs stay in the old stores. The original `School`, `Platform` and `Identity` classes have no active bindings. Their retained exports reject requests and ignore alarms. Users must register again or use newly seeded accounts. Deployment does not seed or reset data.
+
+CI keeps the existing Worker secrets and adds a missing signing key as described in the [release guide](ci.md#configure-github). The local provisioning commands below require a complete private file. An older file with twelve keys is insufficient for full provisioning.
 
 ## Run locally
 
@@ -22,12 +26,12 @@ The packaged module is `.release/modules/index.js` plus the Wasm file it imports
 The Worker has no dependency on another API Worker, PostgreSQL or D1. Rust handles public requests and data operations. [The staging entrypoint](../apps/cloudflare/staging/index.js) also forwards private demo commands to the Platform object. The `staging-seed` feature includes only the synthetic history loader and the private seed handlers. The `local-fixtures` feature enables test providers and OTP capture. Keep it disabled for release.
 
 - The staging API origin, issuer and audience are the new domain. Browser origins, the current Staff web address and provider template URLs are retained. Existing web and mobile builds continue to target the current API until their environment points to the Rust address. Test invitation links with a frontend configured for the Rust API.
-- `Identity` owns accounts and sessions. `Platform` owns the operator directory and cross-school state. Each `School` owns one school including all its academic years. The verified bootstrap email list is copied privately. A disabled operator is never re-enabled by bootstrap.
-- The R2 adapter restricts physical keys to `rust/uploads/`, `rust/schools/`, `rust/imports/` and `rust/documents/`. The importer has a separate read path under `rust/migration/`. This is application-level separation inside the shared bucket. The R2 binding itself has bucket-wide access.
-- The five-minute schedule handles identity maintenance, queued invitations and ownership recovery. The current staging scheduler and its queues are independent.
+- [Account, Identifier and the eight other classes](durable-objects/implementation.md) start in fresh SQLite namespaces. The verified bootstrap email list is copied privately. A disabled operator is never re-enabled by bootstrap.
+- The R2 adapter restricts physical keys to `rust/v2/uploads/`, `rust/v2/schools/`, `rust/v2/imports/` and `rust/v2/documents/`. The importer has a separate read path under `rust/v2/migration/`. This is application-level separation inside the staging bucket. The R2 binding itself has bucket-wide access.
+- The five-minute schedule handles identity maintenance, queued invitations and ownership recovery. The Worker keeps its staging queues. Delivery requires an active ticket in a new outbox.
 - Email uses the native binding. Phone verification uses WhatsApp. SMS stays disabled. Push uses the staging Firebase service account. PDF generation uses [Browser Run Quick Actions](https://developers.cloudflare.com/changelog/post/2026-05-28-use-browser-run-quick-actions-directly-from-workers/).
 
-The private provisioning input is `.local/staging/secrets.json`, mode 0600. Keep it out of Git, Worker bundles, logs and shared artifacts. It contains the eight approved staging credentials, the confirmed staging FCM service account, the operator email list and independent file and invitation secrets. Preserve these two generated secrets across releases to keep outstanding links valid. The deployment token and the two unrelated integration secrets are excluded.
+The private provisioning input is `.local/staging/secrets.json`, mode 0600. Keep it out of Git, Worker bundles, logs and shared artifacts. It contains the eight approved staging credentials, the confirmed staging FCM service account, the operator email list and independent file, invitation and ES256 signing secrets. Preserve these generated secrets across releases to keep outstanding links valid. The deployment token and the two unrelated integration secrets are excluded.
 
 For one-time preparation, supply `EDAYA_STAGING_CONFIG` and `EDAYA_STAGING_SECRETS` or put `config.staging.jsonc` and `secrets.staging.json` under `.local/staging/inputs/`. Supply the FCM service account via `EDAYA_FCM_FILE` or the `FCM_SERVICE_ACCOUNT_JSON` field in the secrets input or that directory's `.env`. After preparation the check reads the private file locally. Re-running preparation checks for drift and preserves existing signing keys. Only the deployment process needs this file. The project’s pinned Wrangler accepts it via `--secrets-file`.
 
@@ -69,7 +73,7 @@ cargo xtask seed staging reset --confirm edaya-staging-rs
 cargo xtask seed staging verify
 ```
 
-Reset preserves Identity accounts, other schools, operator settings and platform audit records. It only writes the known sample portrait keys. It does not purge other uploaded objects from the shared bucket. Each school commits independently. The platform publishes memberships last. If interrupted, repeat the same operation with the same mapping and verify again.
+Reset preserves registered accounts, other schools, operator settings and platform audit records. It only writes the known sample portrait keys. It does not purge other uploaded objects from the shared bucket. Each school commits independently. The platform publishes memberships last. If interrupted, repeat the same operation with the same mapping and verify again.
 
 | Failure | What to do |
 | --- | --- |
@@ -100,7 +104,7 @@ PGSERVICE=edaya_staging_readonly psql -XqAt -v ON_ERROR_STOP=1 -f tooling/stagin
 
 The Rust tool verifies identifiers and key versions, decrypts existing MFA envelopes for validation, seals batches of up to 100 accounts and checks the encrypted round trip. It prints the count and root SHA-256. Each batch is limited to 4 MiB and identifies the next batch by digest. Keep the terminal output with the release record. The export process holds the input in memory on the operator machine.
 
-1. During an authorized release, place only the sealed files under `edaya-staging/rust/migration/` using their exact filenames. Provision the private inputs and set `EDAYA_ACCOUNT_IMPORT` to the printed root digest on the Rust Worker before serving traffic. The checked-in configuration has no import pin.
+1. During an authorized release, place only the sealed files under `edaya-staging/rust/v2/migration/` using their exact filenames. Provision the private inputs and set `EDAYA_ACCOUNT_IMPORT` to the printed root digest on the Rust Worker before serving traffic. The checked-in configuration has no import pin.
 2. The scheduled event reads one encrypted batch per run. It verifies the pin, authenticated encryption and target before committing rows and the next digest together. Sign-in is unavailable during the copy. An interrupted batch is retried from its last committed digest. Changing or removing the pin mid-copy blocks progress. An unrelated nonempty store is rejected. No public import route exists.
 3. After the final batch, repeat runs with the same pin are harmless. Confirm fresh sign-in, MFA, expected IDs, the operator list and an empty school list. Remove the pin and the temporary sealed objects after verification. Keep the current API online while validating the new one.
 

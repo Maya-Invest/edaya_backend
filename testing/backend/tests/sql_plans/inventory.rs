@@ -23,6 +23,19 @@ impl Inventory {
             let dir = root.join(path).canonicalize().unwrap();
             inventory.walk(&dir, &dir);
         }
+        // The generated owner schemas include coordination and platform DDL
+        // from the build script. Track those sources in the same inventory.
+        let dir = root.join("crates/adapters/sqlite");
+        let source = fs::read_to_string(dir.join("build.rs")).unwrap();
+        Reader {
+            dir: &dir,
+            path: "build.rs".into(),
+            inventory: &mut inventory,
+        }
+        .visit_file(&syn::parse_file(&source).unwrap());
+        // Build-time SQLite introspection and trigger action labels are
+        // never production queries. Only collect its source DDL includes.
+        inventory.literals.remove("build.rs");
         assert_eq!(
             inventory.files, inventory.included,
             "SQL file outside the inventory"
@@ -71,7 +84,16 @@ struct Reader<'a> {
 impl Reader<'_> {
     fn expand(&mut self, mac: &Macro) -> Option<String> {
         if mac.path.is_ident("include_str") {
-            let path = mac.parse_body::<syn::LitStr>().unwrap().value();
+            let path = match mac.parse_body::<syn::LitStr>() {
+                Ok(path) => path.value(),
+                Err(_)
+                    if self.path.starts_with("partition/")
+                        && mac.tokens.to_string().contains("OUT_DIR") =>
+                {
+                    return None;
+                }
+                Err(e) => panic!("unhandled include in {}: {e}", self.path),
+            };
             if !path.ends_with(".sql") {
                 return None;
             }

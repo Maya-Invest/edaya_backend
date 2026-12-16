@@ -10,16 +10,44 @@
   "durable_objects": {
     "bindings": [
       {
-        "name": "SCHOOLS",
-        "class_name": "School"
-      },
-      {
         "name": "PLATFORM",
-        "class_name": "Platform"
+        "class_name": "PlatformV2"
       },
       {
-        "name": "IDENTITY_DB",
-        "class_name": "Identity"
+        "name": "ACCOUNTS",
+        "class_name": "Account"
+      },
+      {
+        "name": "IDENTIFIERS",
+        "class_name": "Identifier"
+      },
+      {
+        "name": "SCHOOLS",
+        "class_name": "SchoolV2"
+      },
+      {
+        "name": "SCHOOL_YEARS",
+        "class_name": "SchoolYear"
+      },
+      {
+        "name": "SCHOOL_FINANCE",
+        "class_name": "SchoolFinance"
+      },
+      {
+        "name": "SCHOOL_NOTIFICATIONS",
+        "class_name": "SchoolNotifications"
+      },
+      {
+        "name": "SCHOOL_ANALYTICS",
+        "class_name": "SchoolAnalytics"
+      },
+      {
+        "name": "CONVERSATIONS",
+        "class_name": "Conversation"
+      },
+      {
+        "name": "DELIVERY_LIMITERS",
+        "class_name": "DeliveryLimiter"
       }
     ]
   },
@@ -30,6 +58,21 @@
         "School",
         "Platform",
         "Identity"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "PlatformV2",
+        "Account",
+        "Identifier",
+        "SchoolV2",
+        "SchoolYear",
+        "SchoolFinance",
+        "SchoolNotifications",
+        "SchoolAnalytics",
+        "Conversation",
+        "DeliveryLimiter"
       ]
     }
   ],

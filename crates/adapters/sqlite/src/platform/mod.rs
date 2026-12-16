@@ -18,10 +18,5 @@ mod support;
 pub use bootstrap::{InitialPlatform, bootstrap, bootstrap_verified};
 pub use store::PlatformStore;
 
-pub const SCHEMA: &str = concat!(
-    include_str!("../common/schema/languages.sql"),
-    "\n",
-    include_str!("schema/platform.sql"),
-    "\n",
-    include_str!("../common/schema/delivery.sql")
-);
+mod schema;
+pub use schema::SCHEMA;

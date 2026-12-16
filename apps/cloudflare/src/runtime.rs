@@ -13,7 +13,9 @@ use worker::{
     durable_object, event,
 };
 
+mod access;
 mod accounts;
+mod annual;
 #[cfg(feature = "staging-seed")]
 mod demo;
 mod dispatch;
@@ -22,11 +24,18 @@ mod files;
 mod identity;
 mod imports;
 mod invitation;
+mod jobs;
 mod link;
 mod messaging;
 mod notifications;
 mod onboarding;
+mod partition;
 mod platform;
+use edaya_sqlite::partition::{Key, Owner};
+pub use partition::{
+    Conversation, DeliveryLimiter, Identifier, SchoolAnalytics, SchoolFinance, SchoolNotifications,
+    SchoolYear,
+};
 mod projection;
 mod providers;
 mod routing;
@@ -36,9 +45,13 @@ mod terms;
 mod timetable;
 
 use edaya_sqlite_do::Driver;
-pub use identity::Identity;
+pub use identity::Account;
 pub use platform::Platform;
 pub use school::School;
+
+fn paused(env: &Env, flag: &str) -> bool {
+    env.var(flag).is_ok_and(|v| v.to_string() == "true")
+}
 
 fn now() -> Instant {
     Instant::from_timestamp_millis(worker::Date::now().as_millis() as i64)
@@ -126,10 +139,19 @@ pub async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
             .set("Access-Control-Max-Age", "600")?;
         preflight.headers_mut().set("Access-Control-Allow-Headers","Authorization, Content-Type, X-School-Id, X-Actor-Id, X-Actor-Kind, X-Academic-Year-Id, If-None-Match, X-Edaya-Client, X-Request-Id, Idempotency-Key")?;
         preflight
+    } else if paused(&env, "PAUSE_API")
+        && !(req.method() == Method::Get
+            && matches!(
+                req.path().as_str(),
+                "/reference" | "/auth/edaya/methods" | "/.well-known/jwks.json"
+            ))
+    {
+        // Only the three public discovery GETs used by release verification
+        // may pass during cutover. Never admit a login or business request.
+        reply(Err(Error::Storage))?.with_status(503)
     } else if req.path().starts_with("/auth/edaya/")
         || req.path() == "/.well-known/jwks.json"
-        || (req.path().starts_with("/public/invitation-claims/")
-            && env.durable_object("IDENTITY_DB").is_ok())
+        || req.path().starts_with("/public/invitation-claims/")
     {
         identity::http(&env, req, origin.as_deref().filter(|_| allowed)).await?
     } else {
@@ -155,7 +177,10 @@ pub async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
 
 #[event(scheduled)]
 pub async fn drain(_event: worker::ScheduledEvent, env: Env, _ctx: worker::ScheduleContext) {
-    if env.durable_object("IDENTITY_DB").is_ok() && identity::maintain(&env).await.is_err() {
+    if paused(&env, "PAUSE_SCHEDULER") || paused(&env, "PAUSE_JOBS") {
+        return;
+    }
+    if identity::maintain(&env).await.is_err() {
         worker::console_error!("Identity maintenance interrupted")
     }
     if invitation::resume(&env).await.is_err() {

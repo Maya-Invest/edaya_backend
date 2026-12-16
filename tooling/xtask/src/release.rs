@@ -14,6 +14,49 @@ pub fn identity(target: &str) -> Result<V> {
  "runId":env::var("GITHUB_RUN_ID").unwrap_or("local".into()),"attempt":env::var("GITHUB_RUN_ATTEMPT").unwrap_or("1".into())}),
     )
 }
+const OBJECTS: [(&str, &str); 10] = [
+    ("PLATFORM", "Platform"),
+    ("ACCOUNTS", "Account"),
+    ("IDENTIFIERS", "Identifier"),
+    ("SCHOOLS", "School"),
+    ("SCHOOL_YEARS", "SchoolYear"),
+    ("SCHOOL_FINANCE", "SchoolFinance"),
+    ("SCHOOL_NOTIFICATIONS", "SchoolNotifications"),
+    ("SCHOOL_ANALYTICS", "SchoolAnalytics"),
+    ("CONVERSATIONS", "Conversation"),
+    ("DELIVERY_LIMITERS", "DeliveryLimiter"),
+];
+
+fn topology(cfg: &V, staging: bool) -> Result<()> {
+    let classes = OBJECTS.map(|(_, class)| match (staging, class) {
+        (true, "Platform") => "PlatformV2",
+        (true, "School") => "SchoolV2",
+        _ => class,
+    });
+    let bindings: Vec<_> = OBJECTS
+        .iter()
+        .zip(classes)
+        .map(|((binding, _), class)| json!({"name":binding,"class_name":class}))
+        .collect();
+    let migrations = if staging {
+        json!([
+            {"tag":"v1","new_sqlite_classes":["School","Platform","Identity"]},
+            {"tag":"v2","new_sqlite_classes":classes}
+        ])
+    } else {
+        json!([{"tag":"v1","new_sqlite_classes":classes}])
+    };
+    ensure!(
+        cfg["durable_objects"] == json!({"bindings":bindings}),
+        "Unexpected local Durable Object bindings"
+    );
+    ensure!(
+        cfg["migrations"] == migrations,
+        "Unexpected SQLite migration history for this Worker"
+    );
+    Ok(())
+}
+
 pub fn config(target: &str) -> Result<V> {
     ensure!(matches!(target, "staging" | "production"), "Invalid target");
     let mut cfg = load(format!("{APP}/wrangler.{target}.jsonc"))?;
@@ -23,14 +66,18 @@ pub fn config(target: &str) -> Result<V> {
     } else {
         "api-rs.edayaplus.com"
     };
-    let bucket = format!("edaya-{target}");
+    let (worker, bucket) = if staging {
+        ("edaya-staging-rs", "edaya-staging")
+    } else {
+        ("edaya-production-rs-v2", "edaya-production-rs-v2")
+    };
     let command = if staging {
         "worker-build --release --no-opt . --features staging-seed --locked"
     } else {
         "worker-build --release --no-opt . --locked"
     };
     ensure!(
-        cfg["name"] == format!("{bucket}-rs")
+        cfg["name"] == worker
             && cfg["routes"] == json!([{"pattern":host,"custom_domain":true}])
             && cfg["workers_dev"] == false
             && cfg["preview_urls"] == false,
@@ -56,7 +103,7 @@ pub fn config(target: &str) -> Result<V> {
     ] {
         ensure!(cfg.get(k).is_none(), "Unexpected binding {k}");
     }
-    let queue = format!("{bucket}-rs-notifications");
+    let queue = format!("{worker}-notifications");
     ensure!(
         cfg["queues"]
             == json!({
@@ -66,24 +113,16 @@ pub fn config(target: &str) -> Result<V> {
             }),
         "Unexpected notification queue or consumer policy"
     );
-    let bindings = array(&cfg["durable_objects"]["bindings"])?;
-    let migrations = array(&cfg["migrations"][0]["new_sqlite_classes"])?;
+    topology(&cfg, staging)?;
     ensure!(
-        bindings.len() == 3 && migrations.len() == 3,
-        "Unexpected DO classes"
+        cfg["triggers"] == json!({"crons":["*/5 * * * *"]}),
+        "Unexpected schedule"
     );
-    for (k, v) in [
-        ("IDENTITY_DB", "Identity"),
-        ("SCHOOLS", "School"),
-        ("PLATFORM", "Platform"),
-    ] {
+    for flag in ["PAUSE_JOBS", "PAUSE_API", "PAUSE_SCHEDULER"] {
         ensure!(
-            bindings
-                .iter()
-                .any(|b| b["name"] == k && b["class_name"] == v)
-                && migrations.contains(&json!(v)),
-            "Missing {v}"
-        )
+            matches!(cfg["vars"][flag].as_str(), Some("true" | "false")),
+            "Missing pause control {flag}"
+        );
     }
     ensure!(
         cfg["r2_buckets"] == json!([{"binding":"FILES","bucket_name":bucket}])
@@ -263,6 +302,28 @@ fn package(target: &str, cfg: &V, out: &Path) -> Result<()> {
     save(MANIFEST, &manifest(target)?)?;
     dry(target)
 }
+// Wrangler preserves secrets omitted from --secrets-file. Upgrade the
+// existing staging Worker in a single upload without reading or replacing
+// its other secrets. A subsequent release must keep the same signing key.
+fn staging_upgrade(target: &str, secrets: &V) -> Result<Option<V>> {
+    let names = array(secrets)?;
+    let mut needs_key = false;
+    for name in seed::KEYS {
+        if names.iter().any(|s| s["name"] == name) {
+            continue;
+        }
+        if target == "staging" && name == "EDAYA_SIGNING_KEY" {
+            needs_key = true;
+        } else {
+            bail!("Missing required secret {name}")
+        }
+    }
+    if needs_key {
+        return Ok(Some(json!({"EDAYA_SIGNING_KEY":seed::signing_key()?})));
+    }
+    Ok(None)
+}
+
 pub fn deploy(target: &str) -> Result<()> {
     verify(target)?;
     ensure!(
@@ -283,29 +344,27 @@ pub fn deploy(target: &str) -> Result<()> {
         &format!("EDaya Rust {}", output(&["git", "rev-parse", "HEAD"])?),
     ]);
     let tmp = tempfile::tempdir()?;
-    if let Ok(data) = env::var("EDAYA_WORKER_SECRETS")
+    let provision = if let Ok(data) = env::var("EDAYA_WORKER_SECRETS")
         && !data.is_empty()
     {
         let private = serde_json::from_str(&data).context("Invalid provisioning input")?;
         seed::validate(vars, &private)?;
+        Some(private)
+    } else {
+        let secrets: V = serde_json::from_str(&output(&[
+            WRANGLER, "secret", "list", "--format", "json", "--config", CONFIG,
+        ])?)?;
+        staging_upgrade(target, &secrets)?
+    };
+    if let Some(private) = provision {
         let p = tmp.path().join("secrets.json");
         fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
             .open(&p)?
-            .write_all(data.as_bytes())?;
+            .write_all(&serde_json::to_vec(&private)?)?;
         cmd.arg("--secrets-file").arg(p);
-    } else {
-        let secrets: V = serde_json::from_str(&output(&[
-            WRANGLER, "secret", "list", "--format", "json", "--config", CONFIG,
-        ])?)?;
-        for name in seed::KEYS {
-            ensure!(
-                array(&secrets)?.iter().any(|s| s["name"] == name),
-                "Missing required secret {name}"
-            )
-        }
     }
     execute(&mut cmd)?;
     drop(tmp);
@@ -334,7 +393,24 @@ pub fn deploy(target: &str) -> Result<()> {
                         })
                 })
         });
-        if ok {
+        // The previous live version can answer all discovery requests too.
+        // Check admission before declaring a closed rollout (or reopening)
+        // successful. This unauthenticated read cannot modify business data.
+        let expected = if vars["PAUSE_API"] == "true" {
+            503
+        } else {
+            401
+        };
+        if ok
+            && response(
+                a.get(&format!("{origin}/core/authorization/profiles"))
+                    .set("Origin", web)
+                    .call(),
+            )
+            .is_ok_and(|r| {
+                r.status() == expected && r.header("access-control-allow-origin") == Some(web)
+            })
+        {
             return Ok(());
         }
         if retry < 24 {
@@ -347,6 +423,20 @@ pub fn deploy(target: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn staging_adds_only_a_missing_signing_key() -> Result<()> {
+        let all = seed::KEYS.map(|name| json!({"name":name}));
+        let legacy = json!(&all[..12]);
+        let key = staging_upgrade("staging", &legacy)?.context("Missing upgrade")?;
+        assert_eq!(key.as_object().unwrap().len(), 1);
+        assert!(key["EDAYA_SIGNING_KEY"].is_string());
+        assert!(staging_upgrade("production", &legacy).is_err());
+        assert!(staging_upgrade("staging", &json!(&all[1..])).is_err());
+        for target in ["staging", "production"] {
+            assert!(staging_upgrade(target, &json!(all))?.is_none());
+        }
+        Ok(())
+    }
     #[test]
     fn isolates_seed_and_fixture_code() -> Result<()> {
         let tmp = tempfile::tempdir()?;
@@ -404,5 +494,46 @@ mod tests {
         std::os::unix::fs::symlink("../private", path.join("index.js"))?;
         assert!(inventory(&path).is_err());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod topology_tests {
+    use super::*;
+    #[test]
+    fn rejects_foreign_classes_and_unreviewed_migrations() {
+        for config in [
+            include_str!("../../../apps/cloudflare/wrangler.staging.jsonc"),
+            include_str!("../../../apps/cloudflare/wrangler.production.jsonc"),
+        ] {
+            let valid: V = serde_json::from_str(config).unwrap();
+            let staging = valid["name"] == "edaya-staging-rs";
+            topology(&valid, staging).unwrap();
+            assert!(topology(&valid, !staging).is_err());
+            if staging {
+                let mut deletion = valid.clone();
+                deletion["migrations"][1]["deleted_classes"] = json!(["Identity"]);
+                assert!(topology(&deletion, true).is_err());
+                let mut reused = valid.clone();
+                reused["durable_objects"]["bindings"][0]["class_name"] = json!("Platform");
+                assert!(topology(&reused, true).is_err());
+            }
+            for path in [
+                "/durable_objects/bindings",
+                "/migrations",
+                "/migrations/0/new_sqlite_classes",
+            ] {
+                let mut copy = valid.clone();
+                copy.pointer_mut(path)
+                    .unwrap()
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!("unexpected"));
+                assert!(topology(&copy, staging).is_err())
+            }
+            let mut foreign = valid;
+            foreign["durable_objects"]["bindings"][0]["script_name"] = json!("another-worker");
+            assert!(topology(&foreign, staging).is_err())
+        }
     }
 }

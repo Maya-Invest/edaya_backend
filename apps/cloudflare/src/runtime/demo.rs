@@ -1,6 +1,6 @@
 //! Staging-only service binding. The public Worker never dispatches this URL.
-//! The CLI supplies a pinned, contact-free recipe; only the Identity object
-//! may supply account IDs. Nothing here creates credentials or sends mail.
+//! The CLI supplies a pinned, contact-free recipe. The identity service
+//! resolves account IDs. Nothing here creates credentials or sends mail.
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use edaya_identity::services::crypto::sha;
@@ -58,15 +58,27 @@ pub(super) async fn school(object: &School, mut req: Request) -> Result<Response
         school,
         preflight,
     } = serde_json::from_str(&req.text().await?)?;
-    if object.state.id().name().as_deref() != Some(school.school.id.as_str())
+    if object.state.id().name().as_deref()
+        != Some(
+            Key::School(school.school.id.as_str().to_owned())
+                .name()
+                .as_str(),
+        )
         || plan.recipe != RECIPE
     {
         return reply(Err(Error::Forbidden));
     }
-    transact(&object.state, move |db| {
-        plan.school(&db, &school, preflight)
+    let id = school.school.id.clone();
+    let response = access::guarded(&object.state, &object.env, move |db| {
+        let value = plan.school(&db, &school, preflight)?;
+        if !preflight {
+            edaya_sqlite::partition::Partition::open(&db, &Key::School(id.as_str().into()))?
+                .imported()?;
+        }
+        Ok(value)
     })
-    .await
+    .await?;
+    Ok(response)
 }
 
 pub(super) async fn run(object: &Platform, mut req: Request) -> Result<Response> {
@@ -152,7 +164,9 @@ async fn apply(object: &Platform, command: Command) -> Result<Response> {
     let mut results = vec![];
     for preflight in [true, false] {
         for (id, school) in IDS.iter().zip(&schools) {
-            let stub = env.durable_object("SCHOOLS")?.get_by_name(id)?;
+            let stub = env
+                .durable_object("SCHOOLS")?
+                .get_by_name(&Key::School((*id).to_owned()).name())?;
             let body = json!({"plan":plan,"school":school,"preflight":preflight});
             let mut init = RequestInit::new();
             init.with_method(Method::Post)
@@ -211,7 +225,7 @@ async fn apply(object: &Platform, command: Command) -> Result<Response> {
         }
     }
     let portraits = photos.len();
-    transact(&object.state,move |db| {
+    access::guarded(&object.state,&object.env,move |db| {
         plan.platform(&db,&tenants,&subjects,false)?;
         Ok(json!({"target":"edaya-staging-rs","action":action,"schools":results,"portraits":portraits}))
     }).await

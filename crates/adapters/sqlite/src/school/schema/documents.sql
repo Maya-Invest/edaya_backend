@@ -17,6 +17,7 @@ CREATE INDEX IF NOT EXISTS photo_history ON photo_submissions(student,updated DE
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_photo ON photo_submissions(student) WHERE status='pending';
 CREATE TABLE IF NOT EXISTS detached_files(id TEXT PRIMARY KEY NOT NULL,purge_after TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS document_numbers(kind TEXT NOT NULL,year TEXT NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(kind,year));
+CREATE INDEX IF NOT EXISTS document_numbers_year ON document_numbers(year);
 CREATE TABLE IF NOT EXISTS documents(
  id TEXT PRIMARY KEY NOT NULL, doc TEXT NOT NULL CHECK(json_valid(doc)),
  state TEXT GENERATED ALWAYS AS (doc->>'$.projection.status') STORED NOT NULL,

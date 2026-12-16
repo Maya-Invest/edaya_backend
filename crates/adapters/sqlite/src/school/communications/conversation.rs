@@ -100,6 +100,9 @@ impl<D: Sql> Store<D> {
 }
 
 impl<D: Sql> Threads for Store<D> {
+    fn new_thread_id(&self) -> String {
+        self.1.clone().unwrap_or_else(crate::generate_id)
+    }
     fn family_active(&self, guardian: &ActorId, student: Option<&StudentId>) -> Result<bool> {
         let rows = self.0.documents(
             "SELECT guardian AS doc FROM enrolled_families

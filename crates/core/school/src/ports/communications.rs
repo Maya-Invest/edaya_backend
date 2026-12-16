@@ -57,6 +57,9 @@ pub trait Communications: Deliveries + StaffWrites {
 }
 
 pub trait Threads: Registry {
+    fn new_thread_id(&self) -> String {
+        self.generate_id()
+    }
     fn family_active(&self, guardian: &ActorId, student: Option<&StudentId>) -> Result<bool>;
     fn family_contacts(&self, student: &StudentId) -> Result<Vec<Contact>>;
     fn teaching_contacts(

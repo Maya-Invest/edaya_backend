@@ -1,10 +1,16 @@
 use crate::Sql;
 use edaya_school::domain::{Error, Result, SchoolId};
 
-pub struct Store<D>(pub(crate) D);
+pub struct Store<D>(pub(crate) D, pub(crate) Option<String>);
 impl<D: Sql> Store<D> {
+    /// The owner has already bound the id to this opening command. Replies
+    /// and notes continue to generate distinct random identifiers.
+    pub fn for_thread(mut self, thread: &str) -> Self {
+        self.1 = Some(thread.to_owned());
+        self
+    }
     pub fn open(db: D, school: &SchoolId) -> Result<Self> {
-        let store = Self(db);
+        let store = Self(db, None);
         let owner = store
             .0
             .documents("SELECT school_id AS doc FROM school WHERE slot=1", &[])?;

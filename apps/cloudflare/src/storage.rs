@@ -11,7 +11,14 @@ pub fn key(logical: &str) -> edaya_school::domain::Result<String> {
         (_, "accepted") => "schools",
         _ => return Err(edaya_school::domain::Error::Storage),
     };
-    let key = format!("rust/{group}/{logical}");
+    // The existing staging bucket also holds v1 uploads and reports. Keep
+    // every v2 operation, including cleanup and demo reset, in its own prefix.
+    let prefix = if cfg!(feature = "staging-seed") {
+        "rust/v2"
+    } else {
+        "rust"
+    };
+    let key = format!("{prefix}/{group}/{logical}");
     if key.len() > 1024
         || logical.contains('\\')
         || logical.chars().any(char::is_control)
@@ -32,7 +39,12 @@ mod tests {
             ("a/accepted/3", "schools"),
             ("schools/a/imports/b/id", "imports"),
         ] {
-            assert_eq!(key(input).unwrap(), format!("rust/{group}/{input}"));
+            let prefix = if cfg!(feature = "staging-seed") {
+                "rust/v2"
+            } else {
+                "rust"
+            };
+            assert_eq!(key(input).unwrap(), format!("{prefix}/{group}/{input}"));
         }
         for bad in [
             "rust/migration/account",

@@ -49,7 +49,7 @@ async fn render(env: &Env, job: &Work) -> std::result::Result<Attachment, &'stat
 }
 pub(super) async fn advance(env: &Env, state: &State, id: &SchoolId) -> Result<bool> {
     let school = id.clone();
-    let mut result = transact(state, move |db| {
+    let mut result = access::guarded(state, env, move |db| {
         let repo = Store::open(db, &school)?;
         let item = claim(&repo, now())?;
         if item.is_none() && !repo.has_render_lease()? {
@@ -75,9 +75,9 @@ pub(super) async fn advance(env: &Env, state: &State, id: &SchoolId) -> Result<b
     super::wake_before(state, 61_000).await?;
     let output = render(env, &job).await;
     let school = id.clone();
-    let mut committed = transact(state, move |db| {
+    let mut committed = access::guarded(state, env, move |db| {
         let repo = Store::open(db, &school)?;
-        if finish(&repo, job, output, now())? {
+        if finish(&repo, job.clone(), output.clone(), now())? {
             edaya_school::services::notifications::materialize(&repo, now())?;
         }
         Ok(Value::Bool(true))

@@ -20,7 +20,9 @@ pub(super) async fn publish(env: &Env, state: &State, school: &SchoolId) -> Resu
             return Ok(());
         };
         let through = batch.through;
-        let stub = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+        let stub = env
+            .durable_object("PLATFORM")?
+            .get_by_name(&Key::Platform.name())?;
         let request = PlatformRequest {
             path: "internal-school-changes".into(),
             method: "POST".into(),
@@ -60,7 +62,7 @@ pub(super) async fn retries(platform: &Platform) -> Result<()> {
         let stub = platform
             .env
             .durable_object("SCHOOLS")?
-            .get_by_name(ticket.school.as_str())?;
+            .get_by_name(&Key::School(ticket.school.as_str().to_owned()).name())?;
         let mut res = internal(stub, serde_json::to_string(&req)?).await?;
         if res.status_code() != 200 {
             return Err(unavailable());
@@ -101,7 +103,7 @@ pub(super) async fn languages(platform: &Platform) -> Result<()> {
         let stub = platform
             .env
             .durable_object("SCHOOLS")?
-            .get_by_name(school.as_str())?;
+            .get_by_name(&Key::School(school.as_str().to_owned()).name())?;
         let res = internal(stub, serde_json::to_string(&req)?).await?;
         if res.status_code() != 200 {
             return Err(unavailable());

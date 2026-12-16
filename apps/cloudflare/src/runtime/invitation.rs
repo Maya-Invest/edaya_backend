@@ -13,7 +13,9 @@ pub(super) async fn submit(env: &Env, path: &str, body: Value) -> Result<Respons
         principal,
         body,
     };
-    let stub = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let stub = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     let r = internal(stub, serde_json::to_string(&req)?).await?;
     if r.status_code() != 200 {
         return Err(worker::Error::RustError("Mail unavailable".into()));
@@ -72,15 +74,14 @@ pub(super) async fn apply(
     };
     let school = env
         .durable_object("SCHOOLS")?
-        .get_by_name(plan.school.as_str())?;
+        .get_by_name(&Key::School(plan.school.as_str().to_owned()).name())?;
     let mut receipt = internal(school, serde_json::to_string(&req)?).await?;
     if receipt.status_code() != 200 {
         return reply(Err(Error::Storage));
     }
-    let decision = receipt
-        .json::<domain::onboarding::claims::Decision>()
-        .await?;
-    let mut committed = transact(state, move |db| {
+    let decision = receipt.json::<Value>().await?;
+    let mut committed = access::guarded(state, env, move |db| {
+        let decision = serde_json::from_value(decision.clone()).map_err(|_| Error::Storage)?;
         let repo = edaya_sqlite::platform::PlatformStore::new(db);
         let outcome =
             edaya_platform::services::onboarding::claims::finalize(&repo, &plan, decision, now())?;

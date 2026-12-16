@@ -28,7 +28,7 @@ pub(super) async fn school(env: &Env, mut req: SchoolRequest) -> Result<Response
     req.path = "internal-school-manager".into();
     let school = env
         .durable_object("SCHOOLS")?
-        .get_by_name(req.school.as_str())?;
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     let mut access = internal(school, serde_json::to_string(&req)?).await?;
     if access.status_code() != 200 {
         return Ok(access);
@@ -37,7 +37,9 @@ pub(super) async fn school(env: &Env, mut req: SchoolRequest) -> Result<Response
     if manager.school_id != req.school || manager.subject != req.principal.subject {
         return reply(Err(Error::Forbidden));
     }
-    let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let platform = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     let request = PlatformRequest {
         method: "POST".into(),
         path: target.into(),
@@ -48,7 +50,9 @@ pub(super) async fn school(env: &Env, mut req: SchoolRequest) -> Result<Response
 }
 
 pub(super) async fn read(env: &Env, mut req: PlatformRequest) -> Result<Response> {
-    let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let platform = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     let mut allowed = internal(platform, serde_json::to_string(&req)?).await?;
     if allowed.status_code() != 200 {
         return Ok(allowed);
@@ -59,7 +63,7 @@ pub(super) async fn read(env: &Env, mut req: PlatformRequest) -> Result<Response
     } else {
         let stub = env
             .durable_object("SCHOOLS")?
-            .get_by_name(permit.school.as_str())?;
+            .get_by_name(&Key::School(permit.school.as_str().to_owned()).name())?;
         let input = SchoolRequest {
             method: "GET".into(),
             path: "internal-support-view".into(),
@@ -78,7 +82,9 @@ pub(super) async fn read(env: &Env, mut req: PlatformRequest) -> Result<Response
         result.json::<View>().await?
     };
     // Recheck the grant after the school call and commit its audit before releasing the view.
-    let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let platform = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     req.path = "internal-finish-support".into();
     req.body = serde_json::to_value((req.body, data))?;
     internal(platform, serde_json::to_string(&req)?).await

@@ -1,5 +1,6 @@
 // Disposable local-only Worker for the real web and mobile client suites.
 // No live credentials, backend service bindings or network provider calls.
+import { fixtureClass } from './fixture-classes.mjs'
 import { createInterface } from 'node:readline'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -20,7 +21,7 @@ async function receive() {
   if (done) throw Error('Launcher stopped')
   return JSON.parse(value)
 }
-const { label, port, dir, manual, bindings, build, allowed } = await receive()
+const { label, port, dir, manual, bindings, build, allowed, config } = await receive()
 const file = (name) => resolve(dir, name)
 const read = (path) => readFileSync(path, 'utf8')
 const parse = (path) => JSON.parse(read(path))
@@ -31,7 +32,7 @@ if (manual) {
   hosts.add('127.0.0.1:' + port)
   hosts.add('10.0.2.2:' + port)
 }
-const cfg = parse('apps/cloudflare/wrangler.staging.jsonc')
+const cfg = parse(config ?? 'apps/cloudflare/wrangler.staging.jsonc')
 const deliveries = new Map(),
   invitations = new Map()
 let browser,
@@ -106,9 +107,9 @@ const options = () =>
           cfg.durable_objects.bindings.map((b) => [
             b.name,
             {
-              className: b.class_name,
+              className: fixtureClass(b.class_name),
               useSQLite: true,
-              ...(bindings.EDAYA_FIXTURES && b.class_name === 'Platform'
+              ...(bindings.EDAYA_FIXTURES && fixtureClass(b.class_name) === 'Platform'
                 ? { unsafeUniqueKey: 'demo-platform' }
                 : {}),
             },

@@ -12,7 +12,7 @@ pub(super) fn links(env: &Env) -> domain::Result<Links> {
 async fn dispatch(env: &Env, req: &SchoolRequest) -> Result<Response> {
     let stub = env
         .durable_object("SCHOOLS")?
-        .get_by_name(req.school.as_str())?;
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     internal(stub, serde_json::to_string(req)?).await
 }
 fn size_error() -> Error {
@@ -222,10 +222,32 @@ pub(super) async fn cleanup(env: &Env, state: &State, id: &SchoolId) -> Result<(
         if wait > 0 {
             return wake_before(state, wait.min(86400000)).await;
         }
+        // Reserve disposal before the network call. A delayed upload or
+        // render cannot race a cleanup and attach a key being removed.
+        let claim = key.clone();
+        let owner = id.clone();
+        let reserved = edaya_sqlite_do::transaction(state, move |db| {
+            let repo = Store::open(&db, &owner)?;
+            if !matches!(due(&repo,&owner)?,Some((ref current,at)) if current==&claim && at<=now())
+            {
+                return Ok(false);
+            }
+            db.execute(
+                "INSERT OR IGNORE INTO object_disposals VALUES(?)",
+                &[&claim],
+            )?;
+            Ok(true)
+        })
+        .await
+        .map_err(unavailable)?;
+        if !reserved {
+            continue;
+        }
         delete(&env.bucket("FILES")?, &key).await?;
         // If the object stops before this commit, repeating the delete is safe.
         let school = id.clone();
-        let result = transact(state, move |db| {
+        let result = access::guarded(state, env, move |db| {
+            db.execute("DELETE FROM object_disposals WHERE key=?", &[&key])?;
             Store::open(db, &school)?.disposed(&key)?;
             Ok(Value::Null)
         })

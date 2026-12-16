@@ -34,15 +34,6 @@ use edaya_school::{
     },
 };
 
-impl<D: Sql> Sql for &D {
-    fn execute(&self, sql: &str, args: &[&str]) -> Result<()> {
-        (**self).execute(sql, args)
-    }
-    fn documents(&self, sql: &str, args: &[&str]) -> Result<Vec<String>> {
-        (**self).documents(sql, args)
-    }
-}
-
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct History {

@@ -13,7 +13,7 @@ use edaya_school::ports::{
 impl<D: Sql> Store<D> {
     /// Only the private setup handler may enter a previously empty database.
     pub fn for_setup(db: D, school: &SchoolId) -> Result<Self> {
-        let db = Self(db);
+        let db = Self(db, None);
         if db.initialized()?.is_some_and(|s| &s.id != school) {
             return Err(Error::Forbidden);
         }

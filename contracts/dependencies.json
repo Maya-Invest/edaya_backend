@@ -27,6 +27,7 @@
     "edaya-kernel",
     "edaya-platform",
     "edaya-school",
+    "rusqlite",
     "serde",
     "serde_json",
     "sha2",
@@ -80,6 +81,7 @@
   ],
   "edaya-tests": [
     "chrono",
+    "edaya-cloudflare",
     "edaya-http",
     "edaya-identity",
     "edaya-platform",

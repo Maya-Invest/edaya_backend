@@ -355,7 +355,7 @@ impl<R: Threads> Conversations<'_, R> {
             .map(|t| (Some(t.id), Some(t.name)))
             .unwrap_or_default();
         Ok(Thread {
-            id: self.repo.generate_id(),
+            id: self.repo.new_thread_id(),
             school_id: self.scope.profile.school_id.clone(),
             guardian_id: people.guardian.id,
             destination,

@@ -2,7 +2,6 @@
 
 use super::*;
 use edaya_school::ports::read_models::SchoolChanges;
-use edaya_sqlite::SCHEMA;
 
 #[durable_object]
 pub struct School {
@@ -14,7 +13,9 @@ pub struct School {
 impl DurableObject for School {
     fn new(state: State, _env: Env) -> Self {
         let db = Driver(state.storage().sql());
-        let schema_ready = db.execute(SCHEMA, &[]).is_ok();
+        let schema_ready = partition::init(&state, Owner::School)
+            && partition::schema(&db, edaya_sqlite::partition::SCHOOL_PROJECTIONS).is_ok()
+            && partition::schema(&db, edaya_sqlite::partition::WATCH).is_ok();
         #[cfg(feature = "staging-seed")]
         let schema_ready = schema_ready && db.execute(edaya_sqlite::demo::MARKERS, &[]).is_ok();
         Self {
@@ -27,24 +28,24 @@ impl DurableObject for School {
         if !self.schema_ready {
             return reply(Err(Error::Storage));
         }
-        if req.path() == dispatch::QUARANTINE {
-            return dispatch::quarantine(&self.state, req).await;
-        }
-        if matches!(req.path().as_str(), dispatch::CLAIM | dispatch::FINISH) {
-            return notifications::handle(self, req).await;
+        if req.path() == partition::PATH {
+            return partition::fetch(&self.state, &self.env, Owner::School, req).await;
         }
         #[cfg(feature = "staging-seed")]
         if req.path() == "/demo" {
             return demo::school(self, req).await;
         }
-        let (input, commit) = if req.path() == timetable::COMMIT {
-            // Avoid constructing a second object graph in JS for large schools.
-            let batch: timetable::Commit = serde_json::from_slice(&req.bytes().await?)?;
-            (batch.request, Some((batch.revision, batch.sessions)))
-        } else {
-            (req.json::<SchoolRequest>().await?, None)
-        };
-        if input.policy.is_none()
+        let mut input = req.json::<SchoolRequest>().await?;
+        if self.state.id().name().as_deref()
+            != Some(
+                Key::School(input.school.as_str().to_owned())
+                    .name()
+                    .as_str(),
+            )
+        {
+            return reply(Err(Error::Forbidden));
+        }
+        let ticket = if input.path != "internal-provision"
             && !matches!(
                 input.path.as_str(),
                 "/core/authorization/profiles"
@@ -60,32 +61,15 @@ impl DurableObject for School {
                     | "internal-profile-list"
                     | "internal-profile-mail"
                     | "internal-profile-complete"
-            )
-        {
-            return reply(Err(Error::Forbidden));
-        }
-        if self.state.id().name().as_deref() != Some(input.school.as_str()) {
-            return reply(Err(Error::Forbidden));
-        }
+            ) {
+            let lease = access::get(&self.state, &self.env, Key::Platform, "policy").await?;
+            input.policy = Some(serde_json::from_value(lease.payload)?);
+            Some(lease.ticket)
+        } else {
+            None
+        };
         #[cfg(feature = "local-fixtures")]
         let fixtures = self.env.var("EDAYA_FIXTURES").ok().map(|v| v.to_string());
-        if req.path() == timetable::PREPARE {
-            let snapshot = edaya_sqlite_do::transaction(&self.state, move |db| {
-                #[cfg(feature = "local-fixtures")]
-                initialize_fixture(&db, &input.school, fixtures)?;
-                let repo = Store::open(db, &input.school)?;
-                edaya_http::timetable_generation::prepare(&repo, input, now())
-            })
-            .await;
-            return match snapshot {
-                Ok(data) => Response::from_json(&data),
-                Err(error) => reply(Err(error)),
-            };
-        }
-        if edaya_http::timetable_generation::accepts(&input.method, &input.path) != commit.is_some()
-        {
-            return reply(Err(Error::Forbidden));
-        }
         let secret = self
             .env
             .secret("EDAYA_INVITATION_SECRET")
@@ -123,7 +107,10 @@ impl DurableObject for School {
                     | "/core/commands/graduate-student"
                     | "/core/commands/retry-auto-billing"
             );
-        let importing = input.path == "/core/imports/confirm";
+        let importing = matches!(
+            input.path.as_str(),
+            "/core/imports/confirm" | "internal-import-authorization"
+        );
         let file_work = input.path.ends_with("-upload")
             || input.path.starts_with("internal-file-")
             || input.path.contains("student-photo")
@@ -132,6 +119,9 @@ impl DurableObject for School {
         let dispatching = input.method != "GET"
             && input.path.starts_with("/core/")
             && !input.path.starts_with("/core/queries/")
+            // Editing a profile produces no delivery. Invalidating the
+            // readers is sufficient. Do not immediately rewarm notifications.
+            && !matches!(input.path.as_str(), "/core/commands/update-teacher-self-profile" | "/core/commands/update-teacher-profile")
             && email;
         if importing
             || documents
@@ -157,14 +147,37 @@ impl DurableObject for School {
         }
         let usage =
             input.path.starts_with("/core/") && input.path != "/core/authorization/profiles";
-        let response = transact(&self.state, move |db| {
+        let guard = Driver(self.state.storage().sql());
+        let wire = serde_json::to_value(&input)?;
+        let response = access::guarded(&self.state, &self.env, move |db| {
+            let input: SchoolRequest =
+                serde_json::from_value(wire.clone()).map_err(|_| Error::Storage)?;
+            let methods = domain::communications::DeliveryMethods {
+                email: methods.email,
+                business: methods.business.clone(),
+                invitation: methods.invitation.clone(),
+            };
+            if let Some(t) = &ticket {
+                access::check(&db, t)?;
+            }
             #[cfg(feature = "local-fixtures")]
-            initialize_fixture(&db, &input.school, fixtures)?;
+            initialize_fixture(&db, &input.school, fixtures.clone())?;
             if input.path == "internal-provision" {
                 let repo = Store::for_setup(db, &input.school)?;
                 return edaya_http::onboarding::setup(&repo, input, secret.as_deref(), email, now);
             }
             let repo = Store::open(db, &input.school)?;
+            if let Some(scope) = &input.principal.teacher_scope
+                && annual::accepts(&input.method, &input.path)
+                && !edaya_school::services::access::quick_code::eligible(
+                    &repo,
+                    input.policy.as_deref().ok_or(Error::Forbidden)?,
+                    scope,
+                    &input.principal.subject,
+                )?
+            {
+                return Err(Error::Unauthorized);
+            }
             if input.path == "internal-language-copy" {
                 // Directory entries are hints. Never write an account choice into an unrelated school.
                 if !edaya_school::ports::access::Profiles::profiles(
@@ -237,12 +250,26 @@ impl DurableObject for School {
                 return edaya_http::link::internal(&repo, input, secret.as_deref(), now());
             }
             let at = now();
-            let result = if let Some((revision, sessions)) = commit {
-                edaya_http::timetable_generation::commit(&repo, input, at, &revision, &sessions)?;
-                Value::Null
-            } else {
-                edaya_http::with_delivery(&repo, input, at, secret.as_deref(), methods)?
-            };
+            let result = edaya_http::with_delivery(&repo, input, at, secret.as_deref(), methods)?;
+            if wire["path"] == "internal-import-authorization"
+                || wire["path"] == "internal-import-parsed"
+            {
+                let key = Key::School(wire["school"].as_str().ok_or(Error::Storage)?.to_owned());
+                let uploads = edaya_sqlite::partition::Partition::open(&guard, &key)?;
+                let body = &wire["body"];
+                if wire["path"] == "internal-import-authorization" {
+                    uploads.reserve_import(
+                        body["batchId"].as_str().ok_or(Error::Storage)?,
+                        result.as_str().ok_or(Error::Storage)?,
+                        at.timestamp_millis(),
+                    )?;
+                } else if result["id"] == body["revisionId"] {
+                    uploads.finish_import(
+                        body["input"]["batchId"].as_str().ok_or(Error::Storage)?,
+                        result["id"].as_str().ok_or(Error::Storage)?,
+                    )?;
+                }
+            }
             if usage {
                 repo.seen(at)?;
             }
@@ -279,7 +306,10 @@ impl DurableObject for School {
         Ok(response)
     }
     async fn alarm(&self) -> Result<Response> {
-        let Some(name) = self.state.id().name() else {
+        if !partition::alarm(&self.state, &self.env).await? {
+            return Response::empty();
+        }
+        let Some(Key::School(name)) = partition::key(&self.state) else {
             return reply(Err(Error::Forbidden));
         };
         let id =
@@ -293,40 +323,25 @@ impl DurableObject for School {
         // Publish due reminders, retries and abandoned work before slower maintenance.
         dispatch::signal(&self.env, &self.state, Some(&id)).await?;
         let school = id.clone();
-        let retention = var(&self.env, "EDAYA_DELIVERY_DETAIL_DAYS")
-            .ok()
-            .and_then(|v| v.parse::<u16>().ok())
-            .filter(|n| *n > 0);
-        let mut result = transact(&self.state, move |db| {
+        let result = transact(&self.state, move |db| {
             let repo = Store::open(db, &school)?;
             let at = now();
-            let grading = edaya_school::services::assessments::grading::advance(&repo, at)?;
-            let feedback = edaya_school::services::feedback::advance(&repo, at)?;
             edaya_school::services::notifications::materialize(&repo, at)?;
-            let more = if let Some(days) = retention {
-                repo.expire_details(at - chrono::Duration::days(days.into()))?
-            } else {
-                false
-            };
-            Ok(serde_json::json!([grading || more, feedback]))
+            Ok(Value::Null)
         })
         .await?;
-        let (grades, feedback) = if result.status_code() == 200 {
-            result.json::<(bool, Option<i64>)>().await?
-        } else {
-            (true, None)
-        };
-        if let Some(due) = feedback {
-            wake_before(&self.state, (due - now().timestamp_millis()).max(1)).await?;
-        }
-        let importing = imports::advance(&self.state, &id).await?;
-        let billing = advance_billing(&self.state, &id).await?;
-        if documents::advance(&self.env, &self.state, &id).await? || grades || billing || importing
+        let cleanup = result.status_code() != 200;
+        let importing = imports::advance(&self.state, &self.env, &id).await?;
+        let billing = notify_billing(&self.state, &self.env, &id).await?;
+        if documents::advance(&self.env, &self.state, &id).await? || cleanup || billing || importing
         {
             wake_before(&self.state, 1000).await?;
         }
         // Grading, feedback and documents can themselves create deliveries.
         dispatch::signal(&self.env, &self.state, Some(&id)).await?;
+        if imports::cleanup(&self.state, &self.env, &id).await.is_err() {
+            wake_before(&self.state, 60000).await?;
+        }
         if files::cleanup(&self.env, &self.state, &id).await.is_err() {
             wake_before(&self.state, 60000).await?;
         }
@@ -343,36 +358,38 @@ impl DurableObject for School {
     }
 }
 
-async fn advance_billing(state: &State, id: &SchoolId) -> Result<bool> {
-    use edaya_school::{ports::finance::Finance, services::finance};
-    let school = id.clone();
-    let attempted = Rc::new(RefCell::new(None));
-    let checkpoint = attempted.clone();
-    let mut response = transact(state, move |db| {
-        let repo = Store::open(db, &school)?;
-        let Some(run) = repo.next_run()? else {
-            return Ok(Value::Bool(false));
-        };
-        checkpoint.replace(Some(run.id));
-        Ok(Value::Bool(finance::advance(&repo, now())?))
-    })
-    .await?;
-    if response.status_code() == 200 {
-        return response.json::<bool>().await;
-    }
-    let school = id.clone();
-    if let Some(run) = attempted.take() {
-        transact(state, move |db| {
-            finance::mark_failed(&Store::open(db, &school)?, &run, now())?;
-            Ok(Value::Null)
-        })
+// A placement and its pending runs commit together. Keep the wake durable
+// until Finance has an alarm, even if a new placement arrives during the RPC.
+async fn notify_billing(state: &State, env: &Env, id: &SchoolId) -> Result<bool> {
+    let db = Driver(state.storage().sql());
+    if let Some(token) = db
+        .documents(
+            "SELECT CAST(token AS TEXT) AS doc FROM object_jobs WHERE kind='billing'",
+            &[],
+        )
+        .map_err(|_| dispatch::unavailable())?
+        .pop()
+    {
+        let response = partition::send(
+            env,
+            Key::SchoolFinance(id.as_str().to_owned()),
+            partition::Command::WakeBilling,
+        )
         .await?;
+        if response.status_code() != 200 {
+            return Ok(true);
+        }
+        db.execute(
+            "DELETE FROM object_jobs WHERE kind='billing' AND token=?",
+            &[&token],
+        )
+        .map_err(|_| dispatch::unavailable())?;
     }
-    Ok(true)
+    Ok(false)
 }
 
 #[cfg(feature = "local-fixtures")]
-fn initialize_fixture(
+pub(super) fn initialize_fixture(
     db: &Driver,
     school: &SchoolId,
     fixtures: Option<String>,

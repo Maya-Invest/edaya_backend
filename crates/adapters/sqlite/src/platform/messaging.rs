@@ -1,4 +1,4 @@
-//! Contact verification and messaging preferences live in the platform database.
+//! The Account object uses the existing contact verification and preference schema.
 use super::PlatformStore;
 use crate::{Sql, common::encode};
 use edaya_school::{

@@ -9,7 +9,7 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 | PR into `staging` or `main` | Run quality, units, the target build, three integration groups and full validation. |
 | Manual `pr_validation` | Select staging or production and optionally a source revision. Stops after full validation. |
 | Push to `staging` | Qualify the commit, check migrations and release `edaya-staging-rs`. |
-| Push to `main` | Qualify the commit, check migrations and release `edaya-production-rs`. |
+| Push to `main` | Qualify the commit, check migrations and release `edaya-production-rs-v2`. |
 | Manual `deploy` | Run from the destination branch. An optional `source_ref` can select a previous revision of that branch that supports the current Cargo workflow. |
 | Manual `staging maintenance` | Preview or perform a guarded reset or recovery of the two Rust demo schools. |
 
@@ -37,6 +37,13 @@ The individual commands are `quality`, `unit`, `build`, `integration-services`,
 `integration-adapters-http`, `integration-seed-native` and `finalize`. The
 integration commands require a build for the same commit and environment.
 
+During the [ten-object cutover](../contracts/cutover/README.md), quality
+checks the frozen API and inventory. The build runs 71 local HTTP comparisons
+against a disposable fixture Worker before packaging the target separately.
+Use `cargo xtask cutover --http-only` to reproduce that check. Run
+`cargo xtask cutover` for native tests and the full benchmark comparison.
+Local latency flags are for review and do not block CI.
+
 * Services exercises the Rust integration tests, SQL stores and query-cost limits.
 * Adapters and HTTP runs the actual JS and Wasm upload in Miniflare with synthetic
   credentials. Staging includes the private seed lifecycle and authentication journeys.
@@ -57,7 +64,7 @@ before the first push to a release branch.
 | Environment | Branch | Rust hostname | Existing R2 bucket |
 | --- | --- | --- | --- |
 | `staging` | `staging` | `staging.api-rs.edayaplus.com` | `edaya-staging` |
-| `production` | `main` | `api-rs.edayaplus.com` | `edaya-production` |
+| `production` | `main` | `api-rs.edayaplus.com` | `edaya-production-rs-v2` |
 
 Both configurations keep the Rust Worker on a separate domain and use
 the Rust object-key prefixes. Review the [production configuration](../apps/cloudflare/wrangler.production.jsonc)
@@ -71,11 +78,16 @@ before enabling production. This workflow never imports accounts or changes clie
 | Secret `EDAYA_STAGING_DEMO` | Staging only. The [demo account mapping](staging.md#staging-demo-schools) for maintenance. |
 
 For an existing Worker, leave `EDAYA_WORKER_SECRETS` unset to retain its
-Cloudflare secrets. The release checks required names before upload. For a new
+Cloudflare secrets. The release checks required names before upload. On
+`edaya-staging-rs` only, if the sole missing key is `EDAYA_SIGNING_KEY`, CI
+generates a new private key on the runner and supplies just that key to
+Wrangler with the release. Subsequent deployments reuse the key in Cloudflare.
+Do not upload a legacy provisioning file over this configuration. For a new
 Worker, supply the private JSON in that environment. Wrangler provisions the
 secrets with the code. Remove the provisioning input after the first successful
 release unless it is deliberately managed in GitHub. Preserve signing and
-encryption keys across releases. Never reuse the staging file in production.
+encryption keys across releases. The new `EDAYA_SIGNING_KEY` must decode to a
+P-256 PKCS#8 private key. Never reuse the staging file in production.
 
 ## Qualification and recovery
 
@@ -88,6 +100,17 @@ Wrangler applies class migrations during deployment. SQLite schema changes
 apply on object initialization. The deployment job verifies the migration
 receipt and uploads the qualified modules without recompiling. It then checks
 the live API reference, authentication methods, public keys and browser origin.
+It also checks that an unauthenticated request to `/core/authorization/profiles`
+returns 503 during the API pause and 401 after reopening.
+
+The first production package has `PAUSE_API`, `PAUSE_SCHEDULER` and
+`PAUSE_JOBS` set to `true`. Only CORS preflight and the three public discovery
+GETs (`/reference`, `/auth/edaya/methods`, `/.well-known/jwks.json`) remain
+available. Production smoke tests exercise the packaged state and then open
+the same modules locally. After the [cutover checks](durable-objects/README.md#7-clean-cutover-runbook),
+qualify and release a configuration with `PAUSE_API=false` first. Verify access
+before releasing the configuration with the scheduler and jobs resumed.
+Staging starts open for the rehearsal.
 
 For an incomplete attempt, rerun **all jobs** so all evidence belongs to the
 same attempt. A failed live check can follow a successful upload. Inspect the

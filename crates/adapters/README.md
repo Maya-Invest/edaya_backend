@@ -121,11 +121,13 @@ Keep the public entrypoints in [lib.rs](http/src/lib.rs). Put route-specific inp
 
 The [native](sqlite-native) and [Durable Object](sqlite-do) drivers implement the same [SQL interface](sqlite/src/common/executor.rs). Keep repository queries in the group that implements the port. Store larger SQL files next to that group, as in [directory reads](sqlite/src/school/read_models/sql).
 
-| Database | Responsibilities |
+| Source schema | Responsibilities |
 | --- | --- |
-| [Identity](sqlite/src/identity) | Account and session records |
-| [Platform](sqlite/src/platform) | Cross-school accounts, admissions, administration and received projections |
-| [School](sqlite/src/school) | One school's repositories, bootstrap, command receipts and [outgoing platform changes](sqlite/src/school/platform) |
+| [Identity](sqlite/src/identity) | Account state, sessions and the Identifier lookup records |
+| [Platform](sqlite/src/platform) | Tenant administration, admissions, Account preferences and DeliveryLimiter reservations |
+| [School](sqlite/src/school) | School, SchoolYear, SchoolFinance, SchoolNotifications, Conversation and SchoolAnalytics repositories |
+
+The [schema builder](sqlite/build.rs) assigns the tables to [ten runtime classes](../../docs/durable-objects/implementation.md). The [partition adapter](sqlite/src/partition) adds the local coordination tables, replicated references, table revisions and delivery receipts. The source schemas also support the original native fixture loader.
 
 The [school schema](sqlite/src/school/schema/mod.rs) lists fragments in initialization order. School and platform share the [language and delivery definitions](sqlite/src/common/schema). Keep synthetic [demo data](sqlite/src/fixtures) behind the `demo-history` feature.
 

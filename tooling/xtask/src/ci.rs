@@ -82,7 +82,11 @@ fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
     match name {
         "quality" => return quality(),
         "unit" => return unit(),
-        "build" => build(target)?,
+        "build" => {
+            // Exercise the isolated fixture before packaging the release without fixture hooks.
+            cutover::http_only()?;
+            build(target)?;
+        }
         _ => {}
     }
     let before = release::verify(target)?;

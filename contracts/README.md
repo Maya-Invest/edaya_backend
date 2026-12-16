@@ -4,6 +4,8 @@ The API supports the existing Admin and Staff web applications and Teacher and G
 
 ## What the checks exercise
 
+The [Phase 0 baseline](cutover/README.md) freezes the API for the ten-object cutover. Run `cargo xtask cutover` to compare the current implementation against the original HTTP behavior and benchmark results. Keep the original fixtures intact throughout the cutover.
+
 Run `cargo xtask verify` for dependency direction, catalog integrity, the permission enum and owner grants, schema validation and coverage accounting. Run `cargo test --locked --workspace --features staging-seed,local-fixtures` to execute the native tests. Use `cargo xtask staging dry-run` to exercise the packaged staging Worker on loopback.
 
 | Coverage | Evidence |
@@ -17,7 +19,7 @@ The first three rows account for 733 operations across 58 workflows. [Response f
 
 ## Maintaining fixtures
 
-- Edit the contract, workflow index, [client inventory](client-operations.json), review and affected tests together. Review changes to `checksums.json` explicitly. Keep the catalogs in `data/catalogs/` independent of client source trees.
+- After the cutover, coordinate intentional API revisions across the contract, workflow index, [client inventory](client-operations.json), review and affected tests. Review changes to `checksums.json` explicitly. Keep the catalogs in `data/catalogs/` independent of client source trees.
 - Use synthetic accounts, opaque test identifiers and isolated schools. Never capture production requests, exports, mailbox files or access tokens.
 - Each [dispatch fixture](../testing/backend/fixtures/contracts/dispatch.jsonl) database header starts a separate SQLite database. A `changes` entry maps a table to two arrays of removed and inserted rows, in that order. Changes describe the state before the next request. `initialize` describes a lazily provisioned school. Apply preconditions, execute the handler at the given millisecond timestamp, check status and response, and roll back. The transaction isolates cases. Separate SQLite tests verify committed effects, retry safety and atomicity.
 - Expected values match recursively, including key sets and array order. `$text` represents nonempty variable strings such as timestamps, generated IDs and encrypted values. `$keyPrefix` matches an issued integration key prefix. Use explicit values for business rules and rejection codes.

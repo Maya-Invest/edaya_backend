@@ -17,6 +17,7 @@ use std::{
 mod benchmark;
 mod check;
 mod ci;
+mod cutover;
 mod release;
 mod seed;
 mod smoke;
@@ -113,6 +114,7 @@ fn build(target: &str) -> Result<()> {
 const USAGE: &str = "cargo xtask <command>
   check
   verify
+  cutover [--http-only|--reference|--dev]
   build <fixtures|production|staging>
   serve [--label NAME] [--port PORT] [--demo] [--reuse-build]
   seed local
@@ -134,6 +136,10 @@ fn main() -> Result<()> {
     match a.as_slice() {
         ["check"] => ci::check(),
         ["verify"] => check::verify(),
+        ["cutover"] => cutover::compare(false),
+        ["cutover", "--dev"] => cutover::dev(),
+        ["cutover", "--http-only"] => cutover::http_only(),
+        ["cutover", "--reference"] => cutover::compare(true),
         ["build", target] => build(target),
         ["serve", args @ ..] => worker::serve(args),
         ["seed", "local"] => worker::serve(&["--demo", "--label", "local-demo", "--port", "9999"]),

@@ -52,7 +52,9 @@ async fn school(
     principal: Principal,
     body: Value,
 ) -> Result<Response> {
-    let stub = env.durable_object("SCHOOLS")?.get_by_name(id.as_str())?;
+    let stub = env
+        .durable_object("SCHOOLS")?
+        .get_by_name(&Key::School(id.as_str().to_owned()).name())?;
     let req = SchoolRequest {
         method: "POST".into(),
         school: id,

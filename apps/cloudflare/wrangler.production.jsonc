@@ -1,5 +1,5 @@
 {
-  "name": "edaya-production-rs",
+  "name": "edaya-production-rs-v2",
   "main": "build/index.js",
   "compatibility_date": "2026-10-23",
   "workers_dev": false,
@@ -10,16 +10,44 @@
   "durable_objects": {
     "bindings": [
       {
-        "name": "SCHOOLS",
-        "class_name": "School"
-      },
-      {
         "name": "PLATFORM",
         "class_name": "Platform"
       },
       {
-        "name": "IDENTITY_DB",
-        "class_name": "Identity"
+        "name": "ACCOUNTS",
+        "class_name": "Account"
+      },
+      {
+        "name": "IDENTIFIERS",
+        "class_name": "Identifier"
+      },
+      {
+        "name": "SCHOOLS",
+        "class_name": "School"
+      },
+      {
+        "name": "SCHOOL_YEARS",
+        "class_name": "SchoolYear"
+      },
+      {
+        "name": "SCHOOL_FINANCE",
+        "class_name": "SchoolFinance"
+      },
+      {
+        "name": "SCHOOL_NOTIFICATIONS",
+        "class_name": "SchoolNotifications"
+      },
+      {
+        "name": "SCHOOL_ANALYTICS",
+        "class_name": "SchoolAnalytics"
+      },
+      {
+        "name": "CONVERSATIONS",
+        "class_name": "Conversation"
+      },
+      {
+        "name": "DELIVERY_LIMITERS",
+        "class_name": "DeliveryLimiter"
       }
     ]
   },
@@ -27,34 +55,41 @@
     {
       "tag": "v1",
       "new_sqlite_classes": [
-        "School",
         "Platform",
-        "Identity"
+        "Account",
+        "Identifier",
+        "School",
+        "SchoolYear",
+        "SchoolFinance",
+        "SchoolNotifications",
+        "SchoolAnalytics",
+        "Conversation",
+        "DeliveryLimiter"
       ]
     }
   ],
   "r2_buckets": [
     {
       "binding": "FILES",
-      "bucket_name": "edaya-production"
+      "bucket_name": "edaya-production-rs-v2"
     }
   ],
   "queues": {
     "producers": [
       {
         "binding": "NOTIFICATION_JOBS",
-        "queue": "edaya-production-rs-notifications"
+        "queue": "edaya-production-rs-v2-notifications"
       }
     ],
     "consumers": [
       {
-        "queue": "edaya-production-rs-notifications",
+        "queue": "edaya-production-rs-v2-notifications",
         "max_batch_size": 4,
         "max_batch_timeout": 0,
         "max_concurrency": 4,
         "max_retries": 4,
         "retry_delay": 5,
-        "dead_letter_queue": "edaya-production-rs-notifications-dlq"
+        "dead_letter_queue": "edaya-production-rs-v2-notifications-dlq"
       }
     ]
   },
@@ -72,9 +107,9 @@
     "LOG_LEVEL": "info",
     "RUNTIME": "worker",
     "SCHEDULER_MODE": "active",
-    "PAUSE_API": "false",
-    "PAUSE_SCHEDULER": "false",
-    "PAUSE_JOBS": "false",
+    "PAUSE_API": "true",
+    "PAUSE_SCHEDULER": "true",
+    "PAUSE_JOBS": "true",
     "OTP_SMS_ENABLED": "false",
     "SMS_TRANSPORT": "unimplemented",
     "DISABLED_MESSAGING_ADAPTERS": "sms,business.whatsapp",
@@ -97,7 +132,7 @@
     "ALLOW_PUBLIC_SCHOOL_REGISTRATION": "true",
     "ACCOUNT_INVITATIONS_ENABLED": "true",
     "PROFILE_PHOTO_MAX_BYTES": "1048576",
-    "R2_BUCKET_NAME": "edaya-production",
+    "R2_BUCKET_NAME": "edaya-production-rs-v2",
     "ACCOUNT_SECURITY_KEY_VERSION": "v1",
     "R2_ENDPOINT": "https://909d0c6bd332023be902a0e432d2bed7.r2.cloudflarestorage.com",
     "SMS_ROUTES": "[{\"prefix\":\"+225\",\"provider\":\"africas_talking\"}]",

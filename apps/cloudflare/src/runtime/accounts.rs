@@ -13,7 +13,9 @@ async fn linked(
         principal: principal.clone(),
         body: serde_json::to_value(subject)?,
     };
-    let index = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let index = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     let mut response = internal(index, serde_json::to_string(&input)?).await?;
     let mut linked = vec![];
     for school in response.json::<Vec<SchoolId>>().await? {
@@ -30,7 +32,7 @@ async fn linked(
         };
         let stub = env
             .durable_object("SCHOOLS")?
-            .get_by_name(school.as_str())?;
+            .get_by_name(&Key::School(school.as_str().to_owned()).name())?;
         let mut facts = internal(stub, serde_json::to_string(&req)?).await?;
         if facts.status_code() != 403 && facts.json::<bool>().await? {
             linked.push(school)
@@ -39,7 +41,9 @@ async fn linked(
     Ok(linked)
 }
 pub(super) async fn handle(env: &Env, mut req: PlatformRequest) -> Result<Response> {
-    let stub = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let stub = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     let mut auth = internal(stub, serde_json::to_string(&req)?).await?;
     if auth.status_code() != 200 {
         return Ok(auth);
@@ -55,7 +59,9 @@ pub(super) async fn handle(env: &Env, mut req: PlatformRequest) -> Result<Respon
             let account = res.json::<Option<Diagnostics>>().await?;
             req.path = "internal-finish-operator".into();
             req.body = serde_json::to_value((q, account))?;
-            let stub = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+            let stub = env
+                .durable_object("PLATFORM")?
+                .get_by_name(&Key::Platform.name())?;
             internal(stub, serde_json::to_string(&req)?).await
         }
         Prepared::Lookup(q) => {
@@ -69,7 +75,9 @@ pub(super) async fn handle(env: &Env, mut req: PlatformRequest) -> Result<Respon
             }
             req.path = "internal-finish-inspection".into();
             req.body = serde_json::to_value((q, result))?;
-            let stub = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+            let stub = env
+                .durable_object("PLATFORM")?
+                .get_by_name(&Key::Platform.name())?;
             internal(stub, serde_json::to_string(&req)?).await
         }
         Prepared::Revoke { command, operator } => {
@@ -93,7 +101,7 @@ pub(super) async fn handle(env: &Env, mut req: PlatformRequest) -> Result<Respon
 pub(super) async fn quick_code(env: &Env, req: SchoolRequest) -> Result<Response> {
     let stub = env
         .durable_object("SCHOOLS")?
-        .get_by_name(req.school.as_str())?;
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     let mut prepared = internal(stub, serde_json::to_string(&req)?).await?;
     if prepared.status_code() != 200 {
         return Ok(prepared);
@@ -116,7 +124,9 @@ pub(super) async fn privileged(env: &Env, p: &domain::Principal) -> Result<bool>
         principal: p.clone(),
         body: Value::Null,
     };
-    let stub = env.durable_object("PLATFORM")?.get_by_name("platform")?;
+    let stub = env
+        .durable_object("PLATFORM")?
+        .get_by_name(&Key::Platform.name())?;
     let mut res = internal(stub, serde_json::to_string(&req)?).await?;
     if res.status_code() != 200 {
         return Err(worker::Error::RustError(
@@ -136,7 +146,7 @@ pub(super) async fn check_schools(
     for school in schools {
         let stub = env
             .durable_object("SCHOOLS")?
-            .get_by_name(school.as_str())?;
+            .get_by_name(&Key::School(school.as_str().to_owned()).name())?;
         let req = SchoolRequest {
             school,
             principal: p.clone(),

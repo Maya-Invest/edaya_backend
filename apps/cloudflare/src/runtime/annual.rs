@@ -1,0 +1,265 @@
+//! Annual routes keep the original request, including optional selectors.
+//! A directory entry only chooses a database. The destination rechecks
+//! ownership, live leases, login scope and the domain's original grants.
+use super::*;
+use crate::routes::{self, Lead};
+use edaya_sqlite::partition::Partition;
+pub(super) use edaya_sqlite::partition::Selector;
+use partition::Command;
+use std::collections::BTreeMap;
+
+pub(super) fn accepts(method: &str, path: &str) -> bool {
+    routes::resolve(method, path).is_some_and(|r| {
+        matches!(
+            r.owner,
+            Lead::SchoolYear
+                | Lead::SchoolFinance
+                | Lead::SchoolNotifications
+                | Lead::SchoolAnalytics
+                | Lead::Conversation
+        ) || r.family == "composed-read"
+    })
+}
+
+pub(super) fn selector(req: &SchoolRequest) -> Selector {
+    Selector::from_request(&req.path, &req.body, req.year.as_ref().map(|y| y.as_str()))
+}
+fn direct(req: &SchoolRequest) -> Option<Key> {
+    let school = req.school.as_str().to_owned();
+    let route = routes::resolve(&req.method, &req.path)?;
+    Some(match route.owner {
+        Lead::SchoolFinance => Key::SchoolFinance(school),
+        Lead::SchoolAnalytics => Key::SchoolAnalytics(school),
+        Lead::Worker if route.family == "composed-read" => Key::SchoolAnalytics(school),
+        Lead::Conversation => {
+            if matches!(
+                req.path.as_str(),
+                "/core/commands/start-conversation" | "/core/commands/start-teacher-conversation"
+            ) {
+                let scope = (
+                    &req.principal.subject,
+                    &req.kind,
+                    &req.actor,
+                    &req.path,
+                    req.body["requestId"].as_str().unwrap_or_default().trim(),
+                );
+                return Key::thread(&school, &scope).ok();
+            }
+            let id = req.body["conversationId"]
+                .as_str()
+                .unwrap_or_default()
+                .trim();
+            Key::Conversation(
+                school,
+                if edaya_sqlite::partition::valid(id) {
+                    id.into()
+                } else {
+                    "invalid".into()
+                },
+            )
+        }
+        Lead::SchoolNotifications => Key::SchoolNotifications(school),
+        _ => return None,
+    })
+}
+type Directory = BTreeMap<(String, Selector), String>;
+thread_local! {static CACHE: RefCell<Directory>=const { RefCell::new(Directory::new()) };}
+pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response> {
+    let id = request.school.as_str().to_owned();
+    if let Some(target) = direct(&request) {
+        return partition::send(
+            env,
+            target,
+            Command::Execute(serde_json::to_value(request)?),
+        )
+        .await;
+    }
+    let key = (id.clone(), selector(&request));
+    // A list without a year or an annual resource can span several years.
+    // Preserve the domain's single ordering, filtering and page boundaries.
+    if key.1 == Selector::Default
+        && (request.method == "GET"
+            || request.path.starts_with("/core/queries/")
+            || (request.path.starts_with("/core/entities/")
+                && matches!(
+                    request.path.rsplit('/').next(),
+                    Some("list" | "one" | "count")
+                )))
+    {
+        return internal(
+            env.durable_object("SCHOOLS")?
+                .get_by_name(&Key::School(id).name())?,
+            serde_json::to_string(&request)?,
+        )
+        .await;
+    }
+    let cached = CACHE.with(|c| c.borrow().get(&key).cloned());
+    let solve = edaya_http::timetable_generation::accepts(&request.method, &request.path);
+    let body = serde_json::to_value(&request)?;
+    for attempt in 0..2 {
+        let year = if let Some(y) = cached.as_ref().filter(|_| attempt == 0) {
+            y.clone()
+        } else {
+            let mut res = partition::send(
+                env,
+                Key::School(id.clone()),
+                Command::Resolve(key.1.clone()),
+            )
+            .await?;
+            if res.status_code() != 200 {
+                return Ok(res);
+            }
+            let Some(year) = res.json::<Option<String>>().await? else {
+                return reply(Err(Error::Forbidden));
+            };
+            if key.1 != Selector::Default {
+                CACHE.with(|c| {
+                    let mut c = c.borrow_mut();
+                    if c.len() >= 1024 {
+                        c.clear()
+                    }
+                    c.insert(key.clone(), year.clone());
+                });
+            }
+            year
+        };
+        let target = Key::SchoolYear(id.clone(), year);
+        if solve {
+            return timetable::generate(env, target, request).await;
+        }
+        let result = partition::send(env, target, Command::Execute(body.clone())).await?;
+        if result.status_code() != 421 {
+            return Ok(result);
+        }
+        CACHE.with(|c| c.borrow_mut().remove(&key));
+    }
+    reply(Err(Error::Forbidden))
+}
+
+pub(super) async fn execute(
+    state: &State,
+    env: &Env,
+    target: Key,
+    mut req: SchoolRequest,
+    commit: Option<timetable::Saved>,
+) -> Result<Response> {
+    let Some(school) = target.school() else {
+        return reply(Err(Error::Forbidden));
+    };
+    if !accepts(&req.method, &req.path)
+        || req.school.as_str() != school
+        || match &target {
+            Key::SchoolYear(_, year) => {
+                direct(&req).is_some() || req.year.as_ref().is_some_and(|y| y.as_str() != year)
+            }
+            other => direct(&req).as_ref() != Some(other),
+        }
+    {
+        return reply(Err(Error::Forbidden));
+    }
+    let policy = access::get(state, env, Key::Platform, "policy").await?;
+    req.policy = Some(serde_json::from_value(policy.payload)?);
+    let reference = access::get(state, env, Key::School(school.to_owned()), "school").await?;
+    let notifications = matches!(target, Key::SchoolNotifications(_));
+    let school_id = req.school.clone();
+    let at = now();
+    let solve = edaya_http::timetable_generation::accepts(&req.method, &req.path);
+    if commit.is_some() && !solve {
+        return reply(Err(Error::Forbidden));
+    }
+    // Only conflicting lesson times require a school-wide decision. A
+    // single-year school already has the complete calendar in this object.
+    if let Key::SchoolYear(_, year) = &target
+        && timetable::reserves(&req)
+        && !Driver(state.storage().sql())
+            .documents(
+                "SELECT id AS doc FROM years ORDER BY rowid LIMIT 1 OFFSET 1",
+                &[],
+            )
+            .map_err(|_| dispatch::unavailable())?
+            .is_empty()
+    {
+        return partition::send(
+            env,
+            Key::School(school.into()),
+            Command::ReserveSchedule {
+                year: year.clone(),
+                request: serde_json::to_value(req)?,
+                commit,
+            },
+        )
+        .await;
+    }
+    let write = !matches!(target, Key::SchoolAnalytics(_))
+        && req.method != "GET"
+        && !req.path.starts_with("/core/queries/")
+        && (!solve || commit.is_some());
+    if write {
+        wake_before(state, 1000).await?
+    }
+    let methods = notifications::methods(env);
+
+    let guard = Driver(state.storage().sql());
+    let result = edaya_sqlite_do::transaction(state, move |db| {
+        access::check(&db, &policy.ticket)?;
+        access::check(&db, &reference.ticket)?;
+        let key = selector(&req);
+        if let Key::SchoolYear(_, year) = &target
+            && key != Selector::Default
+            && key.resolve(&db)?.is_some_and(|y| y != *year)
+        {
+            return Ok(None);
+        }
+        let repo = Store::open(db, &req.school)?;
+        let repo = if let Key::Conversation(_, id) = &target {
+            repo.for_thread(id)
+        } else {
+            repo
+        };
+        if let Some(scope) = &req.principal.teacher_scope
+            && !edaya_school::services::access::quick_code::eligible(
+                &repo,
+                req.policy.as_deref().ok_or(Error::Forbidden)?,
+                scope,
+                &req.principal.subject,
+            )?
+        {
+            return Err(Error::Unauthorized);
+        }
+        if write {
+            Partition::open(&guard, &target)?.start_changes()?;
+        }
+        let result = if let Some((revision, sessions)) = commit {
+            edaya_http::timetable_generation::commit(&repo, req, at, &revision, &sessions)?;
+            Value::Null
+        } else if solve {
+            serde_json::to_value(edaya_http::timetable_generation::prepare(&repo, req, at)?)
+                .map_err(|_| Error::Storage)?
+        } else {
+            edaya_http::with_delivery(&repo, req, at, None, methods)?
+        };
+        if write {
+            Partition::open(&guard, &target)?.publish_changes(at.timestamp_millis())?;
+        }
+        Ok(Some(result))
+    })
+    .await;
+    if matches!(result, Ok(None)) {
+        return Ok(Response::empty()?.with_status(421));
+    }
+    if write && result.is_ok() {
+        partition::flush(state, env).await?;
+        let db = Driver(state.storage().sql());
+        let key = partition::key(state).ok_or_else(dispatch::unavailable)?;
+        if Partition::open(&db, &key)
+            .and_then(|p| p.pending_changes())
+            .map_err(|_| dispatch::unavailable())?
+        {
+            return reply(Err(Error::Storage));
+        }
+    }
+    if notifications && write && result.is_ok() {
+        dispatch::after_commit(env, state, Some(&school_id)).await;
+    }
+    reply(result.and_then(|v| v.ok_or(Error::Forbidden)))
+}

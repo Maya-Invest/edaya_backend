@@ -1,4 +1,5 @@
 //! Account and session records in the identity database.
+pub mod plan;
 mod store;
 
 pub use store::IdentityStore;

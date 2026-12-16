@@ -24,6 +24,9 @@ fn statement(text: &str) -> bool {
 
 fn generated(path: &str, sql: &str) -> bool {
     match path {
+        // The partition adapter derives these statements from the writable
+        // column and primary key lists of the concrete SQLite table.
+        "partition/reference.rs" => sql.contains("{}"),
         "school/communications/conversation.rs" => {
             sql.contains("WITH facts AS") || sql.contains("FROM visible")
         }
@@ -78,6 +81,13 @@ pub(super) fn collect(src: &Inventory, school: &Plans, platform: &Plans, identit
                 continue;
             }
             if !statement(sql) || generated(path, sql) {
+                continue;
+            }
+            if path == "partition/quota.rs"
+                || (path == "runtime/partition.rs" && sql.contains("system_settings"))
+                || path == "runtime/access.rs" && sql.contains("membership_index")
+            {
+                platform.add(path, sql);
                 continue;
             }
             if path == "fixtures/demo.rs" {
@@ -144,6 +154,27 @@ pub(super) fn collect(src: &Inventory, school: &Plans, platform: &Plans, identit
             };
             if sql.contains("{table}") || sql.replace("'{}'", "").contains("{}") {
                 let tables = match path.as_str() {
+                    "partition/selector.rs" if sql.starts_with("SELECT year") => &[
+                        "classes",
+                        "academic_periods",
+                        "teacher_assignments",
+                        "teacher_annual_profiles",
+                        "teacher_absences",
+                        "calendar_events",
+                    ][..],
+                    "partition/selector.rs" if sql.starts_with("SELECT c.year") => &[
+                        "lessons",
+                        "class_subjects",
+                        "assessment_events",
+                        "attendance_sheets",
+                        "schedules",
+                        "teacher_corrections",
+                        "report_cards",
+                        "feedback_targets",
+                    ][..],
+                    "partition/selector.rs" if sql.starts_with("SELECT doc->>") => {
+                        &["feedback_rounds", "report_modules"][..]
+                    }
                     "school/access/permissions.rs" => ACCESS,
                     "school/onboarding/links.rs" => PEOPLE,
                     "school/people/intake.rs" if sql.starts_with("UPDATE") => &PEOPLE[..2],
@@ -167,7 +198,7 @@ pub(super) fn collect(src: &Inventory, school: &Plans, platform: &Plans, identit
                             .replace("{order}", order),
                     );
                 }
-            } else if path.starts_with("identity/") {
+            } else if path.starts_with("identity/") || path.starts_with("runtime/identity/") {
                 identity.add(path, &sql);
             } else if path.starts_with("platform/") || path == "runtime/platform.rs" {
                 platform.add(path, &sql);

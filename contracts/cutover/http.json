@@ -1,0 +1,340 @@
+[
+  {
+    "cases": [
+      "GET /",
+      "GET /core/entities/school-notification-templates/{id}",
+      "GET /core/s2s-clients",
+      "GET /core/service-accounts",
+      "PATCH /core/service-accounts/{id}",
+      "POST /core/commands/adjust-student-fee",
+      "POST /core/commands/apply-delivery-event",
+      "POST /core/commands/assign-fee-to-student",
+      "POST /core/commands/assign-resource-to-class",
+      "POST /core/commands/assign-resource-to-lesson-session",
+      "POST /core/commands/cancel-payment",
+      "POST /core/commands/cancel-student-fee",
+      "POST /core/commands/configure-resource",
+      "POST /core/commands/create-fee",
+      "POST /core/commands/create-grade-scale",
+      "POST /core/commands/materialize-deliveries",
+      "POST /core/commands/preview-document",
+      "POST /core/commands/record-delivery",
+      "POST /core/commands/record-lesson-session-progress",
+      "POST /core/commands/register-attachment",
+      "POST /core/commands/register-school",
+      "POST /core/commands/relink-actor-subject",
+      "POST /core/commands/remove-attachment",
+      "POST /core/commands/remove-resource-assignment",
+      "POST /core/commands/render-class-logbook",
+      "POST /core/commands/reset-school-notification-templates",
+      "POST /core/commands/unlink-actor-subject",
+      "POST /core/commands/update-school-notification-templates",
+      "POST /core/entities/grade-scales/batch-delete",
+      "POST /core/entities/grade-scales/batch-save",
+      "POST /core/entities/grade-scales/delete",
+      "POST /core/entities/grade-scales/save",
+      "POST /core/entities/school-notification-templates/count",
+      "POST /core/entities/school-notification-templates/list",
+      "POST /core/entities/school-notification-templates/one",
+      "POST /core/entities/schools/batch-delete",
+      "POST /core/entities/schools/batch-save",
+      "POST /core/entities/schools/delete",
+      "POST /core/entities/schools/save",
+      "POST /core/files/upload-intents",
+      "POST /core/queries/get-overdue-fee-count",
+      "POST /core/s2s-clients",
+      "POST /core/s2s-clients/{id}/revoke",
+      "POST /core/s2s-clients/{id}/rotate-key",
+      "POST /core/service-accounts",
+      "POST /core/service-accounts/{id}/revoke",
+      "POST /core/service-accounts/{id}/rotate-key",
+      "POST /internal/edaya-spark/resolve-guardian"
+    ],
+    "response": {
+      "bodySha256": "bf96645a2721720fbe8fc0a47a243d73d5901e6213eb01c6eca976ab9bc18235",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 404
+    }
+  },
+  {
+    "cases": [
+      "GET /.well-known/jwks.json"
+    ],
+    "response": {
+      "bodySha256": "719586448ad6b503d074c6bd789e5ce08d7403e39f4541da7b24a5090691ed46",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 200
+    }
+  },
+  {
+    "cases": [
+      "GET /auth/edaya/whatsapp/webhook",
+      "POST /auth/edaya/whatsapp/webhook"
+    ],
+    "response": {
+      "bodySha256": "d4c7cffbb8b82172da0b060bb7f6a64bbb0557b14d0d44fa7376e38c1299da30",
+      "code": "not_found",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 404
+    }
+  },
+  {
+    "cases": [
+      "GET /reference"
+    ],
+    "response": {
+      "bodySha256": "89db84f3fa74fd5fffc6f74d2708f3fa35bd4cf459e9856a6ff4d0e34cb20f41",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "content-type": "application/json",
+        "vary": "Origin"
+      },
+      "status": 200
+    }
+  },
+  {
+    "cases": [
+      "POST /core/entities/class-subjects/batch-delete",
+      "POST /core/entities/class-subjects/delete"
+    ],
+    "response": {
+      "bodySha256": "8cb24ec58ae2e3ba4b866bc255da8c937602f34e5fa27260f53a473155d7e3d3",
+      "code": "CLASS_SUBJECT_MANAGED_BY_SUBJECT",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 409
+    }
+  },
+  {
+    "cases": [
+      "directory.after-registration"
+    ],
+    "response": {
+      "bodySha256": "cb598eb6dca2658bbbb3047dbcab5c2d16e24f50ccf3f1db8daf08e054c72da3",
+      "etag": true,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "cache-control": "private, no-cache",
+        "content-type": "application/json",
+        "vary": "Authorization, X-Actor-Kind, X-Actor-Id, X-School-Id, X-Academic-Year-Id, Accept-Language, Origin"
+      },
+      "status": 200
+    }
+  },
+  {
+    "cases": [
+      "directory.anonymous"
+    ],
+    "response": {
+      "bodySha256": "3e7db788e384631f8a9f299d1797e6f8af6d16d643a1c91f9e83ae15212de45c",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin",
+        "www-authenticate": "Bearer"
+      },
+      "status": 401
+    }
+  },
+  {
+    "cases": [
+      "directory.page"
+    ],
+    "response": {
+      "bodySha256": "f774dedd413ac23b89a0c327f0adfc2d20c77b5cebd0bd73a4619b98a7151794",
+      "etag": true,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "cache-control": "private, no-cache",
+        "content-type": "application/json",
+        "vary": "Authorization, X-Actor-Kind, X-Actor-Id, X-School-Id, X-Academic-Year-Id, Accept-Language, Origin"
+      },
+      "status": 200
+    }
+  },
+  {
+    "cases": [
+      "directory.revoked-session"
+    ],
+    "response": {
+      "bodySha256": "3e7db788e384631f8a9f299d1797e6f8af6d16d643a1c91f9e83ae15212de45c",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "www-authenticate": "Bearer"
+      },
+      "status": 401
+    }
+  },
+  {
+    "cases": [
+      "directory.unchanged"
+    ],
+    "response": {
+      "etag": true,
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "cache-control": "private, no-cache",
+        "vary": "Authorization, X-Actor-Kind, X-Actor-Id, X-School-Id, X-Academic-Year-Id, Accept-Language, Origin"
+      },
+      "status": 304
+    }
+  },
+  {
+    "cases": [
+      "directory.wrong-actor"
+    ],
+    "response": {
+      "bodySha256": "640cfedc33a803c741207cb704d74b8b818f0ac0eb3fa0f7ba3a235979e7ca94",
+      "code": "forbidden",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin"
+      },
+      "status": 403
+    }
+  },
+  {
+    "cases": [
+      "native.sign-out"
+    ],
+    "response": {
+      "bodySha256": "c955e57777ec0d73639dca6748560d00aa5eb8e12f13ebb2ed9656add3908f97",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 200
+    }
+  },
+  {
+    "cases": [
+      "preflight.allowed"
+    ],
+    "response": {
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-headers": "Authorization, Content-Type, X-School-Id, X-Actor-Id, X-Actor-Kind, X-Academic-Year-Id, If-None-Match, X-Edaya-Client, X-Request-Id, Idempotency-Key",
+        "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "access-control-max-age": "600",
+        "vary": "Origin"
+      },
+      "status": 204
+    }
+  },
+  {
+    "cases": [
+      "preflight.denied",
+      "roster.guardian.class-only"
+    ],
+    "response": {
+      "bodySha256": "640cfedc33a803c741207cb704d74b8b818f0ac0eb3fa0f7ba3a235979e7ca94",
+      "code": "forbidden",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 403
+    }
+  },
+  {
+    "cases": [
+      "private.dispatch"
+    ],
+    "response": {
+      "bodySha256": "bf96645a2721720fbe8fc0a47a243d73d5901e6213eb01c6eca976ab9bc18235",
+      "headers": {
+        "access-control-allow-credentials": "true",
+        "access-control-allow-origin": "http://127.0.0.1:14173",
+        "access-control-expose-headers": "ETag",
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "vary": "Origin"
+      },
+      "status": 404
+    }
+  },
+  {
+    "cases": [
+      "registration.conflict"
+    ],
+    "response": {
+      "bodySha256": "627b80643b660f4fea602f517bfbc15ac722efa3c3af4bc5bac5e512481a630b",
+      "code": "COMMAND_REPLAY_CONFLICT",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 409
+    }
+  },
+  {
+    "cases": [
+      "registration.create",
+      "registration.read",
+      "registration.retry"
+    ],
+    "response": {
+      "bodySha256": "55508383a5d924eb978e78254a07116f1c4303161da765b214bd6e0b57674b8b",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 200
+    }
+  },
+  {
+    "cases": [
+      "roster.invalid-json"
+    ],
+    "response": {
+      "bodySha256": "6385c8d914f4d9303c86b56157262883af4cbc7736085bd488828e373cbf3893",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 400
+    }
+  },
+  {
+    "cases": [
+      "roster.staff.class-only"
+    ],
+    "response": {
+      "bodySha256": "c8d28144e4c5dfa61e710d5fd562efd53cf8721f6d7417e1ccc69ea3acef8a8f",
+      "headers": {
+        "cache-control": "no-store",
+        "content-type": "application/json"
+      },
+      "status": 200
+    }
+  }
+]

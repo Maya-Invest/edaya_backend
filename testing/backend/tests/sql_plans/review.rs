@@ -37,6 +37,16 @@ pub(super) fn reviewed(path: &str, sql: &str, detail: &str) -> bool {
         return true;
     }
     match path {
+        // Provisioning compares the manifest of every year in school order.
+        "runtime/onboarding.rs" => {
+            source == "y"
+                && sql.ends_with("FROM years y WHERE ?1='' OR y.id=?1 ORDER BY y.id")
+                && detail.contains("sqlite_autoindex_years_1")
+        }
+        "partition/selector.rs" => {
+            source == "years"
+                && sql.ends_with("SELECT id FROM years ORDER BY rowid LIMIT 1) LIMIT 1")
+        }
         "generated" => generated(sql, source, detail),
         "platform/administration.rs" => match source {
             "organizations" => {

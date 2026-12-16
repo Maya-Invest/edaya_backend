@@ -49,6 +49,11 @@ const worker = {
   outboundService,
 }
 const workers = [worker]
+// Only the local smoke test may reach v1. The deployed Worker has no
+// bindings to these classes, but must keep exporting them after migration.
+const retired = staging ? config.migrations[0].new_sqlite_classes : []
+for (const className of retired)
+  worker.durableObjects['RETIRED_' + className] = { className, useSQLite: true }
 if (staging)
   workers.push({
     name: 'seed-cli',
@@ -61,7 +66,14 @@ const mf = new Miniflare(
   convertV4MiniflareOptions({ cf: false, host: '127.0.0.1', workers }),
 )
 try {
-  console.log(JSON.stringify({ local: (await mf.ready).origin }))
+  const local = (await mf.ready).origin
+  for (const name of retired) {
+    const ns = await mf.getDurableObjectNamespace('RETIRED_' + name)
+    const stub = ns.get(ns.idFromName('retired-probe'))
+    const res = await stub.fetch('https://edaya.internal/dispatch')
+    if (res.status !== 410) throw Error('Expected retired class ' + name)
+  }
+  console.log(JSON.stringify({ local }))
   const r2 = await mf.getR2Bucket('FILES')
   for await (const line of lines) {
     const { op, key, body } = JSON.parse(line)

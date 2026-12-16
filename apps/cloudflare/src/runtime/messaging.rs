@@ -9,13 +9,13 @@ pub(super) async fn private_account(
     identity::private(env, path, serde_json::to_value(body)?).await
 }
 pub(super) async fn handle(env: &Env, mut req: SchoolRequest) -> Result<Response> {
-    let action = match edaya_http::messaging::action(&req.method, &req.path, req.body.take()) {
+    let mut action = match edaya_http::messaging::action(&req.method, &req.path, req.body.take()) {
         Ok(a) => a,
         Err(e) => return reply(Err(e)),
     };
     let school = env
         .durable_object("SCHOOLS")?
-        .get_by_name(req.school.as_str())?;
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     req.path = "internal-messaging-scope".into();
     req.method = "POST".into();
     let mut auth = internal(school, serde_json::to_string(&req)?).await?;
@@ -43,18 +43,35 @@ pub(super) async fn handle(env: &Env, mut req: SchoolRequest) -> Result<Response
     };
     primary.methods = methods.allowed.into_iter().map(from_policy).collect();
     primary.default_method = methods.default.map(from_policy);
-    let platform = env.durable_object("PLATFORM")?.get_by_name("platform")?;
-    let input = PlatformRequest {
-        method: "POST".into(),
-        path: "internal-preferences".into(),
-        principal: req.principal,
-        body: serde_json::to_value(Operation {
+    let key = Key::Account(account.subject_id.as_str().into());
+    if let Action::Start(start) = &mut action {
+        if let Err(e) = start.normalize() {
+            return reply(Err(e));
+        }
+        if !identity::reserve_contact(
+            env,
+            account.subject_id.as_str(),
+            &serde_json::to_value(start.kind)?,
+            &start.value,
+        )
+        .await?
+        {
+            return reply(Err(Error::Conflict(
+                "rate_limited",
+                "Please wait before requesting another code".into(),
+            )));
+        }
+    }
+    let mut res = partition::send(
+        env,
+        key,
+        partition::Command::Messaging(serde_json::to_value(Operation {
             account,
             primary,
             action,
-        })?,
-    };
-    let mut res = internal(platform, serde_json::to_string(&input)?).await?;
+        })?),
+    )
+    .await?;
     if res.status_code() != 200 {
         return Ok(res);
     }

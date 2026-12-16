@@ -108,8 +108,8 @@ impl Suite {
     }
     fn identity(&mut self, action: &str, body: V) -> Result<V> {
         let mut res = self.rpc(
-            "IDENTITY_DB",
-            "identity",
+            "ACCOUNTS",
+            "v1/{\"account\":\"fixture-runner\"}",
             json!({"action":action,"body":body,"ip":"127.0.0.1"}),
         )?;
         ensure!(
@@ -367,9 +367,11 @@ impl Suite {
         command["emails"].as_array_mut().unwrap().reverse();
         let recipe: V = serde_json::from_str(strval(&command["dataset"])?)?;
         let key = format!(
-            "rust/schools/{}",
+            "rust/v2/schools/{}",
             strval(&recipe["schools"][0]["history"]["studentPhotos"][0]["storageKey"])?
         );
+        let old_key = key.replacen("rust/v2/", "rust/", 1);
+        self.rpc("put", &old_key, json!("v1 photo"))?;
         for pass in 0..2 {
             for (i, (kind, id, path)) in [
                 ("staff", "ci-st8", "/core/directory/students"),
@@ -546,6 +548,10 @@ impl Suite {
             )
         }
         ensure!(
+            self.rpc("size", &old_key, V::Null)?["size"] == 8,
+            "Demo reset modified the original staging photo"
+        );
+        ensure!(
             self.rpc("size", "legacy/unchanged", V::Null)?["size"] == 20,
             "Unrelated object changed"
         );
@@ -555,11 +561,24 @@ impl Suite {
 pub fn run_smoke(target: &str) -> Result<()> {
     release::verify(target)?;
     let config = load(".release/wrangler.json")?;
+    smoke(target, &config)?;
+    // Rehearse opening the very same production package on loopback. Keep
+    // the packaged flags, manifest and deployed settings untouched.
+    if target == "production" && config["vars"]["PAUSE_API"] == "true" {
+        let mut opened = config.clone();
+        opened["vars"]["PAUSE_API"] = json!("false");
+        smoke(target, &opened)?;
+    }
+    Ok(())
+}
+
+fn smoke(target: &str, config: &V) -> Result<()> {
     let origin = strval(&config["vars"]["EDAYA_PUBLIC_ORIGIN"])?.to_owned();
     let web = strval(&config["vars"]["WEBAPP_ORIGIN"])?.to_owned();
     let staging = target == "staging";
     let key = random::<32>();
     let mut bindings = config["vars"].clone();
+    bindings["EDAYA_SIGNING_KEY"] = json!(seed::signing_key()?);
     for name in [
         "BETTER_AUTH_SECRET",
         "EDAYA_INVITATION_SECRET",
@@ -591,12 +610,12 @@ pub fn run_smoke(target: &str) -> Result<()> {
     let last = seal(
         &key,
         purpose,
-        &json!({"target":config["name"],"rows":[disabled]}).to_string(),
+        &json!({"target":"edaya-staging-rs","rows":[disabled]}).to_string(),
     )?;
     let first = seal(
         &key,
         purpose,
-        &json!({"target":config["name"],"rows":[row],"next":hash(&last)}).to_string(),
+        &json!({"target":"edaya-staging-rs","rows":[row],"next":hash(&last)}).to_string(),
     )?;
     if staging {
         bindings["WHATSAPP_PHONE_NUMBER_ID"] = json!("0000");
@@ -655,6 +674,14 @@ pub fn run_smoke(target: &str) -> Result<()> {
                 && preflight.header("access-control-allow-origin") == Some(&s.web),
             "Invalid preflight"
         );
+        if config["vars"]["PAUSE_API"] == "true" {
+            s.auth("session", empty.clone(), &none, 503)?;
+            s.auth("otp/start", empty.clone(), &none, 503)?;
+            s.http("/core/authorization/profiles", V::Null, V::Null, 503)?;
+            s.http("/core/commands/register-student", empty, V::Null, 503)?;
+            println!("Paused production discovery and admission checks passed");
+            return Ok(());
+        }
         s.auth(
             "session",
             empty.clone(),
@@ -666,7 +693,7 @@ pub fn run_smoke(target: &str) -> Result<()> {
         println!("Production smoke passed");
         return Ok(());
     }
-    let path = |text: &str| format!("rust/migration/{}.sealed", hash(text));
+    let path = |text: &str| format!("rust/v2/migration/{}.sealed", hash(text));
     s.rpc("put", &path(&first), json!(first))?;
     s.rpc("put", "legacy/unchanged", json!("other staging worker"))?;
     s.identity("maintenance", empty.clone())?;
@@ -837,7 +864,7 @@ pub fn run_smoke(target: &str) -> Result<()> {
     )?;
     let mail = s.rpc(
         "PLATFORM",
-        "platform",
+        r#"v1/"platform""#,
         json!({
             "method": "POST", "path": "internal-mail-claim",
             "principal": {"subject": "administration-mail", "assurance": "verified"},

@@ -347,6 +347,7 @@ fn contracts(mut spec: V) -> Result<()> {
 pub fn verify() -> Result<()> {
     layers()?;
     let spec = load(CONTRACT)?;
+    cutover::verify(&spec)?;
     catalog(&spec)?;
     contracts(spec)?;
     seed::recipe()?;

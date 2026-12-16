@@ -8,6 +8,7 @@ pub use common::dispatch;
 #[cfg(feature = "demo-history")]
 mod fixtures;
 pub mod identity;
+pub mod partition;
 pub mod platform;
 mod school;
 

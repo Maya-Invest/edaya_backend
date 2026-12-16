@@ -126,6 +126,12 @@ async fn whatsapp(
     Ok(field(&result["messages"][0]["id"])?.into())
 }
 pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
+    let method = match b["kind"].as_str() {
+        Some("email") => "email",
+        Some("phone") => "whatsapp",
+        _ => return Err(error()),
+    };
+    dispatch::pace(env, method, &edaya_sqlite::generate_id()).await?;
     #[cfg(feature = "local-fixtures")]
     if env.service("TEST_TRANSPORT").is_ok() {
         fixture(env, "code", &json!(b)).await?;

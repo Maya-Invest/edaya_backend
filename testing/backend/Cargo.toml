@@ -10,6 +10,7 @@ local-fixtures = ["edaya-identity/local-fixtures", "edaya-sqlite/local-fixtures"
 staging-seed = ["edaya-sqlite/demo-history"]
 
 [dev-dependencies]
+edaya-cloudflare = { path = "../../apps/cloudflare" }
 edaya-school.workspace = true
 edaya-platform.workspace = true
 edaya-http.workspace = true

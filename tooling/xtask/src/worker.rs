@@ -110,6 +110,22 @@ fn admin_fixture(at: std::time::SystemTime) -> Result<V> {
 }
 
 pub fn launch(label: &str, port: u16, demo: bool) -> Result<(Bridge, V)> {
+    launch_with(
+        label,
+        port,
+        demo,
+        ".local/worker",
+        "apps/cloudflare/wrangler.staging.jsonc",
+    )
+}
+
+pub(super) fn launch_with(
+    label: &str,
+    port: u16,
+    demo: bool,
+    build: &str,
+    config: &str,
+) -> Result<(Bridge, V)> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
     ensure!(
         port >= 1024
@@ -158,7 +174,7 @@ pub fn launch(label: &str, port: u16, demo: bool) -> Result<(Bridge, V)> {
         .flat_map(|port| ["localhost", "127.0.0.1"].map(|host| format!("http://{host}:{port}")))
         .collect();
     allowed.push(origin.clone());
-    let mut bindings = load(format!("{APP}/wrangler.staging.jsonc"))?["vars"].take();
+    let mut bindings = load(config)?["vars"].take();
     let admin = if label == "admin" {
         "admin@edaya.test"
     } else {
@@ -177,6 +193,7 @@ pub fn launch(label: &str, port: u16, demo: bool) -> Result<(Bridge, V)> {
         "AUTH_TERMS_MODE":"off",
         "ALLOW_PUBLIC_SCHOOL_REGISTRATION":"false",
         "BETTER_AUTH_SECRET":secret(),
+        "EDAYA_SIGNING_KEY":seed::signing_key()?,
         "EDAYA_FILE_SECRET":secret(),
         "EDAYA_INVITATION_SECRET":secret(),
         "ACCOUNT_SECURITY_KEYS":json!({"v1":STANDARD.encode(random::<32>())}).to_string()
@@ -194,7 +211,7 @@ pub fn launch(label: &str, port: u16, demo: bool) -> Result<(Bridge, V)> {
     let mut bridge = Bridge::start("miniflare")?;
     let first = bridge.send(&json!({
         "dir":dir,"label":label,"port":port,"manual":manual,
-        "bindings":bindings,"allowed":allowed,"build":".local/worker"
+        "bindings":bindings,"allowed":allowed,"build":build,"config":config
     }))?;
     let local = strval(&first["local"])?;
     ensure!(

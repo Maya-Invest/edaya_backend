@@ -1,0 +1,63 @@
+{
+  "capture": {
+    "baseCommit": "9c376e0a27a33db32ea5ddebf6ecc95197480c73",
+    "stagedBlobIds": {
+      "crates/adapters/http/src/handlers/corrections.rs": "cae5a03f01b6ab2398a1e60ee7e564c6a1cb592b",
+      "crates/adapters/http/src/handlers/read_models/catalog.rs": "7b931f398f612ae8b8fdad0eb2fb6d95117aaba0",
+      "crates/adapters/http/src/handlers/read_models/catalog/fields.rs": "259fa05a68d7727dd0737393f59e3e1eed7d571f",
+      "crates/adapters/http/src/shared/filtering.rs": "062c0d3eb4b6c77bf6584d8626edeb390c1816bd",
+      "crates/adapters/sqlite/src/fixtures/history.rs": "1b8ffb4588e2cc0121951cf0863514ea4fb882d7",
+      "crates/core/school/src/domain/finance/charges.rs": "4e92c4bd925e46dc93bbe065331bdb657be11b09",
+      "crates/core/school/src/services/assessments/mod.rs": "7714a660eddaf11bf837d39f072431b2fbb79d26",
+      "crates/core/school/src/services/assessments/review_queue.rs": "25224bebd153fe0f1effffb59eb7c16800765d50",
+      "crates/core/school/src/services/corrections/grades.rs": "93dc9ee646df9b9af0f50b1b693252bf6c5d22a0",
+      "crates/core/school/src/services/corrections/mod.rs": "c750311be910ebb353e7855a6c78761f510aebf2",
+      "crates/core/school/src/services/corrections/queries.rs": "826acd4fb36377c01c56253014a967163fd2fb10",
+      "crates/core/school/src/services/documents/ledger.rs": "c0c50e868fd582e0e6fb44b3d02f0e2271a88869",
+      "testing/backend/tests/sqlite/billing.rs": "c32ca519b4a4fed8fb416b8f4600caded4fa5ee8",
+      "testing/backend/tests/sqlite/marks.rs": "ec8b816769f4f159fd53160c0d8a6af56711d729"
+    },
+    "system": "Darwin arm64",
+    "rust": "1.92.0",
+    "node": "26.15.0",
+    "build": "cargo xtask build fixtures"
+  },
+  "referenceSha256": {
+    "index.js": "d8dec9b755bfffe2d0f645e4c132686ac9192e6e8422fe064d40cf829246b7ae",
+    "index_bg.wasm": "1c5f05645e7f3487981ea3d4ec54680e3fbf8bce897aeb3ffddb026422b87ffa",
+    "wrangler.staging.jsonc": "9b8aad3dab951a4d4b475dc474eb4d14a8cd79393c513dacb7df3ea5de8c016d"
+  },
+  "inputsSha256": {
+    "contracts/openapi.json": "428f380c6191a93f0fa53c24f6bb64a735ac359cba4d5995fbf6bd63dd12cea4",
+    "contracts/client-operations.json": "31d8b05de1082011f3cefaf161b1a6a4a53ed0b515c75c3cd44ba72f90a7055c",
+    "contracts/operation-review.json": "2a729befda3dd0c383032aaa10d31470076d8782104b3d46b1c8d775d2f7380a",
+    "contracts/workflows.json": "56ec10ce5d23140fc3d054513e7d1e008052d2a478a456e13f8aa1dd8b5d5133",
+    "contracts/adapter-operations.json": "a6929573067a3649a8660f104fbf6b4494838523a72b90a1abeca0dbf387c754",
+    "contracts/checksums.json": "7b89af6f5e92b20ce375c8801452af6486abba6e0cc78024e339d973dc8a2cff",
+    "contracts/cutover/http.json": "15a29feab59454870395b5b41bf5892ba87f42f704f222d0c94e6afa5c275336",
+    "contracts/cutover/benchmark.json": "1731470a062e57b6cb50d2bf09f962d3223fbac9a0e7d81c1443c5b3744cf448",
+    "testing/backend/fixtures/contracts/dispatch.jsonl": "3c6ebf303d8af34aa1a9cb39ddae612da96898770143a8933420dab30ffd6ff9",
+    "testing/backend/fixtures/contracts/responses.jsonl": "2338563ad69a070ea100ac72db39faf9c43689935e8f73b5bbefd89cadce9264",
+    "testing/backend/fixtures/demo.json": "5d33830a8925cba30dbb11a3503674042725c8810533997903ba5b081b3a99c4",
+    "testing/backend/fixtures/platform.json": "6d03f698d8838ec8fb82ac88e85cae2b7dd055cc4eb894fe0bf59a32c6d0c4c1",
+    "testing/backend/fixtures/schools.json": "cc27237903a6b1bc9cf67eeefcd2b7384bda977a37904598ff847f06a654dadf",
+    "testing/backend/fixtures/admin.json": "fcf0608ceb7a3fb2d8a23cfa2ab9071d35bc2d076c9a95c73ff7a62bfb6bd7a5",
+    "testing/backend/fixtures/staging.json": "bea72260b8ec9b9c6409d324bc0ea28ce977984c9f714a650874b53691b401b4",
+    "testing/benchmarks/workloads.json": "ed2e752099e4935aa98a8b751c77f53efb6a0f6efd742a9b29d1371aee6c72de"
+  },
+  "inventorySha256": "e35edecdef110431b98e9e3359b6bcd64ff4103c78c4e371b3655637c75c4996",
+  "operations": 786,
+  "paths": 780,
+  "httpCases": 71,
+  "nativeStatuses": {
+    "200": 1506,
+    "400": 9,
+    "401": 35,
+    "403": 182,
+    "404": 2,
+    "409": 174
+  },
+  "samples": 100,
+  "sizes": "30,300",
+  "p95ReviewPercent": 10
+}

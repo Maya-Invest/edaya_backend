@@ -1,0 +1,36 @@
+family,selector,authorization,participants,receipt_scope,immediate_effects,error_mapping,scenario_id
+auth-edge,method and path,public allowlist or provider signature,Worker|Identifier,provider event,issuer keys and callback acknowledgment,identity,GET /.well-known/jwks.json
+identity-lookup,normalized identifier or opaque digest,challenge and attempts,Identifier|Account|DeliveryLimiter,challenge purpose,exclusive claim and single use,identity,identity-service
+account,verified principal or session digest,live session and assurance,Account|Identifier,account and action,session revoked on sign-out,identity,directory.revoked-session
+administration,operator or tenant,operator grant,Platform|School,operator command,policy acknowledged before success,platform,admin-policy
+operator-account,account ID,privileged operator,Platform|Account,operator command,session invalidation and audit,platform,admin-account-management
+policy,school,school administration,School|Platform,school command,policy changes visible,school,admin-policy
+import,batch ID,school permission,School|SchoolYear|SchoolFinance,batch and row,approval and durable row outcomes,school,staff-imports
+quick-code,teacher,school permission and eligibility,School|Identifier|Account,teacher challenge,activate on accepted delivery,identity,teacher-quick-code
+edge,exact path,existing access rules,Worker,none,retain unavailable paths,edge,GET /
+authorization,school actor and scope,live school membership,School|SchoolYear,none,current grants,school,teacher-register
+discovery,verified account,live account membership,Account|School,none,current profiles,school,school-context
+catalog,path and version,public dataset or catalog permission,Worker|School|Platform,none,pinned catalog,school,admin-policy
+admission,tenant reservation,invitation and operator policy,Platform|School|Account|SchoolYear,school reservation,complete setup before publication,platform,school-onboarding
+setup,school,invitation or owner,School|Platform|SchoolYear,school setup,seeded roles and calendar,school,staff-startup
+institution,school and resource,school permission and effective scope,School|SchoolYear|Account,existing school command,directory and membership changes,school,registration.retry
+admin-delivery,platform delivery ID,operator grant,Platform|DeliveryLimiter,delivery attempt,inspection and recovery,platform,notification-inspection
+messaging-preferences,profile and account,verified subject,Account|SchoolNotifications,profile challenge,verified preferences,identity,account-messaging
+notifications,delivery or announcement ID,school scope and device owner,SchoolNotifications|School|DeliveryLimiter,announcement or attempt,recipient inbox and delivery status,school,profile-invitations
+invite-index,verified contact,contact match,Platform|School|Account,invitation ID,acceptance visible,school,profile-invitations
+claim,claim digest,invitation proof,Identifier|Account|School|Platform,claim and invite,single use activation,identity,administration-invitations
+files-documents,attachment ID or signed token,file capability and school scope,School|SchoolFinance|SchoolYear,file key or issuance request,document number and access,school,private-uploads
+thread-index,school actor,participant eligibility,SchoolNotifications|SchoolYear|School,none,unread and listing current,school,school-and-teacher-conversations
+composed-read,school actor and filtered IDs,current access at each source,Worker|School|SchoolYear|SchoolFinance|SchoolNotifications|SchoolAnalytics,none,consistent page and ETag,school,directory.unchanged
+placement,school enrollment and destination class,school placement permission,School|SchoolYear|SchoolFinance,placement command,capacity and one active placement,school,staff-student-directory
+academics,year or validated resource ID,local membership and teaching scope,SchoolYear|School|SchoolAnalytics,year command,academic history and revisions,school,teacher-register
+school-life,school and student,school and guardian scope,School|SchoolYear,school incident,incident and involved students together,school,discipline
+ledger,school and account or payment,finance permission or linked family,SchoolFinance|School|SchoolAnalytics,ledger command,balanced postings,school,finance
+feedback-campaign,year or campaign,eligible audience,SchoolYear|School|SchoolNotifications,campaign or slot,single response and publication,school,family-feedback
+feedback-template,school and template,feedback administrator,School|SchoolYear,template command,revision visible,school,family-feedback
+academic-calendar,school year or period,calendar lifecycle permission,School|SchoolYear,school calendar,participation dates reconciled,school,calendar-setup
+people,profile and subject,school personnel permission,School|Account,profile command,identifier uniqueness,school,annual-profiles
+attendance,occurrence or class ID,teacher assignment and participation,SchoolYear|School,occurrence request,roster and marks immediately visible,school,roster.staff.class-only
+thread,school and conversation ID,thread participant and recipient eligibility,Conversation|SchoolNotifications,thread command,ordered reply and read position,school,school-and-teacher-conversations
+summary,school actor and filters,local access scope,SchoolAnalytics|School|SchoolYear|SchoolFinance|SchoolNotifications,none,current filtered counts,school,staff-startup
+resource-reservation,resource ID and placement,school resource and class scope,School|SchoolYear,school command,atomic cross-year reservations,school,staff-schedules

@@ -1,6 +1,7 @@
 // Run after 'cargo xtask build fixtures'. No scheduler ticks or external providers.
+import { fixtureClass } from './fixture-classes.mjs'
 import assert from 'node:assert/strict'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -8,6 +9,7 @@ import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 import { queueOptions } from './queues.mjs'
 
 const load = (name) => JSON.parse(readFileSync(name, 'utf8'))
+const build = process.argv[2] ?? '.local/worker'
 const cfg = load('apps/cloudflare/wrangler.staging.jsonc')
 const platform = load('testing/backend/fixtures/platform.json')
 platform.operators[0].permissions.push(
@@ -20,6 +22,7 @@ const bindings = {
   ...cfg.vars,
   EDAYA_PUBLIC_ORIGIN: 'http://127.0.0.1:9999',
   EDAYA_INVITATION_SECRET: randomBytes(32).toString('hex'),
+  EDAYA_SIGNING_KEY: generateKeyPairSync('ec', {namedCurve:'P-256'}).privateKey.export({format:'der',type:'pkcs8'}).toString('base64url'),
   BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
   ACCOUNT_SECURITY_KEYS: JSON.stringify({
     v1: randomBytes(32).toString('base64'),
@@ -70,16 +73,16 @@ const options = () =>
         compatibilityDate: cfg.compatibility_date,
         bindings,
         modules: [
-          { type: 'ESModule', path: resolve('.local/worker/index.js') },
+          { type: 'ESModule', path: resolve(build, 'index.js') },
           {
             type: 'CompiledWasm',
-            path: resolve('.local/worker/index_bg.wasm'),
+            path: resolve(build, 'index_bg.wasm'),
           },
         ],
         durableObjects: Object.fromEntries(
           cfg.durable_objects.bindings.map((b) => [
             b.name,
-            { className: b.class_name, useSQLite: true },
+            { className: fixtureClass(b.class_name), useSQLite: true },
           ]),
         ),
         ...queueOptions(cfg),
@@ -94,7 +97,7 @@ const options = () =>
         modules: [
           {
             type: 'ESModule',
-            path: resolve('.local/worker/dead-letter-test.js'),
+            path: resolve(build, 'dead-letter-test.js'),
             contents: `export default {
             async queue(batch, env) {
               for (const message of batch.messages) {
@@ -123,12 +126,16 @@ const options = () =>
   })
 const mf = new Miniflare(options())
 async function rpc(binding, name, input) {
-  const ns = await mf.getDurableObjectNamespace(binding)
+  const annual = input.path === '/core/commands/submit-attendance'
+  const ns = await mf.getDurableObjectNamespace(annual ? 'SCHOOL_YEARS' : binding)
+  const target = annual ? {schoolYear:[name,'y1']} : binding === 'SCHOOLS' ? {school:name} : 'platform'
+  const address = binding === 'ACCOUNTS' ? name : 'v1/' + JSON.stringify(target)
+  const body = annual ? {version:1,target,request:{execute:input}} : input
   const result = await ns
-    .get(ns.idFromName(name))
-    .fetch('https://edaya.internal/dispatch', {
+    .get(ns.idFromName(address))
+    .fetch('https://edaya.internal/' + (annual ? 'partition' : 'dispatch'), {
       method: 'POST',
-      body: JSON.stringify(input),
+      body: JSON.stringify(body),
     })
   const data = await result.json()
   assert.equal(
@@ -141,7 +148,7 @@ async function rpc(binding, name, input) {
   return data
 }
 async function identity(action, body) {
-  const result = await rpc('IDENTITY_DB', 'identity', {
+  const result = await rpc('ACCOUNTS', 'v1/{"account":"fixture-runner"}', {
     action,
     body,
     ip: '127.0.0.1',

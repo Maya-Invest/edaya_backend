@@ -11,7 +11,8 @@ async fn platform(env: &Env, p: &Principal, path: &str, body: Value) -> Result<R
         body,
     };
     internal(
-        env.durable_object("PLATFORM")?.get_by_name("platform")?,
+        env.durable_object("PLATFORM")?
+            .get_by_name(&Key::Platform.name())?,
         serde_json::to_string(&req)?,
     )
     .await
@@ -62,7 +63,7 @@ pub(super) async fn create(
     };
     let school = env
         .durable_object("SCHOOLS")?
-        .get_by_name(plan.school.as_str())?;
+        .get_by_name(&Key::School(plan.school.as_str().to_owned()).name())?;
     let mut response = internal(school, serde_json::to_string(&input)?).await?;
     if response.status_code() != 200 {
         // A rejection from the transaction proves rollback. A transport failure
@@ -76,6 +77,9 @@ pub(super) async fn create(
         return Ok(response);
     }
     let created: Value = response.json().await?;
+    if !plan.existing {
+        prime(env, &plan.school).await?;
+    }
     platform(
         env,
         &principal,
@@ -87,9 +91,10 @@ pub(super) async fn create(
 pub(super) async fn complete(env: &Env, req: SchoolRequest) -> Result<Response> {
     let school = env
         .durable_object("SCHOOLS")?
-        .get_by_name(req.school.as_str())?;
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     let response = internal(school, serde_json::to_string(&req)?).await?;
     if response.status_code() == 200 {
+        prime(env, &req.school).await?;
         let saved = platform(
             env,
             &req.principal,
@@ -102,4 +107,87 @@ pub(super) async fn complete(env: &Env, req: SchoolRequest) -> Result<Response> 
         }
     }
     Ok(response)
+}
+
+/// School's existing provisioning receipt contains the normalized submission
+/// and the year rows. Each child independently records its readiness. A lost
+/// response can repeat this entire pass with the same reservation.
+async fn prime(env: &Env, school: &SchoolId) -> Result<()> {
+    use partition::Command;
+    let id = school.as_str().to_owned();
+    let mut response = partition::send(env, Key::School(id.clone()), Command::Manifest).await?;
+    if response.status_code() != 200 {
+        return Err(dispatch::unavailable());
+    }
+    let targets: Vec<YearManifest> = response.json().await?;
+    let mut jobs = futures_util::stream::iter(targets)
+        .map(|manifest| {
+            let key = Key::SchoolYear(id.clone(), manifest.year.clone());
+            async move {
+                let response = partition::send(env, key, Command::Prime(manifest)).await?;
+                if response.status_code() != 200 {
+                    return Err(dispatch::unavailable());
+                }
+                Ok(())
+            }
+        })
+        .buffered(3);
+    while let Some(result) = jobs.next().await {
+        result?
+    }
+    Ok(())
+}
+
+#[derive(Clone, serde::Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub(super) struct YearManifest {
+    year: String,
+    classes: u64,
+    periods: u64,
+    teachers: u64,
+    offerings: u64,
+}
+pub(super) fn manifest(db: &impl Sql, key: &Key) -> domain::Result<Vec<YearManifest>> {
+    let school = key.school().ok_or(Error::Forbidden)?;
+    Store::open(db, &SchoolId::new(school)?)?;
+    let year = match key {
+        Key::School(_) => "",
+        Key::SchoolYear(_, year) => year,
+        _ => return Err(Error::Forbidden),
+    };
+    db.documents("SELECT json_object('year',y.id,
+        'classes',(SELECT count(*) FROM classes WHERE year=y.id),
+        'periods',(SELECT count(*) FROM academic_periods WHERE year=y.id),
+        'teachers',(SELECT count(*) FROM teacher_assignments WHERE year=y.id),
+        'offerings',(SELECT count(*) FROM class_subjects s JOIN classes c ON c.id=s.class WHERE c.year=y.id)) AS doc
+        FROM years y WHERE ?1='' OR y.id=?1 ORDER BY y.id",&[year])?.iter().map(|row|serde_json::from_str(row).map_err(|_|Error::Storage)).collect()
+}
+pub(super) async fn install(
+    state: &State,
+    env: &Env,
+    key: Key,
+    expected: YearManifest,
+) -> Result<Response> {
+    use edaya_sqlite::partition::{Decision, Partition};
+    let Key::SchoolYear(id, year) = &key else {
+        return reply(Err(Error::Forbidden));
+    };
+    if &expected.year != year {
+        return reply(Err(Error::Forbidden));
+    }
+    let lease = access::get(state, env, Key::School(id.clone()), "school").await?;
+    transact(state, move |db| {
+        access::check(&db, &lease.ticket)?;
+        let actual = manifest(&db, &key)?;
+        if actual.as_slice() != std::slice::from_ref(&expected) {
+            return Err(Error::Storage);
+        }
+        let repo = Partition::open(&db, &key)?;
+        let digest = edaya_identity::services::crypto::sha(json!(expected).to_string());
+        let op = format!("provision/{digest}");
+        repo.prepare(&op, &digest, &Value::Null)?;
+        repo.decide(&op, &digest, Decision::Commit, &json!(expected))?;
+        Ok(Value::Null)
+    })
+    .await
 }

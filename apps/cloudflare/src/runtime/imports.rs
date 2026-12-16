@@ -4,7 +4,7 @@ use serde_json::json;
 async fn dispatch(env: &Env, req: &SchoolRequest) -> Result<Response> {
     let stub = env
         .durable_object("SCHOOLS")?
-        .get_by_name(req.school.as_str())?;
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     internal(stub, serde_json::to_string(req)?).await
 }
 async fn submit(env: &Env, mut req: SchoolRequest) -> Result<Response> {
@@ -80,12 +80,14 @@ pub(super) async fn handle(env: &Env, req: SchoolRequest) -> Result<Response> {
     headers.set("Vary", "Authorization")?;
     Ok(result.with_headers(headers))
 }
-pub(super) async fn advance(state: &State, id: &SchoolId) -> Result<bool> {
+pub(super) async fn advance(state: &State, env: &Env, id: &SchoolId) -> Result<bool> {
     for _ in 0..10 {
         let school = id.clone();
         let failure = Rc::new(RefCell::new(None));
         let marker = failure.clone();
-        let mut response = transact(state, move |db| {
+        let guard = Driver(state.storage().sql());
+        let mut response = access::guarded(state, env, move |db| {
+            marker.take();
             let store = Store::open(db, &school)?;
             let at = now();
             let issuer = edaya_school::services::onboarding::link::Issuer {
@@ -97,6 +99,13 @@ pub(super) async fn advance(state: &State, id: &SchoolId) -> Result<bool> {
             let more = app::advance(&store, &issuer, at, |attempt| {
                 marker.replace(Some(attempt));
             })?;
+            if more {
+                edaya_sqlite::partition::Partition::open(
+                    &guard,
+                    &Key::School(school.as_str().into()),
+                )?
+                .imported()?;
+            }
             Ok(Value::Bool(more))
         })
         .await?;
@@ -119,4 +128,32 @@ pub(super) async fn advance(state: &State, id: &SchoolId) -> Result<bool> {
         }
     }
     Ok(true)
+}
+
+pub(super) async fn cleanup(state: &State, env: &Env, school: &SchoolId) -> Result<()> {
+    let db = Driver(state.storage().sql());
+    let key = Key::School(school.as_str().into());
+    let manifest =
+        edaya_sqlite::partition::Partition::open(&db, &key).map_err(|_| dispatch::unavailable())?;
+    for _ in 0..8 {
+        let at = now().timestamp_millis();
+        let Some((batch, revision)) = manifest
+            .reclaim_import(at)
+            .map_err(|_| dispatch::unavailable())?
+        else {
+            break;
+        };
+        let path = format!("schools/{school}/imports/{batch}/{revision}");
+        files::delete(&env.bucket("FILES")?, &path).await?;
+        manifest
+            .reclaimed_import(&revision)
+            .map_err(|_| dispatch::unavailable())?;
+    }
+    if let Some(due) = manifest
+        .import_deadline()
+        .map_err(|_| dispatch::unavailable())?
+    {
+        wake_before(state, (due - now().timestamp_millis()).max(1)).await?;
+    }
+    Ok(())
 }

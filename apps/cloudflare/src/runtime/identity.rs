@@ -6,7 +6,10 @@ use edaya_identity::{
     services::{Call, Config, Output, Service, snapshot},
 };
 use edaya_school::ports::onboarding::Vault;
-use edaya_sqlite::identity::{IdentityStore, SCHEMA};
+use edaya_sqlite::identity::IdentityStore;
+mod coordinator;
+pub(super) use coordinator::reserve_contact;
+pub(super) mod owner;
 use serde_json::json;
 
 fn unavailable() -> worker::Error {
@@ -37,167 +40,39 @@ fn config(env: &Env) -> Result<Config> {
     })
 }
 #[durable_object]
-pub struct Identity {
+pub struct Account {
     state: State,
     env: Env,
     ready: bool,
-    verifier: Rc<RefCell<Option<(Value, Jwks)>>>,
 }
 
-fn authenticate<S: IdentityPort>(
-    svc: &Service<'_, S>,
-    raw: &str,
-    verifier: &RefCell<Option<(Value, Jwks)>>,
-) -> edaya_identity::domain::Result<Output> {
-    // Reload the public verifier when the sealed key changes, including
-    // after imports or rotations. A bearer cannot predate our signing key.
-    let sealed = svc.store.get("key", "signing")?.ok_or(REAUTH)?;
-    let mut cached = verifier.borrow_mut();
-    if cached.as_ref().is_none_or(|(key, _)| *key != sealed) {
-        let keys = serde_json::from_value(svc.jwks()?).map_err(|_| STORAGE)?;
-        *cached = Some((sealed, keys));
-    }
-    let (_, jwks) = cached.as_ref().ok_or(STORAGE)?;
-    let origin = &svc.config.origin;
-    let p = jwks
-        .verify(raw, origin, origin, svc.now / 1000)
-        .map_err(|_| REAUTH)?;
-    let payload = raw.split('.').nth(1).ok_or(REAUTH)?;
-    let claims: Value =
-        serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload).map_err(|_| REAUTH)?)
-            .map_err(|_| REAUTH)?;
-    let active = svc.run(&Call {
-        action: "check-session".into(),
-        body: claims,
-        ..Default::default()
-    })?;
-    Ok(Output {
-        body: json!({"principal":p,"email":active.body["email"]}),
-        ..Default::default()
-    })
-}
-
-impl DurableObject for Identity {
+impl DurableObject for Account {
     fn new(state: State, env: Env) -> Self {
-        let ready = Driver(state.storage().sql()).execute(SCHEMA, &[]).is_ok();
-        Self {
-            state,
-            env,
-            ready,
-            verifier: Rc::default(),
-        }
+        let ready = partition::init(&state, Owner::Account);
+        Self { state, env, ready }
     }
-    async fn fetch(&self, mut req: Request) -> Result<Response> {
-        if !self.ready || self.state.id().name().as_deref() != Some("identity") {
-            return reply(Err(Error::Storage));
+    async fn alarm(&self) -> Result<Response> {
+        partition::alarm(&self.state, &self.env).await?;
+        Response::empty()
+    }
+    async fn fetch(&self, req: Request) -> Result<Response> {
+        if !self.ready {
+            return reply(Err(Error::Forbidden));
         }
-        let c: Call = req.json().await?;
-        let cfg = config(&self.env)?;
-        #[cfg(feature = "local-fixtures")]
-        let (cfg, offset) = if self.env.service("TEST_TRANSPORT").is_ok() {
-            let controls: Value = providers::fixture(&self.env, "controls", &Value::Null)
-                .await?
-                .json()
-                .await?;
-            let mut cfg = cfg;
-            cfg.fixture_mfa_subjects = Some(serde_json::from_value(controls["subjects"].clone())?);
-            cfg.privileged_totp = controls["adminMfa"] == true;
-            (cfg, controls["offset"].as_i64().unwrap_or(0))
-        } else {
-            (cfg, 0)
-        };
-        #[cfg(not(feature = "local-fixtures"))]
-        let offset = 0;
-        let migration = var(&self.env, "EDAYA_ACCOUNT_IMPORT")
-            .ok()
-            .filter(|s| !s.is_empty());
-        let db = IdentityStore(Driver(self.state.storage().sql()));
-        let progress = db
-            .get("progress", snapshot::TARGET)
-            .map_err(|_| unavailable())?;
-        if let Some(p) = &progress
-            && migration.as_deref() != p["root"].as_str()
+        #[cfg(any(feature = "local-fixtures", feature = "staging-seed"))]
+        if req.method() == Method::Post
+            && req.url()?.as_str() == "https://edaya.internal/dispatch"
+            && partition::key(&self.state) == Some(Key::Account("fixture-runner".into()))
         {
-            return reply(Err(Error::Storage));
-        }
-        let mut batch = None;
-        if let Some(pin) = &migration {
-            if cfg.origin != "https://staging.api-rs.edayaplus.com"
-                || pin.len() != 64
-                || !pin.bytes().all(|c| c.is_ascii_hexdigit())
-            {
-                return reply(Err(Error::Storage));
-            }
-
-            if db
-                .get("snapshot", snapshot::TARGET)
-                .map_err(|_| unavailable())?
-                .as_ref()
-                != Some(&json!(pin))
-            {
-                if c.action != "maintenance"
-                    || (progress.is_none() && !db.empty().map_err(|_| unavailable())?)
-                {
-                    return reply(Err(Error::Storage));
+            let mut req = req;
+            return match call(&self.env, &req.json().await?).await {
+                Ok(out) => Response::from_json(&json!({"ok":out})),
+                Err(Fault(status, code)) => {
+                    Response::from_json(&json!({"error":code,"status":status}))
                 }
-                let expected = progress
-                    .as_ref()
-                    .and_then(|p| p["next"].as_str())
-                    .unwrap_or(pin.as_str());
-                let obj = self
-                    .env
-                    .bucket("FILES")?
-                    .get(format!("rust/migration/{expected}.sealed"))
-                    .execute()
-                    .await?
-                    .ok_or_else(unavailable)?;
-                if obj.size() > snapshot::LIMIT as u64 {
-                    return reply(Err(Error::Storage));
-                }
-                batch = Some(
-                    snapshot::read(
-                        &cfg,
-                        &obj.body().ok_or_else(unavailable)?.text().await?,
-                        expected,
-                    )
-                    .map_err(|_| unavailable())?,
-                );
-            }
+            };
         }
-        let verifier = self.verifier.clone();
-        transact(&self.state, move |db| {
-            let store = IdentityStore(db);
-            let svc = Service {
-                config: &cfg,
-                store: &store,
-                now: now().timestamp_millis() + offset,
-            };
-            if let (Some(data), Some(pin)) = (batch, migration) {
-                svc.import(&data, &pin, store.empty().map_err(|_| Error::Storage)?)
-                    .map_err(|_| Error::Storage)?;
-            }
-            if store
-                .get("progress", snapshot::TARGET)
-                .map_err(|_| Error::Storage)?
-                .is_some()
-            {
-                return Ok(json!({"ok":Output{body:json!([]),..Default::default()}}));
-            }
-            let result = match c.action.as_str() {
-                "maintenance" => store.clean(svc.now).map(|items| Output {
-                    body: json!(items),
-                    ..Default::default()
-                }),
-                "authenticate" => authenticate(&svc, &c.credential, &verifier),
-                _ => svc.run(&c),
-            };
-            match result {
-                Ok(output) => Ok(json!({"ok":output})),
-                Err(STORAGE) => Err(Error::Storage),
-                Err(Fault(status, code)) => Ok(json!({"status":status,"error":code})),
-            }
-        })
-        .await
+        partition::fetch(&self.state, &self.env, Owner::Account, req).await
     }
 }
 type Answer<T> = std::result::Result<T, Fault>;
@@ -209,23 +84,7 @@ fn command(action: &str, body: Value) -> Call {
     }
 }
 pub(super) async fn call(env: &Env, c: &Call) -> Answer<Output> {
-    let stub = env
-        .durable_object("IDENTITY_DB")
-        .and_then(|n| n.get_by_name("identity"))
-        .map_err(|_| STORAGE)?;
-    let mut res = internal(stub, serde_json::to_string(c).map_err(|_| STORAGE)?)
-        .await
-        .map_err(|_| STORAGE)?;
-    if res.status_code() != 200 {
-        return Err(STORAGE);
-    }
-    let mut v = res.json::<Value>().await.map_err(|_| STORAGE)?;
-    if let Some(code) = v["error"].as_str() {
-        // Only return failure names defined by our own private actor.
-        let code = edaya_identity::domain::error_code(code).ok_or(STORAGE)?;
-        return Err(Fault(v["status"].as_u64().unwrap_or(503) as u16, code));
-    }
-    serde_json::from_value(v["ok"].take()).map_err(|_| STORAGE)
+    coordinator::perform(env, c).await
 }
 async fn platform(env: &Env, path: &str, body: Value) -> Answer<Value> {
     let mut res = invitation::submit(env, path, body)
@@ -243,30 +102,13 @@ async fn teacher(env: &Env, scope: &Value, id: &Value) -> Answer<()> {
         assurance: domain::Assurance::Verified,
         teacher_scope: None,
     };
-    let lookup = PlatformRequest {
-        path: "internal-school-policy".into(),
-        method: "GET".into(),
-        body: json!(school),
-        principal: principal.clone(),
-    };
-    let mut res = internal(
-        env.durable_object("PLATFORM")
-            .and_then(|n| n.get_by_name("platform"))
-            .map_err(|_| STORAGE)?,
-        json!(lookup).to_string(),
-    )
-    .await
-    .map_err(|_| STORAGE)?;
-    if res.status_code() != 200 {
-        return Err(REAUTH);
-    }
     let stub = env
         .durable_object("SCHOOLS")
-        .and_then(|n| n.get_by_name(school.as_str()))
+        .and_then(|n| n.get_by_name(&Key::School(school.as_str().to_owned()).name()))
         .map_err(|_| STORAGE)?;
     let req = SchoolRequest {
         school,
-        policy: Some(res.json().await.map_err(|_| STORAGE)?),
+        policy: None,
         principal,
         method: "GET".into(),
         path: "internal-teacher-eligible".into(),
@@ -283,7 +125,11 @@ async fn teacher(env: &Env, scope: &Value, id: &Value) -> Answer<()> {
     }
     Ok(())
 }
-pub(super) async fn principal(env: &Env, raw: String) -> domain::Result<domain::Principal> {
+pub(super) async fn principal(
+    env: &Env,
+    raw: String,
+    local_teacher: bool,
+) -> domain::Result<domain::Principal> {
     let r = call(
         env,
         &Call {
@@ -303,6 +149,9 @@ pub(super) async fn principal(env: &Env, raw: String) -> domain::Result<domain::
     let p: domain::Principal =
         serde_json::from_value(r.body["principal"].clone()).map_err(|_| Error::Unauthorized)?;
     if let Some(scope) = &p.teacher_scope {
+        if local_teacher {
+            return Ok(p);
+        }
         teacher(env, &json!(scope), &json!(p.subject))
             .await
             .map_err(|_| Error::Unauthorized)?;
@@ -319,7 +168,7 @@ pub(super) async fn principal(env: &Env, raw: String) -> domain::Result<domain::
     }
     Ok(p)
 }
-async fn project(env: &Env, event: Value) -> Answer<()> {
+async fn push_projection(env: &Env, event: &Value) -> Answer<()> {
     let path = if event["id"].is_string() {
         "internal-project-revocation"
     } else {
@@ -342,7 +191,7 @@ async fn project(env: &Env, event: Value) -> Answer<()> {
     };
     let stub = env
         .durable_object("PLATFORM")
-        .and_then(|n| n.get_by_name("platform"))
+        .and_then(|n| n.get_by_name(&Key::Platform.name()))
         .map_err(|_| STORAGE)?;
     if internal(stub, json!(req).to_string())
         .await
@@ -352,6 +201,10 @@ async fn project(env: &Env, event: Value) -> Answer<()> {
     {
         return Err(STORAGE);
     }
+    Ok(())
+}
+async fn project(env: &Env, event: Value) -> Answer<()> {
+    push_projection(env, &event).await?;
     call(env, &command("ack", event)).await?;
     Ok(())
 }
@@ -682,15 +535,12 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
         teacher(env, &target, &subject).await?;
         c.teacher_eligible = true;
         c.body["checkedTarget"] = target;
-    } else if matches!(
-        action,
-        "session"
-            | "access-token"
-            | "security"
-            | "totp/disable"
-            | "notification-language"
-            | "notification-language/select"
-    ) {
+    } else if (check_policy && matches!(action, "session" | "access-token"))
+        || matches!(
+            action,
+            "security" | "totp/disable" | "notification-language" | "notification-language/select"
+        )
+    {
         c.action = "context".into();
         let ctx = call(env, &c).await?.body;
         subject = ctx["subject"].clone();

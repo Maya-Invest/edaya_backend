@@ -13,10 +13,12 @@ pub struct Platform {
 
 impl DurableObject for Platform {
     fn new(state: State, _env: Env) -> Self {
-        let db = Driver(state.storage().sql());
-        let schema_ready = db.execute(edaya_sqlite::platform::SCHEMA, &[]).is_ok();
+        let schema_ready = partition::init(&state, Owner::Platform);
         #[cfg(feature = "staging-seed")]
-        let schema_ready = schema_ready && db.execute(edaya_sqlite::demo::MARKERS, &[]).is_ok();
+        let schema_ready = schema_ready
+            && Driver(state.storage().sql())
+                .execute(edaya_sqlite::demo::MARKERS, &[])
+                .is_ok();
         Self {
             state,
             schema_ready,
@@ -29,16 +31,19 @@ impl DurableObject for Platform {
         if !self.schema_ready {
             return reply(Err(Error::Storage));
         }
-        if self.state.id().name().as_deref() != Some("platform") {
+        if self.state.id().name().as_deref() != Some(Key::Platform.name().as_str()) {
             return reply(Err(Error::Forbidden));
+        }
+        if req.path() == partition::PATH {
+            return partition::fetch(&self.state, &self.env, Owner::Platform, req).await;
+        }
+        if req.path() == dispatch::DEFER {
+            return dispatch::defer(&self.state, req).await;
         }
         if req.path() == dispatch::QUARANTINE {
             return dispatch::quarantine(&self.state, req).await;
         }
-        if matches!(
-            req.path().as_str(),
-            dispatch::CLAIM | dispatch::SLOT | dispatch::RECOVER
-        ) {
+        if matches!(req.path().as_str(), dispatch::CLAIM | dispatch::RECOVER) {
             return dispatch::platform(self, req).await;
         }
         #[cfg(feature = "staging-seed")]
@@ -100,15 +105,18 @@ impl DurableObject for Platform {
         let language_sync = input.path == "internal-language-copy";
         let privileges =
             (input.path == "internal-account-privileges").then(|| input.principal.clone());
-        let mut response = transact(&self.state, move |db| {
+        let input = serde_json::to_value(input)?;
+        let mut response = access::guarded(&self.state, &self.env, move |db| {
+            let input: PlatformRequest =
+                serde_json::from_value(input.clone()).map_err(|_| Error::Storage)?;
             #[cfg(feature = "local-fixtures")]
-            if let Some(raw) = fixtures
+            if let Some(raw) = fixtures.as_deref()
                 && db
                     .documents("SELECT doc FROM system_settings", &[])?
                     .is_empty()
             {
                 let seed: edaya_sqlite::platform::InitialPlatform =
-                    serde_json::from_str(&raw).map_err(|_| Error::Storage)?;
+                    serde_json::from_str(raw).map_err(|_| Error::Storage)?;
                 seed.initialize(&db)?;
             }
             edaya_sqlite::platform::bootstrap(&db, bootstrap.as_deref(), now())?;
@@ -194,29 +202,6 @@ impl DurableObject for Platform {
                 )?;
                 return serde_json::to_value(check).map_err(|_| Error::Storage);
             }
-            if input.path == "internal-notification-policy" {
-                let account: domain::notifications::messaging::Account =
-                    serde_json::from_value(input.body).map_err(|_| Error::Storage)?;
-                if account.subject_id != input.principal.subject {
-                    return Err(Error::Forbidden);
-                }
-                let policy = edaya_platform::services::capabilities(&repo, &account.school_id)?;
-                let prefs = edaya_school::ports::notifications::Messaging::preferences(
-                    repo.messaging(),
-                    &account,
-                )?;
-                return serde_json::to_value((policy, prefs)).map_err(|_| Error::Storage);
-            }
-            if input.path == "internal-preferences" {
-                let op = serde_json::from_value(input.body).map_err(|_| Error::Storage)?;
-                let outcome = edaya_school::services::notifications::messaging::run(
-                    repo.messaging(),
-                    &input.principal.subject,
-                    op,
-                    now(),
-                )?;
-                return serde_json::to_value(outcome).map_err(|_| Error::Storage);
-            }
             if input.path == "internal-teacher-codes" {
                 return Ok(Value::Bool(
                     edaya_platform::ports::Policies::settings(&repo)?
@@ -296,6 +281,9 @@ impl DurableObject for Platform {
         Ok(response)
     }
     async fn alarm(&self) -> Result<Response> {
+        if !partition::alarm(&self.state, &self.env).await? {
+            return Response::empty();
+        }
         dispatch::signal(&self.env, &self.state, None).await?;
         if projection::languages(self).await.is_err() {
             wake_before(&self.state, 30000).await?;

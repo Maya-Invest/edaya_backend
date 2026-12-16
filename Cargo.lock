@@ -376,6 +376,7 @@ dependencies = [
  "edaya-kernel",
  "edaya-platform",
  "edaya-school",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -414,6 +415,7 @@ name = "edaya-tests"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "edaya-cloudflare",
  "edaya-http",
  "edaya-identity",
  "edaya-platform",

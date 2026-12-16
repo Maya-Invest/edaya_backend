@@ -5,6 +5,8 @@
 mod generated;
 #[path = "sql_plans/inventory.rs"]
 mod inventory;
+#[path = "sql_plans/projections.rs"]
+mod projections;
 #[path = "sql_plans/review.rs"]
 mod review;
 #[path = "sql_plans/templates.rs"]
@@ -70,7 +72,15 @@ fn production_queries_use_reviewed_plans() {
     let school = Plans::new(SCHEMA);
     let platform = Plans::new(platform::SCHEMA);
     let identity = Plans::new(identity::SCHEMA);
+    use edaya_sqlite::partition::Owner;
+    school.db.execute_batch(Owner::School.schema()).unwrap();
+    platform
+        .db
+        .execute_batch(Owner::DeliveryLimiter.schema())
+        .unwrap();
+    identity.db.execute_batch(Owner::Account.schema()).unwrap();
     templates::collect(&source, &school, &platform, &identity);
+    projections::collect(&school).unwrap();
     generated::run(&school, &platform).unwrap();
     let mut report: Box<dyn Write> = match std::env::var_os("EDAYA_SQL_PLAN_REPORT") {
         Some(path) => Box::new(std::io::BufWriter::new(
