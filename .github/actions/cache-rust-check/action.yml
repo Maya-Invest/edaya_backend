@@ -1,0 +1,22 @@
+name: Cache compiled Rust checks
+description: Reuse Cargo debug artifacts for one check on matching runners and toolchains.
+inputs:
+  stage:
+    description: Separate Unit, workspace Clippy and WebAssembly Clippy builds.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Keep debug caches small
+      shell: bash
+      run: |
+        echo 'CARGO_INCREMENTAL=0' >> "$GITHUB_ENV"
+        echo 'CARGO_PROFILE_DEV_DEBUG=0' >> "$GITHUB_ENV"
+    - name: Restore compiled Cargo artifacts
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: |
+          target/debug
+          target/wasm32-unknown-unknown/debug
+        # setup pins Rust. Cargo checks local source freshness after restore.
+        key: rust-check-${{ runner.os }}-${{ runner.arch }}-${{ inputs.stage }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', '.cargo/config.toml', '.github/actions/setup/action.yml', '.github/actions/cache-rust-check/action.yml') }}

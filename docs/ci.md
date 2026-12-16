@@ -5,7 +5,7 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 
 | GitHub event | Work performed |
 | --- | --- |
-| Push to `dev` or another non-release branch | Run quality and unit checks in parallel. |
+| Push to `dev` or another non-release branch | Run workspace Clippy, WebAssembly Clippy and unit tests in parallel. |
 | PR into `staging` or `main` | Run quality, units, the target build, three integration groups and full validation. |
 | Manual `pr_validation` | Select staging or production and optionally a source revision. Stops after full validation. |
 | Push to `staging` | Qualify the commit, check migrations and release `edaya-staging-rs`. |
@@ -16,6 +16,27 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 Use `qualification / Full validation` as the required check on release PRs.
 Newer development pushes and PR runs cancel superseded checks. Deployments are
 serialized per environment. Staging maintenance uses the same lock as staging releases.
+
+## Parallel checks and compiled caches
+
+After preparation, three Blacksmith runners check the same commit. The
+`quality-native` job checks contracts, release configurations, formatting,
+workflows and workspace Clippy. The `quality-wasm` job runs Clippy with all
+features for the Worker and Durable Object adapter. The `unit` job tests
+libraries, documentation and binaries. Qualification requires a successful
+receipt from each job.
+
+The [compiled cache action](../.github/actions/cache-rust-check/action.yml)
+keeps separate Cargo debug outputs for each job, OS and architecture. Changes
+to Cargo manifests, the lockfile, Cargo configuration, pinned toolchain setup
+or cache action invalidate the key. Cargo checks source freshness on every
+run. These checks disable incremental compilation and debug symbols to keep
+archives small. Release builds and deployment evidence stay outside the cache.
+
+In each job log, look for `Cache restored from key: rust-check-` to confirm
+a compiled cache hit. The `deps-native` cache holds downloaded dependencies.
+When a manual run selects a different commit, CI uses that revision's combined
+`quality` command and skips the compiled cache for compatibility.
 
 ## Run locally
 
@@ -33,7 +54,8 @@ cargo xtask ci migration
 
 Use `CI_TARGET=production` to test the production package. Both commands run
 locally and perform dry runs only. GitHub also runs checksum-pinned actionlint.
-The individual commands are `quality`, `unit`, `build`, `integration-services`,
+`cargo xtask ci quality` runs both quality stages locally. The individual
+commands are `quality-native`, `quality-wasm`, `unit`, `build`, `integration-services`,
 `integration-adapters-http`, `integration-seed-native` and `finalize`. The
 integration commands require a build for the same commit and environment.
 

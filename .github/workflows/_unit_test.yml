@@ -26,6 +26,11 @@ jobs:
         with:
           source_sha: ${{ inputs.source_ref }}
           mode: native
+      - name: Cache compiled Rust artifacts
+        if: inputs.source_ref == github.sha
+        uses: ./.github/actions/cache-rust-check
+        with:
+          stage: unit
       - name: Run Unit tests
         env:
           STAGE: unit
