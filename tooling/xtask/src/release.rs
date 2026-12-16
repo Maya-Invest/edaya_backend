@@ -269,10 +269,9 @@ pub fn dry(target: &str) -> Result<()> {
 pub fn build(target: &str) -> Result<()> {
     let cfg = config(target)?;
     let out = tempfile::tempdir()?;
-    execute(
+    run_worker_build(
         // Wrangler runs its custom build in the process working directory.
         Command::new(env::current_dir()?.join(WRANGLER))
-            .current_dir(APP)
             .args([
                 "deploy",
                 "--dry-run",
@@ -455,10 +454,17 @@ mod tests {
             "EDAYA_FIXTURES",
             "TEST_TRANSPORT",
             "https://fixture.internal/",
+            "../edaya_backend/src/index.ts",
         ] {
             fs::write(&wasm, format!("\0asm{leak}"))?;
             assert!(modules(root, "staging").is_err());
         }
+        fs::write(&wasm, b"\0asm")?;
+        fs::write(
+            &path,
+            format!("{module} import '../edaya_backend/src/index.ts';"),
+        )?;
+        assert!(modules(root, "production").is_err());
         fs::write(&path, "import source mod from '../worker.wasm';")?;
         assert!(modules(root, "production").is_err());
         Ok(())

@@ -95,9 +95,29 @@ fn response(result: Result<ureq::Response, ureq::Error>) -> Result<ureq::Respons
         Err(e) => Err(e.into()),
     }
 }
+fn run_worker_build(cmd: &mut Command) -> Result<()> {
+    // Rust embeds source locations in Wasm. Keep the checkout name out of the
+    // module without exempting any paths from the legacy backend check.
+    // Use the same flags for fixtures and releases so Cargo can reuse dependencies.
+    let mut flags = env::var_os("CARGO_ENCODED_RUSTFLAGS").unwrap_or_else(|| {
+        env::var("RUSTFLAGS")
+            .unwrap_or_default()
+            .split_ascii_whitespace()
+            .collect::<Vec<_>>()
+            .join("\x1f")
+            .into()
+    });
+    if !flags.is_empty() {
+        flags.push("\x1f");
+    }
+    flags.push("--remap-path-prefix=");
+    flags.push(env::current_dir()?);
+    flags.push("=.");
+    execute(cmd.current_dir(APP).env("CARGO_ENCODED_RUSTFLAGS", flags))
+}
 fn build(target: &str) -> Result<()> {
     match target {
-        "fixtures" => execute(Command::new("worker-build").current_dir(APP).args([
+        "fixtures" => run_worker_build(Command::new("worker-build").args([
             "--release",
             "--no-opt",
             "--out-dir",
