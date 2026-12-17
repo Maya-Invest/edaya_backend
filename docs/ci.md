@@ -19,7 +19,7 @@ serialized per environment. Staging maintenance uses the same lock as staging re
 
 ## Parallel checks and compiled caches
 
-After preparation, three Blacksmith runners check the same commit. The
+After preparation, three GitHub-hosted runners check the same commit. The
 `quality-native` job checks contracts, release configurations, formatting,
 workflows and workspace Clippy. The `quality-wasm` job runs Clippy with all
 features for the Worker and Durable Object adapter. The `unit` job tests
