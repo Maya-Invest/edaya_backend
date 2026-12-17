@@ -1,0 +1,8 @@
+{
+  "requestId": "parity-batch",
+  "templateKey": "schooling-certificate.v1",
+  "items": [
+    {"requestId":"parity-missing","sourceId":"not-enrolled"},
+    {"requestId":"parity-valid","sourceId":"e1","id":"untrusted"}
+  ]
+}

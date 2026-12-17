@@ -1,0 +1,22 @@
+owner	commands	transaction and recovery
+onboarding::create and complete	admission provision release-school publish-school wizard-completed	Reserve then provision then publish using the original IDs
+access::administer and privilege checks	account-candidates account-linked account-privileges school-privileges finish-inspection finish-operator bootstrap-verified	Recheck authority and apply operator receipts
+access::inspect	school-manager school-support support-view finish-support	Recheck scope and commit audit before releasing data
+identity::claims and invitations::ownership	claim-accept claim-contact claim-review owner-apply ownership transfer-resume	Apply decision and resume transfer using the same command
+invitations::inbox and delivery::send_profile	profile-accept profile-claim profile-complete profile-contact profile-list profile-mail profile-review	Recheck contact and invitation revision in school
+delivery::send_administration	mail-claim mail-complete	Match invitation version and idempotency key
+projections::drain and invitation index	publish-invites locate-invites queued-invites	Acknowledge after platform upsert
+projections::drain and identity::maintain	project-revocation language-copy school-changes operation-retry	Replay the unacknowledged cursor
+Platform policies and access::quick_code	school-policy school-preferences teacher-codes teacher-eligible	Read current settings and teacher eligibility
+messaging::execute and School notifications	messaging-scope preview-context	Scope account and contact data before dispatch
+imports::submit	import-authorization import-parsed	Authorize before staging and save by revision
+School documents and files::copy	file-copy file-reserve file-transfer	Authorize the key and reserve a distinct copy
+Cloudflare partition leases	partition.Invalidate partition.Drain partition.Subscribe partition.Fence partition.Release partition.Check	Revalidate the reader epoch before a write
+Cloudflare routing and timetable::generate	partition.Prime partition.Manifest partition.Resolve partition.Execute partition.CommitTimetable partition.ReserveSchedule	Check initialized owner and current scheduling revision
+Cloudflare projections	partition.Publish partition.Receive partition.View	Resume delivery using versioned streams
+access::discover and messaging::execute	partition.Candidates partition.Messaging partition.Preferences	Require live membership and verified contacts
+jobs::wake_billing and delivery quota	partition.WakeBilling partition.Quota	Acknowledge captured token and pace each provider attempt
+Identity transaction protocol	partition.Identity identity.Read identity.Session identity.SessionRows identity.Write identity.Stage identity.Finish	Replay prepared patches and commit proof failures
+delivery workflow and queue adapter	queue.claim queue.finish queue.defer queue.recover queue.quarantine	Claim before provider I/O and record the attempt before ack
+Scheduled recovery	scheduled	Resume identity projections and ownership then recover mail
+Platform and School jobs and host alarms	alarm.Platform alarm.School alarm.Account alarm.Identifier alarm.SchoolYear alarm.SchoolFinance alarm.SchoolNotifications alarm.SchoolAnalytics alarm.Conversation alarm.DeliveryLimiter	Repair leases and drain each applicable owner job

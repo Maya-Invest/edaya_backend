@@ -1,0 +1,34 @@
+{
+  "schoolId": "2509ca50-6bd8-473e-8803-98ec1aaedbd0",
+  "requestId": "fc03c653-fd66-40ea-b9fa-67d41a66bbd7",
+  "school": {
+    "name": "Replay",
+    "city": "Abidjan",
+    "timeZone": "Africa/Abidjan",
+    "country": "CI",
+    "academicYearLabel": "2026-2027",
+    "academicYearStart": "2026-09-01",
+    "academicYearEnd": "2027-07-03",
+    "periodType": "trimester",
+    "periods": [
+      {
+        "label": "T1",
+        "start": "2026-09-01",
+        "end": "2026-12-19"
+      }
+    ]
+  },
+  "structure": {
+    "templates": [
+      "ci-college"
+    ],
+    "levels": [
+      {
+        "gradeLevelId": "ci-college:4EME",
+        "classCount": 2,
+        "capacity": 30
+      }
+    ]
+  },
+  "invites": []
+}

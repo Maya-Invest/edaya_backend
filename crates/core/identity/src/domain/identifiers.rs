@@ -33,9 +33,7 @@ pub(crate) fn normalize(kind: &str, value: &str) -> Result<String> {
         }
         "phone"
             if v.len() == 14
-                && ["+22501", "+22505", "+22507"]
-                    .iter()
-                    .any(|p| v.starts_with(p))
+                && PHONE_PREFIXES.iter().any(|p| v.starts_with(p))
                 && v[1..].bytes().all(|b| b.is_ascii_digit()) =>
         {
             Ok(v)
@@ -44,3 +42,5 @@ pub(crate) fn normalize(kind: &str, value: &str) -> Result<String> {
         _ => Err(bad("invalid_identifier")),
     }
 }
+
+pub const PHONE_PREFIXES: [&str; 3] = ["+22501", "+22505", "+22507"];

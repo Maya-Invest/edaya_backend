@@ -1,19 +1,21 @@
 use super::*;
 
-fn billing_tick(db: &mut Connection) -> Result<bool> {
-    let tx = db.transaction().unwrap();
-    let repo = Store::open(Native(&tx), &SchoolId::new("eden")?)?;
-    let more =
-        edaya_school::services::finance::advance(&repo, "2026-09-01T08:31:00Z".parse().unwrap())?;
-    tx.commit().unwrap();
-    Ok(more)
+fn billing_tick(db: &mut Database) -> Result<bool> {
+    edaya_foundation::atomic(db, |tx| {
+        let repo = Store::open(FixtureSql(tx), &SchoolId::new("eden")?)?;
+        let more = edaya_school::services::finance::advance(
+            &repo,
+            "2026-09-01T08:31:00Z".parse().unwrap(),
+        )?;
+        Ok(more)
+    })
 }
 
 fn receipt_cmd(id: &str) -> Value {
     json!({"id":id,"method":"cash","amount":400,"studentId":"s1","academicYearId":"y1","paymentDate":"2026-09-01","allocation":{"mode":"fifo"}})
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn fee_short_name_changes_are_normalized_and_preserved_when_omitted() {
     let mut db = fee_school(false);
     let command = "commands/update-catalog-service";
@@ -32,7 +34,7 @@ fn fee_short_name_changes_are_normalized_and_preserved_when_omitted() {
     assert_eq!(renamed["shortName"], "Lab kit");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
     let mut db = fee_school(false);
     db.execute_batch("CREATE TRIGGER stop_receipt BEFORE INSERT ON command_audit WHEN new.action='recordPayment' BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
@@ -84,7 +86,7 @@ fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
     assert_eq!(post(&mut db, command, pay), Err(Error::Forbidden))
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn finance_rejects_duplicate_targets_and_other_students_allocations() {
     let mut db = fee_school(false);
     let mut pay = receipt_cmd("r");
@@ -133,7 +135,7 @@ fn finance_rejects_duplicate_targets_and_other_students_allocations() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn finance_automatic_billing_recovers_and_skips_duplicate_candidates() {
     use edaya_school::{ports::finance::Finance, services::finance};
     let mut db = fee_school(true);
@@ -142,7 +144,7 @@ fn finance_automatic_billing_recovers_and_skips_duplicate_candidates() {
     assert_eq!(billing_tick(&mut db), Err(Error::Storage));
     assert_eq!(count_rows(&db, "fee_enrollments"), 0);
     db.execute_batch("DROP TRIGGER stop_fee").unwrap();
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     let run = repo.next_run().unwrap().unwrap();
     finance::mark_failed(&repo, &run.id, "2026-09-01T08:31:00Z".parse().unwrap()).unwrap();
     let retry = json!({"requestId":"retry","runId":run.id});
@@ -167,7 +169,7 @@ fn finance_automatic_billing_recovers_and_skips_duplicate_candidates() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn placement_status_change_and_automatic_fee_are_atomic_and_idempotent() {
     let mut db = school();
     db.execute_batch(
@@ -223,7 +225,7 @@ fn placement_status_change_and_automatic_fee_are_atomic_and_idempotent() {
     assert_eq!(count_rows(&db, "fee_charges"), 1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn charge_documents_before_first_receipt_require_canonical_source_and_permission() {
     let mut db = fee_school(false);
     let submit = "commands/request-document-issuance";
@@ -264,7 +266,7 @@ fn charge_documents_before_first_receipt_require_canonical_source_and_permission
     assert_eq!(count_rows(&db, "fee_entries"), 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn receipt_frozen_before_reversal_cannot_be_published_afterwards() {
     use edaya_school::{
         ports::documents::Documents,
@@ -282,7 +284,7 @@ fn receipt_frozen_before_reversal_cannot_be_published_afterwards() {
     .unwrap();
     let now = "2026-09-01T08:31:00Z".parse().unwrap();
     let school = SchoolId::new("eden").unwrap();
-    let work = claim(&Store::open(Native(&db), &school).unwrap(), now)
+    let work = claim(&Store::open(FixtureSql(&db), &school).unwrap(), now)
         .unwrap()
         .unwrap();
     let id: String = db
@@ -294,7 +296,7 @@ fn receipt_frozen_before_reversal_cannot_be_published_afterwards() {
         json!({"paymentId":"cash","reverseAllocationIds":[id]}),
     )
     .unwrap();
-    let repo = Store::open(Native(&db), &school).unwrap();
+    let repo = Store::open(FixtureSql(&db), &school).unwrap();
     let mut file = work.file.clone();
     file.size_bytes = 256;
     file.checksum = Some("a".repeat(64));
@@ -308,4 +310,38 @@ fn receipt_frozen_before_reversal_cannot_be_published_afterwards() {
     assert!(failed.projection.artifact_attachment_id.is_none());
     let replay = post(&mut db, "commands/request-document-issuance", command).unwrap();
     assert_eq!(replay["status"], "failed");
+}
+
+#[edaya_foundation::scenario]
+fn owner_job_records_only_the_rolled_back_billing_run_then_drains_the_retry() -> Result<()> {
+    use edaya_application::jobs::OwnerJob;
+    use edaya_school::ports::finance::Finance;
+    let mut db = fee_school(true);
+    let at = "2026-09-01T08:31:00Z".parse().unwrap();
+    let run = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?
+        .next_run()?
+        .unwrap();
+    db.execute_batch("CREATE TRIGGER stop_fee BEFORE INSERT ON fee_charges BEGIN SELECT RAISE(ABORT,'stop');END;").unwrap();
+    assert_eq!(run_job(&db, OwnerJob::Finance, at)?, Some(1000));
+    assert_eq!(count_rows(&db, "fee_enrollments"), 0);
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.status'='failed'"),
+        1
+    );
+    db.execute_batch("DROP TRIGGER stop_fee").unwrap();
+    let ack = post(
+        &mut db,
+        "commands/retry-auto-billing",
+        json!({"requestId":"retry","runId":run.id}),
+    )?;
+    assert_eq!(ack["id"], run.id);
+    assert_eq!(run_job(&db, OwnerJob::Finance, at)?, Some(1000));
+    assert_eq!(run_job(&db, OwnerJob::Finance, at)?, None);
+    assert_eq!(run_job(&db, OwnerJob::Finance, at)?, None);
+    assert_eq!(count_rows(&db, "fee_charges"), 1);
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.status'='completed'"),
+        2
+    );
+    Ok(())
 }

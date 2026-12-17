@@ -191,8 +191,7 @@ pub(super) async fn execute(
         .await;
     }
     let write = !matches!(target, Key::SchoolAnalytics(_))
-        && req.method != "GET"
-        && !req.path.starts_with("/core/queries/")
+        && !req.operation().query
         && (!solve || commit.is_some());
     if write {
         wake_before(state, 1000).await?
@@ -216,16 +215,6 @@ pub(super) async fn execute(
         } else {
             repo
         };
-        if let Some(scope) = &req.principal.teacher_scope
-            && !edaya_school::services::access::quick_code::eligible(
-                &repo,
-                req.policy.as_deref().ok_or(Error::Forbidden)?,
-                scope,
-                &req.principal.subject,
-            )?
-        {
-            return Err(Error::Unauthorized);
-        }
         if write {
             Partition::open(&guard, &target)?.start_changes()?;
         }

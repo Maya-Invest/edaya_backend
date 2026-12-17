@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 pub struct Config {
+    pub crypto: &'static dyn crate::ports::Crypto,
     pub origin: String,
     pub secret: String,
     pub keys: BTreeMap<String, String>,

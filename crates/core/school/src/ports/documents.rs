@@ -14,6 +14,7 @@ use crate::{
 pub trait Documents:
     Files + crate::ports::reporting::Reports + crate::ports::finance::Finance
 {
+    fn has_render_lease(&self) -> Result<bool>;
     fn feedback_status(&self, id: &str, state: &str) -> Result<bool>;
     fn document_labels(&self) -> &'static Catalog;
     fn document_version(&self, data: &serde_json::Value) -> Result<String>;

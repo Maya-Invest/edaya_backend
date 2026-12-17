@@ -1,4 +1,4 @@
-use crate::{request::body, response::render, shared::serialization::rows};
+use crate::{request::body, response::render};
 use edaya_school::{
     domain::{Error, Result, YearId},
     ports::{academics::TeachingReads, read_models::StaffCatalog},
@@ -13,31 +13,12 @@ pub(in crate::handlers) fn render_assignments(
     repo: &impl TeachingReads,
     items: Vec<edaya_school::domain::academics::teaching::Assignment>,
 ) -> Result<Vec<Value>> {
-    use edaya_school::domain::academics::teaching::Teaching;
-    let offerings = items
-        .iter()
-        .filter_map(|a| match &a.teaching {
-            Teaching::Subject { class_subject_id } => Some(class_subject_id.clone()),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    if offerings.is_empty() {
-        return rows(items);
-    }
-    let classes = repo
-        .teacher_offerings(&offerings)?
+    teaching::assignment_classes(repo, items)?
         .into_iter()
-        .map(|o| (o.offering, (o.year, o.class)))
-        .collect::<std::collections::HashMap<_, _>>();
-    items
-        .iter()
-        .map(|a| {
-            let mut row = render(a)?;
-            if let Teaching::Subject { class_subject_id } = &a.teaching
-                && let Some((year, class)) = classes.get(class_subject_id)
-                && year == &a.academic_year_id
-            {
-                row["classGroupId"] = json!(class);
+        .map(|(assignment, class)| {
+            let mut row = render(assignment)?;
+            if let Some(id) = class {
+                row["classGroupId"] = json!(id);
             }
             Ok(row)
         })

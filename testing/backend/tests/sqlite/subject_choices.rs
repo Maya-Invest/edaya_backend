@@ -4,7 +4,7 @@ fn language_course() -> Value {
     json!({"id":"french","academicYearId":"y1","gradeLevelId":"g0","name":"French","categoryId":"languages","classSubjectIdsByClassGroupId":{"a":"french-a"}})
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn roundtrip_curriculum_copies_do_not_overwrite_grading_policy() {
     let mut db = curriculum_school();
     let mut subject = post(&mut db, "commands/configure-subject", language_course()).unwrap();
@@ -29,7 +29,7 @@ fn roundtrip_curriculum_copies_do_not_overwrite_grading_policy() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn new_compulsory_subject_includes_existing_students_and_rolls_back_failed_mirrors() {
     let mut db = curriculum_school();
     let cmd = "commands/configure-subject";
@@ -100,7 +100,7 @@ fn new_compulsory_subject_includes_existing_students_and_rolls_back_failed_mirro
     assert_eq!(count_rows(&db, "class_subjects WHERE id='french-a'"), 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn disabling_a_subject_respects_future_assessments_and_protected_sessions() {
     let mut db = curriculum_school();
     post(&mut db, "commands/configure-subject", language_course()).unwrap();

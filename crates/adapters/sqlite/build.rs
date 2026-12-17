@@ -38,6 +38,13 @@ fn identifier(text: &str) -> &str {
 
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    // The upload manifest is local recovery state in both storage layouts.
+    const UPLOADS: &str = "CREATE TABLE IF NOT EXISTS object_uploads(revision TEXT PRIMARY KEY,batch TEXT NOT NULL,due INTEGER NOT NULL,removing INTEGER NOT NULL DEFAULT 0);CREATE INDEX IF NOT EXISTS uploads_due ON object_uploads(due);\n";
+    fs::write(
+        out.join("native_school.sql"),
+        format!("{}{UPLOADS}", school::SCHEMA),
+    )
+    .unwrap();
     let mut tables = BTreeMap::new();
     let mut inputs = Vec::new();
     for (store, schema) in [
@@ -203,6 +210,13 @@ fn main() {
                 _ => "substr(target,4) LIKE '{\"schoolAnalytics\":%'",
             };
             for action in ["INSERT", "UPDATE", "DELETE"] {
+                // Discipline edits, takeovers and follow-ups originate at School.
+                // Use a separate trigger so existing databases gain the watch too.
+                if name == "teacher_workflow_states" {
+                    let row = if action == "DELETE" { "OLD" } else { "NEW" };
+                    watched.push_str(&format!(r#"CREATE TRIGGER IF NOT EXISTS watch_discipline_{action} AFTER {action} ON teacher_workflow_states WHEN {row}.workflow='discipline' AND NOT EXISTS(SELECT 1 FROM object_applying) BEGIN UPDATE object_subscriptions SET dirty=1 WHERE scope='school' AND substr(target,4) LIKE '{{"schoolYear":%'; END;
+"#));
+                }
                 watched.push_str(&format!("CREATE TRIGGER IF NOT EXISTS watch_{name}_{action} AFTER {action} ON {name} BEGIN INSERT INTO object_versions(resource,revision) VALUES('{name}',1) ON CONFLICT(resource) DO UPDATE SET revision=revision+1; UPDATE object_subscriptions SET dirty=1 WHERE scope='school' AND target NOT IN (SELECT source FROM object_applying) AND ({consumers}); END;\n"));
             }
         }
@@ -326,7 +340,7 @@ fn main() {
                 }
             }
             fs::write(out.join("school_projections.sql"), projections).unwrap();
-            schema.push_str("CREATE TABLE IF NOT EXISTS object_uploads(revision TEXT PRIMARY KEY,batch TEXT NOT NULL,due INTEGER NOT NULL,removing INTEGER NOT NULL DEFAULT 0);CREATE INDEX IF NOT EXISTS uploads_due ON object_uploads(due);\n");
+            schema.push_str(UPLOADS);
         }
         if owner == "DeliveryLimiter" {
             schema.push_str("CREATE TABLE IF NOT EXISTS quota_attempts(attempt TEXT PRIMARY KEY,starts INTEGER NOT NULL);CREATE INDEX IF NOT EXISTS quota_time ON quota_attempts(starts);");

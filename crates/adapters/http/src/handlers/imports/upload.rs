@@ -38,15 +38,19 @@ struct ParsedFile {
     revision_id: String,
 }
 
-pub(super) fn authorize(repo: &impl Imports, a: &Actor, input: Value) -> Result<Value> {
+pub(super) fn authorize(
+    repo: &impl Imports,
+    a: &Actor,
+    input: Value,
+    at: Instant,
+) -> Result<Value> {
     let input: Upload = body(input)?;
-    app::authorize(repo, a, &input)?;
-    Ok(Value::String(repo.import_id()))
+    render(app::authorize_upload(repo, a, &input, at)?)
 }
 
 pub(super) fn submit(repo: &impl Imports, a: &Actor, input: Value, at: Instant) -> Result<Value> {
     let file: ParsedFile = body(input)?;
-    render(app::submit(
+    render(app::commit_upload(
         repo,
         a,
         file.input,

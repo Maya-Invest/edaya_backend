@@ -3,7 +3,7 @@
 
 use edaya_identity::services::{
     Config,
-    crypto::{sha, token},
+    crypto::sha,
     snapshot::{self, Row},
 };
 use serde_json::{Value, json};
@@ -41,8 +41,9 @@ fn execute() -> Result<(), ()> {
         return Err(());
     }
     let mut config = Config {
+        crypto: &edaya_crypto::Ring,
         origin: "https://staging.api-rs.edayaplus.com".into(),
-        secret: token().map_err(|_| ())?,
+        secret: edaya_crypto::token().map_err(|_| ())?,
         #[cfg(feature = "local-fixtures")]
         fixture_mfa_subjects: None,
         registration: false,

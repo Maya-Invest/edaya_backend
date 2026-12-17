@@ -1,10 +1,10 @@
 use super::*;
 
-fn record_incident(db: &mut Connection, id: &str) -> Value {
+fn record_incident(db: &mut Database, id: &str) -> Value {
     teacher_request(db,"POST","commands/record-incident",json!({"id":id,"schoolId":"eden","classGroupId":"a","lessonSessionId":"lesson-1","title":"Incident","description":"Details","date":"2026-11-10T09:15:00Z","kind":"major_infraction"})).unwrap()
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn logbook_receipt_rolls_back_with_progress_and_replay_rechecks_subject_assignment() {
     let mut db = school();
     let grant = json!({"permission":"ACADEMIC_PROGRAM_MANAGE","source":"manual","scopes":[{"kind":"school"}]});
@@ -44,7 +44,7 @@ fn logbook_receipt_rolls_back_with_progress_and_replay_rechecks_subject_assignme
             0
         );
     }
-    let link = |db: &mut Connection| {
+    let link = |db: &mut Database| {
         request(
             db,
             "GET",
@@ -90,13 +90,13 @@ fn logbook_receipt_rolls_back_with_progress_and_replay_rechecks_subject_assignme
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn teacher_pages_bind_teacher_offering_and_view_and_break_time_ties() {
     let mut db = school();
     for index in 0..33 {
         db.execute("INSERT INTO lessons(doc) SELECT json_set(doc,'$.id',?1,'$.sessionNote',?2) FROM lessons WHERE id='lesson-1'",[format!("repeat-{index:02}"),if index==0{"\u{feff}".to_string()}else{"done".into()}]).unwrap();
     }
-    let get = |db: &mut Connection, q: Value| teacher_request(db, "GET", "teacher/logbook", q);
+    let get = |db: &mut Database, q: Value| teacher_request(db, "GET", "teacher/logbook", q);
     let mut q = json!({"classGroupId":"a","classSubjectId":"literature-a","view":"recorded"});
     let page = get(&mut db, q.clone()).unwrap();
     let rows = page["items"].as_array().unwrap();
@@ -120,7 +120,7 @@ fn teacher_pages_bind_teacher_offering_and_view_and_break_time_ties() {
     assert!(matches!(get(&mut db, q), Err(Error::Invalid(_))));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn optional_selection_replay_keeps_roster_revision_and_draft_dependencies() {
     let mut db = school();
     enroll(&mut db);
@@ -169,7 +169,7 @@ fn optional_selection_replay_keeps_roster_revision_and_draft_dependencies() {
     assert_eq!(call["entries"][0]["studentId"], "s1");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn reviewer_cannot_overwrite_an_intervening_justification_or_approve_own_request() {
     let mut db = school();
     enroll(&mut db);
@@ -213,7 +213,7 @@ fn reviewer_cannot_overwrite_an_intervening_justification_or_approve_own_request
     assert_eq!(post(&mut db, approve, decision), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn approval_and_outbox_commit_together_and_replay_requires_current_permission() {
     let mut db = school();
     enroll(&mut db);
@@ -275,14 +275,14 @@ fn approval_and_outbox_commit_together_and_replay_requires_current_permission() 
     assert_eq!(post(&mut db, approve, decide), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn incident_cursor_scopes_the_author_and_class_and_breaks_date_ties() {
     let mut db = school();
     for i in 0..31 {
         record_incident(&mut db, &format!("case-{i:02}"));
     }
     db.execute("INSERT INTO incidents(doc) SELECT json_set(doc,'$.id','case-99','$.reporterId','staff-id') FROM incidents WHERE id='case-00'",[]).unwrap();
-    let get = |db: &mut Connection, q: Value| teacher_request(db, "GET", "teacher/incidents", q);
+    let get = |db: &mut Database, q: Value| teacher_request(db, "GET", "teacher/incidents", q);
     let mut q = json!({"classGroupId":"a"});
     let page = get(&mut db, q.clone()).unwrap();
     assert_eq!(page["items"][0]["id"], "case-30");
@@ -305,7 +305,7 @@ fn incident_cursor_scopes_the_author_and_class_and_breaks_date_ties() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn incident_action_and_resolution_rollback_together_and_revocation_blocks_replays() {
     let mut db = school();
     enroll(&mut db);
@@ -389,4 +389,69 @@ fn incident_action_and_resolution_rollback_together_and_revocation_blocks_replay
         teacher_request(&mut db, "POST", path, follow),
         Err(Error::Forbidden)
     );
+}
+
+#[edaya_foundation::scenario]
+fn staff_takeover_locks_teacher_edits_after_reconciling_participants_and_preserves_receipts() {
+    let mut db = curriculum_school();
+    record_incident(&mut db, "case");
+    let command = "commands/edit-teacher-incident";
+    let edit = |request: &str, version: u32, students: Value| json!({"requestId":request,"expectedVersion":version,"proposal":{"workflow":"discipline","targetId":"case","title":"Classroom","description":"Updated details","kind":"major_infraction","studentIds":students}});
+    assert_eq!(
+        teacher_request(&mut db, "POST", command, edit("one", 0, json!(["s2"]))),
+        Err(Error::Forbidden)
+    );
+    let first = edit("one", 0, json!(["s1"]));
+    let stored = teacher_request(&mut db, "POST", command, first.clone()).unwrap();
+    assert_eq!(stored["version"], 1);
+    assert_eq!(count_rows(&db, "incident_participants"), 1);
+    assert!(matches!(
+        teacher_request(&mut db, "POST", command, edit("stale", 0, json!([]))),
+        Err(Error::Conflict("CORRECTION_SOURCE_CHANGED", _))
+    ));
+    assert_eq!(count_rows(&db, "incident_participants"), 1);
+    teacher_request(&mut db, "POST", command, edit("remove", 1, json!([]))).unwrap();
+    assert_eq!(count_rows(&db, "incident_participants"), 0);
+    let take = json!({"requestId":"take","incidentId":"case"});
+    let path = "commands/take-over-teacher-incident";
+    let locked = post(&mut db, path, take.clone()).unwrap();
+    assert_eq!(locked["locked"], true);
+    assert_eq!(post(&mut db, path, take).unwrap(), locked);
+    assert!(matches!(
+        teacher_request(&mut db, "POST", command, edit("late", 2, json!(["s1"]))),
+        Err(Error::Conflict("CORRECTION_REQUIRED", _))
+    ));
+    assert_eq!(
+        teacher_request(&mut db, "POST", command, first).unwrap(),
+        stored
+    );
+    assert_eq!(count_rows(&db, "incident_participants"), 0);
+}
+#[edaya_foundation::scenario]
+fn involvement_protects_the_incident_and_rejects_a_student_from_outside_the_class() {
+    let mut db = curriculum_school();
+    record_incident(&mut db, "case");
+    let edited=post(&mut db,"commands/update-incident",json!({"incidentId":"case","title":"Clarified","description":"Corrected","kind":"major_infraction"})).unwrap();
+    assert_eq!(edited["title"], "Clarified");
+    let path = "commands/add-student-involvement";
+    let add = |id: &str, student: &str| json!({"id":id,"studentId":student,"incidentId":"case","role":"subject"});
+    assert!(matches!(
+        post(&mut db, path, add("who", "s2")),
+        Err(Error::Conflict("ACTIVE_ENROLLMENT_REQUIRED", _))
+    ));
+    let row = post(&mut db, path, add("who", "s1")).unwrap();
+    assert_eq!(row["studentId"], "s1");
+    assert!(matches!(
+        post(&mut db, path, add("duplicate", "s1")),
+        Err(Error::Conflict("STUDENT_ALREADY_LINKED_TO_INCIDENT", _))
+    ));
+    assert!(matches!(
+        post(
+            &mut db,
+            "commands/remove-incident",
+            json!({"incidentId":"case"})
+        ),
+        Err(Error::Conflict("INCIDENT_HAS_DEPENDENCIES", _))
+    ));
+    assert_eq!(count_rows(&db, "incident_participants"), 1);
 }

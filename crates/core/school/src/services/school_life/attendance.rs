@@ -193,3 +193,21 @@ pub fn detail(store: &impl Attendance, actor: &Actor, id: &SheetId) -> Result<Ca
         sheet,
     })
 }
+
+impl Call {
+    /// Submitted registers use the committed records, even when an older draft exists.
+    pub fn marks(&self) -> Vec<(Option<&str>, &Entry)> {
+        if self.sheet.submitted() {
+            self.records
+                .iter()
+                .map(|r| (Some(r.id.as_str()), &r.entry))
+                .collect()
+        } else {
+            self.sheet
+                .draft_entries
+                .iter()
+                .map(|entry| (None, entry))
+                .collect()
+        }
+    }
+}

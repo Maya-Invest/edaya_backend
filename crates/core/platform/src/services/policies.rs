@@ -8,6 +8,9 @@ impl<R: Administration> Platform<'_, R> {
     }
 
     pub fn change(&self, input: Change, now: Instant) -> Result<Changed> {
+        if let Change::Operator(update) = &input {
+            crate::domain::operators::validate_permissions(&update.permissions)?;
+        }
         input.validate()?;
         let permission = match &input {
             Change::Retry(_) => "PLATFORM_OPERATIONS_RETRY",
@@ -144,4 +147,49 @@ pub fn preferences(
     let result = tenant.preferences(&settings);
     repo.save_preferences(&m, &change, &tenant, &result, at)?;
     Ok(result)
+}
+
+/// A reserved school is unavailable to ordinary callers until publication.
+pub fn published_policy(
+    repo: &impl crate::ports::onboarding::Admissions,
+    id: &SchoolId,
+) -> Result<Effective> {
+    let mut policy = capabilities(repo, id)?;
+    if repo.reservation(None, Some(id))?.is_some() {
+        policy.active = false;
+    }
+    Ok(policy)
+}
+pub fn require_active(repo: &impl Administration, id: &SchoolId) -> Result<Effective> {
+    let policy = capabilities(repo, id)?;
+    if !policy.active {
+        return Err(Error::Conflict(
+            "SCHOOL_SUSPENDED",
+            "School access is suspended".into(),
+        ));
+    }
+    Ok(policy)
+}
+pub fn active_schools(repo: &impl Administration, schools: Vec<SchoolId>) -> Result<Vec<SchoolId>> {
+    let mut active = vec![];
+    for school in schools {
+        if capabilities(repo, &school)?.active {
+            active.push(school);
+        }
+    }
+    Ok(active)
+}
+pub fn queued_invitations<T>(
+    repo: &impl Policies,
+    pending: impl FnOnce() -> Result<Vec<T>>,
+) -> Result<Vec<T>> {
+    if repo.settings()?.settings.account_invitations_enabled {
+        pending()
+    } else {
+        Ok(vec![])
+    }
+}
+
+pub fn teacher_codes_enabled(repo: &impl Policies) -> Result<bool> {
+    Ok(repo.settings()?.settings.teacher_codes_enabled)
 }

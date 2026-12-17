@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn timetable_generation_keeps_referenced_lessons_and_rolls_back_replacement_on_late_failure() {
     let mut db = school();
     let generation = "commands/generate-class-group-timetable";
@@ -17,11 +17,11 @@ fn timetable_generation_keeps_referenced_lessons_and_rolls_back_replacement_on_l
         post(&mut db, generation, request.clone()),
         Err(Error::Storage)
     );
-    let exists = |db: &Connection, id: &str| {
+    let exists = |db: &Database, id: &str| {
         db.query_row(
             "SELECT EXISTS(SELECT 1 FROM lessons WHERE id=?)",
             [id],
-            |r| r.get::<_, bool>(0),
+            |r| r.get::<_, i64>(0).map(|v| v != 0),
         )
         .unwrap()
     };
@@ -33,7 +33,7 @@ fn timetable_generation_keeps_referenced_lessons_and_rolls_back_replacement_on_l
     assert!(exists(&db, first) && !exists(&db, second));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn subject_assignment_accepts_only_the_matching_class_hint() {
     let mut db = school();
     let path = "commands/assign-teacher";
@@ -68,7 +68,7 @@ fn subject_assignment_accepts_only_the_matching_class_hint() {
     ));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn weekly_school_generation_reserves_one_teacher_across_classes_and_respects_closures() {
     let mut db = school();
     copy_class(&db, "d", "Class D");
@@ -116,7 +116,7 @@ fn weekly_school_generation_reserves_one_teacher_across_classes_and_respects_clo
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn recurring_schedules_skip_closures_and_keep_cancelled_exceptions() {
     let mut db = school();
     let event = json!({"id":"closed","schoolId":"eden","academicYearId":"y1","kind":"holiday","title":"Closed","startDate":"2027-03-01T00:00:00Z","endDate":"2027-03-01T00:00:00Z","scopeKind":"grade_level","scopeId":"g0","isNonSchoolDay":true,"createdAt":"2026-09-01T00:00:00Z"});
@@ -150,7 +150,7 @@ fn recurring_schedules_skip_closures_and_keep_cancelled_exceptions() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn crowded_school_week_preserves_shared_teacher_and_reports_shortfalls() {
     let mut db = school();
     for day in ["monday", "tuesday", "wednesday", "thursday"] {
@@ -158,8 +158,8 @@ fn crowded_school_week_preserves_shared_teacher_and_reports_shortfalls() {
             if day == "monday" && hour == 8 {
                 continue;
             }
-            db.execute("INSERT INTO period_definitions(doc) SELECT json_set(doc,'$.id',?1,'$.dayOfWeek',?2,'$.startTime',?3,'$.endTime',?4,'$.order',?5) FROM period_definitions WHERE id='pd1'",
-                rusqlite::params![format!("{day}-{hour}"),day,format!("{hour:02}:00"),format!("{:02}:00",hour+1),hour]).unwrap();
+            db.execute("INSERT INTO period_definitions(doc) SELECT json_set(doc,'$.id',?1,'$.dayOfWeek',?2,'$.startTime',?3,'$.endTime',?4,'$.order',CAST(?5 AS INTEGER)) FROM period_definitions WHERE id='pd1'",
+                edaya_foundation::params![format!("{day}-{hour}"),day,format!("{hour:02}:00"),format!("{:02}:00",hour+1),hour]).unwrap();
         }
     }
     for n in 1..5 {
@@ -194,14 +194,15 @@ fn crowded_school_week_preserves_shared_teacher_and_reports_shortfalls() {
     assert_eq!(occupied.len(), 16);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn worker_plan_rechecks_access_and_rejects_stale_replacements() -> Result<()> {
-    use edaya_http::timetable_generation::{Snapshot, commit, prepare};
+    use edaya_application::timetable::Snapshot;
+    use edaya_http::timetable_generation::{commit, prepare};
     let db = school();
     let platform = platform_db();
-    let platform = edaya_sqlite::platform::PlatformStore::new(Native(&platform));
+    let platform = edaya_sqlite::platform::PlatformStore::new(FixtureSql(&platform));
     let school = SchoolId::new("eden")?;
-    let store = Store::open(Native(&db), &school)?;
+    let store = Store::open(FixtureSql(&db), &school)?;
     let at = "2026-09-01T08:30:00Z".parse().unwrap();
     let request = || -> Result<SchoolRequest> {
         Ok(SchoolRequest {
@@ -259,15 +260,16 @@ fn worker_plan_rechecks_access_and_rejects_stale_replacements() -> Result<()> {
         Err(Error::Forbidden)
     );
     assert_eq!(count(), 0);
-    let tx = db.unchecked_transaction().unwrap();
-    commit(
-        &Store::open(Native(&tx), &school)?,
-        request()?,
-        at,
-        &plan.revision,
-        &lessons,
-    )?;
-    tx.commit().unwrap();
+    edaya_foundation::atomic(&db, |tx| {
+        commit(
+            &Store::open(FixtureSql(tx), &school)?,
+            request()?,
+            at,
+            &plan.revision,
+            &lessons,
+        )?;
+        Ok(())
+    })?;
     assert_eq!(count(), 2);
 
     // A second solver that started from the same snapshot cannot win a second time.
@@ -298,12 +300,12 @@ fn worker_plan_rechecks_access_and_rejects_stale_replacements() -> Result<()> {
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn generation_rolls_back_previous_batches_on_late_storage_failure() {
     let mut db = school();
     for hour in 9..14 {
-        db.execute("INSERT INTO period_definitions(doc) SELECT json_set(doc,'$.id',?1,'$.startTime',?2,'$.endTime',?3,'$.order',?4) FROM period_definitions WHERE id='pd1'",
-            rusqlite::params![format!("pd-{hour}"),format!("{hour:02}:00"),format!("{:02}:00",hour+1),hour]).unwrap();
+        db.execute("INSERT INTO period_definitions(doc) SELECT json_set(doc,'$.id',?1,'$.startTime',?2,'$.endTime',?3,'$.order',CAST(?4 AS INTEGER)) FROM period_definitions WHERE id='pd1'",
+            edaya_foundation::params![format!("pd-{hour}"),format!("{hour:02}:00"),format!("{:02}:00",hour+1),hour]).unwrap();
     }
     let request = json!({"academicYearId":"y1","classGroupId":"a","startDate":"2026-09-01","endDate":"2027-08-31",
         "options":{"generationMode":"free","minDayGapSameSubject":0},
@@ -329,4 +331,36 @@ fn generation_rolls_back_previous_batches_on_late_storage_failure() {
         serde_json::from_str::<Value>(&restored).unwrap(),
         json!(ids)
     );
+}
+
+#[edaya_foundation::scenario]
+fn student_history_uses_the_requested_year_even_with_a_stale_class_filter() -> Result<()> {
+    use edaya_sqlite::partition::Selector;
+    let mut db = school();
+    enroll(&mut db);
+    post(&mut db, SUBMIT, submission())?;
+    let input = json!({"classGroupId":"b","academicYearId":"y1","studentId":"s1",
+        "startDate":"2026-09-01","endDate":"2026-09-30"});
+    let path = "queries/get-student-session-history";
+    let selector = Selector::from_request(&format!("/core/{path}"), &input, None);
+    let year = selector.resolve(&FixtureSql(&db))?.unwrap();
+    assert_eq!(year, "y1");
+    let class = Selector::from_request("/core/queries/get-class-group-timetable", &input, None);
+    assert_eq!(class.resolve(&FixtureSql(&db))?.as_deref(), Some("y2"));
+    let history = family_read_at(
+        &db,
+        path,
+        input,
+        &year,
+        "2026-10-31T08:30:00Z".parse().unwrap(),
+    )?;
+    let daily = history["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["kind"] == "daily")
+        .unwrap();
+    assert_eq!(daily["attendance"]["status"], "present");
+    edaya_foundation::observe(json!([year, daily["attendance"]["status"]]));
+    Ok(())
 }

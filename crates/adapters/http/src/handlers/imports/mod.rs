@@ -73,7 +73,7 @@ impl Route {
         let a = &s.actor;
         let q = Fields(&input);
         match self {
-            Authorize => upload::authorize(repo, a, input),
+            Authorize => upload::authorize(repo, a, input, at),
             Parsed => upload::submit(repo, a, input, at),
             History => batches::history(repo, a, q),
             Create => batches::create(repo, a, q, at),

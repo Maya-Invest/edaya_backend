@@ -1,0 +1,25 @@
+name: Package the mobile integration fixture
+description: Supply the pinned Linux fixture to mobile CI outside the release bundle.
+runs:
+  using: composite
+  steps:
+    - name: Build the isolated fixture if the backend checks did not already build it
+      shell: bash
+      run: |
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        if [[ ! -s .local/worker/index_bg.wasm ]]; then
+          cargo xtask build fixtures
+        fi
+        test -x target/debug/xtask
+        test -s .local/worker/index.js
+        test -s .local/worker/index_bg.wasm
+        test -s .local/worker/worker/shim.mjs
+        git rev-parse HEAD > fixture-revision
+        tar -czf "$RUNNER_TEMP/fixture.tar.gz" fixture-revision target/debug/xtask .local/worker
+    - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: mobile-fixture-v1-linux-x64-${{ github.sha }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/fixture.tar.gz
+        compression-level: 0
+        retention-days: 7
+        if-no-files-found: error

@@ -12,13 +12,19 @@ permissions:
   contents: read
 jobs:
   quality-check:
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    name: ${{ matrix.stage }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # A manually selected older revision may only support the combined command.
+        stage: ${{ fromJSON(inputs.source_ref != github.sha && '["quality"]' || '["quality-native","quality-wasm"]') }}
     timeout-minutes: 60
     env:
       CI_TARGET: ${{ inputs.target }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.source_ref }}
           persist-credentials: false
@@ -26,21 +32,36 @@ jobs:
         with:
           source_sha: ${{ inputs.source_ref }}
           mode: native
+      - name: Cache compiled Rust artifacts
+        if: inputs.source_ref == github.sha
+        uses: ./.github/actions/cache-rust-check
+        with:
+          stage: ${{ matrix.stage }}
+      - name: Cache actionlint archive
+        if: matrix.stage != 'quality-wasm'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/actionlint.tar.gz
+          key: actionlint-1.7.12-linux-amd64
       - name: Lint workflows
+        if: matrix.stage != 'quality-wasm'
         run: |
           archive="$RUNNER_TEMP/actionlint.tar.gz"
-          curl -fsSL --retry 3 -o "$archive" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum -c -
+          checksum="8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive"
+          if ! echo "$checksum" | sha256sum --check --status; then
+            curl -fsSL --retry 3 -o "$archive" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          fi
+          echo "$checksum" | sha256sum -c -
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -shellcheck=
-      - name: Run Quality
+      - name: Run ${{ matrix.stage }}
         env:
-          STAGE: quality
+          STAGE: ${{ matrix.stage }}
         run: cargo xtask ci "$STAGE"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
-          name: stage-quality-${{ github.run_id }}-${{ github.run_attempt }}
+          name: stage-${{ matrix.stage }}-${{ github.run_id }}-${{ github.run_attempt }}
           include-hidden-files: true
           if-no-files-found: error
-          path: .ci-evidence/stages/quality.json
+          path: .ci-evidence/stages/${{ matrix.stage }}*.json

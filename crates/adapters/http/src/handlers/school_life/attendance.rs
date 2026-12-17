@@ -6,9 +6,9 @@ use crate::shared::serialization::names;
 use edaya_school::domain::access::authorization::Actor;
 use edaya_school::domain::school_life::attendance::{Action, Occurrence};
 use edaya_school::domain::{ClassId, Error, Instant, LessonId, Result, SheetId, YearId};
-use edaya_school::services::Session;
 use edaya_school::services::enrollment::placement;
 use edaya_school::services::school_life::attendance;
+use edaya_school::services::{Session, corrections as review};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -46,25 +46,20 @@ pub(crate) fn teacher_records(
             .ok_or(Error::Invalid("Invalid sheet filter"))?,
         _ => std::slice::from_ref(filter),
     };
-    if ids.len() > 500 {
-        return Err(Error::Invalid("Too many sheets"));
-    }
-    let mut rows = vec![];
-    let mut seen = std::collections::HashSet::new();
-    for id in ids {
-        let lesson = id
-            .as_str()
-            .and_then(|v| v.strip_prefix("lesson:"))
-            .ok_or(Error::Invalid("Lesson sheet required"))?;
-        if !seen.insert(lesson) {
-            continue;
-        }
-        let occurrence = Occurrence::Lesson {
-            lesson_session_id: LessonId::new(lesson)?,
-        };
-        let records = attendance::teacher_records(repo, actor, &occurrence)?;
-        rows.extend(corrections::records(repo, session, &records)?);
-    }
+    let lessons = ids
+        .iter()
+        .map(|id| {
+            let lesson = id
+                .as_str()
+                .and_then(|v| v.strip_prefix("lesson:"))
+                .ok_or(Error::Invalid("Lesson sheet required"))?;
+            LessonId::new(lesson)
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let rows = review::lesson_records(repo, actor, lessons)?
+        .into_iter()
+        .map(|r| corrections::record(&r.record, r.pending))
+        .collect::<Result<Vec<_>>>()?;
     Ok(Value::Array(rows))
 }
 
@@ -111,16 +106,23 @@ pub(crate) fn call(
         occurrence: Occurrence,
     }
     let q: CallQuery = body(input)?;
-    let call = attendance::call(repo, actor, &q.occurrence, now)?;
-    let sheet = call.sheet;
-    let entries = if sheet.submitted() {
-        call.records.iter().map(|r| &r.entry).collect::<Vec<_>>()
-    } else {
-        sheet.draft_entries.iter().collect()
-    };
+    let review::ReviewedCall { call, pending } =
+        review::review_call(repo, actor, &q.occurrence, now)?;
+    let entries = call
+        .marks()
+        .into_iter()
+        .map(|(_, entry)| entry)
+        .collect::<Vec<_>>();
+    let records = call
+        .records
+        .iter()
+        .zip(pending)
+        .map(|(row, request)| corrections::record(row, request))
+        .collect::<Result<Vec<_>>>()?;
+    let sheet = &call.sheet;
     Ok(
         json!({"key":sheet.id,"version":sheet.version,"submitted":sheet.submitted(),"entries":entries,
-              "records":corrections::records(repo,session,&call.records)?,"students":names(&call.students)}),
+              "records":records,"students":names(&call.students)}),
     )
 }
 
@@ -153,18 +155,17 @@ pub(crate) fn detail(repo: &impl SchoolStore, actor: &Actor, input: Value) -> Re
     }
     let q: Detail = body(input)?;
     let call = attendance::detail(repo, actor, &q.sheet_id)?;
-    let marks = if call.sheet.submitted() {
-        call.records
-            .iter()
-            .map(|r| json!({"id":r.id,"studentId":r.entry.student_id,"status":r.entry.status}))
-            .collect::<Vec<_>>()
-    } else {
-        call.sheet
-            .draft_entries
-            .iter()
-            .map(|e| json!({"studentId":e.student_id,"status":e.status}))
-            .collect()
-    };
+    let marks = call
+        .marks()
+        .into_iter()
+        .map(|(id, entry)| {
+            let mut row = json!({"studentId":entry.student_id,"status":entry.status});
+            if let Some(id) = id {
+                row["id"] = json!(id);
+            }
+            row
+        })
+        .collect::<Vec<_>>();
     Ok(
         json!({"classGroupId":call.sheet.class_group_id,"date":call.sheet.date.to_rfc3339_opts(chrono::SecondsFormat::Millis,true),"students":names(&call.students),"marks":marks}),
     )

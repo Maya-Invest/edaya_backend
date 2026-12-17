@@ -208,6 +208,7 @@ pub fn review(repo: &impl Feedback, a: &Actor, id: &str, tid: Option<&str>) -> R
     })
 }
 pub struct Report {
+    pub staff: bool,
     pub campaign: Campaign,
     pub target: Target,
     pub counts: Count,
@@ -259,6 +260,7 @@ pub fn reports(repo: &impl Feedback, a: &Actor, q: Filter, staff: bool) -> Resul
                 repo.tally(&t.id)?
             };
             rows.push(Report {
+                staff,
                 campaign: c.clone(),
                 target: t,
                 counts,
@@ -387,4 +389,30 @@ pub fn questionnaire(
     let child = repo.student(&student)?;
     let row = item(repo, a, &r.campaign, &t, s, &child)?;
     Ok((r.campaign, r.frozen.ok_or(Error::Storage)?, row))
+}
+
+pub fn teacher_report(repo: &impl Feedback, a: &Actor, id: &str) -> Result<Report> {
+    reports(repo, a, Filter::default(), false)?
+        .into_iter()
+        .find(|r| r.target.id == id)
+        .ok_or(Error::Forbidden)
+}
+
+impl Available {
+    pub fn progress(&self) -> (usize, usize) {
+        let completed = self.items.iter().filter(|v| v.completed.is_some()).count();
+        let pending = self.items.iter().filter(|v| v.state == "open").count();
+        (completed, pending)
+    }
+}
+impl Report {
+    /// A short summary must not disclose themes from a suppressed result.
+    pub fn summary(mut self) -> Self {
+        if let Some(snapshot) = &mut self.published
+            && snapshot.payload.overall_suppressed
+        {
+            snapshot.payload.themes = None;
+        }
+        self
+    }
 }

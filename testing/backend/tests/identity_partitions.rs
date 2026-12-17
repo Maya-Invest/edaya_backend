@@ -24,8 +24,9 @@ impl Harness {
     fn new() -> Self {
         Self {
             cfg: Config {
+                crypto: &edaya_crypto::Ring,
                 origin: "https://example.test".into(),
-                secret: crypto::token().unwrap(),
+                secret: edaya_crypto::token().unwrap(),
                 version: "v1".into(),
                 keys: [(
                     "v1".into(),

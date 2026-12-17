@@ -37,7 +37,6 @@ pub(super) fn settings(repo: &impl Imports, a: &Actor, q: Fields, at: Instant) -
 }
 
 pub(super) fn status(repo: &impl Imports, a: &Actor, id: &str) -> Result<Value> {
-    let (batch, counts) = app::status(repo, a, id)?;
-    let (version, updated) = repo.import_progress(id)?;
+    let (batch, counts, version, updated) = app::progress(repo, a, id)?;
     Ok(json!({"batch":batch,"counts":counts,"version":version,"updatedAt":updated}))
 }

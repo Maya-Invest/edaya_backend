@@ -31,6 +31,37 @@ fn layers() -> Result<()> {
         names.insert(name);
         let deps = array(&allowed[name]).with_context(|| format!("Unknown package {name}"))?;
         for dep in array(&p["dependencies"])? {
+            let target = strval(&dep["name"])?;
+            let inner = [
+                "edaya-identity",
+                "edaya-school",
+                "edaya-platform",
+                "edaya-kernel",
+            ];
+            if inner.contains(&name) || name == "edaya-application" {
+                let inward = target == "edaya-kernel"
+                    || (name == "edaya-application" && inner.contains(&target));
+                ensure!(
+                    !target.starts_with("edaya-") || inward,
+                    "Outward dependency {name} -> {target}"
+                );
+                ensure!(
+                    !matches!(
+                        target,
+                        "rusqlite" | "worker" | "wasm-bindgen" | "reqwest" | "tokio"
+                    ),
+                    "Runtime dependency {target} in {name}"
+                );
+            }
+            if name == "edaya-application-tests" {
+                ensure!(
+                    !matches!(
+                        target,
+                        "edaya-http" | "edaya-cloudflare" | "edaya-sqlite-do" | "worker"
+                    ),
+                    "Native test host imports {target}"
+                );
+            }
             ensure!(
                 deps.contains(&dep["name"]),
                 "Forbidden dependency {} in {name}",

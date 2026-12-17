@@ -209,3 +209,53 @@ pub fn school_privileged(
     }
     Ok(false)
 }
+
+/// Resolve live membership and policy on the same transaction-scoped store.
+/// A session for a suspended school never escapes the two inspection methods.
+pub struct Scope<'a> {
+    pub school: &'a SchoolId,
+    pub principal: &'a Principal,
+    pub selection: Selection,
+    pub policy: &'a edaya_kernel::policy::Effective,
+    pub now: Instant,
+}
+impl<'a> Scope<'a> {
+    fn resolve(self, repo: &impl Profiles, inspection: bool) -> Result<Session> {
+        if self.school != &self.policy.school_id {
+            return Err(Error::Forbidden);
+        }
+        if let Some(scope) = &self.principal.teacher_scope
+            && !super::quick_code::eligible(repo, self.policy, scope, &self.principal.subject)?
+        {
+            return Err(Error::Unauthorized);
+        }
+        let session = current_session(repo, self.school, self.principal, self.selection, self.now)?;
+        if self.policy.school_id != session.actor.profile().school_id {
+            return Err(Error::Forbidden);
+        }
+        if !inspection && !self.policy.active {
+            return Err(Error::Suspended);
+        }
+        Ok(session)
+    }
+    pub fn authorize(self, repo: &impl Profiles) -> Result<Session> {
+        self.resolve(repo, false)
+    }
+    pub fn capabilities(self, repo: &impl Profiles) -> Result<&'a edaya_kernel::policy::Effective> {
+        let policy = self.policy;
+        self.resolve(repo, true)?;
+        Ok(policy)
+    }
+    pub fn manager(self, repo: &impl Profiles) -> Result<edaya_kernel::support::Manager> {
+        super::support::manager(repo, &self.resolve(repo, true)?.actor)
+    }
+    pub fn command<T>(
+        self,
+        repo: &(impl Profiles + crate::ports::notifications::Notifications),
+        apply: impl FnOnce(&Session) -> Result<T>,
+    ) -> Result<T> {
+        let now = self.now;
+        let session = self.authorize(repo)?;
+        crate::services::command(repo, now, || apply(&session))
+    }
+}

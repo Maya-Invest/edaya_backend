@@ -20,6 +20,7 @@ fn enabled(env: &Env, k: &str) -> bool {
 }
 fn config(env: &Env) -> Result<Config> {
     Ok(Config {
+        crypto: &edaya_crypto::Ring,
         secret: env.secret("BETTER_AUTH_SECRET")?.to_string(),
         keys: serde_json::from_str(&env.secret("ACCOUNT_SECURITY_KEYS")?.to_string())?,
         version: env.var("ACCOUNT_SECURITY_KEY_VERSION")?.to_string(),
@@ -67,9 +68,9 @@ impl DurableObject for Account {
             let mut req = req;
             return match call(&self.env, &req.json().await?).await {
                 Ok(out) => Response::from_json(&json!({"ok":out})),
-                Err(Fault(status, code)) => {
-                    Response::from_json(&json!({"error":code,"status":status}))
-                }
+                Err(Fault(status, code)) => Response::from_json(
+                    &json!({"error":code,"status":edaya_http::identity_status(status)}),
+                ),
             };
         }
         partition::fetch(&self.state, &self.env, Owner::Account, req).await
@@ -125,48 +126,81 @@ async fn teacher(env: &Env, scope: &Value, id: &Value) -> Answer<()> {
     }
     Ok(())
 }
+use edaya_application::identity as flow;
+struct Accounts<'a>(&'a Env);
+impl flow::AccountAccess for Accounts<'_> {
+    async fn call(&self, c: &Call) -> Answer<Output> {
+        call(self.0, c).await
+    }
+    async fn project(&self, event: &Value) -> Answer<()> {
+        push_projection(self.0, event).await
+    }
+    async fn deliver(&self, d: &Value) -> Answer<&'static str> {
+        providers::code(self.0, d).await.map_err(|_| STORAGE)
+    }
+}
+impl flow::AccessPolicy for Accounts<'_> {
+    fn require_strong(&self) -> bool {
+        enabled(self.0, "REQUIRE_PRIVILEGED_TOTP")
+    }
+    async fn teacher(&self, scope: &Value, subject: &Value) -> Answer<()> {
+        teacher(self.0, scope, subject).await
+    }
+    async fn bootstrap(&self, p: &domain::Principal, email: &Value) -> Answer<()> {
+        platform(
+            self.0,
+            "internal-bootstrap-verified",
+            json!({"subjectId":p.subject,"email":email}),
+        )
+        .await
+        .map(|_| ())
+    }
+    async fn privileged(&self, p: &domain::Principal) -> Answer<bool> {
+        accounts::privileged(self.0, p).await.map_err(|_| STORAGE)
+    }
+    async fn terms(&self, input: &Value) -> Answer<Value> {
+        terms::accepted(self.0, input).await
+    }
+}
+impl flow::InvitationAccess for Accounts<'_> {
+    fn digest(&self, token: &str) -> Answer<String> {
+        let secret = self
+            .0
+            .secret("EDAYA_INVITATION_SECRET")
+            .map_err(|_| STORAGE)?
+            .to_string();
+        edaya_crypto::invitation::Security(Some(&secret))
+            .digest(token)
+            .map_err(|_| flow::BAD_CLAIM)
+    }
+    async fn review(&self, digest: String) -> Answer<Value> {
+        platform(self.0, "internal-claim-review", json!(digest)).await
+    }
+    async fn contact(&self, id: &Value) -> Answer<Value> {
+        platform(self.0, "internal-claim-contact", id.clone()).await
+    }
+    async fn accept(
+        &self,
+        id: &Value,
+        request: &Value,
+        subject: &Value,
+        version: &Value,
+    ) -> Answer<()> {
+        platform(
+            self.0,
+            "internal-claim-accept",
+            json!({"id":id,"requestId":request,"subjectId":subject,"version":version}),
+        )
+        .await
+        .map(|_| ())
+    }
+}
 pub(super) async fn principal(
     env: &Env,
     raw: String,
     local_teacher: bool,
 ) -> domain::Result<domain::Principal> {
-    let r = call(
-        env,
-        &Call {
-            action: "authenticate".into(),
-            credential: raw,
-            ..Default::default()
-        },
-    )
-    .await
-    .map_err(|e| {
-        if e == STORAGE {
-            Error::Storage
-        } else {
-            Error::Unauthorized
-        }
-    })?;
-    let p: domain::Principal =
-        serde_json::from_value(r.body["principal"].clone()).map_err(|_| Error::Unauthorized)?;
-    if let Some(scope) = &p.teacher_scope {
-        if local_teacher {
-            return Ok(p);
-        }
-        teacher(env, &json!(scope), &json!(p.subject))
-            .await
-            .map_err(|_| Error::Unauthorized)?;
-    } else if r.body["email"].is_string()
-        && (!enabled(env, "REQUIRE_PRIVILEGED_TOTP") || p.assurance == domain::Assurance::Strong)
-    {
-        platform(
-            env,
-            "internal-bootstrap-verified",
-            json!({"subjectId":p.subject,"email":r.body["email"]}),
-        )
-        .await
-        .map_err(|_| Error::Storage)?;
-    }
-    Ok(p)
+    flow::principal(&Accounts(env), raw, local_teacher).await
 }
 async fn push_projection(env: &Env, event: &Value) -> Answer<()> {
     let path = if event["id"].is_string() {
@@ -203,67 +237,30 @@ async fn push_projection(env: &Env, event: &Value) -> Answer<()> {
     }
     Ok(())
 }
-async fn project(env: &Env, event: Value) -> Answer<()> {
-    push_projection(env, &event).await?;
-    call(env, &command("ack", event)).await?;
-    Ok(())
-}
 pub(super) async fn maintain(env: &Env) -> Result<()> {
-    let work = call(env, &command("maintenance", Value::Null))
+    flow::maintain(&Accounts(env))
         .await
-        .map_err(|_| unavailable())?;
-    for item in work.body.as_array().ok_or_else(unavailable)? {
-        project(env, item.clone())
-            .await
-            .map_err(|_| unavailable())?;
-    }
-    Ok(())
-}
-async fn execute(env: &Env, c: &Call) -> Answer<Output> {
-    let mut out = call(env, c).await?;
-    if let Some(delivery) = out.delivery.take() {
-        let status = providers::code(env, &delivery).await.unwrap_or("uncertain");
-        let action = if delivery["purpose"] == "teacher" {
-            "quick-delivered"
-        } else {
-            "delivery"
-        };
-        out = call(
-            env,
-            &Call {
-                credential: c.credential.clone(),
-                ..command(
-                    action,
-                    json!({"challenge":delivery["challenge"],"status":status}),
-                )
-            },
-        )
-        .await?;
-    }
-    if let Some(e) = out.projection.take()
-        && project(env, e).await.is_ok()
-        && c.action == "revoke"
-    {
-        out.body["auditProjectionPending"] = json!(false)
-    }
-    Ok(out)
+        .map_err(|_| unavailable())
 }
 pub(super) async fn private(env: &Env, path: &str, b: Value) -> Result<Response> {
     if path == "contact-code" {
         let status = providers::code(env, &b).await?;
         return Ok(Response::empty()?.with_status(if status == "accepted" { 204 } else { 503 }));
     }
-    match execute(env, &command(path, b)).await {
+    match flow::execute(&Accounts(env), &command(path, b)).await {
         Ok(v) => Response::from_json(&v.body),
         Err(Fault(s, code)) => Ok(Response::from_json(
             &json!({"code":code,"message":code.replace('_'," ")}),
         )?
-        .with_status(s)),
+        .with_status(edaya_http::identity_status(s))),
     }
 }
-const INVALID: Fault = Fault(400, "invalid_request");
-const MISSING: Fault = Fault(404, "not_found");
-const BAD_CLAIM: Fault = Fault(400, "invalid_invitation");
+const INVALID: Fault = Fault(
+    edaya_identity::domain::FailureKind::Invalid,
+    "invalid_request",
+);
+const MISSING: Fault = Fault(edaya_identity::domain::FailureKind::Missing, "not_found");
+
 const POST: &[&str] = &[
     "otp/start",
     "otp/status",
@@ -318,7 +315,10 @@ fn credential(req: &Request, cookie: &str) -> String {
 }
 async fn json_body(req: &mut Request) -> Answer<Value> {
     if header(req, "Content-Type").is_none_or(|s| s.split(';').next() != Some("application/json")) {
-        return Err(Fault(415, "json_required"));
+        return Err(Fault(
+            edaya_identity::domain::FailureKind::UnsupportedFormat,
+            "json_required",
+        ));
     }
     let mut chunks = req.stream().map_err(|_| INVALID)?;
     let mut data = Vec::new();
@@ -334,47 +334,6 @@ async fn json_body(req: &mut Request) -> Answer<Value> {
         return Err(INVALID);
     }
     Ok(body)
-}
-async fn claims(env: &Env, mut c: Call, review: bool) -> Answer<Output> {
-    if review {
-        c.action = "claim-limit".into();
-        call(env, &c).await?;
-        let secret = env
-            .secret("EDAYA_INVITATION_SECRET")
-            .map_err(|_| STORAGE)?
-            .to_string();
-        let token = c.body["token"]
-            .as_str()
-            .map(str::trim)
-            .filter(|v| (16..=256).contains(&v.len()))
-            .ok_or(BAD_CLAIM)?;
-        let digest = edaya_http::invitation::Security(Some(&secret))
-            .digest(token)
-            .map_err(|_| BAD_CLAIM)?;
-        c.body = json!({"review":platform(env,"internal-claim-review",json!(digest)).await?});
-        c.action = "claim-review".into();
-        return call(env, &c).await;
-    }
-    c.action = "claim-id".into();
-    let id = call(env, &c).await?.body;
-    let row = platform(env, "internal-claim-contact", id.clone()).await?;
-    if row.is_null() {
-        return Err(BAD_CLAIM);
-    }
-    if c.credential.is_empty() {
-        c.terms = terms::accepted(env, &c.body).await?
-    }
-    c.body["review"] = row.clone();
-    c.action = "claim-prepare".into();
-    let prepared = call(env, &c).await?;
-    if prepared.body["state"] == "enrollment_required" {
-        return Ok(prepared);
-    }
-    let subject = &prepared.body["subjectId"];
-    platform(env,"internal-claim-accept",json!({"id":id,"requestId":c.body["requestId"],"subjectId":subject,"version":row["version"]})).await?;
-    c.action = "claim-finish".into();
-    c.body["accepted"] = subject.clone();
-    call(env, &c).await
 }
 async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Answer<Output> {
     let path = req.path();
@@ -403,39 +362,41 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
         if action != "methods" {
             return Err(MISSING);
         }
-        let wa = env
-            .var("PHONE_AUTH_MODE")
-            .is_ok_and(|s| s.to_string() == "whatsapp_first");
-        let available = platform(env, "internal-teacher-codes", Value::Null).await?;
-        let mut phone = json!({"key":"phone_otp","kind":"phone","available":wa,"channels":[],"countries":[],"prefixes":[],"methodPrefixes":{}});
-        if wa {
-            phone["defaultChannel"] = json!("whatsapp");
-            phone["channels"] = json!(["whatsapp"]);
-            phone["countries"] = json!(["CI"]);
-            phone["prefixes"] = json!(["+22501", "+22505", "+22507"]);
-            phone["methodPrefixes"] = json!({"whatsapp":phone["prefixes"]});
+        let options = flow::SignInMethods {
+            whatsapp: env
+                .var("PHONE_AUTH_MODE")
+                .is_ok_and(|s| s.to_string() == "whatsapp_first"),
+            registration: enabled(env, "ALLOW_PUBLIC_ACCOUNT_REGISTRATION"),
             #[cfg(feature = "local-fixtures")]
-            if env.service("TEST_TRANSPORT").is_ok() {
-                phone["channels"] = json!(["whatsapp", "sms"]);
-                phone["methodPrefixes"]["sms"] = phone["prefixes"].clone();
-            }
-        }
-        return Ok(Output {
-            body: json!({"publicAccountRegistration":enabled(env,"ALLOW_PUBLIC_ACCOUNT_REGISTRATION"),"teacherCodesAvailable":available,"methods":[{"kind":"email","key":"email_otp","available":true,"channels":["email"]},phone]}),
-            ..Default::default()
-        });
+            sms: env.service("TEST_TRANSPORT").is_ok(),
+            #[cfg(not(feature = "local-fixtures"))]
+            sms: false,
+        };
+        return flow::methods(options, async || {
+            platform(env, "internal-teacher-codes", Value::Null)
+                .await?
+                .as_bool()
+                .ok_or(STORAGE)
+        })
+        .await;
     }
     if req.method() != Method::Post || (!claim && !POST.contains(&action)) {
         return Err(MISSING);
     }
     if let Some(origin) = header(&req, "Origin") {
         if !allowed && var(env, "EDAYA_PUBLIC_ORIGIN").ok().as_ref() != Some(&origin) {
-            return Err(Fault(403, "untrusted_origin"));
+            return Err(Fault(
+                edaya_identity::domain::FailureKind::Forbidden,
+                "untrusted_origin",
+            ));
         }
     } else if header(&req, "Cookie").is_some() {
-        return Err(Fault(403, "origin_required"));
+        return Err(Fault(
+            edaya_identity::domain::FailureKind::Forbidden,
+            "origin_required",
+        ));
     }
-    let mut c = Call {
+    let c = Call {
         action: action.into(),
         credential: credential(&req, cookie),
         ip: header(&req, "CF-Connecting-IP").unwrap_or_else(|| "unknown".into()),
@@ -518,47 +479,9 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
         if !verify && c.body["requestId"].is_null() {
             return Err(INVALID);
         }
-        return claims(env, c, verify).await;
+        return flow::claims(&Accounts(env), c, verify).await;
     }
-    if matches!(
-        action,
-        "otp/start" | "teacher-code" | "registration/complete"
-    ) {
-        c.terms = terms::accepted(env, &c.body).await?
-    }
-    let check_policy = enabled(env, "REQUIRE_PRIVILEGED_TOTP");
-    let mut subject = Value::Null;
-    if action == "teacher-code" {
-        c.action = "teacher-lookup".into();
-        let target = call(env, &c).await?.body;
-        subject = target["accountId"].clone();
-        teacher(env, &target, &subject).await?;
-        c.teacher_eligible = true;
-        c.body["checkedTarget"] = target;
-    } else if (check_policy && matches!(action, "session" | "access-token"))
-        || matches!(
-            action,
-            "security" | "totp/disable" | "notification-language" | "notification-language/select"
-        )
-    {
-        c.action = "context".into();
-        let ctx = call(env, &c).await?.body;
-        subject = ctx["subject"].clone();
-        teacher(env, &ctx["scope"], &subject).await?;
-    } else if check_policy && matches!(action, "otp/verify" | "registration/complete") {
-        c.action = "resolve-policy".into();
-        subject = call(env, &c).await?.body;
-    }
-    if check_policy && subject.is_string() {
-        let p = domain::Principal {
-            subject: serde_json::from_value(subject).map_err(|_| STORAGE)?,
-            assurance: domain::Assurance::Verified,
-            teacher_scope: None,
-        };
-        c.requires_totp = accounts::privileged(env, &p).await.map_err(|_| STORAGE)?;
-    }
-    c.action = action.into();
-    execute(env, &c).await
+    flow::authenticate(&Accounts(env), action, c).await
 }
 pub(super) async fn http(
     env: &Env,
@@ -590,7 +513,7 @@ pub(super) async fn http(
         }
         Err(Fault(status, code)) => {
             Response::from_json(&json!({"code":code,"message":code.replace('_'," ")}))?
-                .with_status(status)
+                .with_status(edaya_http::identity_status(status))
         }
     };
     res.headers_mut().set("Cache-Control", "no-store")?;

@@ -184,8 +184,9 @@ Run the following against the implementation from the backend root. These are ac
 
 ```sh
 cargo xtask verify
+cargo xtask behavior
 cargo test --locked -p edaya-tests --test contracts --test sqlite -- \
-  school_and_platform_contracts late_failure_cannot_orphan_a_student \
+  partitioned_contracts late_failure_cannot_orphan_a_student \
   ended_assignments_and_inactive_teacher_block_the_same_session \
   revoked_or_relinked_staff_cannot_reuse_the_old_membership
 cargo xtask check

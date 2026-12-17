@@ -180,3 +180,13 @@ pub fn academic(
         periods: periods(repo, actor)?,
     })
 }
+
+pub fn authorize_catalog(repo: &impl StaffCatalog, actor: &Actor) -> Result<()> {
+    let profile = actor.profile();
+    if profile.kind == Kind::Staff
+        && member(repo, actor, &profile.actor_id)?.account_kind != "human"
+    {
+        return Err(Error::Unauthorized);
+    }
+    Ok(())
+}

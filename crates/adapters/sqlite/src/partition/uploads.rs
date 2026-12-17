@@ -7,20 +7,13 @@ impl<D: Sql> Partition<'_, D> {
         if !matches!(self.key, Key::School(_)) || !valid(revision) {
             return Err(Error::Forbidden);
         }
-        self.db.execute(
-            "INSERT INTO object_uploads(revision,batch,due) VALUES(?,?,?)",
-            &[revision, batch, &(at + 3_600_000).to_string()],
-        )
+        reserve(self.db, batch, revision, at)
     }
     pub fn finish_import(&self, batch: &str, revision: &str) -> Result<()> {
         if !matches!(self.key, Key::School(_)) {
             return Err(Error::Forbidden);
         }
-        let bound=self.db.documents("DELETE FROM object_uploads WHERE revision=? AND batch=? AND removing=0 AND EXISTS(SELECT 1 FROM import_files WHERE id=revision AND batch=object_uploads.batch) RETURNING revision AS doc",&[revision,batch])?;
-        if bound.is_empty() {
-            return Err(Error::Storage);
-        }
-        Ok(())
+        finish(self.db, batch, revision)
     }
     pub fn reclaim_import(&self, at: i64) -> Result<Option<(String, String)>> {
         if !matches!(self.key, Key::School(_)) {
@@ -40,4 +33,18 @@ impl<D: Sql> Partition<'_, D> {
             &[revision],
         )
     }
+}
+
+pub(crate) fn reserve(db: &impl Sql, batch: &str, revision: &str, at: i64) -> Result<()> {
+    db.execute(
+        "INSERT INTO object_uploads(revision,batch,due) VALUES(?,?,?)",
+        &[revision, batch, &(at + 3_600_000).to_string()],
+    )
+}
+pub(crate) fn finish(db: &impl Sql, batch: &str, revision: &str) -> Result<()> {
+    let bound=db.documents("DELETE FROM object_uploads WHERE revision=? AND batch=? AND removing=0 AND EXISTS(SELECT 1 FROM import_files WHERE id=revision AND batch=object_uploads.batch) RETURNING revision AS doc",&[revision,batch])?;
+    if bound.is_empty() {
+        return Err(Error::Storage);
+    }
+    Ok(())
 }

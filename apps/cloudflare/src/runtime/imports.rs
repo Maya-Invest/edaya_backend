@@ -7,57 +7,69 @@ async fn dispatch(env: &Env, req: &SchoolRequest) -> Result<Response> {
         .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
     internal(stub, serde_json::to_string(req)?).await
 }
+use super::remote::{Failure, Remote, checked, respond};
+use domain::imports::{FileRevision, Parsed, Upload};
+use edaya_application::imports::{self as flow, SaveFailure};
+struct Imports<'a> {
+    storage: files::Objects<'a>,
+    req: SchoolRequest,
+}
+impl flow::TabularCodec for Imports<'_> {
+    fn parse(&self, workbook: bool, data: &[u8]) -> domain::Result<Parsed> {
+        serde_json::from_value(
+            edaya_formats::parse(workbook, data).map_err(domain::imports::violation)?,
+        )
+        .map_err(|_| Error::Storage)
+    }
+}
+impl flow::ImportProcessing for Imports<'_> {
+    type Error = Failure;
+    fn storage(&self) -> &impl edaya_application::files::BlobStorage {
+        &self.storage
+    }
+    async fn authorize(&mut self, _: &Upload) -> Remote<String> {
+        self.req.path = "internal-import-authorization".into();
+        Ok(checked(dispatch(self.storage.0, &self.req).await?)?
+            .json()
+            .await?)
+    }
+    async fn save(
+        &mut self,
+        input: Upload,
+        parsed: Parsed,
+        digest: String,
+        revision: &str,
+    ) -> std::result::Result<FileRevision, SaveFailure<Failure>> {
+        self.req.path = "internal-import-parsed".into();
+        self.req.body =
+            json!({"input":input,"revisionId":revision,"sha256":digest,"parsed":parsed});
+        let response = dispatch(self.storage.0, &self.req)
+            .await
+            .map_err(|e| SaveFailure::Unknown(e.into()))?;
+        let mut saved = checked(response).map_err(|e| match &e {
+            Failure::Reply(r) if r.status_code() < 500 => SaveFailure::Rejected(e),
+            _ => SaveFailure::Unknown(e),
+        })?;
+        saved
+            .json()
+            .await
+            .map_err(|e| SaveFailure::Unknown(e.into()))
+    }
+}
 async fn submit(env: &Env, mut req: SchoolRequest) -> Result<Response> {
     let (input, bytes) = match edaya_http::imports::decode_upload(&mut req.body) {
         Ok(v) => v,
         Err(e) => return reply(Err(e)),
     };
-    req.path = "internal-import-authorization".into();
-    let mut auth = dispatch(env, &req).await?;
-    if auth.status_code() != 200 {
-        return Ok(auth);
-    }
-    let revision: String = auth.json().await?;
-    let name = input.file_name.to_ascii_lowercase();
-    let (path, mime) = if name.ends_with(".csv") {
-        ("parse/source.csv", "text/csv")
-    } else if name.ends_with(".xlsx") {
-        (
-            "parse/source.xlsx",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        )
-    } else {
-        return reply(Err(domain::imports::violation("IMPORT_FORMAT_UNSUPPORTED")));
+    let school = req.school.clone();
+    let mut host = Imports {
+        storage: files::Objects(env),
+        req,
     };
-    let parsed = match edaya_formats::parse(path.ends_with("xlsx"), &bytes) {
-        Ok(data) => data,
-        Err(code) => return reply(Err(domain::imports::violation(code))),
-    };
-    let hash = edaya_http::files::document_checksum(&bytes);
-    let key = format!(
-        "schools/{}/imports/{}/{}",
-        req.school, input.batch_id, revision
-    );
-    let bucket = env.bucket("FILES")?;
-    if let Err(e) = files::store(&bucket, &key, mime.into(), bytes).await {
-        return reply(Err(e));
+    match flow::submit(&mut host, &school, input, bytes).await {
+        Ok(file) => reply(Ok(serde_json::to_value(file)?)),
+        Err(e) => respond(Err(e)),
     }
-    req.path = "internal-import-parsed".into();
-    // Move the normalized table into the request without cloning its cells.
-    req.body = json!({"input":input,"revisionId":revision,"sha256":hash});
-    req.body["parsed"] = parsed;
-    let mut saved = dispatch(env, &req).await?;
-    if saved.status_code() != 200 {
-        if saved.status_code() < 500 {
-            files::delete(&bucket, &key).await?
-        }
-        return Ok(saved);
-    }
-    let file: Value = saved.json().await?;
-    if file["id"] != revision {
-        files::delete(&bucket, &key).await?
-    }
-    reply(Ok(file))
 }
 pub(super) async fn handle(env: &Env, req: SchoolRequest) -> Result<Response> {
     let result = match req.path.as_str() {
@@ -81,53 +93,55 @@ pub(super) async fn handle(env: &Env, req: SchoolRequest) -> Result<Response> {
     Ok(result.with_headers(headers))
 }
 pub(super) async fn advance(state: &State, env: &Env, id: &SchoolId) -> Result<bool> {
-    for _ in 0..10 {
-        let school = id.clone();
-        let failure = Rc::new(RefCell::new(None));
-        let marker = failure.clone();
-        let guard = Driver(state.storage().sql());
-        let mut response = access::guarded(state, env, move |db| {
-            marker.take();
-            let store = Store::open(db, &school)?;
-            let at = now();
-            let issuer = edaya_school::services::onboarding::link::Issuer {
-                vault: &edaya_http::invitation::Security(None),
-                policy: None,
-                methods: Default::default(),
-                now: at,
-            };
-            let more = app::advance(&store, &issuer, at, |attempt| {
-                marker.replace(Some(attempt));
-            })?;
-            if more {
-                edaya_sqlite::partition::Partition::open(
-                    &guard,
-                    &Key::School(school.as_str().into()),
-                )?
-                .imported()?;
-            }
-            Ok(Value::Bool(more))
-        })
-        .await?;
-        if response.status_code() == 200 {
-            if !response.json::<bool>().await? {
-                return Ok(false);
-            }
-        } else if let Some(attempt) = failure.take() {
+    let result = flow::advance(
+        async || {
+            let school = id.clone();
+            let failure = Rc::new(RefCell::new(None));
+            let marker = failure.clone();
+            let guard = Driver(state.storage().sql());
+            let mut response = access::guarded(state, env, move |db| {
+                marker.take();
+                let store = Store::open(db, &school)?;
+                let at = now();
+                let issuer = edaya_school::services::onboarding::link::Issuer {
+                    vault: &edaya_crypto::invitation::Security(None),
+                    policy: None,
+                    methods: Default::default(),
+                    now: at,
+                };
+                let more = app::advance(&store, &issuer, at, |attempt| {
+                    marker.replace(Some(attempt));
+                })?;
+                if more {
+                    edaya_sqlite::partition::Partition::open(
+                        &guard,
+                        &Key::School(school.as_str().into()),
+                    )?
+                    .imported()?;
+                }
+                Ok(Value::Bool(more))
+            })
+            .await?;
+            Ok::<_, worker::Error>(if response.status_code() != 200 {
+                flow::Step::RolledBack(failure.take())
+            } else if response.json::<bool>().await? {
+                flow::Step::Applied
+            } else {
+                flow::Step::Idle
+            })
+        },
+        async |attempt| {
             let school = id.clone();
             let recovery = transact(state, move |db| {
                 app::failed(&Store::open(db, &school)?, attempt, now())?;
                 Ok(Value::Null)
             })
             .await?;
-            if recovery.status_code() != 200 {
-                return Ok(true);
-            }
-        } else {
-            return Ok(true);
-        }
-    }
-    Ok(true)
+            Ok(recovery.status_code() == 200)
+        },
+    )
+    .await?;
+    Ok(result != edaya_application::jobs::JobOutcome::Complete)
 }
 
 pub(super) async fn cleanup(state: &State, env: &Env, school: &SchoolId) -> Result<()> {
@@ -135,20 +149,21 @@ pub(super) async fn cleanup(state: &State, env: &Env, school: &SchoolId) -> Resu
     let key = Key::School(school.as_str().into());
     let manifest =
         edaya_sqlite::partition::Partition::open(&db, &key).map_err(|_| dispatch::unavailable())?;
-    for _ in 0..8 {
-        let at = now().timestamp_millis();
-        let Some((batch, revision)) = manifest
-            .reclaim_import(at)
-            .map_err(|_| dispatch::unavailable())?
-        else {
-            break;
-        };
-        let path = format!("schools/{school}/imports/{batch}/{revision}");
-        files::delete(&env.bucket("FILES")?, &path).await?;
-        manifest
-            .reclaimed_import(&revision)
-            .map_err(|_| dispatch::unavailable())?;
-    }
+    flow::cleanup(
+        school,
+        || {
+            manifest
+                .reclaim_import(now().timestamp_millis())
+                .map_err(|_| dispatch::unavailable())
+        },
+        async |path| files::delete(&env.bucket("FILES")?, &path).await,
+        |revision| {
+            manifest
+                .reclaimed_import(revision)
+                .map_err(|_| dispatch::unavailable())
+        },
+    )
+    .await?;
     if let Some(due) = manifest
         .import_deadline()
         .map_err(|_| dispatch::unavailable())?

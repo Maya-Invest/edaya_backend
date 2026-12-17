@@ -28,7 +28,10 @@ mod sources;
 
 use sources::{Source, can_publish, can_read, load, pending, unchanged};
 
-pub use attendance_marks::{checkpoint, correct, personal_request};
+pub use attendance_marks::{
+    ReviewedCall, ReviewedRecord, checkpoint, correct, lesson_records, personal_request,
+    review_call,
+};
 pub use commands::{decide, submit};
 pub use grades::{GradeDetail, GradeRequest, QueueRequest, grade_detail};
 pub use mark_source::MarkSource;
@@ -36,3 +39,19 @@ pub use queries::{
     Context, Detail, Eligibility, Events, Queue, Receipt, detail, eligibility, list,
 };
 pub(crate) use sources::can_review;
+
+pub enum Review {
+    Grade(Box<GradeDetail>),
+    Teacher(Box<Detail>),
+}
+pub fn review(
+    repo: &impl crate::ports::documents::Documents,
+    actor: &Actor,
+    id: &str,
+) -> Result<Review> {
+    if let Some(d) = grade_detail(repo, actor, id)? {
+        Ok(Review::Grade(Box::new(d)))
+    } else {
+        Ok(Review::Teacher(Box::new(detail(repo, actor, id)?)))
+    }
+}

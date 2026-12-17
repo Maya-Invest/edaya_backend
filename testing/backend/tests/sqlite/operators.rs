@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn admin_reports_distinct_active_schools_and_utc_cohort() {
     let db = platform_db();
     db.execute_batch("
@@ -45,7 +45,7 @@ fn admin_reports_distinct_active_schools_and_utc_cohort() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn platform_trend_zero_fills_dates_and_audits_authorized_reads() {
     let db = platform_db();
     db.execute_batch(
@@ -74,9 +74,9 @@ fn platform_trend_zero_fills_dates_and_audits_authorized_reads() {
     assert_eq!(audit, (1, 2))
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn operator_changes_recheck_access_and_revoke_support_atomically() {
-    let mut db = platform_db();
+    let db = platform_db();
     db.execute(
         "INSERT INTO support_grants(id,operator_id) VALUES ('grant','op-limited')",
         [],
@@ -84,15 +84,15 @@ fn operator_changes_recheck_access_and_revoke_support_atomically() {
     .unwrap();
     let edit = json!({"id":"op-limited","active":false,"revision":1,"requestId":"manage-1",
         "permissions":["PLATFORM_SCHOOL_READ"],"reason":"End temporary assignment"});
-    let change =
-        |db: &Connection, body: Value| platform_call(db, "admin", "operators/update", body);
+    let change = |db: &Database, body: Value| platform_call(db, "admin", "operators/update", body);
     db.execute_batch("CREATE TEMP TRIGGER reject_audit BEFORE INSERT ON administration_changes BEGIN SELECT RAISE(ABORT,'failed audit'); END;").unwrap();
     {
-        let tx = db.transaction().unwrap();
-        assert_eq!(change(&tx, edit.clone()), Err(Error::Storage));
-        tx.rollback().unwrap();
+        assert_eq!(
+            edaya_foundation::atomic(&db, |tx| change(tx, edit.clone())),
+            Err(Error::Storage)
+        );
     }
-    let count = |db: &Connection, sql| {
+    let count = |db: &Database, sql| {
         db.query_row::<i64, _, _>(sql, [], |row| row.get(0))
             .unwrap()
     };
@@ -129,19 +129,19 @@ fn operator_changes_recheck_access_and_revoke_support_atomically() {
     assert_eq!(change(&db, edit), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn admin_retry_and_audit_rollback_together() {
-    let count = |db: &Connection, sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+    let count = |db: &Database, sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
     let mut db = platform_db();
     db.execute_batch("INSERT INTO platform_jobs(id,school,status,version,kind,failure_code,attempts,updated_at)
         VALUES('queued','eden','failed',1,'grading.recalculate','TIMEOUT',2,'2026-10-30T12:00:00.000Z');
         CREATE TEMP TRIGGER refuse_audit BEFORE INSERT ON platform_audit BEGIN SELECT RAISE(ABORT,'audit fault'); END;").unwrap();
     let retry = json!({"schoolId":"eden","id":"queued","requestId":"requeue","reason":"Recompute the scores","updatedAt":"2026-10-30T12:00:00.000Z"});
-    let execute = |db: &mut Connection| -> Result<Value> {
-        let tx = db.transaction().unwrap();
-        let r = platform_call(&tx, "auditor", "operations/retry", retry.clone())?;
-        tx.commit().unwrap();
-        Ok(r)
+    let execute = |db: &mut Database| -> Result<Value> {
+        edaya_foundation::atomic(db, |tx| {
+            let r = platform_call(tx, "auditor", "operations/retry", retry.clone())?;
+            Ok(r)
+        })
     };
     assert_eq!(execute(&mut db), Err(Error::Storage));
     let available =
@@ -160,9 +160,9 @@ fn admin_retry_and_audit_rollback_together() {
     assert_eq!(count(&db, "SELECT count(*) FROM platform_audit"), 1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn platform_cannot_inspect_delivery_without_an_audit_record() {
-    let count = |db: &Connection, sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+    let count = |db: &Database, sql: &str| db.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
     let db = platform_db();
     let msg = json!({"id":"retained","schoolId":"eden","title":"Summary","body":"Contents","subjectId":"owner",
       "createdAt":"2026-10-30T00:00:00.000Z","updatedAt":"2026-10-30T00:00:00.000Z"});
@@ -197,7 +197,7 @@ fn platform_cannot_inspect_delivery_without_an_audit_record() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn time_limited_support_rechecks_ownership_and_expiry_after_reading_school_data() {
     let db = platform_db();
     let create=platform_call(&db,"auditor","support/create",json!({"schoolId":"eden","requestId":"create","subject":"Schedule","description":"Needs help"})).unwrap();
@@ -207,7 +207,7 @@ fn time_limited_support_rechecks_ownership_and_expiry_after_reading_school_data(
             json!({"subject":subject,"schoolId":school,"staffId":"staff-id","configure":true});
         let command =
             json!({"id":granted["id"],"requestId":"approve","decision":"approve","revision":1});
-        let repo = edaya_sqlite::platform::PlatformStore::new(Native(&db));
+        let repo = edaya_sqlite::platform::PlatformStore::new(FixtureSql(&db));
         let req = edaya_http::platform::PlatformRequest {
             method: "POST".into(),
             path: "internal-school-support".into(),
@@ -227,7 +227,7 @@ fn time_limited_support_rechecks_ownership_and_expiry_after_reading_school_data(
     let permit = platform_call(&db, "auditor", "support/read", q.clone()).unwrap();
     assert_eq!(permit["school"], "eden");
     let finish = |when: &str| {
-        let repo = edaya_sqlite::platform::PlatformStore::new(Native(&db));
+        let repo = edaya_sqlite::platform::PlatformStore::new(FixtureSql(&db));
         let req = edaya_http::platform::PlatformRequest {
             method: "POST".into(),
             path: "internal-finish-support".into(),
@@ -262,12 +262,12 @@ fn time_limited_support_rechecks_ownership_and_expiry_after_reading_school_data(
     assert_eq!(count, 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn clean_platform_bootstrap_is_explicit_once_and_preserves_revocation() {
-    let db = Connection::open_in_memory().unwrap();
+    let db = Database::open_in_memory().unwrap();
     db.execute_batch(edaya_sqlite::platform::SCHEMA).unwrap();
     let time: Instant = "2026-10-31T08:00:00Z".parse().unwrap();
-    let setup = |value| edaya_sqlite::platform::bootstrap(&Native(&db), value, time);
+    let setup = |value| edaya_sqlite::platform::bootstrap(&FixtureSql(&db), value, time);
     setup(None).unwrap();
     let settings = |user| platform_call(&db, user, "settings/get", json!({}));
     assert_eq!(settings("admin"), Err(Error::Unauthorized));
@@ -315,7 +315,7 @@ fn clean_platform_bootstrap_is_explicit_once_and_preserves_revocation() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn inspection_binds_school_recipient_source_and_inclusive_dates() -> Result<()> {
     let db = platform_db();
     let stamp = "2026-10-30T12:00:00.000Z";

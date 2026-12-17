@@ -23,6 +23,8 @@ pub struct RowSummary {
 
 pub trait Imports: Profiles + Curriculum + StaffWrites + TeachingWrites {
     fn remove_import_link(&self, guardian: &str, id: &str) -> Result<()>;
+    fn reserve_upload(&self, batch: &str, revision: &str, at: Instant) -> Result<()>;
+    fn bind_upload(&self, batch: &str, revision: &str) -> Result<()>;
     fn import_id(&self) -> String;
     fn fingerprint(&self, v: &Value) -> Result<String>;
     fn import_batch(&self, id: &str) -> Result<Option<Batch>>;

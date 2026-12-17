@@ -13,10 +13,12 @@
   "edaya-http": [
     "base64",
     "chrono",
+    "edaya-application",
+    "edaya-crypto",
+    "edaya-identity",
     "edaya-platform",
     "edaya-school",
     "percent-encoding",
-    "png",
     "ring",
     "serde",
     "serde_json"
@@ -63,6 +65,8 @@
   "edaya-cloudflare": [
     "base64",
     "chrono",
+    "edaya-application",
+    "edaya-crypto",
     "edaya-formats",
     "edaya-http",
     "edaya-identity",
@@ -81,13 +85,17 @@
   ],
   "edaya-tests": [
     "chrono",
+    "edaya-application",
     "edaya-cloudflare",
+    "edaya-crypto",
+    "edaya-foundation",
     "edaya-http",
     "edaya-identity",
     "edaya-platform",
     "edaya-school",
     "edaya-sqlite",
     "edaya-sqlite-native",
+    "futures-executor",
     "rusqlite",
     "serde_json",
     "syn"
@@ -108,6 +116,7 @@
     "uuid"
   ],
   "edaya-staging-accounts": [
+    "edaya-crypto",
     "edaya-identity",
     "serde_json"
   ],
@@ -120,5 +129,65 @@
     "edaya-kernel",
     "serde",
     "serde_json"
+  ],
+  "edaya-application": [
+    "edaya-identity",
+    "edaya-kernel",
+    "edaya-platform",
+    "edaya-school",
+    "png",
+    "serde",
+    "serde_json",
+    "sha2"
+  ],
+  "edaya-crypto": [
+    "base64",
+    "edaya-identity",
+    "edaya-kernel",
+    "ring",
+    "serde",
+    "serde_json"
+  ],
+  "edaya-application-tests": [
+    "data-encoding",
+    "edaya-application",
+    "edaya-crypto",
+    "edaya-foundation",
+    "edaya-identity",
+    "edaya-platform",
+    "edaya-school",
+    "edaya-sqlite",
+    "edaya-sqlite-native",
+    "futures-executor",
+    "ring",
+    "rusqlite",
+    "serde_json",
+    "tempfile"
+  ],
+  "edaya-foundation": [
+    "chrono",
+    "console_error_panic_hook",
+    "data-encoding",
+    "edaya-application",
+    "edaya-crypto",
+    "edaya-http",
+    "edaya-identity",
+    "edaya-platform",
+    "edaya-scenario",
+    "edaya-school",
+    "edaya-sqlite",
+    "edaya-sqlite-do",
+    "edaya-sqlite-native",
+    "futures-executor",
+    "ring",
+    "rusqlite",
+    "serde",
+    "serde_json",
+    "wasm-bindgen",
+    "worker"
+  ],
+  "edaya-scenario": [
+    "quote",
+    "syn"
   ]
 }

@@ -78,3 +78,91 @@ pub fn actions(repo: &impl Incidents, actor: &Actor, only: Option<&str>) -> Resu
         .collect::<Vec<_>>();
     repo.sanctions(&ids)
 }
+
+pub fn sanctions(
+    repo: &impl Incidents,
+    actor: &Actor,
+    id: &str,
+) -> Result<(Vec<Applied>, Vec<DisciplinaryAction>)> {
+    let applied = actions(repo, actor, Some(id))?;
+    let names = if applied.is_empty() {
+        vec![]
+    } else {
+        catalog(repo, actor)?
+            .into_iter()
+            .filter(|a| applied.iter().any(|s| s.disciplinary_action_id == a.id))
+            .collect()
+    };
+    Ok((applied, names))
+}
+
+pub fn review(
+    repo: &impl crate::ports::corrections::Corrections,
+    actor: &Actor,
+    class: &ClassId,
+    id: &str,
+) -> Result<(Incident, crate::services::corrections::Eligibility)> {
+    let row = detail(repo, actor, class, id)?;
+    let proposal = Proposal {
+        workflow: "discipline".into(),
+        target_id: row.id.clone(),
+        title: row.title.clone(),
+        description: Some(row.description.clone()),
+        kind: row.kind,
+        student_ids: vec![],
+    };
+    let eligibility = crate::services::corrections::eligibility(
+        repo,
+        actor,
+        crate::domain::corrections::Proposal::Incident(proposal),
+        None,
+    )?;
+    Ok((row, eligibility))
+}
+
+pub struct LessonOptions {
+    pub items: Vec<calendar::LessonSession>,
+    pub selected: Option<calendar::LessonSession>,
+    pub next: Option<LessonId>,
+}
+pub fn lesson_options(
+    repo: &impl Incidents,
+    session: &Session,
+    class: &ClassId,
+    query: &str,
+    selected_id: Option<&LessonId>,
+    after: Option<&str>,
+) -> Result<LessonOptions> {
+    let search = query.trim().to_lowercase();
+    let mut selected = None;
+    let mut items = Vec::new();
+    for row in lessons(repo, session, class)? {
+        if selected_id == Some(&row.id) {
+            selected = Some(row.clone());
+        }
+        if items.len() <= 30
+            && after.is_none_or(|id| row.id.as_str() > id)
+            && format!(
+                "{} · {}",
+                row.display_label,
+                row.starts_at
+                    .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+            )
+            .to_lowercase()
+            .contains(&search)
+        {
+            items.push(row);
+        }
+    }
+    let next = if items.len() > 30 {
+        items.truncate(30);
+        items.last().map(|row| row.id.clone())
+    } else {
+        None
+    };
+    Ok(LessonOptions {
+        items,
+        selected,
+        next,
+    })
+}

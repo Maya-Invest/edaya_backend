@@ -1,6 +1,7 @@
 use super::*;
+mod inbox;
 
-#[test]
+#[edaya_foundation::scenario]
 fn ownership_is_recoverable_after_school_commit_and_rechecks_membership() {
     use edaya_platform::domain::{
         onboarding::{
@@ -34,8 +35,8 @@ fn ownership_is_recoverable_after_school_commit_and_rechecks_membership() {
     let db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
         .unwrap();
-    let repo = PlatformStore::new(Native(&platform));
-    let local = Store::open(Native(&db), &school_id).unwrap();
+    let repo = PlatformStore::new(FixtureSql(&platform));
+    let local = Store::open(FixtureSql(&db), &school_id).unwrap();
     let vault = edaya_http::invitation::Security(Some("fixture-key"));
     let issue = Invitations::open(&repo, &principal, manager(), true, now)
         .unwrap()
@@ -117,11 +118,11 @@ fn ownership_is_recoverable_after_school_commit_and_rechecks_membership() {
     assert_eq!(platform.query_row("SELECT count(*) FROM platform_audit WHERE action='school.ownership-transfer.accept'",[],|r|r.get::<_,i64>(0)).unwrap(),1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn grant_discovery_requires_a_single_profile_and_onboarding_requires_staff() -> Result<()> {
     use edaya_school::services::{identities, implicit_identity};
     let db = school();
-    let school = Store::open(Native(&db), &SchoolId::new("eden")?)?;
+    let school = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
     let discover = |subject| {
         identities(
             &school,
@@ -155,7 +156,7 @@ fn grant_discovery_requires_a_single_profile_and_onboarding_requires_staff() -> 
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn link_actor_subject_is_unique_school_scoped_and_discoverable() -> Result<()> {
     use edaya_platform::services::projections::ingest;
     use edaya_school::ports::read_models::SchoolChanges;
@@ -168,7 +169,7 @@ fn link_actor_subject_is_unique_school_scoped_and_discoverable() -> Result<()> {
         post(
             &mut db,
             "commands/register-staff-member",
-            json!({"requestId":staff,"id":staff,"schoolId":"eden","firstName":"Marks","lastName":"Reviewer",
+            json!({"requestId":staff,"id":staff,"schoolId":"eden","sendAccountInvitation":false,"firstName":"Marks","lastName":"Reviewer",
                 "isActive":true,"accountKind":"human","email":format!("{staff}@example.test")}),
         )?;
     }
@@ -208,9 +209,9 @@ fn link_actor_subject_is_unique_school_scoped_and_discoverable() -> Result<()> {
         ),
         Err(Error::Conflict("SUBJECT_ID_ALREADY_LINKED", _))
     ));
-    let school = Store::open(Native(&db), &id)?;
+    let school = Store::open(FixtureSql(&db), &id)?;
     let platform = platform_db();
-    let index = PlatformStore::new(Native(&platform));
+    let index = PlatformStore::new(FixtureSql(&platform));
     let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
     for _ in 0..2 {
         ingest(&index, school.changes(&id)?.unwrap(), now)?;
@@ -240,8 +241,8 @@ fn link_actor_subject_is_unique_school_scoped_and_discoverable() -> Result<()> {
 }
 
 fn invitation_command(
-    db: &Connection,
-    index: &edaya_sqlite::platform::PlatformStore<Native<'_>>,
+    db: &Database,
+    index: &edaya_sqlite::platform::PlatformStore<FixtureSql<'_>>,
     school: &SchoolId,
     now: Instant,
     path: &str,
@@ -249,7 +250,7 @@ fn invitation_command(
 ) -> Result<Value> {
     let policy = edaya_platform::services::capabilities(index, school)?;
     edaya_http::with_delivery(
-        &Store::open(Native(db), school)?,
+        &Store::open(FixtureSql(db), school)?,
         SchoolRequest {
             policy: Some(Box::new(policy)),
             school: school.clone(),
@@ -274,19 +275,19 @@ fn invitation_command(
     )
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn teacher_registration_waits_for_an_explicit_invitation() -> Result<()> {
     use edaya_platform::services::capabilities;
     use edaya_school::{ports::onboarding::Local, services::onboarding::link};
     use edaya_sqlite::platform::PlatformStore;
 
     let platform = platform_db();
-    let index = PlatformStore::new(Native(&platform));
+    let index = PlatformStore::new(FixtureSql(&platform));
     let db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
         .unwrap();
     let school = SchoolId::new("eden")?;
-    let repo = Store::open(Native(&db), &school)?;
+    let repo = Store::open(FixtureSql(&db), &school)?;
     let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
     assert!(capabilities(&index, &school)?.automatic_invitations);
     let command =
@@ -320,18 +321,18 @@ fn teacher_registration_waits_for_an_explicit_invitation() -> Result<()> {
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn staff_and_guardian_registration_keep_automatic_invitations() -> Result<()> {
     use edaya_school::ports::onboarding::Local;
     use edaya_sqlite::platform::PlatformStore;
 
     let platform = platform_db();
-    let index = PlatformStore::new(Native(&platform));
+    let index = PlatformStore::new(FixtureSql(&platform));
     let db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
         .unwrap();
     let school = SchoolId::new("eden")?;
-    let repo = Store::open(Native(&db), &school)?;
+    let repo = Store::open(FixtureSql(&db), &school)?;
     let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
     for (path, kind, id) in [
         ("register-staff-member", Kind::Staff, "new-staff"),
@@ -354,33 +355,33 @@ fn staff_and_guardian_registration_keep_automatic_invitations() -> Result<()> {
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn profile_invitation_rolls_back_with_registration_and_late_index_writes_cannot_reopen_it() {
     use edaya_school::{ports::onboarding::Local, services::onboarding::link};
     use edaya_sqlite::platform::PlatformStore;
     let platform = platform_db();
-    let index = PlatformStore::new(Native(&platform));
+    let index = PlatformStore::new(FixtureSql(&platform));
     let mut db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner');
        CREATE TRIGGER abort_delivery BEFORE INSERT ON profile_invitations BEGIN SELECT raise(ABORT,'no delivery'); END;").unwrap();
     let id = SchoolId::new("eden").unwrap();
     let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
-    let issue = |db: &mut Connection| -> Result<Value> {
-        let tx = db.transaction().unwrap();
-        let result = invitation_command(
-            &tx,
-            &index,
-            &id,
-            now,
-            "register-guardian",
-            json!({
-                "id": "new-offer", "requestId": "request", "schoolId": "eden",
-                "firstName": "Kat", "lastName": "Jones", "email": "recipient@example.test",
-                "sendAccountInvitation": true
-            }),
-        )?;
-        tx.commit().unwrap();
-        Ok(result)
+    let issue = |db: &mut Database| -> Result<Value> {
+        edaya_foundation::atomic(db, |tx| {
+            let result = invitation_command(
+                tx,
+                &index,
+                &id,
+                now,
+                "register-guardian",
+                json!({
+                    "id": "new-offer", "requestId": "request", "schoolId": "eden",
+                    "firstName": "Kat", "lastName": "Jones", "email": "recipient@example.test",
+                    "sendAccountInvitation": true
+                }),
+            )?;
+            Ok(result)
+        })
     };
     assert_eq!(issue(&mut db), Err(Error::Storage));
     assert_eq!(
@@ -394,7 +395,7 @@ fn profile_invitation_rolls_back_with_registration_and_late_index_writes_cannot_
     );
     db.execute_batch("DROP TRIGGER abort_delivery").unwrap();
     assert_eq!(issue(&mut db).unwrap(), issue(&mut db).unwrap());
-    let local = Store::open(Native(&db), &id).unwrap();
+    let local = Store::open(FixtureSql(&db), &id).unwrap();
     let dirty = local.unpublished_invites().unwrap();
     assert_eq!(dirty.len(), 1);
     let route = &dirty[0];
@@ -438,7 +439,7 @@ fn profile_invitation_rolls_back_with_registration_and_late_index_writes_cannot_
     assert!(local.unpublished_invites().unwrap().is_empty());
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn school_provision_recovers_between_commits_and_writes_one_curriculum() -> Result<()> {
     use edaya_http::{onboarding as api, platform::PlatformRequest};
     use edaya_platform::domain::onboarding::{
@@ -458,7 +459,7 @@ fn school_provision_recovers_between_commits_and_writes_one_curriculum() -> Resu
         "2026-10-31T08:30:00.000Z".parse().unwrap()
     }
     let platform = platform_db();
-    let repo = PlatformStore::new(Native(&platform));
+    let repo = PlatformStore::new(FixtureSql(&platform));
     let principal = |id: &str| Principal {
         subject: SubjectId::new(id).unwrap(),
         assurance: Assurance::Verified,
@@ -528,30 +529,30 @@ fn school_provision_recovers_between_commits_and_writes_one_curriculum() -> Resu
             )
             .is_err()
     );
-    let mut db = Connection::open_in_memory().unwrap();
+    let mut db = Database::open_in_memory().unwrap();
     db.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
     db.execute_batch(SCHEMA).unwrap();
     db.execute_batch("CREATE TRIGGER fail_last BEFORE INSERT ON provisioning_receipts BEGIN SELECT raise(ABORT,'disk failure'); END;").unwrap();
-    let send = |db: &mut Connection| -> Result<Value> {
-        let tx = db.transaction().unwrap();
-        let local = Store::for_setup(Native(&tx), &school)?;
-        let req = SchoolRequest {
-            school: school.clone(),
-            principal: owner.clone(),
-            kind: None,
-            actor: None,
-            year: None,
-            policy: Some(serde_json::from_value(approval[1].clone()).unwrap()),
-            method: "POST".into(),
-            path: "internal-provision".into(),
-            body: json!([plan, submission]),
-        };
-        let result = api::setup(&local, req, Some("fixture-key"), true, clock)?;
-        tx.commit().unwrap();
-        Ok(result)
+    let send = |db: &mut Database| -> Result<Value> {
+        edaya_foundation::atomic(db, |tx| {
+            let local = Store::for_setup(FixtureSql(tx), &school)?;
+            let req = SchoolRequest {
+                school: school.clone(),
+                principal: owner.clone(),
+                kind: None,
+                actor: None,
+                year: None,
+                policy: Some(serde_json::from_value(approval[1].clone()).unwrap()),
+                method: "POST".into(),
+                path: "internal-provision".into(),
+                body: json!([plan, submission]),
+            };
+            let result = api::setup(&local, req, Some("fixture-key"), true, clock)?;
+            Ok(result)
+        })
     };
     assert_eq!(send(&mut db), Err(Error::Storage));
-    let count = |db: &Connection, table: &str| {
+    let count = |db: &Database, table: &str| {
         db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| {
             r.get::<_, i64>(0)
         })

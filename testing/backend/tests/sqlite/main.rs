@@ -1,13 +1,14 @@
 //! SQLite integration tests shared by the native and Worker storage implementations.
+use edaya_foundation::Database;
+use edaya_foundation::FixtureSql;
 use edaya_http::{SchoolRequest, dispatch};
 use edaya_school::domain::*;
 use edaya_sqlite::{InitialSchool, SCHEMA, Store};
-use edaya_sqlite_native::Native;
-use rusqlite::Connection;
 use serde_json::{Value, json};
 
 use helpers::*;
 
+mod academic_year;
 mod administration;
 mod attendance_rules;
 mod billing;
@@ -15,7 +16,10 @@ mod communications;
 mod deliveries;
 mod documents;
 mod families;
-#[cfg(any(feature = "local-fixtures", feature = "staging-seed"))]
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(feature = "local-fixtures", feature = "staging-seed")
+))]
 mod fixtures;
 mod helpers;
 mod imports;

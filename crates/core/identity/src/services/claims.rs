@@ -38,13 +38,13 @@ impl<S: Store> Service<'_, S> {
         } else {
             let (a, s) = self.session(&c.credential, false)?;
             if s["teacherScope"].is_object() {
-                return Err(Fault(403, "standard_sign_in_required"));
+                return Err(Fault(FailureKind::Forbidden, "standard_sign_in_required"));
             }
             Some((a, s))
         };
         if review {
             let expiry = num(&row["expiresAt"])?.min(self.now + 900000);
-            let claim=self.config.seal("claim",&json!({"id":row["id"],"contact":sha(json!([k,v]).to_string()),"redemption":token()?,"register":!exists,"expiresAt":expiry}).to_string())?;
+            let claim=self.config.seal("claim",&json!({"id":row["id"],"contact":sha(json!([k,v]).to_string()),"redemption":token(self.config.crypto)?,"register":!exists,"expiresAt":expiry}).to_string())?;
             let mut result = json!({"expiresAt":expiry,"claim":claim,"schoolName":row["schoolName"],"maskedContact":row["maskedContact"],"kind":row["kind"]});
             let action = if let Some((a, _)) = session {
                 if Some(text(&a["id"])?) == owner.as_deref() {
@@ -78,10 +78,10 @@ impl<S: Store> Service<'_, S> {
         let prepare = c.action == "claim-prepare";
         if let Some((a, s)) = session {
             if owner.as_deref() != Some(text(&a["id"])?) {
-                return Err(Fault(403, "invitation_account_mismatch"));
+                return Err(Fault(FailureKind::Forbidden, "invitation_account_mismatch"));
             }
             if required && !s["secondAt"].is_number() {
-                return Err(Fault(403, "authenticator_required"));
+                return Err(Fault(FailureKind::Forbidden, "authenticator_required"));
             }
             return Ok(Output::body(if prepare {
                 json!({"subjectId":a["id"]})
@@ -120,8 +120,10 @@ impl<S: Store> Service<'_, S> {
             }
             if (required || self.admin(&a)?) && pending["step"].is_null() {
                 if pending["secret"].is_null() {
-                    pending["secret"] =
-                        json!(self.config.seal("totp", &crypto::authenticator_secret()?)?)
+                    pending["secret"] = json!(
+                        self.config
+                            .seal("totp", &crypto::authenticator_secret(self.config.crypto)?)?
+                    )
                 }
                 let secret = self.config.open("totp", text(&pending["secret"])?)?;
                 let attempts = num(&pending["attempts"])?;
@@ -154,7 +156,7 @@ impl<S: Store> Service<'_, S> {
             return Err(REAUTH);
         }
         if strong {
-            let (codes, hashes) = second_factor::codes()?;
+            let (codes, hashes) = second_factor::codes(self.config.crypto)?;
             self.save("security",text(&a["id"])?,&json!({"secret":pending["secret"],"lastStep":pending["step"],"recoveryHashes":hashes}),0)?;
             body["recoveryCodes"] = json!(codes);
         }

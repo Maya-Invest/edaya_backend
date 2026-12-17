@@ -5,7 +5,7 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 
 | GitHub event | Work performed |
 | --- | --- |
-| Push to `dev` or another non-release branch | Run quality and unit checks in parallel. |
+| Push to `dev` or another non-release branch | Run workspace Clippy, WebAssembly Clippy and unit tests in parallel. |
 | PR into `staging` or `main` | Run quality, units, the target build, three integration groups and full validation. |
 | Manual `pr_validation` | Select staging or production and optionally a source revision. Stops after full validation. |
 | Push to `staging` | Qualify the commit, check migrations and release `edaya-staging-rs`. |
@@ -17,6 +17,27 @@ Use `qualification / Full validation` as the required check on release PRs.
 Newer development pushes and PR runs cancel superseded checks. Deployments are
 serialized per environment. Staging maintenance uses the same lock as staging releases.
 
+## Parallel checks and compiled caches
+
+After preparation, three GitHub-hosted runners check the same commit. The
+`quality-native` job checks contracts, release configurations, formatting,
+workflows and workspace Clippy. The `quality-wasm` job runs Clippy with all
+features for the Worker and Durable Object adapter. The `unit` job tests
+libraries, documentation and binaries. Qualification requires a successful
+receipt from each job.
+
+The [compiled cache action](../.github/actions/cache-rust-check/action.yml)
+keeps separate Cargo debug outputs for each job, OS and architecture. Changes
+to Cargo manifests, the lockfile, Cargo configuration, pinned toolchain setup
+or cache action invalidate the key. Cargo checks source freshness on every
+run. These checks disable incremental compilation and debug symbols to keep
+archives small. Release builds and deployment evidence stay outside the cache.
+
+In each job log, look for `Cache restored from key: rust-check-` to confirm
+a compiled cache hit. The `deps-native` cache holds downloaded dependencies.
+When a manual run selects a different commit, CI uses that revision's combined
+`quality` command and skips the compiled cache for compatibility.
+
 ## Run locally
 
 Use Node 22, Bun 1.4.4, and Rust 1.92.0 with Clippy and rustfmt.
@@ -24,6 +45,7 @@ Run these from the repository root with a clean checkout.
 
 ```sh
 rustup target add wasm32-unknown-unknown
+rustup component add llvm-tools-preview
 cargo install --locked --version 0.9.0 worker-build
 (cd tooling/cloudflare && bun install --frozen-lockfile --ignore-scripts)
 export CI_TARGET=staging
@@ -33,14 +55,22 @@ cargo xtask ci migration
 
 Use `CI_TARGET=production` to test the production package. Both commands run
 locally and perform dry runs only. GitHub also runs checksum-pinned actionlint.
-The individual commands are `quality`, `unit`, `build`, `integration-services`,
+`cargo xtask ci quality` runs both quality stages locally. The individual
+commands are `quality-native`, `quality-wasm`, `unit`, `build`, `integration-services`,
 `integration-adapters-http`, `integration-seed-native` and `finalize`. The
 integration commands require a build for the same commit and environment.
 
+The unit stage runs the [native line coverage gate](../contracts/README.md#native-line-coverage)
+before recording success. Each of the five business crates must reach 90%.
+The unit workflow uploads the HTML and JSON reports from `.local/coverage/`
+even when coverage falls short. Run `cargo xtask coverage` to repeat this step locally.
+
 During the [ten-object cutover](../contracts/cutover/README.md), quality
-checks the frozen API and inventory. The build runs 71 local HTTP comparisons
-against a disposable fixture Worker before packaging the target separately.
-Use `cargo xtask cutover --http-only` to reproduce that check. Run
+checks the frozen API and inventory. Before packaging the target, the build runs
+the [shared behavioral suite](../contracts/README.md#shared-behavioral-tests)
+on native SQLite and Miniflare, then checks 71 HTTP cases against the fixture Worker.
+Use `cargo xtask cutover --http-only` to reproduce both checks or
+`cargo xtask behavior` for the shared suite alone. Run
 `cargo xtask cutover` for native tests and the full benchmark comparison.
 Local latency flags are for review and do not block CI.
 

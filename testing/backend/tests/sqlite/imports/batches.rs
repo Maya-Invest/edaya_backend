@@ -2,7 +2,7 @@ use super::*;
 use edaya_school::ports::imports::Imports;
 
 fn submit(
-    db: &mut Connection,
+    db: &mut Database,
     id: &Value,
     rows: Value,
     revision: &str,
@@ -12,16 +12,17 @@ fn submit(
     if let Some(file) = file {
         input["fileId"] = file["fileId"].clone();
     }
+    let reservation = post(db, "internal-import-authorization", input.clone())?;
     post(
         db,
         "internal-import-parsed",
         json!({"input":input,
         "parsed":{"headers":["row_id","source_id","identifier","first_name","last_name"],"rows":rows},
-        "revisionId":revision,"sha256":revision}),
+        "revisionId":reservation,"sha256":revision}),
     )
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn late_chunk_failure_rolls_back_sources_revisions_and_progress() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -52,7 +53,7 @@ fn late_chunk_failure_rolls_back_sources_revisions_and_progress() {
     assert_eq!(status["version"], 1);
     assert_eq!(status["counts"], json!({"pending":260}));
     assert!(status.get("rows").is_none() && status.get("files").is_none());
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     let rows = repo.import_rows(id["batchId"].as_str().unwrap()).unwrap();
     let same: Vec<_> = rows
         .iter()
@@ -69,7 +70,7 @@ fn late_chunk_failure_rolls_back_sources_revisions_and_progress() {
     ));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn corrections_keep_row_ids_and_retire_only_the_replaced_file() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -127,7 +128,7 @@ fn corrections_keep_row_ids_and_retire_only_the_replaced_file() {
     assert_eq!(rows.len(), 3);
     assert!(rows.iter().any(|r| r["id"] == a["id"]
         && r["targetId"] == a["targetId"]
-        && r["source"]["revisionId"] == "fixed"));
+        && r["source"]["revisionId"] == updated["id"]));
     assert!(
         rows.iter()
             .any(|r| r["id"] == c["id"] && r["source"]["revisionId"] == other["id"])
@@ -146,7 +147,7 @@ fn corrections_keep_row_ids_and_retire_only_the_replaced_file() {
     assert_eq!(status["version"], 3);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn progress_and_history_obey_detail_permissions() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -157,7 +158,7 @@ fn progress_and_history_obey_detail_permissions() {
         &["identifier", "first_name", "last_name"],
         json!([["S1", "Ana", "A"]]),
     );
-    let hidden = |db: &mut Connection| {
+    let hidden = |db: &mut Database| {
         for action in ["imports/status", "imports/detail"] {
             assert_eq!(post(db, action, id.clone()), Err(Error::Forbidden));
         }
@@ -183,7 +184,7 @@ fn progress_and_history_obey_detail_permissions() {
     hidden(&mut db);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn import_requests_keep_internal_messages_and_invalid_fields_out() {
     let mut db = curriculum_school();
     let id = create(&mut db);

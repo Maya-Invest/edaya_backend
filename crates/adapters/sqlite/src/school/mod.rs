@@ -1,7 +1,6 @@
 //! Per-school tables and repositories. Each group implements its school ports.
 mod bootstrap;
 mod receipts;
-mod schema;
 mod store;
 
 mod academics;
@@ -25,5 +24,5 @@ mod timetable;
 
 pub use bootstrap::InitialSchool;
 pub use platform::projection;
-pub use schema::SCHEMA;
+pub const SCHEMA: &str = include_str!(concat!(env!("OUT_DIR"), "/native_school.sql"));
 pub use store::Store;

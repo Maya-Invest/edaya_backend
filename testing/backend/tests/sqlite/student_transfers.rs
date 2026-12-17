@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn transfers_require_acknowledgement_and_carry_eligible_period_choices() {
     let mut db = school();
     setup_subjects(&db);
@@ -42,7 +42,7 @@ fn transfers_require_acknowledgement_and_carry_eligible_period_choices() {
     assert_eq!(next["endedAt"], "2027-09-01T00:00:00.000Z");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn graduation_rolls_back_class_and_subject_closures_when_status_write_fails() {
     let mut db = school();
     setup_subjects(&db);
@@ -67,7 +67,7 @@ fn graduation_rolls_back_class_and_subject_closures_when_status_write_fails() {
     assert_eq!(end, "2027-09-01T00:00:00.000Z");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn discipline_uses_the_session_school_and_rejects_a_conflicting_school() {
     let mut db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
@@ -79,7 +79,7 @@ fn discipline_uses_the_session_school_and_rejects_a_conflicting_school() {
     assert_eq!(post(&mut db, cmd, payload).unwrap()["schoolId"], "eden");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn staff_note_and_health_grants_are_filtered_before_paging_and_counting() {
     let mut db = school();
     enroll(&mut db);
@@ -146,7 +146,7 @@ fn staff_note_and_health_grants_are_filtered_before_paging_and_counting() {
     assert_eq!(visible[0]["studentId"], "s1");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn calendar_batch_and_dashboard_event_rollback_together() {
     let mut db = school();
     db.execute(
@@ -171,7 +171,7 @@ fn calendar_batch_and_dashboard_event_rollback_together() {
         post(&mut db, "entities/calendar-events/count", json!({})).unwrap(),
         json!({"count":0})
     );
-    let dashboard = |db: &mut Connection| {
+    let dashboard = |db: &mut Database| {
         post(
             db,
             "queries/get-school-overview",

@@ -26,3 +26,26 @@ pub fn ingest(repo: &impl PlatformChanges, batch: Batch, now: Instant) -> Result
     }
     repo.advance_watermark(school, batch.through)
 }
+
+pub fn revocation(
+    repo: &impl crate::ports::Ledger,
+    subject: &crate::domain::SubjectId,
+    event: &crate::domain::operators::accounts::Event,
+) -> Result<()> {
+    if &event.actor_id != subject {
+        return Err(Error::Forbidden);
+    }
+    repo.project_revocation(event)
+}
+
+/// A pending operations retry is eligible only under the school's current
+/// policy. Leave the ticket pending on any lookup or publication failure.
+pub fn next_retry(
+    repo: &(impl PlatformChanges + crate::ports::Administration),
+) -> Result<Option<(Ticket, crate::domain::Effective)>> {
+    let Some(ticket) = repo.pending_retry()? else {
+        return Ok(None);
+    };
+    let policy = super::policies::require_active(repo, &ticket.school)?;
+    Ok(Some((ticket, policy)))
+}

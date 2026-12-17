@@ -10,6 +10,8 @@ local-fixtures = ["edaya-identity/local-fixtures", "edaya-sqlite/local-fixtures"
 staging-seed = ["edaya-sqlite/demo-history"]
 
 [dev-dependencies]
+edaya-foundation = { path = "../foundation" }
+futures-executor = "0.3"
 edaya-cloudflare = { path = "../../apps/cloudflare" }
 edaya-school.workspace = true
 edaya-platform.workspace = true
@@ -20,4 +22,6 @@ edaya-sqlite-native.workspace = true
 chrono.workspace = true
 rusqlite.workspace = true
 serde_json.workspace = true
+edaya-crypto.workspace = true
+edaya-application.workspace = true
 syn = { version = "2", default-features = false, features = ["full", "parsing", "visit"] }

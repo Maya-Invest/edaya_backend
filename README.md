@@ -13,6 +13,8 @@ cargo xtask verify
 
 The [Rust CLI](tooling/xtask/src/main.rs), native tests and Worker share one [Cargo workspace](Cargo.toml) and lockfile. Install the Wasm target with `rustup target add wasm32-unknown-unknown` and run `cargo xtask check` for formatting, contract checks, native and Wasm Clippy, all test features and the synthetic account export check. The [test guide](contracts/README.md) describes coverage and fixture maintenance.
 
+To check the [90% line coverage gate](contracts/README.md#native-line-coverage), install `rustup component add llvm-tools-preview` once and run `cargo xtask coverage`. Open `.local/coverage/index.html` for individual lines and the separate contribution of shared scenarios.
+
 For Worker builds, install Node 22 and Bun 1.4.4. Install the pinned tools once from the repository root.
 
 ```sh
@@ -21,6 +23,8 @@ cargo install --locked --version 0.9.0 worker-build
 (cd tooling/cloudflare && bun install --frozen-lockfile --ignore-scripts)
 cargo xtask build fixtures
 ```
+
+Run `cargo xtask behavior` to build the fixture Worker and run the [shared behavioral suite](tooling/xtask/src/behavior.rs) on native SQLite and Miniflare. See [how the results are compared](contracts/README.md#shared-behavioral-tests).
 
 [Cloudflare tooling](tooling/cloudflare) contains the Wrangler and Miniflare adapters. The [staging entrypoint](apps/cloudflare/staging/index.js) exposes only the additional private seed binding. `worker-build` generates the production WebAssembly loader. See [CI and releases](docs/ci.md) and [staging](docs/staging.md) for packaging, migrations and guarded deployment.
 
@@ -58,6 +62,8 @@ The default Cargo members run on the host. Build the Worker from `apps/cloudflar
 | [School](crates/core/school/src) | Operations, membership and authorization within one school |
 | [Platform](crates/core/platform/src) | Tenant policy, operators, school admission, support and cross-school projections |
 | [Identity](crates/core/identity/src) | Accounts, sign-in, second factors, credentials and sessions |
+| [Application](crates/application) | Coordinate work across cores, transactions, background jobs and external services |
+| [Crypto adapter](crates/adapters/crypto) | Provide entropy, ES256 signing and the invitation vault |
 | [Shared kernel](crates/kernel/src) | Identifiers, errors and contracts exchanged by School and Platform |
 | [HTTP](crates/adapters/http) and [formats](crates/adapters/formats) | Parse requests, verify tokens, project responses, read and write CSV and XLSX, and render printable HTML |
 | [SQLite](crates/adapters/sqlite) | Implement the storage ports, manage schemas and execute repository queries through the `Sql` trait |
@@ -67,7 +73,7 @@ The default Cargo members run on the host. Build the Worker from `apps/cloudflar
 | [Tooling](tooling) | Run [developer commands](tooling/xtask), [account export validation](tooling/staging-accounts), local Workers and release checks through [Cloudflare tools](tooling/cloudflare) |
 | [Backend tests](testing/backend) and [benchmarks](testing/benchmarks) | Keep synthetic fixtures, database integration tests and API workloads outside the deployable app |
 
-Each [core crate](crates/core/README.md) has three modules. The domain defines rules and types. Ports describe storage and gateway operations. Services coordinate a use case with the ports supplied by the caller. School has [17 groups](crates/core/README.md#school-groups) and Platform has [eight](crates/core/README.md#platform-groups). The Worker coordinates workflows across the three independent cores.
+Each [core crate](crates/core/README.md) has three modules. The domain defines rules and types. Ports describe storage and gateway operations. Services coordinate a use case with the ports supplied by the caller. School has [17 groups](crates/core/README.md#school-groups) and Platform has [eight](crates/core/README.md#platform-groups). The [application layer](crates/application/README.md) coordinates the three independent cores. The Worker supplies Cloudflare implementations of its ports. A [native test host](testing/application) drives shared workflows directly with SQLite.
 
 The [adapter guide](crates/adapters/README.md) follows an enrollment from HTTP to SQLite and maps the same groups to their handlers and repositories. It also covers database ownership, file formats and print templates.
 
@@ -79,11 +85,11 @@ The [ten Durable Object classes](docs/durable-objects/implementation.md) use ind
 
 `SchoolFinance` maintains one ledger across years. `SchoolNotifications` serves the inbox and dispatches school jobs. `Conversation` stores one thread per school and conversation ID. `SchoolAnalytics` serves derived views. School also holds relational copies used by cross-year reads, imports and dependency checks. The [implementation log](docs/durable-objects/implementation.md) describes the remaining scaling tradeoffs.
 
-For timetable generation, SchoolYear uses the shared School calendar when a second year exists. This keeps bookings for the same teacher visible across overlapping years. The Worker runs the [solver](crates/core/school/src/domain/timetable/planning/solver.rs) outside storage. The [commit](apps/cloudflare/src/runtime/timetable.rs) rechecks policy, access and the snapshot revision before replacing lessons in one transaction. A concurrent edit returns HTTP 409 with `TIMETABLE_INPUT_CHANGED`.
+For timetable generation, SchoolYear uses the shared School calendar when a second year exists. This keeps bookings for the same teacher visible across overlapping years. The [generation workflow](crates/application/src/timetable.rs) runs the [solver](crates/core/school/src/domain/timetable/planning/solver.rs) outside storage. The [commit](apps/cloudflare/src/runtime/timetable.rs) rechecks policy, access and the snapshot revision before replacing lessons in one transaction. A concurrent edit returns HTTP 409 with `TIMETABLE_INPUT_CHANGED`.
 
 Student directory pages and report rosters use French ordering. The database stores [ICU sort keys](https://docs.rs/icu_collator/2.4.1/icu_collator/struct.CollatorBorrowed.html#method.write_sort_key_to) for students and class labels. Recompute the keys for all existing rows in the same migration when changing collation data or options.
 
-A separate `Platform` Durable Object owns the operator directory, organization and school projections and reporting facts. The tests initialize the platform and existing schools with isolated fixtures. Staff can also create an empty school or submit the full wizard with an accepted invitation. The Worker resolves the primary contact through Account. The platform reserves the invitation and school ID, then the school commits its owner, calendar, curriculum, permission bindings, invitation queue and receipt together. School primes the required year objects and verifies their manifests. Then Platform publishes membership and consume the invitation. An interrupted request can be retried with its original IDs and payload. An abandoned reservation after an ambiguous failure currently needs that retry.
+A separate `Platform` Durable Object owns the operator directory, organization and school projections and reporting facts. The tests initialize the platform and existing schools with isolated fixtures. Staff can also create an empty school or submit the full wizard with an accepted invitation. The [onboarding workflow](crates/application/src/onboarding.rs) resolves the primary contact through Account. The platform reserves the invitation and school ID, then the school commits its owner, calendar, curriculum, permission bindings, invitation queue and receipt together. School primes the required year objects and verifies their manifests. Then Platform publishes membership and consumes the invitation. An interrupted request can be retried with its original IDs and payload. An abandoned reservation after an ambiguous failure currently needs that retry.
 
 The [published dataset and roles](data/catalogs/onboarding.json) are versioned in this repository. Review catalog changes and their checksums together. The current guard limits a single template submission to 100,000 generated class, offering and chapter progress rows. Large schools and custom datasets still require load and compatibility tests. The platform accepts versioned usage, delivery and failure updates from schools. Spark policy changes retain the pinned service restriction. Migrating existing tenants is outside V1.
 
@@ -91,7 +97,7 @@ The Worker authenticates the current account and session. Platform registers rea
 
 `Account` stores sessions, security state and preferences. `Identifier` handles keyed contact and credential lookups. The [identity adapter](apps/cloudflare/src/runtime/identity.rs) preserves public methods and checks access tokens against the current session. All issuers in one environment use the same private ES256 key.
 
-School creation and ownership invitations use a dedicated `EDAYA_INVITATION_SECRET`. The Worker coordinates identity checks, preparation and acceptance over private object calls. Scheduled maintenance resumes unfinished work and delivers pending messages. An uncertain send is retained for review.
+School creation and ownership invitations use a dedicated `EDAYA_INVITATION_SECRET`. The [claim workflow](crates/application/src/identity.rs) coordinates identity checks, preparation and acceptance. The Worker supplies the private object calls. Scheduled maintenance resumes unfinished work and delivers pending messages. An uncertain send is retained for review.
 
 During an ownership transfer the Platform object reserves the change. The School object records the new owner and membership changes with a receipt. The Platform object then updates the directory and revokes support grants. A retry or scheduled event finishes a reserved transfer after an interrupted response. This is a recoverable sequence across two objects. The school can reflect the change before its directory projection. Owner grants are derived on each request from the live school and pinned permission catalog.
 

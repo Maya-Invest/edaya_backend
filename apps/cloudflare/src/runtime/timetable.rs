@@ -55,16 +55,6 @@ pub(super) async fn reserve(
         req.policy =
             Some(serde_json::from_value(policy.payload.clone()).map_err(|_| Error::Storage)?);
         let repo = Store::open(&db, &school)?;
-        if let Some(scope) = &req.principal.teacher_scope
-            && !edaya_school::services::access::quick_code::eligible(
-                &repo,
-                req.policy.as_deref().ok_or(Error::Forbidden)?,
-                scope,
-                &req.principal.subject,
-            )?
-        {
-            return Err(Error::Unauthorized);
-        }
         let value = if edaya_http::timetable_generation::accepts(&req.method, &req.path) {
             let Some((expected, sessions)) = &commit else {
                 return serde_json::to_value(edaya_http::timetable_generation::prepare(
@@ -102,39 +92,53 @@ pub(super) struct Commit<T = Vec<LessonSession>> {
     pub sessions: Vec<T>,
 }
 
-pub(super) async fn generate(env: &Env, target: Key, request: SchoolRequest) -> Result<Response> {
-    let mut response = partition::send(
-        env,
-        target.clone(),
-        partition::Command::Execute(serde_json::to_value(&request)?),
-    )
-    .await?;
-    if response.status_code() != 200 {
-        return Ok(response);
+use super::remote::{Failure, Remote, checked, respond};
+struct Planning<'a> {
+    env: &'a Env,
+    target: Key,
+    request: SchoolRequest,
+}
+impl edaya_application::timetable::TimetablePlanning for Planning<'_> {
+    type Error = Failure;
+    fn now(&self) -> Instant {
+        now()
     }
-    let Snapshot { input, revision } = response.json().await?;
-    let one = input.command.class_group_id.is_some();
-    let result = match input.plan(now(), edaya_sqlite::generate_id) {
-        Ok(plan) => plan,
-        Err(error) => return reply(Err(error)),
-    };
-    drop(input);
-
-    // Policy and school permissions may have changed during a long solve.
-    let commit = Commit {
-        request,
-        revision,
-        sessions: result.class_groups.iter().map(|g| &g.sessions).collect(),
-    };
-    let saved = partition::send(
+    fn next_id(&self) -> String {
+        edaya_sqlite::generate_id()
+    }
+    async fn prepare(&mut self) -> Remote<Snapshot> {
+        let command = partition::Command::Execute(serde_json::to_value(&self.request)?);
+        Ok(
+            checked(partition::send(self.env, self.target.clone(), command).await?)?
+                .json()
+                .await?,
+        )
+    }
+    async fn commit(&mut self, revision: Vec<u8>, sessions: Vec<&[LessonSession]>) -> Remote<()> {
+        let encoded =
+            serde_json::json!({"request":self.request,"revision":revision,"sessions":sessions});
+        checked(
+            partition::send(
+                self.env,
+                self.target.clone(),
+                partition::Command::CommitTimetable(encoded),
+            )
+            .await?,
+        )?;
+        Ok(())
+    }
+}
+pub(super) async fn generate(env: &Env, target: Key, request: SchoolRequest) -> Result<Response> {
+    let (one, result) = match edaya_application::timetable::generate(&mut Planning {
         env,
         target,
-        partition::Command::CommitTimetable(serde_json::to_value(&commit)?),
-    )
-    .await?;
-    if saved.status_code() != 200 {
-        return Ok(saved);
-    }
+        request,
+    })
+    .await
+    {
+        Ok(v) => v,
+        Err(e) => return respond(Err(e)),
+    };
     let mut response = if one {
         let Some(group) = result.class_groups.first() else {
             return reply(Err(Error::Storage));

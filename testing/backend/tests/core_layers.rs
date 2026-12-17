@@ -147,3 +147,150 @@ fn school_adapters_follow_the_core_groups() {
         assert!(missing.is_empty(), "{index} is missing {missing:?}");
     }
 }
+
+#[test]
+fn shared_workflows_are_independent_of_drivers_and_hosts() {
+    let forbidden = [
+        "edaya_http",
+        "edaya_cloudflare",
+        "edaya_sqlite",
+        "edaya_sqlite_do",
+        "edaya_sqlite_native",
+        "edaya_crypto",
+        "rusqlite",
+        "worker",
+        "wasm_bindgen",
+    ];
+    check_imports(Path::new("../../crates/application/src"), &forbidden);
+    for package in ["school", "platform", "identity"] {
+        let mut core = forbidden.to_vec();
+        core.push("edaya_application");
+        check_imports(
+            &Path::new("../../crates/core").join(package).join("src"),
+            &core,
+        );
+    }
+}
+
+#[test]
+fn all_public_families_have_a_transaction_owner() {
+    let mut owners = BTreeSet::new();
+    for line in include_str!("../../../crates/application/boundaries.tsv")
+        .lines()
+        .skip(1)
+    {
+        let cells: Vec<_> = line.split('\t').collect();
+        assert_eq!(cells.len(), 5);
+        assert!(cells.iter().all(|field| !field.trim().is_empty()));
+        assert!(owners.insert(cells[0]));
+    }
+    let operations = include_str!("../../../docs/durable-objects/operations.csv");
+    let families = operations
+        .lines()
+        .skip(1)
+        .map(|row| row.split(',').nth(5).unwrap())
+        .collect::<BTreeSet<_>>();
+    assert_eq!(families, owners);
+}
+
+fn collect_private(dir: &Path, names: &mut BTreeSet<String>) {
+    for entry in fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            collect_private(&path, names);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            let source = fs::read_to_string(path).unwrap();
+            for literal in source.split('"') {
+                if let Some(name) = literal.strip_prefix("internal-")
+                    && !name.ends_with('-')
+                    && name.chars().all(|c| c == '-' || c.is_ascii_alphanumeric())
+                {
+                    names.insert(name.to_owned());
+                }
+            }
+        }
+    }
+}
+#[test]
+fn private_command_inventory_covers_worker_and_http() {
+    let mut actual = BTreeSet::new();
+    let root = Path::new("../../apps/cloudflare/src");
+    collect_private(root, &mut actual);
+    collect_private(Path::new("../../crates/adapters/http/src"), &mut actual);
+    for (path, ty, group) in [
+        ("runtime/partition.rs", "Command", "partition"),
+        ("runtime/identity/owner.rs", "Action", "identity"),
+    ] {
+        let syntax = syn::parse_file(&fs::read_to_string(root.join(path)).unwrap()).unwrap();
+        for item in syntax.items {
+            if let Item::Enum(item) = item
+                && item.ident == ty
+            {
+                for variant in item.variants {
+                    actual.insert(format!("{group}.{}", variant.ident));
+                }
+            }
+        }
+    }
+    let mut expected = BTreeSet::new();
+    for row in include_str!("../../../crates/application/private.tsv")
+        .lines()
+        .skip(1)
+    {
+        let cells: Vec<_> = row.split('\t').collect();
+        assert_eq!(cells.len(), 3);
+        for key in cells[1].split_whitespace() {
+            if key != "scheduled" && !key.starts_with("queue.") && !key.starts_with("alarm.") {
+                assert!(expected.insert(key.to_owned()));
+            }
+        }
+    }
+    assert_eq!(actual, expected);
+}
+
+/// Drivers can pass transaction-scoped stores to use cases. Reading a
+/// repository directly in a handler would bypass the non-HTTP entry point.
+#[test]
+fn drivers_delegate_school_policy_and_http_handlers_do_not_query_repositories() {
+    struct Driver<'a> {
+        path: &'a Path,
+        http: bool,
+    }
+    impl<'ast> Visit<'ast> for Driver<'_> {
+        fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+            let direct = self.http
+                && matches!(call.receiver.as_ref(),syn::Expr::Path(p) if p.path.is_ident("repo"));
+            let policy = matches!(
+                call.method.to_string().as_str(),
+                "require_staff"
+                    | "require_teacher"
+                    | "require_guardian"
+                    | "school_grant"
+                    | "class_access"
+                    | "log_attempt"
+                    | "seen"
+            );
+            assert!(
+                !direct && !policy,
+                "{} calls {} directly",
+                self.path.display(),
+                call.method
+            );
+            visit::visit_expr_method_call(self, call);
+        }
+    }
+    fn check(dir: &Path, http: bool) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                check(&path, http);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                let source = fs::read_to_string(&path).unwrap();
+                let file = syn::parse_file(&source).unwrap();
+                Driver { path: &path, http }.visit_file(&file);
+            }
+        }
+    }
+    check(Path::new("../../crates/adapters/http/src"), true);
+    check(Path::new("../../apps/cloudflare/src/runtime"), false);
+}

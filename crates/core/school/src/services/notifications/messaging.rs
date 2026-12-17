@@ -94,3 +94,11 @@ pub fn run(
         default_method: primary.default_method,
     }))
 }
+
+pub fn scope(
+    repo: &impl crate::ports::communications::Communications,
+    actor: &Actor,
+    methods: &communications::DeliveryMethods,
+) -> Result<(Account, communications::Methods)> {
+    Ok((account(actor)?, methods.business_policy(&repo.templates()?)))
+}

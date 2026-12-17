@@ -1,6 +1,7 @@
 //! Handle platform administration, school projections and platform alarms.
 
 use super::*;
+use edaya_application::platform as flow;
 
 #[durable_object]
 pub struct Platform {
@@ -51,31 +52,10 @@ impl DurableObject for Platform {
             return demo::run(self, req).await;
         }
         let input: PlatformRequest = req.json().await?;
-        let invitations = input.method == "POST"
-            && providers::available(&self.env)
-            && (matches!(
-                input.path.as_str(),
-                "internal-publish-invites"
-                    | "internal-mail-complete"
-                    | "internal-ownership"
-                    | "/core/platform/creation-invitations/issue"
-                    | "/core/platform/creation-invitations/act"
-            ));
-        if invitations {
-            wake_before(&self.state, 2000).await?;
-        }
-        if input.method == "POST"
-            && (matches!(
-                input.path.as_str(),
-                "internal-language-copy"
-                    | "internal-publish-invites"
-                    | "internal-publish-school"
-                    | "internal-claim-accept"
-                    | "internal-transfer-resume"
-            ) || input.path == "/core/platform/operations/retry"
-                || input.path.starts_with("/core/platform/schools/"))
-        {
-            wake_before(&self.state, 200).await?;
+        let operation = input.operation();
+        let mail = providers::available(&self.env);
+        if let Some(delay) = operation.recovery_ms(mail) {
+            wake_before(&self.state, delay).await?;
         }
         if let Some(res) = link::claims(self, &input).await? {
             return Ok(res);
@@ -98,17 +78,20 @@ impl DurableObject for Platform {
             .secret("EDAYA_PLATFORM_BOOTSTRAP")
             .ok()
             .map(|v| v.to_string());
-        let transfer = matches!(
-            input.path.as_str(),
-            "internal-claim-accept" | "internal-transfer-resume"
-        );
-        let language_sync = input.path == "internal-language-copy";
+        use edaya_application::invitations::Claim;
+        let claim = match input.path.as_str() {
+            "internal-claim-accept" => match serde_json::from_value(input.body.clone()) {
+                Ok(command) => Some(Claim::Accept(command)),
+                Err(_) => return reply(Err(Error::Invalid("Invalid claim"))),
+            },
+            "internal-transfer-resume" => Some(Claim::Resume),
+            _ => None,
+        };
+
         let privileges =
             (input.path == "internal-account-privileges").then(|| input.principal.clone());
         let input = serde_json::to_value(input)?;
-        let mut response = access::guarded(&self.state, &self.env, move |db| {
-            let input: PlatformRequest =
-                serde_json::from_value(input.clone()).map_err(|_| Error::Storage)?;
+        let open = move |db: Driver| -> domain::Result<_> {
             #[cfg(feature = "local-fixtures")]
             if let Some(raw) = fixtures.as_deref()
                 && db
@@ -120,6 +103,25 @@ impl DurableObject for Platform {
                 seed.initialize(&db)?;
             }
             edaya_sqlite::platform::bootstrap(&db, bootstrap.as_deref(), now())?;
+            Ok(db)
+        };
+        if let Some(claim) = claim {
+            return invitation::ownership(&self.env, &self.state, async move || {
+                let result = access::commit(&self.state, &self.env, None, move |db| {
+                    claim.begin(
+                        &edaya_sqlite::platform::PlatformStore::new(open(db)?),
+                        now(),
+                    )
+                })
+                .await?;
+                Ok(result?)
+            })
+            .await;
+        }
+        let outcome = access::commit(&self.state, &self.env, None, move |db| {
+            let db = open(db)?;
+            let input: PlatformRequest =
+                serde_json::from_value(input.clone()).map_err(|_| Error::Storage)?;
             if input.path == "internal-bootstrap-verified" {
                 edaya_sqlite::platform::bootstrap_verified(&db, &input.body.to_string(), now())?;
                 return Ok(Value::Null);
@@ -157,16 +159,6 @@ impl DurableObject for Platform {
                 )?;
                 return serde_json::to_value(item).map_err(|_| Error::Storage);
             }
-            if transfer {
-                let plan = if input.path == "internal-transfer-resume" {
-                    edaya_platform::ports::onboarding::Claims::outstanding(&repo, None)?
-                } else {
-                    let cmd = serde_json::from_value(input.body)
-                        .map_err(|_| Error::Invalid("Invalid claim"))?;
-                    edaya_platform::services::onboarding::claims::accept(&repo, cmd, now())?
-                };
-                return serde_json::to_value(plan).map_err(|_| Error::Storage);
-            }
             if input.path == "internal-account-candidates" {
                 let subject = serde_json::from_value(input.body).map_err(|_| Error::Storage)?;
                 let ids = edaya_school::ports::access::Directory::candidates(&repo, &subject)?;
@@ -175,10 +167,11 @@ impl DurableObject for Platform {
             if input.path == "internal-project-revocation" {
                 let event: edaya_platform::domain::operators::accounts::Event =
                     serde_json::from_value(input.body).map_err(|_| Error::Storage)?;
-                if event.actor_id != input.principal.subject {
-                    return Err(Error::Forbidden);
-                }
-                edaya_platform::ports::Ledger::project_revocation(&repo, &event)?;
+                edaya_platform::services::projections::revocation(
+                    &repo,
+                    &input.principal.subject,
+                    &event,
+                )?;
                 return Ok(Value::Null);
             }
             if input.path == "internal-school-changes" {
@@ -204,9 +197,7 @@ impl DurableObject for Platform {
             }
             if input.path == "internal-teacher-codes" {
                 return Ok(Value::Bool(
-                    edaya_platform::ports::Policies::settings(&repo)?
-                        .settings
-                        .teacher_codes_enabled,
+                    edaya_platform::services::policies::teacher_codes_enabled(&repo)?,
                 ));
             }
             if matches!(
@@ -220,16 +211,7 @@ impl DurableObject for Platform {
             }
             if input.path == "internal-school-policy" {
                 let id = serde_json::from_value(input.body).map_err(|_| Error::Storage)?;
-                let mut policy = edaya_platform::services::capabilities(&repo, &id)?;
-                if edaya_platform::ports::onboarding::Admissions::reservation(
-                    &repo,
-                    None,
-                    Some(&id),
-                )?
-                .is_some()
-                {
-                    policy.active = false;
-                }
+                let policy = edaya_platform::services::policies::published_policy(&repo, &id)?;
                 return serde_json::to_value(policy).map_err(|_| Error::Storage);
             }
             if input.path == "/core/authorization/profiles" {
@@ -239,44 +221,31 @@ impl DurableObject for Platform {
             edaya_http::platform::dispatch(&repo, input, now())
         })
         .await?;
-        if invitations && response.status_code() == 200 {
-            dispatch::after_commit(&self.env, &self.state, None).await;
+        let audit_store =
+            edaya_sqlite::platform::PlatformStore::new(Driver(self.state.storage().sql()));
+        let audit = flow::Audit {
+            repo: &audit_store,
+            action: audit,
+            at: now(),
+        };
+        let completion = operation
+            .complete(
+                outcome,
+                audit,
+                mail,
+                async |task| self.publish(task).await,
+                async |delay| wake_before(&self.state, delay).await,
+            )
+            .await?;
+        if completion.audit_failed {
+            worker::console_error!("Administration failure audit unavailable");
         }
-        if language_sync
-            && response.status_code() == 200
-            && projection::languages(self).await.is_err()
-        {
-            wake_before(&self.state, 30000).await?;
-        }
+        let mut response = reply(completion.outcome)?;
         if let Some(p) = privileges
             && response.status_code() == 200
         {
             let check = response.json::<Option<Vec<SchoolId>>>().await?;
             return accounts::check_schools(&self.env, p, check).await;
-        }
-        if transfer && response.status_code() == 200 {
-            if let Some(plan) = response
-                .json::<Option<domain::onboarding::claims::Transfer>>()
-                .await?
-            {
-                return invitation::apply(&self.env, &self.state, plan).await;
-            }
-            return reply(Ok(Value::Null));
-        }
-        // Failures are recorded after the command transaction has rolled back.
-        if let Some((subject, action)) = audit
-            && response.status_code() >= 400
-            && response.status_code() != 401
-        {
-            use edaya_platform::ports::Operators;
-            let repo =
-                edaya_sqlite::platform::PlatformStore::new(Driver(self.state.storage().sql()));
-            if repo
-                .log_attempt(&subject, action, response.status_code() == 403, now())
-                .is_err()
-            {
-                worker::console_error!("Administration failure audit unavailable");
-            }
         }
         Ok(response)
     }
@@ -284,13 +253,25 @@ impl DurableObject for Platform {
         if !partition::alarm(&self.state, &self.env).await? {
             return Response::empty();
         }
-        dispatch::signal(&self.env, &self.state, None).await?;
-        if projection::languages(self).await.is_err() {
-            wake_before(&self.state, 30000).await?;
-        }
-        if projection::retries(self).await.is_err() {
-            wake_before(&self.state, 30000).await?;
-        }
+        flow::tick(
+            async |task| self.publish(task).await,
+            async |delay| wake_before(&self.state, delay).await,
+        )
+        .await?;
         Response::empty()
+    }
+}
+
+impl Platform {
+    async fn publish(&self, task: flow::Effect) -> Result<()> {
+        match task {
+            flow::Effect::Invitations => {
+                dispatch::after_commit(&self.env, &self.state, None).await;
+                Ok(())
+            }
+            flow::Effect::Signal => dispatch::signal(&self.env, &self.state, None).await,
+            flow::Effect::Languages => projection::languages(self).await,
+            flow::Effect::Retries => projection::retries(self).await,
+        }
     }
 }

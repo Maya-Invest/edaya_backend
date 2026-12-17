@@ -1,5 +1,5 @@
 //! Public command parsing and the private Worker/School planning boundary.
-use crate::{SchoolRequest, SchoolStore, request::body, router::selected_session};
+use crate::{SchoolRequest, SchoolStore, request::body};
 use edaya_school::{
     domain::{
         Error, Instant, Result,
@@ -7,8 +7,6 @@ use edaya_school::{
     },
     services::timetable::scheduling as app,
 };
-use ring::digest::{SHA256, digest};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 const CLASS: &str = "/core/commands/generate-class-group-timetable";
@@ -34,34 +32,18 @@ pub(super) fn command(path: &str, mut q: Value) -> Result<planning::Generate> {
     Ok(c)
 }
 
-#[derive(Serialize, Deserialize)]
-pub struct Snapshot {
-    pub input: planning::Input,
-    pub revision: Vec<u8>,
-}
+pub use edaya_application::timetable::Snapshot;
 
 fn load(repo: &impl SchoolStore, req: SchoolRequest, now: Instant) -> Result<app::Generation> {
     if !accepts(&req.method, &req.path) {
         return Err(Error::Missing);
     }
-    let session = selected_session(repo, &req, now)?;
-    if !req.policy.ok_or(Error::Forbidden)?.active {
-        return Err(Error::Suspended);
-    }
+    let session = req.scope(now)?.authorize(repo)?;
     app::prepare_generation(repo, &session.actor, command(&req.path, req.body)?)
 }
 
-fn revision(generation: &app::Generation) -> Result<Vec<u8>> {
-    let bytes = serde_json::to_vec(generation).map_err(|_| Error::Storage)?;
-    Ok(digest(&SHA256, &bytes).as_ref().to_vec())
-}
-
 pub fn prepare(repo: &impl SchoolStore, req: SchoolRequest, now: Instant) -> Result<Snapshot> {
-    let generation = load(repo, req, now)?;
-    Ok(Snapshot {
-        revision: revision(&generation)?,
-        input: generation.input,
-    })
+    edaya_application::timetable::snapshot(load(repo, req, now)?)
 }
 
 /// Only the trusted Worker supplies sessions. Public commands accept planning parameters only.
@@ -73,12 +55,5 @@ pub fn commit(
     sessions: &[Vec<LessonSession>],
 ) -> Result<()> {
     let current = load(repo, req, now)?;
-    if revision(&current)? != expected {
-        return Err(Error::Conflict(
-            "TIMETABLE_INPUT_CHANGED",
-            "The timetable or its inputs changed during generation. Generate again.".into(),
-        ));
-    }
-    current.apply(repo, sessions.iter().map(Vec::as_slice))?;
-    edaya_school::services::notifications::materialize(repo, now)
+    edaya_application::timetable::commit(repo, &current, expected, sessions, now)
 }

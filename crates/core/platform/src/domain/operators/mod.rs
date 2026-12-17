@@ -49,25 +49,7 @@ impl FirstOperator {
         {
             return Err(Error::Storage);
         }
-        let catalog: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../../data/catalogs/permissions.json"
-        ))
-        .map_err(|_| Error::Storage)?;
-        let permissions = catalog["items"]
-            .as_array()
-            .ok_or(Error::Storage)?
-            .iter()
-            .filter(|p| {
-                p["scopePolicy"]["mode"] == "platform"
-                    && p["permission"] != "PLATFORM_REGISTER_SCHOOL"
-            })
-            .map(|p| {
-                p["permission"]
-                    .as_str()
-                    .map(str::to_owned)
-                    .ok_or(Error::Storage)
-            })
-            .collect::<Result<Vec<_>>>()?;
+        let permissions = operator_permissions()?;
         Ok(Operator {
             id,
             subject_id: self.subject_id,
@@ -104,4 +86,32 @@ impl Operator {
             ..self.clone()
         })
     }
+}
+
+fn operator_permissions() -> Result<Vec<String>> {
+    let catalog: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../../data/catalogs/permissions.json"
+    ))
+    .map_err(|_| Error::Storage)?;
+    catalog["items"]
+        .as_array()
+        .ok_or(Error::Storage)?
+        .iter()
+        .filter(|p| {
+            p["scopePolicy"]["mode"] == "platform" && p["permission"] != "PLATFORM_REGISTER_SCHOOL"
+        })
+        .map(|p| {
+            p["permission"]
+                .as_str()
+                .map(str::to_owned)
+                .ok_or(Error::Storage)
+        })
+        .collect()
+}
+pub(crate) fn validate_permissions(input: &[String]) -> Result<()> {
+    let allowed = operator_permissions()?;
+    if input.iter().any(|permission| !allowed.contains(permission)) {
+        return Err(Error::Invalid("Invalid platform permission"));
+    }
+    Ok(())
 }

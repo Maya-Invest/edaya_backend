@@ -34,3 +34,8 @@ pub trait Profiles: StaffReads {
 }
 
 pub use edaya_kernel::Directory;
+
+/// Resolve a possible directory membership against the school's live records.
+pub trait AccountLinks {
+    fn linked_account(&self, id: &SubjectId) -> Result<bool>;
+}

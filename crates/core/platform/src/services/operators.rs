@@ -15,6 +15,9 @@ impl<R: Administration> Platform<'_, R> {
         reason: String,
         now: Instant,
     ) -> Result<Changed> {
+        if revision == 0 {
+            return Err(Error::Invalid("Invalid deactivation request"));
+        }
         self.access.require(&["PLATFORM_USER_MANAGE"])?;
         let user = self
             .repo
@@ -38,6 +41,7 @@ impl<R: Administration> Platform<'_, R> {
     }
 
     pub fn operator_request(&self, mut q: CreateOperator) -> Result<Prepared> {
+        crate::domain::operators::validate_permissions(&q.permissions)?;
         self.access.require(&["PLATFORM_USER_MANAGE"])?;
         let mut lookup = Inspect {
             request_id: q.request_id,
@@ -59,6 +63,7 @@ impl<R: Administration> Platform<'_, R> {
         now: Instant,
     ) -> Result<Operator> {
         self.access.require(&["PLATFORM_USER_MANAGE"])?;
+        crate::domain::operators::validate_permissions(&q.permissions)?;
         let identity = identity
             .filter(|row| row.status == "active" && row.email == q.email.to_lowercase())
             .ok_or_else(|| {

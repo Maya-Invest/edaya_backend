@@ -18,14 +18,14 @@ permissions:
 jobs:
   qualification:
     name: Full validation
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - name: Require every task to succeed
         env:
           RESULTS: ${{ inputs.job_results }}
         run: |
           echo "$RESULTS" | jq -e '. as $results | ["source", "quality", "unit", "build", "integration"] | all(.[]; $results[.].result == "success")'
-      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.source_sha }}
           persist-credentials: false

@@ -53,15 +53,7 @@ pub(crate) fn handle(
             if key == "batch-save"
                 && let Some(items) = input["entities"].as_array()
             {
-                let mut ids = std::collections::HashSet::new();
-                for item in items {
-                    let id = item["id"]
-                        .as_str()
-                        .ok_or(Error::Invalid("Missing event ID"))?;
-                    if !ids.insert(id.trim()) {
-                        return Err(Error::Forbidden);
-                    }
-                }
+                app::check_event_ids(items.iter().map(|item| item["id"].as_str()))?;
             }
             return entities::mutation("calendarEvents", key, input, save, |id| {
                 app::delete_event(repo, actor, id)

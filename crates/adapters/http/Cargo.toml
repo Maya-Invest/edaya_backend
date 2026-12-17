@@ -6,12 +6,14 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+edaya-crypto.workspace = true
 edaya-school.workspace = true
 edaya-platform.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+edaya-application.workspace = true
+edaya-identity.workspace = true
 chrono.workspace = true
 base64.workspace = true
 ring.workspace = true
 percent-encoding = "2"
-png = "0.18"

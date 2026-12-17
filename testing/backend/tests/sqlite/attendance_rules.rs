@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn retry_after_lost_response_is_atomic_and_rechecks_access() {
     let mut db = school();
     enroll(&mut db);
@@ -23,7 +23,7 @@ fn retry_after_lost_response_is_atomic_and_rechecks_access() {
     assert_counts(&db, 1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn late_failure_rolls_back_a_whole_call_including_the_receipt() {
     let mut db = school();
     enroll(&mut db);
@@ -35,7 +35,7 @@ fn late_failure_rolls_back_a_whole_call_including_the_receipt() {
     assert_counts(&db, 1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn late_failure_cannot_orphan_a_student() {
     let mut db = school();
     enroll(&mut db);
@@ -80,7 +80,7 @@ fn late_failure_cannot_orphan_a_student() {
     assert_eq!(post(&mut db, SUBMIT, after), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn lesson_requires_effective_subject_participation() {
     let mut db = school();
     enroll(&mut db);
@@ -101,7 +101,7 @@ fn lesson_requires_effective_subject_participation() {
     assert_counts(&db, 1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn rescheduling_preserves_saved_attendance_and_rolls_back_late_failure() {
     let mut db = school();
     enroll(&mut db);
@@ -114,7 +114,7 @@ fn rescheduling_preserves_saved_attendance_and_rolls_back_late_failure() {
     let mut input = submission();
     input["occurrence"] = json!({"kind":"lesson","lessonSessionId":"lesson-1"});
     let recorded = post(&mut db, SUBMIT, input).unwrap();
-    let move_to = |db: &mut Connection, day: &str| {
+    let move_to = |db: &mut Database, day: &str| {
         post(
             db,
             "commands/reschedule-occurrence",
@@ -129,7 +129,7 @@ fn rescheduling_preserves_saved_attendance_and_rolls_back_late_failure() {
     ));
     db.execute_batch("CREATE TRIGGER block_move BEFORE UPDATE ON lessons BEGIN SELECT RAISE(ABORT,'late failure'); END;").unwrap();
     assert_eq!(move_to(&mut db, "2026-11-14"), Err(Error::Storage));
-    let sheet = |db: &Connection| -> Value {
+    let sheet = |db: &Database| -> Value {
         let raw: String = db
             .query_row(
                 "SELECT doc FROM attendance_sheets WHERE id='lesson:lesson-1'",
@@ -150,7 +150,7 @@ fn rescheduling_preserves_saved_attendance_and_rolls_back_late_failure() {
     assert_counts(&db, 1);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn one_attendance_call_can_have_two_locales_and_only_one_delivery_each() -> Result<()> {
     let mut db = school();
     enroll(&mut db);

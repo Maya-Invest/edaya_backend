@@ -85,6 +85,7 @@ impl Table {
                     self.name,
                     "message_deliveries" | "notification_outbox" | "account_languages"
                 ))
+            || (dest.owner() == Owner::SchoolYear && self.name == "teacher_workflow_states")
             || self.name == "fee_runs"
             || self.name == "subject_matters"
             || (self.authority != dest.owner()
@@ -97,7 +98,7 @@ impl Table {
                         | "account_languages"
                 ))
     }
-    fn rows<D: Sql>(&self, db: &D, dest: &Key) -> Result<Value> {
+    fn rows<D: Sql>(&self, db: &D, dest: &Key, full: bool) -> Result<Value> {
         let mut sql = format!(
             "SELECT json_array(rowid,{}) AS doc FROM {}",
             self.cols.join(","),
@@ -116,6 +117,25 @@ impl Table {
                 " WHERE thread=?"
             });
             args.push(thread.as_str());
+        }
+        if let Key::SchoolYear(_, year) = dest
+            && self.name == "teacher_workflow_states"
+        {
+            // Only discipline is written by School. Other workflows belong
+            // to the year and are hydrated only on initial load or rebuild.
+            sql.push_str(" WHERE ");
+            if full {
+                // Two index ranges keep the non-discipline portion seekable.
+                sql.push_str("rowid IN (
+                    SELECT rowid FROM teacher_workflow_states WHERE workflow < 'discipline'
+                    UNION ALL SELECT rowid FROM teacher_workflow_states WHERE workflow > 'discipline'
+                    UNION ALL SELECT rowid FROM teacher_workflow_states WHERE ");
+            }
+            sql.push_str("(workflow='discipline' AND target IN (SELECT i.id FROM incidents i JOIN classes c ON c.id=i.class WHERE c.year=?1))");
+            if full {
+                sql.push(')');
+            }
+            args.push(year.as_str());
         }
         if let (Key::SchoolYear(_, year), Some(filter)) = (dest, self.select(dest)) {
             sql.push_str(" WHERE ");
@@ -237,7 +257,7 @@ impl<D: Sql> Partition<'_, D> {
         let full = initial || rebuild;
         for t in TABLES.iter().filter(|t| t.relevant(dest, full)) {
             if full || since.is_null() || since[t.name] != versions[t.name] {
-                data.insert(t.name.into(), t.rows(self.db, dest)?);
+                data.insert(t.name.into(), t.rows(self.db, dest, full)?);
             }
         }
         Ok(
@@ -292,6 +312,15 @@ impl<D: Sql> Partition<'_, D> {
                     self.db.execute(&format!("DELETE FROM {}", t.name), &[])?;
                     continue;
                 }
+                if matches!(self.key, Key::SchoolYear(..)) && t.name == "teacher_workflow_states" {
+                    // Rowids are local to each database. Keep annual logbooks
+                    // intact even when their rowids collide with School rows.
+                    self.db.execute(
+                        "DELETE FROM teacher_workflow_states WHERE workflow='discipline'",
+                        &[],
+                    )?;
+                    continue;
+                }
                 if preserve_progress
                     && matches!(
                         t.name,
@@ -322,7 +351,16 @@ impl<D: Sql> Partition<'_, D> {
                 .get(t.name)
                 .and_then(Value::as_array)
                 .ok_or(Error::Storage)?;
-            if preserve_progress && matches!(t.name, "message_deliveries" | "notification_outbox") {
+            if !full
+                && matches!(self.key, Key::SchoolYear(..))
+                && t.name == "teacher_workflow_states"
+            {
+                for chunk in rows.chunks(128) {
+                    self.db.execute("INSERT INTO teacher_workflow_states(doc) SELECT value->>'$[1]' FROM json_each(?)", &[&json!(chunk).to_string()])?;
+                }
+            } else if preserve_progress
+                && matches!(t.name, "message_deliveries" | "notification_outbox")
+            {
                 // Other producers only append new jobs. An old source snapshot
                 // cannot reset a reserved, sent or uncertain provider attempt.
                 for chunk in rows.chunks(128) {

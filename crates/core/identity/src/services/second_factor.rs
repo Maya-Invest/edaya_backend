@@ -1,7 +1,7 @@
 use super::*;
 
-pub(super) fn codes() -> Result<(Vec<String>, Vec<String>)> {
-    let codes = (0..10).map(|_| token()).collect::<Result<Vec<_>>>()?;
+pub(super) fn codes(source: &dyn crate::ports::Crypto) -> Result<(Vec<String>, Vec<String>)> {
+    let codes = (0..10).map(|_| token(source)).collect::<Result<Vec<_>>>()?;
     let hashes = codes.iter().map(sha).collect();
     Ok((codes, hashes))
 }
@@ -10,7 +10,7 @@ impl<S: Store> Service<'_, S> {
         Ok(self.store.get("security", id)?.unwrap_or_default())
     }
     fn pending(&self, a: &Value, mut p: Value, state: &str) -> Result<Output> {
-        let key = token()?;
+        let key = token(self.config.crypto)?;
         p["version"] = a["securityVersion"].clone();
         p["accountId"] = a["id"].clone();
         p["attempts"] = json!(0);
@@ -49,7 +49,7 @@ impl<S: Store> Service<'_, S> {
             }
             if action == "totp/disable" {
                 if required {
-                    return Err(Fault(403, "totp_required"));
+                    return Err(Fault(FailureKind::Forbidden, "totp_required"));
                 }
                 self.store.remove("security", &id)?;
                 self.invalidate(&mut a, "totp_disabled")?;
@@ -61,7 +61,7 @@ impl<S: Store> Service<'_, S> {
                 .iter()
                 .find(|v| v["id"] == key)
                 .cloned()
-                .ok_or(Fault(404, "identifier_not_found"))?;
+                .ok_or(Fault(FailureKind::Missing, "identifier_not_found"))?;
             if action.ends_with("/messaging-primary") {
                 for i in ids.iter_mut().filter(|i| i["kind"] == item["kind"]) {
                     i["messagingPrimary"] = json!(i["id"] == key)
@@ -82,7 +82,7 @@ impl<S: Store> Service<'_, S> {
         let challenge = if action == "totp/enroll" && b["challenge"].is_null() {
             let (a, s) = self.session(&c.credential, true)?;
             if self.security(text(&a["id"])?)?["secret"].is_string() {
-                return Err(Fault(409, "totp_already_enabled"));
+                return Err(Fault(FailureKind::Conflict, "totp_already_enabled"));
             }
             let pending = self.pending(
                 &a,
@@ -109,15 +109,17 @@ impl<S: Store> Service<'_, S> {
         }
         if action == "totp/enroll" || action == "totp/confirm" {
             if sec["secret"].is_string() && !replacing {
-                return Err(Fault(409, "totp_already_enabled"));
+                return Err(Fault(FailureKind::Conflict, "totp_already_enabled"));
             }
             if p["teacherScope"].is_object() {
                 return Err(REAUTH);
             }
             if action == "totp/enroll" {
                 if p["enrollment"].is_null() {
-                    p["enrollment"] =
-                        json!(self.config.seal("totp", &crypto::authenticator_secret()?)?);
+                    p["enrollment"] = json!(
+                        self.config
+                            .seal("totp", &crypto::authenticator_secret(self.config.crypto)?)?
+                    );
                     self.save("pending", &key, &p, expires)?;
                 }
                 let secret = self.config.open("totp", text(&p["enrollment"])?)?;
@@ -134,7 +136,7 @@ impl<S: Store> Service<'_, S> {
         self.save("pending", &key, &p, expires)?;
         if action == "recovery" {
             if p["recoveryEligible"] != true || replacing || !sec["secret"].is_string() {
-                return Err(Fault(403, "recovery_unavailable"));
+                return Err(Fault(FailureKind::Forbidden, "recovery_unavailable"));
             }
             let digest = sha(code);
             let hashes = sec["recoveryHashes"].as_array_mut().ok_or(INVALID_CODE)?;
@@ -171,7 +173,7 @@ impl<S: Store> Service<'_, S> {
         self.store.remove("pending", &key)?;
         let mut recovery = None;
         if enrolling {
-            let (plain, hashes) = codes()?;
+            let (plain, hashes) = codes(self.config.crypto)?;
             recovery = Some(plain);
             sec = json!({"secret":sealed,"recoveryHashes":hashes});
             self.invalidate(&mut a, "totp_enrolled")?;

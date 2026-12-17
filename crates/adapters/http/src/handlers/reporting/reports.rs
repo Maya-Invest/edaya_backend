@@ -127,10 +127,7 @@ pub(crate) fn handle(
         "/core/reports/class-roster" => roster(repo, session, body(input)?),
         "/core/queries/get-published-report-card-count" => {
             let id: SchoolId = body(input["schoolId"].clone())?;
-            if actor.profile().school_id != id {
-                return Err(Error::Forbidden);
-            }
-            Ok(json!({"count":app::list(repo,actor)?.iter().filter(|r|r.published()).count()}))
+            Ok(json!({"count":app::published_count(repo,actor,&id)?}))
         }
         "/core/commands/generate-report-card-result" => {
             report(app::generate(repo, actor, body(input)?, now)?)

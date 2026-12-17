@@ -29,6 +29,8 @@ ring.workspace = true
 scraper = { version = "0.24", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
+edaya-application.workspace = true
+edaya-crypto.workspace = true
 worker = { workspace = true, features = ["queue"] }
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"

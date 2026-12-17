@@ -45,10 +45,8 @@ pub(super) fn handle(
         }
         Action::Preview => render(app::preview(repo, actor, body(input)?)?),
         Action::PreviewContext => {
-            app::settings(repo, actor)?;
             let input: PreviewInput = body(input)?;
-            input.validate()?;
-            let school = repo.school_info()?;
+            let school = app::preview_context(repo, actor, &input)?;
             Ok(json!({"input":input, "schoolName":school.name, "timeZone":school.time_zone}))
         }
     }

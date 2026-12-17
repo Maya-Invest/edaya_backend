@@ -140,7 +140,7 @@ pub(super) async fn platform(object: &Platform, mut req: Request) -> Result<Resp
                 match repo.invitation_ticket(&ticket)? {
                     Some(Invitation::Profile(school, id)) => Ok(Some(Mail::Profile(school, id))),
                     Some(Invitation::Administration(key)) => {
-                        let vault = edaya_http::invitation::Security(secret.as_deref());
+                        let vault = edaya_crypto::invitation::Security(secret.as_deref());
                         edaya_platform::services::onboarding::invitation::claim_mail(
                             &repo,
                             &vault,
@@ -254,47 +254,29 @@ pub(super) async fn consume(batch: worker::MessageBatch<Value>, env: Env) -> Res
     Ok(())
 }
 
-pub(super) enum MailOutcome {
-    Sent,
-    Failed,
-    Uncertain,
-}
-impl MailOutcome {
-    pub(super) fn label(&self) -> &'static str {
-        match self {
-            Self::Sent => "sent",
-            Self::Failed => "failed",
-            Self::Uncertain => "uncertain",
-        }
-    }
-}
-
-pub(super) async fn invite(env: &Env, message: Value) -> MailOutcome {
-    let method = if message["contactChannel"] == "phone" {
-        "whatsapp"
-    } else {
-        "email"
-    };
-    // An invitation token is unsealed only once. Retry a confirmed throttle
-    // in this invocation only. Ambiguous provider outcomes cannot be replayed.
-    for attempt in 0..=1 {
-        if pace(env, method, &edaya_sqlite::generate_id())
-            .await
-            .is_err()
-        {
-            return MailOutcome::Failed;
-        }
-        let Err(error) = providers::invite(env, &message).await else {
-            return MailOutcome::Sent;
-        };
-        use domain::notifications::dispatch::Acknowledgment;
-        match providers::failure(error) {
-            Acknowledgment::Retry if attempt == 0 => {
-                worker::Delay::from(std::time::Duration::from_secs(5)).await
+use domain::notifications::dispatch::Acknowledgment;
+use edaya_application::delivery as flow;
+pub(super) struct Provider<'a>(pub &'a Env, pub Option<&'a SchoolId>);
+impl flow::DeliveryQuota for Provider<'_> {
+    async fn reserve(&self, method: &str, attempt: Option<&str>) -> bool {
+        let id;
+        let attempt = match attempt {
+            Some(id) => id,
+            None => {
+                id = edaya_sqlite::generate_id();
+                &id
             }
-            Acknowledgment::Retry | Acknowledgment::Rejected => return MailOutcome::Failed,
-            _ => return MailOutcome::Uncertain,
-        }
+        };
+        pace(self.0, method, attempt).await.is_ok()
     }
-    MailOutcome::Failed
+}
+impl flow::InvitationProvider for Provider<'_> {
+    async fn send(&self, message: &Value) -> std::result::Result<(), Acknowledgment> {
+        providers::invite(self.0, message)
+            .await
+            .map_err(providers::failure)
+    }
+    async fn delay(&self, seconds: u64) {
+        worker::Delay::from(std::time::Duration::from_secs(seconds)).await
+    }
 }

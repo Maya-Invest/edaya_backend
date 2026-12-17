@@ -6,10 +6,6 @@ use edaya_platform::{
     ports::Administration,
     services::preferences as save_preferences,
 };
-use edaya_school::{
-    domain::access::authorization::Actor, ports::access::Profiles,
-    services::access::support::manager as verify_manager,
-};
 use serde_json::{Value, json};
 
 pub(crate) fn capabilities(policy: &Effective, input: Value) -> Result<Value> {
@@ -17,10 +13,6 @@ pub(crate) fn capabilities(policy: &Effective, input: Value) -> Result<Value> {
         return Err(Error::Invalid("Invalid capabilities request"));
     }
     render(policy)
-}
-
-pub(crate) fn manager(repo: &impl Profiles, actor: &Actor) -> Result<Value> {
-    render(verify_manager(repo, actor)?)
 }
 
 pub(super) fn preferences(

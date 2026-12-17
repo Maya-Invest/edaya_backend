@@ -14,9 +14,11 @@ use std::{
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
+mod behavior;
 mod benchmark;
 mod check;
 mod ci;
+mod coverage;
 mod cutover;
 mod release;
 mod seed;
@@ -95,9 +97,29 @@ fn response(result: Result<ureq::Response, ureq::Error>) -> Result<ureq::Respons
         Err(e) => Err(e.into()),
     }
 }
+fn run_worker_build(cmd: &mut Command) -> Result<()> {
+    // Rust embeds source locations in Wasm. Keep the checkout name out of the
+    // module without exempting any paths from the legacy backend check.
+    // Use the same flags for fixtures and releases so Cargo can reuse dependencies.
+    let mut flags = env::var_os("CARGO_ENCODED_RUSTFLAGS").unwrap_or_else(|| {
+        env::var("RUSTFLAGS")
+            .unwrap_or_default()
+            .split_ascii_whitespace()
+            .collect::<Vec<_>>()
+            .join("\x1f")
+            .into()
+    });
+    if !flags.is_empty() {
+        flags.push("\x1f");
+    }
+    flags.push("--remap-path-prefix=");
+    flags.push(env::current_dir()?);
+    flags.push("=.");
+    execute(cmd.current_dir(APP).env("CARGO_ENCODED_RUSTFLAGS", flags))
+}
 fn build(target: &str) -> Result<()> {
     match target {
-        "fixtures" => execute(Command::new("worker-build").current_dir(APP).args([
+        "fixtures" => run_worker_build(Command::new("worker-build").args([
             "--release",
             "--no-opt",
             "--out-dir",
@@ -113,8 +135,10 @@ fn build(target: &str) -> Result<()> {
 }
 const USAGE: &str = "cargo xtask <command>
   check
+  behavior
+  coverage [--report-only]
   verify
-  cutover [--http-only|--reference|--dev]
+  cutover [--http-only|--reference|--dev|--parity]
   build <fixtures|production|staging>
   serve [--label NAME] [--port PORT] [--demo] [--reuse-build]
   seed local
@@ -135,8 +159,15 @@ fn main() -> Result<()> {
     let a: Vec<_> = args.iter().map(String::as_str).collect();
     match a.as_slice() {
         ["check"] => ci::check(),
+        ["coverage"] => coverage::run(true),
+        ["coverage", "--report-only"] => coverage::run(false),
+        ["behavior"] => {
+            build("fixtures")?;
+            behavior::candidate()
+        }
         ["verify"] => check::verify(),
         ["cutover"] => cutover::compare(false),
+        ["cutover", "--parity"] => cutover::parity(),
         ["cutover", "--dev"] => cutover::dev(),
         ["cutover", "--http-only"] => cutover::http_only(),
         ["cutover", "--reference"] => cutover::compare(true),

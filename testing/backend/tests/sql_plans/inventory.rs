@@ -86,6 +86,14 @@ impl Reader<'_> {
         if mac.path.is_ident("include_str") {
             let path = match mac.parse_body::<syn::LitStr>() {
                 Ok(path) => path.value(),
+                // The adapter build appends the shared upload manifest to the
+                // native schema. Inspect the assembled SQL used by this build.
+                Err(_)
+                    if self.path == "school/mod.rs"
+                        && mac.tokens.to_string().contains("\"/native_school.sql\"") =>
+                {
+                    return Some(edaya_sqlite::SCHEMA.to_owned());
+                }
                 Err(_)
                     if self.path.starts_with("partition/")
                         && mac.tokens.to_string().contains("OUT_DIR") =>

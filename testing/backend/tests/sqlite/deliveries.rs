@@ -2,7 +2,7 @@ use super::*;
 
 const AT: &str = "2026-09-01T08:00:00.123Z";
 
-fn message(db: &Connection, id: &str, recipient: &str, event: &str, status: &str) {
+fn message(db: &Database, id: &str, recipient: &str, event: &str, status: &str) {
     let doc = json!({
         "id":id,"schoolId":"eden","subjectId":"owner","title":"Alert","body":"Notice",
         "recipientKind":"guardian","recipientId":recipient,"eventKey":event,
@@ -15,7 +15,7 @@ fn message(db: &Connection, id: &str, recipient: &str, event: &str, status: &str
     .unwrap();
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn cursor_breaks_timestamp_ties_and_unread_count_follows_the_profile() -> Result<()> {
     let db = school();
     message(&db, "d", "other", "incident.recorded", "sent");
@@ -50,7 +50,7 @@ fn cursor_breaks_timestamp_ties_and_unread_count_follows_the_profile() -> Result
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn inbox_rejects_invalid_limits_cursors_and_staff_sessions() {
     let mut db = school();
     for query in [
@@ -72,7 +72,7 @@ fn inbox_rejects_invalid_limits_cursors_and_staff_sessions() {
     ));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn queue_preserves_immediate_work_offsets_and_insertion_order_on_reopen() -> Result<()> {
     use edaya_school::ports::notifications::Queue;
     let db = school();
@@ -86,12 +86,12 @@ fn queue_preserves_immediate_work_offsets_and_insertion_order_on_reopen() -> Res
         message(&db, id, "guardian-id", "incident.recorded", "sent");
         db.execute(
             "INSERT INTO notification_outbox(delivery,status,next_attempt) VALUES(?,?,?)",
-            rusqlite::params![id, status, deadline],
+            edaya_foundation::params![id, status, deadline],
         )
         .unwrap();
     }
     db.execute_batch(SCHEMA).unwrap();
-    let repo = Store::open(Native(&db), &SchoolId::new("eden")?)?;
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
     for id in ["now", "retry", "same", "late"] {
         assert_eq!(repo.next_delivery()?.unwrap().id, id);
         db.execute(
@@ -104,7 +104,7 @@ fn queue_preserves_immediate_work_offsets_and_insertion_order_on_reopen() -> Res
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn rescheduling_only_revives_selected_reminders_for_the_same_source() -> Result<()> {
     use edaya_school::ports::notifications::{Notifications, Queue};
     let db = school();
@@ -126,7 +126,7 @@ fn rescheduling_only_revives_selected_reminders_for_the_same_source() -> Result<
         )
         .unwrap();
     }
-    let repo = Store::open(Native(&db), &SchoolId::new("eden")?)?;
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
     repo.cancel_scheduled("lesson")?;
     assert!(repo.next_delivery()?.is_none());
     let at = AT.parse().unwrap();

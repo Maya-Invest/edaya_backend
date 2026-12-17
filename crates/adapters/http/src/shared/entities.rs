@@ -1,7 +1,9 @@
 //! Shared direct-save transport. The caller chooses the public operations
 //! for each resource. Every row goes through the application inside one transaction.
 use crate::request::body;
-use edaya_school::domain::{Error, Instant, Result, SchoolId};
+pub(crate) use edaya_application::entities::{check_school, named};
+use edaya_application::entities::{delete_all, save_all};
+use edaya_school::domain::{Error, Instant, Result};
 use serde_json::{Value, json};
 
 pub(crate) fn mutation(
@@ -16,14 +18,12 @@ pub(crate) fn mutation(
         "save" => save(input),
         "batch-save" => {
             let rows: Vec<Value> = body(input["entities"].clone())?;
-            if rows.len() > 100 {
-                return Err(bad);
-            }
-            let mut ids = Vec::new();
-            for row in rows {
-                let saved = save(row)?;
-                ids.push(saved["id"].as_str().ok_or(Error::Storage)?.to_owned());
-            }
+            let ids = save_all(rows, |row| {
+                save(row)?["id"]
+                    .as_str()
+                    .map(str::to_owned)
+                    .ok_or(Error::Storage)
+            })?;
             Ok(json!({"ids":ids}))
         }
         "delete" => {
@@ -37,27 +37,11 @@ pub(crate) fn mutation(
         }
         "batch-delete" => {
             let ids: Vec<String> = body(input["ids"].clone())?;
-            if ids.len() > 100 || ids.iter().any(|v| v.trim().is_empty()) {
-                return Err(bad);
-            }
-            for id in ids {
-                remove(id.trim())?
-            }
+            delete_all(&ids, remove)?;
             Ok(json!({"message":format!("{name} batch deleted")}))
         }
         _ => Err(Error::Missing),
     }
-}
-
-/// Some generated clients include the school on commands already scoped
-/// by the session. Never let the payload select a different tenant.
-pub(crate) fn check_school(value: &mut Value, school: &SchoolId) -> Result<()> {
-    if let Some(id) = value.as_object_mut().and_then(|o| o.remove("schoolId"))
-        && id != school.as_str()
-    {
-        return Err(Error::Forbidden);
-    }
-    Ok(())
 }
 
 pub(crate) fn dated(value: &mut Value, fields: &[&str]) -> Result<()> {
@@ -74,33 +58,5 @@ pub(crate) fn dated(value: &mut Value, fields: &[&str]) -> Result<()> {
             }
         }
     }
-    Ok(())
-}
-
-pub(crate) fn named(value: &mut Value, command: bool, now: Instant) -> Result<()> {
-    let fields = value
-        .as_object_mut()
-        .ok_or(Error::Invalid("Invalid entity"))?;
-    let name = fields
-        .get("name")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or(Error::Invalid("Invalid name"))?
-        .to_owned();
-    let short = fields
-        .get("shortName")
-        .map(|v| v.as_str().ok_or(Error::Invalid("Invalid short name")))
-        .transpose()?;
-    if command || short.is_some() {
-        fields.insert(
-            "shortName".into(),
-            json!(edaya_school::domain::academics::academic::short_name(
-                &name, short
-            )?),
-        );
-    }
-    fields.insert("name".into(), json!(name));
-    fields.entry("createdAt").or_insert(json!(now));
     Ok(())
 }

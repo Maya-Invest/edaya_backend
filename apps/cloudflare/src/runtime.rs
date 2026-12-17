@@ -1,6 +1,7 @@
 //! Cloudflare entrypoints and shared Worker bindings.
 
-use edaya_http::{SchoolRequest, bearer::Jwks, platform::PlatformRequest};
+use edaya_crypto::bearer::Jwks;
+use edaya_http::{SchoolRequest, platform::PlatformRequest};
 use edaya_school::domain::{self as domain, ActorId, Error, Instant, SchoolId, YearId};
 use edaya_sqlite::{Sql, Store};
 use futures_util::StreamExt;
@@ -38,6 +39,7 @@ pub use partition::{
 };
 mod projection;
 mod providers;
+mod remote;
 mod routing;
 mod school;
 mod support;
@@ -180,18 +182,17 @@ pub async fn drain(_event: worker::ScheduledEvent, env: Env, _ctx: worker::Sched
     if paused(&env, "PAUSE_SCHEDULER") || paused(&env, "PAUSE_JOBS") {
         return;
     }
-    if identity::maintain(&env).await.is_err() {
-        worker::console_error!("Identity maintenance interrupted")
-    }
-    if invitation::resume(&env).await.is_err() {
-        worker::console_error!("Ownership recovery interrupted")
-    }
-    if providers::available(&env)
-        && dispatch::call(&env, None, dispatch::RECOVER, ())
+    use edaya_application::jobs::{Recovery::*, recover};
+    let failures = recover(providers::available(&env), async |task| match task {
+        Identity => identity::maintain(&env).await,
+        Ownership => invitation::resume(&env).await,
+        Invitations => dispatch::call(&env, None, dispatch::RECOVER, ())
             .await
-            .is_err()
-    {
-        worker::console_error!("Invitation recovery interrupted")
+            .map(|_| ()),
+    })
+    .await;
+    for task in failures {
+        worker::console_error!("{:?} recovery interrupted", task);
     }
 }
 

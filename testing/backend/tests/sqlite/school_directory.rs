@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn directory_and_entity_paths_do_not_fall_back_to_other_collections() {
     let mut db = school();
     for (method, path) in [
@@ -27,7 +27,7 @@ fn directory_and_entity_paths_do_not_fall_back_to_other_collections() {
     assert_eq!(row["id"], "s1");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn record_queries_scope_before_filter_sort_and_page() {
     let db = school();
     let read = |action: &str, q| family_read(&db, &format!("entities/students/{action}"), q, "y1");
@@ -56,12 +56,12 @@ fn record_queries_scope_before_filter_sort_and_page() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn rejects_wrong_database_and_wrong_year() {
     let mut db = school();
     enroll(&mut db);
     assert!(matches!(
-        Store::open(Native(&db), &SchoolId::new("other").unwrap()),
+        Store::open(FixtureSql(&db), &SchoolId::new("other").unwrap()),
         Err(Error::Forbidden)
     ));
     let raw: String = db
@@ -88,7 +88,7 @@ fn rejects_wrong_database_and_wrong_year() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn school_overview_scopes_each_source_and_observes_active_enrollment() {
     let mut db = school();
     enroll(&mut db);
@@ -107,7 +107,7 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
     ").unwrap();
     let request = json!({"schoolId":"eden","academicYearId":"y1","academicPeriodId":"p1","referenceDate":"2026-12-25"});
     let dashboard =
-        |db: &mut Connection| post(db, "queries/get-school-overview", request.clone()).unwrap();
+        |db: &mut Database| post(db, "queries/get-school-overview", request.clone()).unwrap();
     db.execute("UPDATE profiles SET doc=json_remove(doc,(SELECT fullkey FROM json_each(profiles.doc,'$.grants') WHERE value->>'$.permission'='TIMETABLE_READ')) WHERE kind='staff'",[]).unwrap();
     let restricted = dashboard(&mut db);
     assert_eq!(restricted["kpis"]["studentCount"], 1);
@@ -162,7 +162,7 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
     assert_eq!(full["upcoming"][3]["id"], "period-end-p1");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn french_sort_order_survives_edits_page_boundaries_and_roster_cursors() {
     let mut db = school();
     db.execute(
@@ -190,7 +190,7 @@ fn french_sort_order_survives_edits_page_boundaries_and_roster_cursors() {
         )
         .unwrap();
     }
-    let ordered = |db: &mut Connection| {
+    let ordered = |db: &mut Database| {
         let page = request(
             db,
             "GET",
@@ -226,7 +226,7 @@ fn french_sort_order_survives_edits_page_boundaries_and_roster_cursors() {
     assert_eq!(ordered(&mut db), ["Çafer", "Elodie", "Élodie"]);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn student_directory_scopes_relations_and_exports_and_uses_weighted_grades() {
     let mut db = school();
     enroll(&mut db);
@@ -237,8 +237,8 @@ fn student_directory_scopes_relations_and_exports_and_uses_weighted_grades() {
       INSERT INTO dashboard_photo_queue VALUES('s1'),('s2');",
     )
     .unwrap();
-    let page = |db: &mut Connection, input: Value| request(db, "GET", "directory/students", input);
-    let roster = |db: &mut Connection| {
+    let page = |db: &mut Database, input: Value| request(db, "GET", "directory/students", input);
+    let roster = |db: &mut Database| {
         request(
             db,
             "GET",
@@ -254,7 +254,7 @@ fn student_directory_scopes_relations_and_exports_and_uses_weighted_grades() {
         page(&mut db, json!({"sort":"average"})),
         Err(Error::Forbidden)
     ));
-    let scoped = |db: &mut Connection, s: &str| {
+    let scoped = |db: &mut Database, s: &str| {
         let grants = json!([{"permission":"STUDENT_READ","source":"manual","scopes":[{"kind":"student","studentId":s}]},
             {"permission":"GRADE_READ","source":"manual","scopes":[{"kind":"student","studentId":s}]}]);
         db.execute(
@@ -286,7 +286,7 @@ fn student_directory_scopes_relations_and_exports_and_uses_weighted_grades() {
     assert_eq!(page(&mut db, json!({"q":"Ben"})).unwrap()["total"], 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn enrollment_visibility_honors_year_grants_even_without_a_selected_year() {
     let mut db = school();
     enroll(&mut db);
@@ -308,11 +308,11 @@ fn enrollment_visibility_honors_year_grants_even_without_a_selected_year() {
     }
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn guardian_directory_never_uses_student_details_without_a_student_grant() {
     let mut db = school();
     enroll(&mut db);
-    let list = |db: &mut Connection, q| request(db, "GET", "directory/guardians", q);
+    let list = |db: &mut Database, q| request(db, "GET", "directory/guardians", q);
     let all = list(&mut db, json!({"q":"alex","sort":"students"})).unwrap();
     assert_eq!(all["studentsRaw"].as_array().unwrap().len(), 2);
     assert_eq!(all["enrollmentsRaw"][0]["id"], "e1");
@@ -335,7 +335,7 @@ fn guardian_directory_never_uses_student_details_without_a_student_grant() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn year_scoped_directory_suppresses_placements_and_marks_from_other_years() {
     let mut db = school();
     enroll(&mut db);
@@ -373,7 +373,7 @@ fn year_scoped_directory_suppresses_placements_and_marks_from_other_years() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn identifier_changes_refresh_search_keys_and_do_not_reapply_on_replay() {
     let mut db = school();
     let cmd = "commands/correct-human-identifier";
@@ -402,7 +402,7 @@ fn identifier_changes_refresh_search_keys_and_do_not_reapply_on_replay() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn annual_profile_access_is_limited_by_active_class_and_year() {
     let mut db = school();
     enroll(&mut db);
@@ -434,4 +434,93 @@ fn annual_profile_access_is_limited_by_active_class_and_year() {
             Err(Error::Forbidden)
         );
     }
+}
+
+#[edaya_foundation::scenario]
+fn people_directories_sort_before_paging_and_drop_previously_visible_staff_after_revocation() {
+    let mut db = curriculum_school();
+    for (id, first, last, active) in [("zed", "Zed", "Able", false), ("bea", "Bea", "West", true)] {
+        for path in [
+            "commands/register-staff-member",
+            "commands/register-teacher",
+        ] {
+            let mut person = json!({"schoolId":"eden","id":id,"requestId":format!("{path}-{id}"),"firstName":first,"lastName":last,"sendAccountInvitation":false,"isActive":active});
+            if path.ends_with("member") {
+                person["profileRole"] = json!("secretary");
+            }
+            post(&mut db, path, person).unwrap();
+        }
+    }
+    let staff = "directory/staff";
+    let teachers = "directory/teachers";
+    for (path, key) in [(staff, "staff"), (teachers, "teachers")] {
+        let roster = request(&mut db, "GET", path, json!({"sort":"roster","limit":1})).unwrap();
+        assert_eq!(roster["total"], 3);
+        assert_eq!(roster[key][0]["id"], "zed");
+        let by_name = request(
+            &mut db,
+            "GET",
+            path,
+            json!({"sort":"name","sortDir":"desc","limit":1}),
+        )
+        .unwrap();
+        assert_eq!(by_name[key][0]["id"], "zed");
+        let result = request(&mut db, "GET", path, json!({"q":"WEST"})).unwrap();
+        assert_eq!(result["total"], 1);
+        assert_eq!(result[key][0]["id"], "bea");
+        assert!(matches!(
+            request(&mut db, "GET", path, json!({"limit":101})),
+            Err(Error::Invalid(_))
+        ));
+    }
+    let page = request(
+        &mut db,
+        "GET",
+        teachers,
+        json!({"sort":"status","status":"inactive"}),
+    )
+    .unwrap();
+    assert_eq!(page["total"], 1);
+    assert_eq!(page["teachers"][0]["id"], "zed");
+    let roles = request(&mut db, "GET", staff, json!({"sort":"role","limit":1})).unwrap();
+    assert_eq!(roles["staff"][0]["id"], "staff-id");
+    db.execute_batch(
+        "UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');
+        UPDATE profiles SET doc=json_set(doc,'$.grants',json('[]')) WHERE actor='staff-id'",
+    )
+    .unwrap();
+    let own = request(&mut db, "GET", staff, json!({})).unwrap();
+    assert_eq!(own["total"], 1);
+    assert_eq!(own["staff"][0]["id"], "staff-id");
+    assert_eq!(
+        request(&mut db, "GET", staff, json!({"sort":"classes"})),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(
+        request(&mut db, "GET", teachers, json!({})),
+        Err(Error::Forbidden)
+    );
+}
+
+#[edaya_foundation::scenario]
+fn assignment_references_must_agree_on_teacher_offering_class_and_year() {
+    let mut db = curriculum_school();
+    let path = "commands/assign-teacher";
+    let valid = json!({"id":"extra","teacherId":"teacher-id","kind":"subject","classSubjectId":"literature-a","academicYearId":"y1","status":"active"});
+    for (field, value, code) in [
+        ("teacherId", "missing", "TEACHER_NOT_FOUND"),
+        ("academicYearId", "missing", "ACADEMIC_YEAR_NOT_FOUND"),
+        ("academicYearId", "y2", "CLASS_GROUP_NOT_FOUND"),
+        ("classSubjectId", "unavailable", "CLASS_SUBJECT_NOT_FOUND"),
+    ] {
+        let mut request = valid.clone();
+        request[field] = json!(value);
+        let result = post(&mut db, path, request);
+        assert!(
+            matches!(&result,Err(Error::Conflict(c,_)) if *c==code),
+            "{field}: {result:?}"
+        );
+        assert_eq!(count_rows(&db, "teacher_assignments WHERE id='extra'"), 0);
+    }
+    assert_eq!(post(&mut db, path, valid).unwrap()["classGroupId"], "a");
 }

@@ -1,7 +1,7 @@
 use crate::request::body;
 use crate::response::render;
 use crate::{SchoolRequest, SchoolStore};
-use edaya_school::domain::{Assurance, Error, Instant, Result, onboarding::link::*};
+use edaya_school::domain::{Error, Instant, Result, onboarding::link::*};
 use edaya_school::services::{
     Session,
     onboarding::link::{self, Issuer},
@@ -30,26 +30,20 @@ pub fn command(
             render(link::revoke(repo, actor, body(input)?)?)
         }
         "/core/queries/get-invitation-phone-options" => {
-            link::authorize(actor, "ACCESS_CONTROL_MANAGE")?;
-            if !input.is_object()
-                || input
-                    .get("destination")
-                    .is_some_and(|v| v.as_str().is_none_or(|s| s.encode_utf16().count() > 32))
-            {
-                return Err(Error::Invalid("Invalid destination"));
-            }
-            let catalog = edaya_school::ports::onboarding::Local::invitation_catalog(repo)?;
-            Ok(json!({"email":issuer.methods.email,"methods":issuer.methods.invitations(&catalog)}))
+            let destination = match input.as_object().map(|object| object.get("destination")) {
+                Some(None) => None,
+                Some(Some(Value::String(s))) => Some(s.as_str()),
+                _ => return Err(Error::Invalid("Invalid destination")),
+            };
+            let (email, methods) = link::phone_options(repo, actor, issuer, destination)?;
+            Ok(json!({"email":email,"methods":methods}))
         }
         "/core/queries/get-school-messaging-methods" => {
-            link::authorize(actor, "SCHOOL_LIFECYCLE_MANAGE")?;
-            if session.assurance == Assurance::Standard {
-                return Err(Error::Forbidden);
-            }
+            let methods = link::messaging_methods(session, issuer)?;
             if input != json!({}) {
                 return Err(Error::Invalid("Invalid messaging query"));
             }
-            render(&issuer.methods)
+            render(methods)
         }
         _ => Err(Error::Missing),
     }

@@ -232,3 +232,15 @@ pub fn years(repo: &impl Catalog, actor: &Actor) -> Result<Vec<AcademicYear>> {
     }
     Ok(rows)
 }
+
+pub fn visible_classes(
+    repo: &(impl Families + crate::ports::read_models::StaffCatalog),
+    actor: &Actor,
+    by_id: bool,
+) -> Result<Vec<Class>> {
+    if by_id && actor.profile().kind == Kind::Guardian {
+        enrolled_classes(repo, actor)
+    } else {
+        crate::services::read_models::shell::classes(repo, actor)
+    }
+}

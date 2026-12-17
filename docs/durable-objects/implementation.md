@@ -2,6 +2,8 @@
 
 The public boundary is the [pinned API](../../contracts/cutover/phase0.json). Local tests use disposable stores and synthetic identities. Keep both public hostnames on the existing service until W11.
 
+The [application workflows](../../crates/application/README.md) own the sequence of business steps. This log describes the Cloudflare adapter, including partition ownership, replay, alarms and transport.
+
 ## W0 · Freeze the public contract
 
 The [reference capture](../../contracts/cutover/README.md) records the original Worker, request corpus, wire expectations and workload. Compare against those files without regenerating them from the candidate. The route inventory uses the HTTP method and path template as its key, including routes without an operation ID. The cutover adds no client-supplied routing data.
@@ -46,7 +48,7 @@ One SchoolFinance object serves all years for a school. Existing payment IDs, re
 
 SchoolNotifications serves school announcements, inbox and dispatch. Platform retains administrative invitations. Account holds preferences, while an Identifier for the normalized destination participates in shared verification limits. DeliveryLimiter uses the provider and quota scope, currently one primary scope per provider. Reusing an attempt ID returns the original time slot. Confirm these scope names against the provider accounts before launch.
 
-The [queue consumer](../../apps/cloudflare/src/runtime/dispatch.rs) claims work, reserves capacity and calls the provider outside SQL. A confirmed throttle allows retry. Leave uncertain outcomes for reconciliation. The queue test uses a synthetic transport and real local queues. It sends nothing to external providers.
+The [queue consumer](../../apps/cloudflare/src/runtime/dispatch.rs) claims work. The [delivery workflow](../../crates/application/src/delivery.rs) reserves capacity and calls the provider outside SQL. A confirmed throttle allows retry. Leave uncertain outcomes for reconciliation. The queue test uses a synthetic transport and real local queues. It sends nothing to external providers.
 
 Suppressed deliveries publish their status immediately. There will be no provider response for those attempts. An existing attempt can record its outcome by delivery and attempt ID even after the policy lease expires. New attempts must still check current policy and contact eligibility. On a cache miss, a reader drains pending changes before installing a new school snapshot.
 
@@ -75,6 +77,9 @@ School still holds relational copies for cross-year reads, dependency checks, on
 - `cargo xtask verify` checks the contract, workflow and storage inventories.
 - `cargo xtask check` runs repository checks, the split-store contract corpus and the SQL plan inventory including generated snapshot queries.
 - `cargo test --locked -p edaya-tests --test partitions --test identity_partitions` exercises independent native SQLite stores.
+- `cargo test --locked -p edaya-application-tests` exercises application workflows directly with native stores and controlled providers.
+- `cargo xtask behavior` runs the [shared behavioral suite](../../contracts/README.md#shared-behavioral-tests) on native SQLite and the local Miniflare Worker.
+- `cargo xtask cutover --parity` also runs the suite on the pinned ten-object Worker. It compares both Workers against native SQLite and checks the pinned HTTP cases. See the [scope of parity checks](../../crates/application/README.md#ownership-and-verification).
 - `cargo xtask cutover --http-only` builds the fixture Worker and checks real bindings and pinned wire behavior.
-- `node tooling/cloudflare/dispatch-test.mjs` uses the fixture build to verify queue publication, retry, dead letters and provider outcomes.
+- `node tooling/cloudflare/dispatch-test.mjs` uses the fixture build to verify queue publication, retry, dead letters, provider outcomes and school creation replay.
 - `cargo xtask cutover --dev` exercises a previously compiled local fixture build under `.local/cutover/dev` on loopback port 14982. Use the release comparison for qualification.

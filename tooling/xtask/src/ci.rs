@@ -1,6 +1,7 @@
 use super::*;
-const STAGES: [&str; 6] = [
-    "quality",
+const STAGES: [&str; 7] = [
+    "quality-native",
+    "quality-wasm",
     "unit",
     "build",
     "integration-services",
@@ -12,12 +13,13 @@ const MIGRATION: &str = ".ci-evidence/migration.json";
 
 /// Run the local checks without writing CI evidence or packaging a release.
 pub fn check() -> Result<()> {
-    quality()?;
+    quality_native()?;
+    quality_wasm()?;
     run(&["cargo", "test", "--workspace", "--locked", "--all-features"])?;
     seed::accounts()
 }
 
-fn quality() -> Result<()> {
+fn quality_native() -> Result<()> {
     check::verify()?;
     for target in ["staging", "production"] {
         release::config(target)?;
@@ -32,7 +34,10 @@ fn quality() -> Result<()> {
         "--",
         "-D",
         "warnings",
-    ])?;
+    ])
+}
+
+fn quality_wasm() -> Result<()> {
     run(&[
         "cargo",
         "clippy",
@@ -40,6 +45,8 @@ fn quality() -> Result<()> {
         "edaya-cloudflare",
         "-p",
         "edaya-sqlite-do",
+        "-p",
+        "edaya-foundation",
         "--locked",
         "--target",
         "wasm32-unknown-unknown",
@@ -50,6 +57,7 @@ fn quality() -> Result<()> {
     ])
 }
 fn unit() -> Result<()> {
+    coverage::run(true)?;
     run(&["cargo", "test", "--workspace", "--locked", "--lib"])?;
     run(&["cargo", "test", "--workspace", "--locked", "--doc"])?;
     run(&["cargo", "test", "--workspace", "--locked", "--bins"])
@@ -80,11 +88,18 @@ fn diff() -> Result<()> {
 }
 fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
     match name {
-        "quality" => return quality(),
+        "quality-native" => return quality_native(),
+        "quality-wasm" => return quality_wasm(),
         "unit" => return unit(),
         "build" => {
             // Exercise the isolated fixture before packaging the release without fixture hooks.
             cutover::http_only()?;
+            let comparison = load(".local/behavior/comparison.json")?;
+            ensure!(
+                comparison["status"] == "passed",
+                "Behavior comparison incomplete"
+            );
+            evidence["behavior"] = comparison;
             build(target)?;
         }
         _ => {}
@@ -92,9 +107,16 @@ fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
     let before = release::verify(target)?;
     match name {
         "build" => (),
-        "integration-services" => {
-            run(&["cargo", "test", "--locked", "-p", "edaya-tests", "--tests"])?
-        }
+        "integration-services" => run(&[
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "edaya-tests",
+            "-p",
+            "edaya-application-tests",
+            "--tests",
+        ])?,
         "integration-adapters-http" => {
             diff()?;
             smoke::run_smoke(target)?
@@ -177,7 +199,8 @@ fn qualify(root: &Path, id: &V, manifest: &str) -> Result<V> {
             valid
                 && stage["stage"] == name
                 && stage["status"] == "success"
-                && (matches!(name, "quality" | "unit") || stage["manifest"] == manifest),
+                && (matches!(name, "quality-native" | "quality-wasm" | "unit")
+                    || stage["manifest"] == manifest),
             "Invalid receipt for {name}"
         );
         record["stages"][name] = json!(digest(p)?);
@@ -243,6 +266,10 @@ pub fn stage(name: &str) -> Result<()> {
     let target = env::var("CI_TARGET").context("Set CI_TARGET to staging or production")?;
     let mut evidence = release::identity(&target)?;
     match name {
+        "quality" => {
+            stage("quality-native")?;
+            stage("quality-wasm")
+        }
         "qualify" => {
             for n in STAGES {
                 stage(n)?
@@ -308,6 +335,17 @@ mod tests {
         }
         qualify(root, &id, "hash")?;
         assert!(qualify(root, &id, "wrong").is_err());
+        for name in ["quality-native", "quality-wasm"] {
+            let file = root.join(format!("{name}/{name}.json"));
+            let original = load(&file)?;
+            fs::remove_file(&file)?;
+            assert!(qualify(root, &id, "hash").is_err());
+            let mut failed = original.clone();
+            failed["status"] = json!("failure");
+            save(&file, &failed)?;
+            assert!(qualify(root, &id, "hash").is_err());
+            save(&file, &original)?;
+        }
         let file = root.join("build/build.json");
         let original = load(&file)?;
         for key in [

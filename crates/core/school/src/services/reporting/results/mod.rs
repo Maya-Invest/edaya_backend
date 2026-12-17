@@ -456,3 +456,70 @@ fn annual_rank(
     });
     Ok(())
 }
+
+pub fn subject_marks(
+    repo: &impl Results,
+    actor: &Actor,
+    q: &SubjectQuery,
+) -> Result<PeriodResults> {
+    let mut data = family(repo, actor, &q.student_id, &q.period_id)?;
+    let section = Section::lookup(&data.sections, &q.subject_id);
+    data.marks.retain(|row| {
+        section.is_some_and(|s| {
+            s.subject_id.as_ref() == Some(&row.subject)
+                || s.class_subject_id.as_ref() == Some(&row.sheet.class_subject_id)
+        })
+    });
+    data.marks
+        .sort_by(|a, b| b.date().cmp(&a.date()).then(a.mark.id.cmp(&b.mark.id)));
+    Ok(data)
+}
+
+pub struct MarkPage<'a> {
+    pub section: Option<&'a Section>,
+    pub items: Vec<&'a Contribution>,
+    pub focus: Option<&'a Contribution>,
+    pub more: bool,
+}
+impl PeriodResults {
+    pub fn publication(&self) -> &'static str {
+        if self.report.is_some() {
+            "published"
+        } else {
+            "provisional"
+        }
+    }
+    pub fn mark_page(
+        &self,
+        q: &SubjectQuery,
+        cursor: Option<(Option<Instant>, String)>,
+        limit: usize,
+    ) -> Result<MarkPage<'_>> {
+        if !(1..=100).contains(&limit) {
+            return Err(Error::Invalid("Invalid limit"));
+        }
+        let mut items = self
+            .marks
+            .iter()
+            .filter(|row| {
+                cursor.as_ref().is_none_or(|(date, id)| {
+                    row.date() < *date || row.date() == *date && row.mark.id > *id
+                })
+            })
+            .take(limit + 1)
+            .collect::<Vec<_>>();
+        let more = items.len() > limit;
+        items.truncate(limit);
+        let focus = q
+            .focus_mark_id
+            .as_ref()
+            .filter(|id| !items.iter().any(|row| row.mark.id == **id))
+            .and_then(|id| self.marks.iter().find(|row| row.mark.id == *id));
+        Ok(MarkPage {
+            section: Section::lookup(&self.sections, &q.subject_id),
+            items,
+            focus,
+            more,
+        })
+    }
+}
