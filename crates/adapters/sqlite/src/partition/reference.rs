@@ -125,9 +125,16 @@ impl Table {
             // to the year and are hydrated only on initial load or rebuild.
             sql.push_str(" WHERE ");
             if full {
-                sql.push_str("workflow <> 'discipline' OR ");
+                // Two index ranges keep the non-discipline portion seekable.
+                sql.push_str("rowid IN (
+                    SELECT rowid FROM teacher_workflow_states WHERE workflow < 'discipline'
+                    UNION ALL SELECT rowid FROM teacher_workflow_states WHERE workflow > 'discipline'
+                    UNION ALL SELECT rowid FROM teacher_workflow_states WHERE ");
             }
             sql.push_str("(workflow='discipline' AND target IN (SELECT i.id FROM incidents i JOIN classes c ON c.id=i.class WHERE c.year=?1))");
+            if full {
+                sql.push(')');
+            }
             args.push(year.as_str());
         }
         if let (Key::SchoolYear(_, year), Some(filter)) = (dest, self.select(dest)) {
