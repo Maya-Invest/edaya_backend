@@ -691,3 +691,62 @@ fn abandoned_imports_are_reclaimed_without_deleting_a_bound_revision() {
     repo.reclaimed_import("interrupted").unwrap();
     assert_eq!(repo.import_deadline().unwrap(), None);
 }
+
+#[test]
+fn school_takeover_and_follow_up_refresh_only_the_current_year_discipline_state() {
+    use edaya_sqlite::{InitialSchool, Sql, partition::WATCH};
+    let school = Key::School("eden".into());
+    let year = Key::SchoolYear("eden".into(), "y1".into());
+    let other = Key::SchoolYear("eden".into(), "y2".into());
+    let source = db(&school);
+    source
+        .execute_batch(edaya_sqlite::partition::SCHOOL_PROJECTIONS)
+        .unwrap();
+    source.execute_batch(WATCH).unwrap();
+    let native = Native(&source);
+    let seeds: Vec<InitialSchool> =
+        serde_json::from_str(include_str!("../fixtures/schools.json")).unwrap();
+    seeds[0].initialize(&native).unwrap();
+    let origin = Partition::open(&native, &school).unwrap();
+    let local = db(&year);
+    let peer = Native(&local);
+    let annual = Partition::open(&peer, &year).unwrap();
+    let refresh = || {
+        let snapshot = origin
+            .snapshot_since(
+                &year,
+                !annual.initialized().unwrap(),
+                &annual.versions().unwrap(),
+            )
+            .unwrap();
+        annual.install_school(&snapshot).unwrap();
+    };
+    refresh();
+    // A year-local record can have the same SQLite rowid as the incident.
+    peer.execute("INSERT INTO teacher_workflow_states(doc) VALUES(json_object('workflow','logbook','targetId','keep'))", &[]).unwrap();
+    native.execute("INSERT INTO incidents(doc) VALUES(json_object('id','case','classGroupId','a','reporterId','teacher-id','date','2026-11-10T09:15:00Z'))", &[]).unwrap();
+    native.execute("INSERT INTO teacher_workflow_states(doc) VALUES(json_object('workflow','discipline','targetId','case','version',1))", &[]).unwrap();
+    refresh();
+    for action in ["taken_over", "follow_up"] {
+        let ticket = origin.subscribe(&year, "school", "eden", 0).unwrap();
+        let state = json!({"workflow":"discipline","targetId":"case","version":2,"locked":true,"action":action}).to_string();
+        native.execute("UPDATE teacher_workflow_states SET doc=? WHERE workflow='discipline' AND target='case'", &[&state]).unwrap();
+        assert_eq!(origin.changes(1).unwrap(), vec![ticket]);
+        refresh();
+        assert_eq!(peer.documents("SELECT doc FROM teacher_workflow_states WHERE workflow='discipline' AND target='case'", &[]).unwrap(), vec![state]);
+    }
+    assert_eq!(
+        peer.documents(
+            "SELECT target AS doc FROM teacher_workflow_states WHERE workflow='logbook'",
+            &[]
+        )
+        .unwrap(),
+        vec!["keep"]
+    );
+    let snapshot = origin.school_snapshot(&other, true).unwrap();
+    assert!(
+        !snapshot["tables"]["teacher_workflow_states"]
+            .to_string()
+            .contains("discipline")
+    );
+}

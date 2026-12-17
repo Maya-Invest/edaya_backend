@@ -210,6 +210,13 @@ fn main() {
                 _ => "substr(target,4) LIKE '{\"schoolAnalytics\":%'",
             };
             for action in ["INSERT", "UPDATE", "DELETE"] {
+                // Discipline edits, takeovers and follow-ups originate at School.
+                // Use a separate trigger so existing databases gain the watch too.
+                if name == "teacher_workflow_states" {
+                    let row = if action == "DELETE" { "OLD" } else { "NEW" };
+                    watched.push_str(&format!(r#"CREATE TRIGGER IF NOT EXISTS watch_discipline_{action} AFTER {action} ON teacher_workflow_states WHEN {row}.workflow='discipline' AND NOT EXISTS(SELECT 1 FROM object_applying) BEGIN UPDATE object_subscriptions SET dirty=1 WHERE scope='school' AND substr(target,4) LIKE '{{"schoolYear":%'; END;
+"#));
+                }
                 watched.push_str(&format!("CREATE TRIGGER IF NOT EXISTS watch_{name}_{action} AFTER {action} ON {name} BEGIN INSERT INTO object_versions(resource,revision) VALUES('{name}',1) ON CONFLICT(resource) DO UPDATE SET revision=revision+1; UPDATE object_subscriptions SET dirty=1 WHERE scope='school' AND target NOT IN (SELECT source FROM object_applying) AND ({consumers}); END;\n"));
             }
         }
