@@ -1,94 +1,80 @@
 use super::*;
 use domain::documents::{Work, files::Attachment};
-use edaya_http::files::{data_uri, document_checksum};
-use edaya_school::services::documents::{claim, finish};
-const UNAVAILABLE: &str = "DOCUMENT_RENDER_UNAVAILABLE";
-const STORAGE: &str = "DOCUMENT_STORAGE_UNAVAILABLE";
-async fn render(env: &Env, job: &Work) -> std::result::Result<Attachment, &'static str> {
-    let bucket = env.bucket("FILES").map_err(|_| STORAGE)?;
-    let mut assets = serde_json::Map::new();
-    let mut size = 0;
-    for (slot, a) in &job.packet.assets {
-        let data = files::bytes(&bucket, a)
-            .await
-            .map_err(|_| "DOCUMENT_ASSET_MISSING")?;
-        if a.checksum.as_ref() != Some(&document_checksum(&data)) {
-            return Err("DOCUMENT_ASSET_MISSING");
-        }
-        let uri = data_uri(&a.mime_type, &data);
-        size += uri.len();
-        if size > 8_388_608 {
-            return Err("DOCUMENT_ASSET_MISSING");
-        }
-        assets.insert(slot.clone(), Value::String(uri));
+use edaya_application::{
+    documents::{self as flow, Claim, Rendered, UNAVAILABLE},
+    jobs::JobOutcome,
+};
+use edaya_school::services::documents::finish;
+struct Documents<'a> {
+    storage: files::Objects<'a>,
+    state: &'a State,
+    id: &'a SchoolId,
+}
+impl flow::DocumentRenderer for Documents<'_> {
+    fn data_uri(&self, mime: &str, data: &[u8]) -> String {
+        edaya_http::files::data_uri(mime, data)
     }
-    let data = serde_json::json!({"document":job.packet.projection,"facts":job.packet.facts,"assets":assets});
-    let mut response = pdf(env, &data).await?;
-    if response.status_code() != 200 {
-        return Err(UNAVAILABLE);
-    }
-    let mut input = response.stream().map_err(|_| UNAVAILABLE)?;
-    let mut bytes = vec![];
-    while let Some(chunk) = input.next().await {
-        let data = chunk.map_err(|_| UNAVAILABLE)?;
-        if bytes.len() + data.len() > 25 * 1024 * 1024 {
+    async fn pdf(&self, packet: &Value) -> Rendered<Vec<u8>> {
+        let mut response = pdf(self.storage.0, packet).await?;
+        if response.status_code() != 200 {
             return Err(UNAVAILABLE);
         }
-        bytes.extend_from_slice(&data)
+        let mut input = response.stream().map_err(|_| UNAVAILABLE)?;
+        let mut bytes = vec![];
+        while let Some(chunk) = input.next().await {
+            let data = chunk.map_err(|_| UNAVAILABLE)?;
+            if bytes.len() + data.len() > flow::MAX_PDF {
+                return Err(UNAVAILABLE);
+            }
+            bytes.extend_from_slice(&data)
+        }
+        Ok(bytes)
     }
-    if !bytes.starts_with(b"%PDF-") {
-        return Err(UNAVAILABLE);
+}
+impl flow::DocumentProcessing for Documents<'_> {
+    type Error = worker::Error;
+    fn storage(&self) -> &impl edaya_application::files::BlobStorage {
+        &self.storage
     }
-    let mut file = job.file.clone();
-    file.checksum = Some(document_checksum(&bytes));
-    file.size_bytes = bytes.len() as u32;
-    files::store(&bucket, &file.storage_key, file.mime_type.clone(), bytes)
-        .await
-        .map_err(|_| STORAGE)?;
-    Ok(file)
+    async fn claim(&self) -> Result<Claim> {
+        let (id, state, env) = (self.id, self.state, self.storage.0);
+        let school = id.clone();
+        let mut result = access::guarded(state, env, move |db| {
+            let repo = Store::open(db, &school)?;
+            serde_json::to_value(flow::claim(&repo, now())?).map_err(|_| Error::Storage)
+        })
+        .await?;
+        if result.status_code() != 200 {
+            return Ok(Claim::Pending);
+        }
+        result.json().await
+    }
+    async fn ensure_recovery(&self) -> Result<()> {
+        wake_before(self.state, 61_000).await
+    }
+    async fn finish(&self, job: Work, output: Rendered<Attachment>) -> Result<()> {
+        let (id, state, env) = (self.id, self.state, self.storage.0);
+        let school = id.clone();
+        let mut committed = access::guarded(state, env, move |db| {
+            let repo = Store::open(db, &school)?;
+            finish(&repo, job.clone(), output.clone(), now())?;
+            Ok(Value::Bool(true))
+        })
+        .await?;
+        if committed.status_code() != 200 || !committed.json::<bool>().await? {
+            worker::console_error!("Document job commit interrupted")
+        }
+        Ok(())
+    }
 }
 pub(super) async fn advance(env: &Env, state: &State, id: &SchoolId) -> Result<bool> {
-    let school = id.clone();
-    let mut result = access::guarded(state, env, move |db| {
-        let repo = Store::open(db, &school)?;
-        let item = claim(&repo, now())?;
-        if item.is_none() && !repo.has_render_lease()? {
-            return Ok(Value::Null);
-        }
-        match item {
-            Some(job) => serde_json::to_value(job).map_err(|_| Error::Storage),
-            None => Ok(Value::Bool(true)),
-        }
-    })
-    .await?;
-    if result.status_code() != 200 {
-        return Ok(true);
-    }
-    let raw = result.json::<Value>().await?;
-    if raw.is_null() {
-        return Ok(false);
-    }
-    if raw == Value::Bool(true) {
-        return Ok(true);
-    }
-    let job: Work = serde_json::from_value(raw)?;
-    super::wake_before(state, 61_000).await?;
-    let output = render(env, &job).await;
-    let school = id.clone();
-    let mut committed = access::guarded(state, env, move |db| {
-        let repo = Store::open(db, &school)?;
-        if finish(&repo, job.clone(), output.clone(), now())? {
-            edaya_school::services::notifications::materialize(&repo, now())?;
-        }
-        Ok(Value::Bool(true))
-    })
-    .await?;
-    if committed.status_code() != 200 || !committed.json::<bool>().await? {
-        worker::console_error!("Document job commit interrupted")
-    }
-    Ok(true)
+    let host = Documents {
+        storage: files::Objects(env),
+        state,
+        id,
+    };
+    Ok(flow::advance(&host).await? != JobOutcome::Complete)
 }
-
 async fn pdf(env: &Env, data: &Value) -> std::result::Result<Response, &'static str> {
     use worker::js_sys::{Function, JSON, Promise, Reflect};
     let html = edaya_formats::print::html(data).ok_or(UNAVAILABLE)?;

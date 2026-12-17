@@ -31,10 +31,20 @@ jobs:
         uses: ./.github/actions/cache-rust-check
         with:
           stage: unit
-      - name: Run Unit tests
+      - name: Install matching LLVM coverage tools
+        run: rustup component add llvm-tools-preview
+      - name: Run Unit tests and check native business coverage
         env:
           STAGE: unit
         run: cargo xtask ci "$STAGE"
+      - name: Publish line coverage
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: .local/coverage/
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:

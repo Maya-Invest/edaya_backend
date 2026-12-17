@@ -1,17 +1,17 @@
 use super::*;
 use edaya_school::domain::people::staff;
 
-#[test]
+#[edaya_foundation::scenario]
 fn ended_assignments_and_inactive_teacher_block_the_same_session() {
     let mut db = school();
     enroll(&mut db);
     let ask = |path: &str, input: Value| -> Result<Value> {
         let school = SchoolId::new("eden")?;
-        let repo = Store::open(Native(&db), &school)?;
+        let repo = Store::open(FixtureSql(&db), &school)?;
         dispatch(
             &repo,
             SchoolRequest {
-                policy: None,
+                policy: school_policy(),
                 school,
                 method: "POST".into(),
                 path: if path.starts_with("internal-") {
@@ -110,13 +110,13 @@ fn ended_assignments_and_inactive_teacher_block_the_same_session() {
     assert_eq!(catalog(), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn revoked_or_relinked_staff_cannot_reuse_the_old_membership() {
     let mut db = school();
     let grants =
-        |db: &mut Connection| request(db, "GET", "authorization/effective-grants", json!({}));
+        |db: &mut Database| request(db, "GET", "authorization/effective-grants", json!({}));
     let profiles =
-        |db: &mut Connection| request(db, "GET", "authorization/profiles", json!({})).unwrap();
+        |db: &mut Database| request(db, "GET", "authorization/profiles", json!({})).unwrap();
     assert!(grants(&mut db).is_ok());
     db.execute(
         "UPDATE staff_members SET doc=json_set(doc,'$.isActive',json('false'))",
@@ -136,7 +136,7 @@ fn revoked_or_relinked_staff_cannot_reuse_the_old_membership() {
     assert_eq!(profiles(&mut db)[0]["kind"], "guardian");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn assignment_target_permissions_match_the_complete_pinned_catalog() {
     let catalog: Value =
         serde_json::from_str(include_str!("../../../../data/catalogs/permissions.json")).unwrap();
@@ -160,7 +160,7 @@ fn assignment_target_permissions_match_the_complete_pinned_catalog() {
     }
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn lesson_delegation_is_limited_to_the_assigned_session_and_revoked_on_removal() {
     let mut db = school();
     db.execute("INSERT INTO lessons(doc) SELECT json_set(doc,'$.id','lesson-2') FROM lessons WHERE id='lesson-1'",[]).unwrap();
@@ -184,7 +184,7 @@ fn lesson_delegation_is_limited_to_the_assigned_session_and_revoked_on_removal()
         [],
     )
     .unwrap();
-    let call = |db: &mut Connection, id: &str| {
+    let call = |db: &mut Database, id: &str| {
         post(
             db,
             "queries/get-attendance-call",
@@ -203,7 +203,7 @@ fn lesson_delegation_is_limited_to_the_assigned_session_and_revoked_on_removal()
     assert_eq!(call(&mut db, "lesson-1"), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn access_changes_recheck_delegation_and_rollback_bindings_when_stamping_fails() {
     let mut db = school();
     let assign = "commands/assign-staff-permission";
@@ -263,14 +263,14 @@ fn access_changes_recheck_delegation_and_rollback_bindings_when_stamping_fails()
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn resolved_grants_change_with_status_dates_and_revocation_on_the_next_request() {
     let mut db = school();
     let mut cmd = json!({"id":"roster","schoolId":"eden","staffId":"staff-id","academicYearId":"y1","permission":"GRADE_READ","customScopes":[{"kind":"class_group","classGroupId":"a"}]});
     db.execute("UPDATE profiles SET doc=json_set(doc,'$.grants',json(?)) WHERE kind='staff'",[json!([
         {"permission":"ACCESS_CONTROL_MANAGE","scopes":[{"kind":"school"}],"source":"manual"},
         {"permission":"GRADE_READ","scopes":[{"kind":"all","grain":"grade_level"}],"source":"manual"}]).to_string()]).unwrap();
-    let check = |db: &mut Connection, expected: usize| {
+    let check = |db: &mut Database, expected: usize| {
         let grants = request(db, "GET", "authorization/effective-grants", Value::Null).unwrap();
         assert_eq!(
             grants["grants"]
@@ -302,10 +302,10 @@ fn resolved_grants_change_with_status_dates_and_revocation_on_the_next_request()
     check(&mut db, 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn elevated_access_includes_current_human_grants_only() -> Result<()> {
     let db = school();
-    let store = Store::open(Native(&db), &SchoolId::new("eden")?)?;
+    let store = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
     let needs = |t: Instant| {
         edaya_school::services::access::session::school_privileged(
             &store,
@@ -326,5 +326,133 @@ fn elevated_access_includes_current_human_grants_only() -> Result<()> {
     db.execute_batch("UPDATE staff_members SET doc=json_set(doc,'$.isActive',json('false'))")
         .unwrap();
     assert!(!needs(starts)?);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn an_ordinary_request_without_current_policy_fails_closed() -> Result<()> {
+    let db = school();
+    let school = SchoolId::new("eden")?;
+    let repo = Store::open(FixtureSql(&db), &school)?;
+    let request = SchoolRequest {
+        policy: None,
+        school,
+        method: "POST".into(),
+        path: "/core/commands/enroll-student".into(),
+        principal: Principal {
+            subject: SubjectId::new("owner")?,
+            assurance: Assurance::Verified,
+            teacher_scope: None,
+        },
+        actor: Some(ActorId::new("staff-id")?),
+        kind: Some(Kind::Staff),
+        year: None,
+        body: json!({"id":"e1","studentId":"s1","classGroupId":"a"}),
+    };
+    assert_eq!(
+        dispatch(&repo, request, "2026-09-01T08:30:00Z".parse().unwrap()),
+        Err(Error::Forbidden)
+    );
+    Ok(())
+}
+
+fn limit_grants(db: &Database, scope: Value, permissions: &[&str]) {
+    let grants: Vec<_> = permissions
+        .iter()
+        .map(|p| json!({"permission":p,"scopes":[scope],"academicYearId":"y1","source":"manual"}))
+        .collect();
+    db.execute(
+        "UPDATE profiles SET doc=json_set(doc,'$.grants',json(?)) WHERE actor='staff-id'",
+        [json!(grants).to_string()],
+    )
+    .unwrap();
+}
+
+#[edaya_foundation::scenario]
+fn a_scoped_grading_delegation_must_match_the_entire_target_and_is_rechecked_on_write() -> Result<()>
+{
+    let mut db = marks_db();
+    teacher_request(
+        &mut db,
+        "POST",
+        "commands/record-assessment-results",
+        write_scores(),
+    )?;
+    let review = |db: &mut Database| {
+        post(
+            db,
+            "queries/get-assessment-marks-review",
+            json!({"assessmentId":"quiz"}),
+        )
+    };
+    let results = |db: &mut Database| post(db, "entities/assessment-results/list", json!({}));
+    let submit = |db: &mut Database| {
+        post(
+            db,
+            "commands/submit-assessment-marks",
+            json!({"assessmentId":"quiz","expectedRevision":1,"requestId":"sign"}),
+        )
+    };
+    let roles = ["GRADE_READ", "GRADE_MANAGE"];
+    for (scope, key) in [
+        (
+            json!({"kind":"assessment","assessmentId":"quiz","classGroupId":"a","classSubjectId":"literature-a"}),
+            "assessmentId",
+        ),
+        (
+            json!({"kind":"lesson_session","lessonSessionId":"lesson-1","classGroupId":"a","classSubjectId":"literature-a"}),
+            "lessonSessionId",
+        ),
+        (
+            json!({"kind":"subject","subjectId":"literature","classGroupId":"a","gradeLevelId":"g0"}),
+            "subjectId",
+        ),
+    ] {
+        limit_grants(&db, scope.clone(), &roles);
+        assert_eq!(
+            review(&mut db)?["allowedActions"]["submit"],
+            true,
+            "{scope}"
+        );
+        assert_eq!(results(&mut db)?[0]["studentId"], "s1");
+        for field in [key, "classGroupId"] {
+            let mut different = scope.clone();
+            different[field] = json!("another");
+            limit_grants(&db, different.clone(), &roles);
+            assert_eq!(review(&mut db), Err(Error::Forbidden), "{different}");
+            assert_eq!(results(&mut db)?, json!([]));
+            assert_eq!(submit(&mut db), Err(Error::Forbidden));
+        }
+    }
+    let all = json!({"kind":"all","grain":"assessment"});
+    limit_grants(&db, all.clone(), &["GRADE_READ"]);
+    assert_eq!(review(&mut db)?["allowedActions"]["submit"], false);
+    assert_eq!(submit(&mut db), Err(Error::Forbidden));
+    limit_grants(&db, all, &roles);
+    submit(&mut db)?;
+    assert_eq!(review(&mut db)?["assessment"]["marksStatus"], "submitted");
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn staff_lesson_list_is_limited_to_the_delegated_session_or_subject() -> Result<()> {
+    let mut db = marks_db();
+    db.execute_batch("INSERT INTO lessons(doc) SELECT json_set(doc,'$.id','lesson-2') FROM lessons WHERE id='lesson-1'").unwrap();
+    let read = |db: &mut Database| post(db, "entities/lesson-sessions/list", json!({}));
+    let permission = ["ATTENDANCE_RECORD"];
+    limit_grants(
+        &db,
+        json!({"kind":"lesson_session","lessonSessionId":"lesson-2","classGroupId":"a","classSubjectId":"literature-a"}),
+        &permission,
+    );
+    let single = read(&mut db)?;
+    assert_eq!(single.as_array().unwrap().len(), 1);
+    assert_eq!(single[0]["id"], "lesson-2");
+    let subject =
+        |id: &str| json!({"kind":"subject","subjectId":id,"classGroupId":"a","gradeLevelId":"g0"});
+    limit_grants(&db, subject("literature"), &permission);
+    assert_eq!(read(&mut db)?.as_array().unwrap().len(), 2);
+    limit_grants(&db, subject("maths"), &permission);
+    assert_eq!(read(&mut db)?, json!([]));
     Ok(())
 }

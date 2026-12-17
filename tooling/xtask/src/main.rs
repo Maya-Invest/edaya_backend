@@ -14,9 +14,11 @@ use std::{
     process::{Command, Stdio},
     time::{Duration, Instant},
 };
+mod behavior;
 mod benchmark;
 mod check;
 mod ci;
+mod coverage;
 mod cutover;
 mod release;
 mod seed;
@@ -133,8 +135,10 @@ fn build(target: &str) -> Result<()> {
 }
 const USAGE: &str = "cargo xtask <command>
   check
+  behavior
+  coverage [--report-only]
   verify
-  cutover [--http-only|--reference|--dev]
+  cutover [--http-only|--reference|--dev|--parity]
   build <fixtures|production|staging>
   serve [--label NAME] [--port PORT] [--demo] [--reuse-build]
   seed local
@@ -155,8 +159,15 @@ fn main() -> Result<()> {
     let a: Vec<_> = args.iter().map(String::as_str).collect();
     match a.as_slice() {
         ["check"] => ci::check(),
+        ["coverage"] => coverage::run(true),
+        ["coverage", "--report-only"] => coverage::run(false),
+        ["behavior"] => {
+            build("fixtures")?;
+            behavior::candidate()
+        }
         ["verify"] => check::verify(),
         ["cutover"] => cutover::compare(false),
+        ["cutover", "--parity"] => cutover::parity(),
         ["cutover", "--dev"] => cutover::dev(),
         ["cutover", "--http-only"] => cutover::http_only(),
         ["cutover", "--reference"] => cutover::compare(true),

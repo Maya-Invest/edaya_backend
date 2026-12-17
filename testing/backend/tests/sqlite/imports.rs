@@ -1,9 +1,11 @@
 mod batches;
+mod changes;
+mod review;
 use super::*;
 
 use edaya_school::services::{imports as app, onboarding::link::Issuer};
 
-fn create(db: &mut Connection) -> Value {
+fn create(db: &mut Database) -> Value {
     let b = post(
         db,
         "imports/create",
@@ -12,7 +14,7 @@ fn create(db: &mut Connection) -> Value {
     .unwrap();
     json!({"batchId":b["id"]})
 }
-fn upload(db: &mut Connection, id: &Value, kind: &str, headers: &[&str], cells: Value) -> Value {
+fn upload(db: &mut Database, id: &Value, kind: &str, headers: &[&str], cells: Value) -> Value {
     let input = json!({"batchId":id["batchId"],"type":kind,"fileName":"source.csv"});
     let rev = post(db, "internal-import-authorization", input.clone()).unwrap();
     let rows: Vec<_> = cells
@@ -24,10 +26,10 @@ fn upload(db: &mut Connection, id: &Value, kind: &str, headers: &[&str], cells: 
         .collect();
     post(db,"internal-import-parsed",json!({"input":input,"parsed":{"headers":headers,"rows":rows},"revisionId":rev,"sha256":rev})).unwrap()
 }
-fn preview(db: &mut Connection, id: &Value) -> Value {
+fn preview(db: &mut Database, id: &Value) -> Value {
     post(db, "imports/validate", id.clone()).unwrap()
 }
-fn confirm(db: &mut Connection, d: &Value) -> Result<Value> {
+fn confirm(db: &mut Database, d: &Value) -> Result<Value> {
     let b = &d["batch"];
     post(
         db,
@@ -35,10 +37,9 @@ fn confirm(db: &mut Connection, d: &Value) -> Result<Value> {
         json!({"batchId":b["id"],"revision":b["revision"],"previewDigest":b["previewDigest"]}),
     )
 }
-fn step(db: &mut Connection) -> Result<bool> {
-    let tx = db.transaction().unwrap();
+fn step(db: &mut Database) -> Result<bool> {
     let school = SchoolId::new("eden")?;
-    let store = Store::open(Native(&tx), &school)?;
+
     let now = "2026-09-20T08:30:00Z".parse().unwrap();
     let issuer = Issuer {
         vault: &edaya_http::invitation::Security(None),
@@ -47,18 +48,16 @@ fn step(db: &mut Connection) -> Result<bool> {
         now,
     };
     let mut failed = None;
-    let result = app::advance(&store, &issuer, now, |e| failed = Some(e));
-    if result.is_ok() {
-        tx.commit().unwrap()
-    } else {
-        tx.rollback().unwrap()
-    }
+    let result = edaya_foundation::atomic(db, |tx| {
+        let store = Store::open(FixtureSql(tx), &school)?;
+        app::advance(&store, &issuer, now, |e| failed = Some(e))
+    });
     if let Some(e) = failed {
-        app::failed(&Store::open(Native(db), &school)?, e, now)?
+        app::failed(&Store::open(FixtureSql(db), &school)?, e, now)?
     }
     result
 }
-#[test]
+#[edaya_foundation::scenario]
 fn import_validation_blocks_the_entire_over_capacity_cohort() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -80,7 +79,7 @@ fn import_validation_blocks_the_entire_over_capacity_cohort() {
         Err(Error::Conflict("IMPORT_NO_READY_ROWS", _))
     ));
 }
-#[test]
+#[edaya_foundation::scenario]
 fn import_row_failure_reverts_registration_before_retry() {
     let mut db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
@@ -98,7 +97,7 @@ fn import_row_failure_reverts_registration_before_retry() {
     confirm(&mut db, &d).unwrap();
     db.execute_batch("CREATE TRIGGER reject_import BEFORE INSERT ON enrollments BEGIN SELECT RAISE(ABORT,'forced'); END;").unwrap();
     assert_eq!(step(&mut db), Err(Error::Storage));
-    let count = |db: &Connection| {
+    let count = |db: &Database| {
         db.query_row(
             "SELECT count(*) FROM students WHERE doc->>'$.identifier'='EXAMPLE'",
             [],
@@ -119,7 +118,7 @@ fn import_row_failure_reverts_registration_before_retry() {
         "{replay}"
     );
 }
-#[test]
+#[edaya_foundation::scenario]
 fn import_authority_and_review_are_rechecked() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -166,7 +165,7 @@ fn import_authority_and_review_are_rechecked() {
         0
     );
 }
-#[test]
+#[edaya_foundation::scenario]
 fn import_reviewed_curriculum_offering_and_chapter() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -214,7 +213,7 @@ fn import_reviewed_curriculum_offering_and_chapter() {
     let found=db.query_row("SELECT count(*) FROM subject_matters m JOIN class_subjects c ON c.subject=m.doc->>'$.subjectId' WHERE c.class='a' AND c.doc->>'$.isOffered'=1 AND m.doc->>'$.name'='Introduction'",[],|r|r.get::<_,i64>(0)).unwrap();
     assert_eq!(found, 1);
 }
-#[test]
+#[edaya_foundation::scenario]
 fn import_annual_references_reject_another_year() {
     let mut db = curriculum_school();
     let id = create(&mut db);
@@ -231,7 +230,7 @@ fn import_annual_references_reject_another_year() {
         "IMPORT_REFERENCE_UNRESOLVED"
     );
 }
-#[test]
+#[edaya_foundation::scenario]
 fn import_staged_family_and_receipt() {
     let mut db = fee_school(false);
     let id = create(&mut db);

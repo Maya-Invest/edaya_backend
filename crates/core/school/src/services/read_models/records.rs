@@ -168,3 +168,16 @@ pub(crate) fn year_scopes(
     }
     Ok(scopes)
 }
+
+pub enum AttendanceView {
+    Staff,
+    Teacher,
+    Family,
+}
+pub fn attendance_view(actor: &Actor) -> AttendanceView {
+    match actor.profile().kind {
+        Kind::Staff => AttendanceView::Staff,
+        Kind::Teacher => AttendanceView::Teacher,
+        _ => AttendanceView::Family,
+    }
+}

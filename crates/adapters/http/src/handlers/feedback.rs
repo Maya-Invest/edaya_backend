@@ -1,7 +1,7 @@
-use crate::handlers::documents;
 use crate::request::body;
 use crate::response::render;
 use crate::shared::entities;
+use edaya_application::feedback::{self, History};
 use edaya_school::domain::{Error, Instant, Result};
 use edaya_school::domain::{
     documents::iso,
@@ -62,9 +62,8 @@ fn info(t: app::TargetInfo) -> Result<Value> {
 }
 
 fn available(row: app::Available) -> Value {
+    let (completed, pending) = row.progress();
     let c = row.campaign;
-    let completed = row.items.iter().filter(|v| v.completed.is_some()).count();
-    let pending = row.items.iter().filter(|v| v.state == "open").count();
     let targets=row.items.into_iter().map(|v|present(json!({
         "targetId":v.target_id,"studentId":v.student,"studentName":v.name,"teacherName":v.teacher,
         "subjectName":v.subject,"className":v.class,"slotId":v.slot_id,"slotState":v.state,"completedAt":v.completed.map(iso)
@@ -75,7 +74,8 @@ fn available(row: app::Available) -> Value {
     )
 }
 
-fn report(r: app::Report, staff: bool, brief: bool) -> Value {
+fn report(r: app::Report, brief: bool) -> Value {
+    let r = if brief { r.summary() } else { r };
     let t = r.target;
     let c = r.campaign;
     let mut v = present(
@@ -83,7 +83,7 @@ fn report(r: app::Report, staff: bool, brief: bool) -> Value {
         "classGroupId":t.class_group_id,"classSubjectId":t.class_subject_id,"className":t.class_name_snapshot,"subjectName":t.subject_name_snapshot,
         "publishedAt":c.published_at.map(iso),"eligibleSlotCount":r.counts.eligible_slot_count,"completedSlotCount":r.counts.completed_slot_count}),
     );
-    if staff {
+    if r.staff {
         v["teacherName"] = json!(t.teacher_name_snapshot);
         v["campaignStatus"] = json!(c.status);
         if let Some(o) = c.opens_at {
@@ -102,9 +102,7 @@ fn report(r: app::Report, staff: bool, brief: bool) -> Value {
         if !brief {
             v["questions"] = json!(s.payload.questions)
         }
-        if let Some(text) = s.payload.themes
-            && (!brief || !s.payload.overall_suppressed)
-        {
+        if let Some(text) = s.payload.themes {
             v["themes"] = json!(text)
         }
     }
@@ -112,57 +110,7 @@ fn report(r: app::Report, staff: bool, brief: bool) -> Value {
 }
 
 fn history(repo: &impl Feedback, s: &Session, q: Filter, export: bool) -> Result<Value> {
-    let a = &s.actor;
-    let p = a.profile();
-    let scope = documents::sha(
-        &serde_json::to_vec(&(
-            &p.school_id,
-            p.kind,
-            &p.subject_id,
-            &p.actor_id,
-            a.year(),
-            &q.academic_year_id,
-            q.lang.as_deref().unwrap_or("fr"),
-            q.status,
-            q.q.as_deref().unwrap_or(""),
-        ))
-        .map_err(|_| Error::Storage)?,
-    );
-    let mut rows = app::list(repo, a, &q)?;
-    let search = q.q.unwrap_or_default().trim().to_lowercase();
-    rows.retain(|v| {
-        v.campaign.title.to_lowercase().contains(&search)
-            || v.title.to_lowercase().contains(&search)
-            || json!(v.campaign.status)
-                .as_str()
-                .is_some_and(|status| status.contains(&search))
-    });
-    let total = rows.len();
-    let mut next = None;
-    if !export {
-        if let Some(cursor) = q.cursor {
-            let invalid = || Error::Invalid("Invalid campaign history cursor");
-            let (key, at, id): (String, Instant, String) =
-                serde_json::from_str(&cursor).map_err(|_| invalid())?;
-            if scope != key || id.is_empty() || cursor.len() > 4096 {
-                return Err(invalid());
-            }
-            rows.retain(|r| (r.campaign.created_at, &r.campaign.id) < (at, &id))
-        }
-        if rows.len() > 30 {
-            rows.truncate(30);
-            let c = &rows.last().ok_or(Error::Storage)?.campaign;
-            next = Some(
-                json!([
-                    scope,
-                    c.created_at
-                        .to_rfc3339_opts(chrono::SecondsFormat::Micros, true),
-                    c.id
-                ])
-                .to_string(),
-            )
-        }
-    }
+    let History { rows, total, next } = feedback::history(repo, &s.actor, q, export)?;
     let items=rows.into_iter().map(|s|{
         let c=s.campaign;
         present(json!({"id":c.id,"title":c.title,"templateTitle":s.title,"allowComment":s.comments,"status":c.status,"academicYearId":c.academic_year_id,"academicPeriodId":c.academic_period_id,
@@ -316,17 +264,13 @@ pub(crate) fn handle(
             Ok(page(
                 app::reports(repo, a, body(input)?, staff)?
                     .into_iter()
-                    .map(|r| report(r, staff, brief))
+                    .map(|r| report(r, brief))
                     .collect(),
             ))
         }
         "/core/queries/get-teacher-family-feedback-result" => {
             let tid = required("targetId")?;
-            app::reports(repo, a, Filter::default(), false)?
-                .into_iter()
-                .find(|r| r.target.id == tid)
-                .map(|r| report(r, false, false))
-                .ok_or(Error::Forbidden)
+            Ok(report(app::teacher_report(repo, a, tid)?, false))
         }
         "/core/staff/feedback/history" | "/core/staff/feedback/history/export" => {
             history(repo, s, body(input)?, path.ends_with("/export"))

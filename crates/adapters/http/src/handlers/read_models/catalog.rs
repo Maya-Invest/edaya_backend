@@ -6,7 +6,7 @@ use crate::shared::{
     filtering::{self, BAD},
     serialization::{classes, rows},
 };
-use edaya_school::domain::{ActorId, Error, Kind, Result};
+use edaya_school::domain::{ActorId, Error, Result};
 use edaya_school::services::academics::teaching;
 use edaya_school::services::people::staff;
 use edaya_school::services::read_models::shell;
@@ -75,12 +75,12 @@ pub(super) fn read(
             rows(shell::grades(repo, &session.actor)?)?,
             fields::GRADE_LEVELS,
         ),
-        "class-groups" if method == "GET" && session.actor.profile().kind == Kind::Guardian => (
-            classes(family::enrolled_classes(repo, &session.actor)?)?,
-            &[],
-        ),
         "class-groups" => (
-            classes(shell::classes(repo, &session.actor)?)?,
+            classes(family::visible_classes(
+                repo,
+                &session.actor,
+                method == "GET",
+            )?)?,
             fields::CLASS_GROUPS,
         ),
         "schools" => (

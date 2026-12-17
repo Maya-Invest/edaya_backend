@@ -1,5 +1,7 @@
 # EDaya adapters
 
+The [application](../application) owns the sequence of steps between transactions. The [crypto adapter](crypto) implements entropy and signing for Identity and secure invitation handling for both School and Platform. The [native driver](sqlite-native/src/lib.rs) scopes a store to one synchronous transaction. The [native application tests](../../testing/application) use separate connections for separate owners.
+
 The HTTP handlers and school SQLite repositories follow the [17 school groups](../core/README.md#school-groups) and include a separate platform boundary. Start with the group that owns the use case. Choose the database by where the data lives. File conversions have their own structure because many groups use the same formats.
 
 ## Platform
@@ -12,12 +14,12 @@ The [Platform core](../core/README.md#platform-groups) owns cross-school policy,
 ## Following an enrollment
 
 1. The [school router](http/src/router.rs) selects the session and checks the school policy. It directs `POST /core/commands/enroll-student` to the [placement handler](http/src/handlers/enrollment/placement.rs).
-2. The handler normalizes dates, calls the [placement service](../core/school/src/services/enrollment/placement.rs) and signals the enrollment change to finance. The [core](../core/README.md#following-an-enrollment) owns the rules.
+2. The handler normalizes dates and calls the [complete enrollment command](../core/school/src/services/enrollment/mod.rs). It applies placement, billing and notification writes together. The [core](../core/README.md#following-an-enrollment) owns the rules.
 3. The [enrollment ports](../core/school/src/ports/enrollment.rs) are implemented in [placement](sqlite/src/school/enrollment/placement.rs) and [participation](sqlite/src/school/enrollment/participation.rs). Both use the transaction supplied by the host.
 
 ## Imports
 
-The [HTTP router](http/src/handlers/imports/mod.rs) matches import requests after session and school policy checks. The [Worker](../../apps/cloudflare/src/runtime/imports.rs) authorizes uploads before parsing, stores the original file and submits the normalized table. The two internal messages have no public route. The [school service](../core/school/src/services/imports) owns authorization, identity resolution, validation, approval and execution.
+The [HTTP router](http/src/handlers/imports/mod.rs) matches import requests after session and school policy checks. The [application](../application/src/imports.rs) authorizes uploads before parsing, stores the original file and submits the normalized table through [Worker ports](../../apps/cloudflare/src/runtime/imports.rs). The two internal messages have no public route. The [school service](../core/school/src/services/imports) owns authorization, identity resolution, validation, approval and execution.
 
 | Operation | HTTP or formats | SQLite |
 | --- | --- | --- |

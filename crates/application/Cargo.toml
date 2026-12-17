@@ -1,0 +1,16 @@
+[package]
+name = "edaya-application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+edaya-school.workspace = true
+edaya-platform.workspace = true
+edaya-kernel.workspace = true
+edaya-identity.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+png = "0.18"
+sha2 = "0.10"

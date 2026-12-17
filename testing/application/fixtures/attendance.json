@@ -1,0 +1,6 @@
+{
+  "requestId": "7f962c87-5c41-4690-bb15-08b596ade279",
+  "expectedVersion": 0,
+  "occurrence": { "kind": "daily", "classGroupId": "a", "date": "2026-09-02" },
+  "entries": [{ "status": "absent", "studentId": "s1" }]
+}

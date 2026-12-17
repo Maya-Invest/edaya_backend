@@ -19,7 +19,7 @@ pub struct Notifications {
     pub preferred: Option<Channel>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Effective {
     pub school_id: SchoolId,

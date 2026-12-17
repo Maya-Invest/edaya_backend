@@ -1,11 +1,11 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn contact_proofs_are_bounded_by_profile_time_and_attempts() {
     use edaya_school::domain::notifications::messaging::*;
     use edaya_school::ports::notifications::Messaging;
     let db = platform_db();
-    let platform = edaya_sqlite::platform::PlatformStore::new(Native(&db));
+    let platform = edaya_sqlite::platform::PlatformStore::new(FixtureSql(&db));
     let store = platform.messaging();
     let start = "2026-10-01T00:00:00Z".parse::<Instant>().unwrap();
     let scope = |school: &str| Account {
@@ -63,7 +63,7 @@ fn contact_proofs_are_bounded_by_profile_time_and_attempts() {
     assert!(reserve("other", 3601).is_some());
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn device_rotation_replaces_only_one_installation() {
     let db = school();
     let register = |id: &str, token: &str| {
@@ -94,14 +94,14 @@ fn device_rotation_replaces_only_one_installation() {
     assert_eq!(tokens(), "second");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn integration_secrets_stay_out_of_storage_and_rotation_is_atomic() {
     let mut db = platform_db();
     let command = json!({"requestId":"new","schoolId":"eden","clientId":"sync","accessClass":"read","actionScopes":["STUDENT_READ"],"expiresAt":null});
     let created = platform_call(&db, "auditor", "integrations/create", command.clone()).unwrap();
     let id = created["id"].as_str().unwrap();
     let secret = created["apiKey"].as_str().unwrap();
-    let stored = |db: &Connection| {
+    let stored = |db: &Database| {
         db.query_row(
             "SELECT key_hash,doc FROM integrations WHERE id=?",
             [id],
@@ -128,16 +128,16 @@ fn integration_secrets_stay_out_of_storage_and_rotation_is_atomic() {
         Err(Error::Conflict("SECRET_ALREADY_DISPLAYED", _))
     ));
     db.execute_batch("CREATE TEMP TRIGGER abort_rotation BEFORE INSERT ON platform_audit BEGIN SELECT RAISE(ABORT,'audit unavailable'); END;").unwrap();
-    let rotate = |db: &mut Connection| -> Result<Value> {
-        let tx = db.transaction().unwrap();
-        let result = platform_call(
-            &tx,
-            "auditor",
-            "integrations/rotate",
-            json!({"id":id,"revision":1,"reason":"Routine rotation","requestId":"rotate"}),
-        )?;
-        tx.commit().unwrap();
-        Ok(result)
+    let rotate = |db: &mut Database| -> Result<Value> {
+        edaya_foundation::atomic(db, |tx| {
+            let result = platform_call(
+                tx,
+                "auditor",
+                "integrations/rotate",
+                json!({"id":id,"revision":1,"reason":"Routine rotation","requestId":"rotate"}),
+            )?;
+            Ok(result)
+        })
     };
     assert!(matches!(rotate(&mut db), Err(Error::Storage)));
     assert_eq!(before, stored(&db));

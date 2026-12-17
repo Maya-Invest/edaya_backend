@@ -140,22 +140,13 @@ async fn renew(env: &Env, cfg: &Config, call: &Call, at: i64, signing: &Value) -
     let subject = rpc(env, handle.clone(), Action::Read(lookup.clone(), at)).await?;
     let id = subject.as_str().ok_or(REAUTH)?;
     let account = Key::Account(id.into());
-    let read = || rpc(env, account.clone(), Action::SessionRows(digest.clone()));
-    let mut rows = read().await?;
-    // Privileged policy already checked teacher eligibility in public().
-    // Without that preflight, do the live school check for scoped sessions
-    // here and re-read the Account in case it was revoked during the await.
-    if !enabled(env, "REQUIRE_PRIVILEGED_TOTP") && !rows["session"]["teacherScope"].is_null() {
-        let scope = rows["session"]["teacherScope"].clone();
-        teacher(env, &scope, &subject).await?;
-        rows = read().await?;
-        if rows["session"]["teacherScope"] != scope {
-            return Err(REAUTH.into());
-        }
-    }
-    if rows.is_null() {
-        return Err(REAUTH.into());
-    }
+    let (mut rows, request) = flow::renewal(
+        call,
+        enabled(env, "REQUIRE_PRIVILEGED_TOTP"),
+        async || rpc(env, account.clone(), Action::SessionRows(digest.clone())).await,
+        async |scope| Ok::<_, Failure>(teacher(env, scope, &subject).await?),
+    )
+    .await?;
     let mut reads = Reads::default();
     reads.insert(handle, lookup, Some(subject.clone()));
     reads.insert(
@@ -169,17 +160,9 @@ async fn renew(env: &Env, cfg: &Config, call: &Call, at: i64, signing: &Value) -
         Lookup("account".into(), id.into()),
         (!profile.is_null()).then_some(profile),
     );
-    let requires_totp = call.requires_totp || rows["totp"].as_bool().ok_or(STORAGE)?;
-    if !requires_totp {
+    if !request.requires_totp {
         reads.insert(account, Lookup("security".into(), id.into()), None);
     }
-    let request = Call {
-        action: call.action.clone(),
-        credential: call.credential.clone(),
-        body: call.body.clone(),
-        requires_totp,
-        ..Default::default()
-    };
     let plan = Plan::new(cfg, &request, &reads, signing);
     let service = Service {
         config: cfg,
@@ -237,13 +220,7 @@ async fn attempt(
                 .map_err(|_| REAUTH)?;
         let key = Key::Account(claims["sub"].as_str().ok_or(REAUTH)?.into());
         let live = rpc(env, key, Action::Session(claims, at)).await?;
-        if live.is_null() || live["scope"] != json!(principal.teacher_scope) {
-            return Err(REAUTH.into());
-        }
-        return Ok(Output {
-            body: json!({"principal":principal,"email":live["email"]}),
-            ..Default::default()
-        });
+        return Ok(flow::verified_session(&principal, &live)?);
     }
     for _ in 0..128 {
         let plan = Plan::new(cfg, call, &cache, signing);
@@ -270,9 +247,7 @@ async fn attempt(
             cache.insert(owner, k, (!value.is_null()).then_some(value));
             continue;
         }
-        if matches!(result, Err(STORAGE)) || (batch.is_some() && result.is_err()) {
-            return Err(STORAGE.into());
-        }
+        let result = edaya_identity::services::transaction_outcome(result, batch.is_some())?;
         commit(env, plan.patches()).await?;
         return Ok(result?);
     }
@@ -350,7 +325,7 @@ pub(crate) async fn reserve_contact(
     'retry: for _ in 0..6 {
         let at = now().timestamp_millis();
         let nonce = edaya_sqlite::generate_id();
-        let mut recent = BTreeMap::<String, i64>::new();
+        let mut window = edaya_application::messaging::ContactWindow::new(at, nonce);
         let mut patches = BTreeMap::new();
         for (owner, lookup) in &targets {
             let value = match rpc(env, owner.clone(), Action::Read(lookup.clone(), at)).await {
@@ -359,22 +334,20 @@ pub(crate) async fn reserve_contact(
                 Err(_) => return Err(unavailable()),
             };
             let prior = (!value.is_null()).then_some(value);
-            let mut history: BTreeMap<String, i64> = match &prior {
+            let history: BTreeMap<String, i64> = match &prior {
                 None => BTreeMap::new(),
                 Some(v) => serde_json::from_value(v.clone())?,
             };
-            history.retain(|_, t| *t > at - 3_600_000);
-            recent.extend(history.clone());
-            history.insert(nonce.clone(), at);
+            let (history, expires) = window.stage(history);
             patches.insert(
                 owner.clone(),
                 Patch {
                     reads: vec![(lookup.clone(), prior)],
-                    updates: vec![(lookup.clone(), Some(json!(history)), at + 3_600_000)],
+                    updates: vec![(lookup.clone(), Some(json!(history)), expires)],
                 },
             );
         }
-        if recent.len() >= 5 || recent.values().any(|time| *time >= at - 60_000) {
+        if !window.allowed() {
             return Ok(false);
         }
         match commit(env, patches).await {

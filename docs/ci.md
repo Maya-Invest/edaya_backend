@@ -45,6 +45,7 @@ Run these from the repository root with a clean checkout.
 
 ```sh
 rustup target add wasm32-unknown-unknown
+rustup component add llvm-tools-preview
 cargo install --locked --version 0.9.0 worker-build
 (cd tooling/cloudflare && bun install --frozen-lockfile --ignore-scripts)
 export CI_TARGET=staging
@@ -59,10 +60,17 @@ commands are `quality-native`, `quality-wasm`, `unit`, `build`, `integration-ser
 `integration-adapters-http`, `integration-seed-native` and `finalize`. The
 integration commands require a build for the same commit and environment.
 
+The unit stage runs the [native line coverage gate](../contracts/README.md#native-line-coverage)
+before recording success. Each of the five business crates must reach 90%.
+The unit workflow uploads the HTML and JSON reports from `.local/coverage/`
+even when coverage falls short. Run `cargo xtask coverage` to repeat this step locally.
+
 During the [ten-object cutover](../contracts/cutover/README.md), quality
-checks the frozen API and inventory. The build runs 71 local HTTP comparisons
-against a disposable fixture Worker before packaging the target separately.
-Use `cargo xtask cutover --http-only` to reproduce that check. Run
+checks the frozen API and inventory. Before packaging the target, the build runs
+the [shared behavioral suite](../contracts/README.md#shared-behavioral-tests)
+on native SQLite and Miniflare, then checks 71 HTTP cases against the fixture Worker.
+Use `cargo xtask cutover --http-only` to reproduce both checks or
+`cargo xtask behavior` for the shared suite alone. Run
 `cargo xtask cutover` for native tests and the full benchmark comparison.
 Local latency flags are for review and do not block CI.
 

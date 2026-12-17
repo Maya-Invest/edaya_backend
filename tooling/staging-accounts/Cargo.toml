@@ -11,3 +11,4 @@ local-fixtures = ["edaya-identity/local-fixtures"]
 [dependencies]
 edaya-identity.workspace = true
 serde_json.workspace = true
+edaya-crypto.workspace = true

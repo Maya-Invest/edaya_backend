@@ -1,13 +1,24 @@
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
-pub struct Fault(pub u16, pub &'static str);
+pub enum FailureKind {
+    Invalid,
+    Unauthenticated,
+    Forbidden,
+    Missing,
+    Conflict,
+    UnsupportedFormat,
+    RateLimited,
+    Unavailable,
+}
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct Fault(pub FailureKind, pub &'static str);
 pub type Result<T> = std::result::Result<T, Fault>;
-pub const STORAGE: Fault = Fault(503, "authentication_unavailable");
-pub const REAUTH: Fault = Fault(401, "reauthentication_required");
-pub(crate) const INVALID_CODE: Fault = Fault(400, "invalid_code");
-pub(crate) const EXHAUSTED: Fault = Fault(429, "attempts_exhausted");
-pub(crate) const INVALID: Fault = Fault(400, "invalid_request");
+pub const STORAGE: Fault = Fault(FailureKind::Unavailable, "authentication_unavailable");
+pub const REAUTH: Fault = Fault(FailureKind::Unauthenticated, "reauthentication_required");
+pub(crate) const INVALID_CODE: Fault = Fault(FailureKind::Invalid, "invalid_code");
+pub(crate) const EXHAUSTED: Fault = Fault(FailureKind::RateLimited, "attempts_exhausted");
+pub(crate) const INVALID: Fault = Fault(FailureKind::Invalid, "invalid_request");
 pub(crate) const fn bad(code: &'static str) -> Fault {
-    Fault(400, code)
+    Fault(FailureKind::Invalid, code)
 }
 
 pub fn error_code(code: &str) -> Option<&'static str> {

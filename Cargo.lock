@@ -159,6 +159,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "console_error_panic_hook"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a06aeb73f470f66dcdbf7223caeebb85984942f22f1adb2a088cf9668146bbbc"
+dependencies = [
+ "cfg-if",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -273,11 +283,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "edaya-application"
+version = "0.1.0"
+dependencies = [
+ "edaya-identity",
+ "edaya-kernel",
+ "edaya-platform",
+ "edaya-school",
+ "png",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "edaya-application-tests"
+version = "0.1.0"
+dependencies = [
+ "data-encoding",
+ "edaya-application",
+ "edaya-crypto",
+ "edaya-foundation",
+ "edaya-identity",
+ "edaya-platform",
+ "edaya-school",
+ "edaya-sqlite",
+ "edaya-sqlite-native",
+ "futures-executor",
+ "ring",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "edaya-cloudflare"
 version = "0.1.0"
 dependencies = [
  "base64",
  "chrono",
+ "edaya-application",
+ "edaya-crypto",
  "edaya-formats",
  "edaya-http",
  "edaya-identity",
@@ -296,6 +342,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "edaya-crypto"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "edaya-identity",
+ "edaya-kernel",
+ "ring",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "edaya-formats"
 version = "0.1.0"
 dependencies = [
@@ -307,15 +365,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "edaya-foundation"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "console_error_panic_hook",
+ "data-encoding",
+ "edaya-application",
+ "edaya-crypto",
+ "edaya-http",
+ "edaya-identity",
+ "edaya-platform",
+ "edaya-scenario",
+ "edaya-school",
+ "edaya-sqlite",
+ "edaya-sqlite-do",
+ "edaya-sqlite-native",
+ "futures-executor",
+ "ring",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "worker",
+]
+
+[[package]]
 name = "edaya-http"
 version = "0.1.0"
 dependencies = [
  "base64",
  "chrono",
+ "edaya-application",
+ "edaya-crypto",
+ "edaya-identity",
  "edaya-platform",
  "edaya-school",
  "percent-encoding",
- "png",
  "ring",
  "serde",
  "serde_json",
@@ -350,6 +436,14 @@ dependencies = [
  "edaya-kernel",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "edaya-scenario"
+version = "0.1.0"
+dependencies = [
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -406,6 +500,7 @@ dependencies = [
 name = "edaya-staging-accounts"
 version = "0.1.0"
 dependencies = [
+ "edaya-crypto",
  "edaya-identity",
  "serde_json",
 ]
@@ -415,13 +510,17 @@ name = "edaya-tests"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "edaya-application",
  "edaya-cloudflare",
+ "edaya-crypto",
+ "edaya-foundation",
  "edaya-http",
  "edaya-identity",
  "edaya-platform",
  "edaya-school",
  "edaya-sqlite",
  "edaya-sqlite-native",
+ "futures-executor",
  "rusqlite",
  "serde_json",
  "syn 2.0.119",
@@ -573,6 +672,17 @@ name = "futures-core"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+
+[[package]]
+name = "futures-executor"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "031b47cf1a3c6cc8bc2fc76cd437f521619387907d469316e7c0bc278f1f5432"
+dependencies = [
+ "futures-core",
+ "futures-task",
+ "futures-util",
+]
 
 [[package]]
 name = "futures-io"

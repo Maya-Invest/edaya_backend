@@ -3,7 +3,7 @@ use crate::response::render;
 use crate::shared::entities;
 use edaya_school::domain::{Error, Instant, Result};
 use edaya_school::domain::{
-    corrections::{Action, Proposal},
+    corrections::{Action, Correction, Proposal},
     school_life::attendance::Record,
 };
 use edaya_school::{
@@ -73,21 +73,6 @@ fn history(e: app::Events) -> Result<Value> {
     }
 }
 
-pub(crate) fn official(
-    repo: &impl Corrections,
-    session: &Session,
-    proposal: Proposal,
-) -> Result<Value> {
-    eligibility(
-        repo,
-        session,
-        Eligibility {
-            proposal,
-            legacy_receipt: None,
-        },
-    )
-}
-
 fn eligibility(repo: &impl Corrections, session: &Session, q: Eligibility) -> Result<Value> {
     let legacy = match q.legacy_receipt {
         None => None,
@@ -100,6 +85,9 @@ fn eligibility(repo: &impl Corrections, session: &Session, q: Eligibility) -> Re
         }),
     };
     let e = app::eligibility(repo, &session.actor, q.proposal, legacy)?;
+    present_eligibility(e)
+}
+pub(crate) fn present_eligibility(e: app::Eligibility) -> Result<Value> {
     let mut out = json!({"version":e.version,"locked":e.locked,"official":e.official,"context":context(e.context),"corrections":e.corrections,"history":history(e.history)?,"consequences":e.consequences});
     if let Some(value) = e.delivered {
         out["delivered"] = json!(value)
@@ -186,25 +174,16 @@ fn list(data: app::Queue) -> Result<Value> {
     )
 }
 
-pub(crate) fn records(
-    repo: &impl Corrections,
-    session: &Session,
-    records: &[Record],
-) -> Result<Vec<Value>> {
-    records
-        .iter()
-        .map(|r| {
-            let mut row = render(r)?;
-            if let Some(request) = app::personal_request(repo, &session.actor, r)? {
-                row["pendingCorrection"] = render(request)?;
-            }
-            if r.departed_at.is_none() {
-                row["departedAt"] = Value::Null
-            }
-            row["teacherExplanation"] = json!(r.entry.teacher_explanation);
-            Ok(row)
-        })
-        .collect()
+pub(crate) fn record(r: &Record, pending: Option<Correction>) -> Result<Value> {
+    let mut row = render(r)?;
+    if let Some(request) = pending {
+        row["pendingCorrection"] = render(request)?;
+    }
+    if r.departed_at.is_none() {
+        row["departedAt"] = Value::Null
+    }
+    row["teacherExplanation"] = json!(r.entry.teacher_explanation);
+    Ok(row)
 }
 
 pub(crate) fn handle(
@@ -253,15 +232,14 @@ pub(crate) fn handle(
             let id = input["correctionId"]
                 .as_str()
                 .ok_or(Error::Invalid("Missing correction"))?;
-            if let Some(d) = app::grade_detail(repo, actor, id)? {
-                Ok(
+            match app::review(repo, actor, id)? {
+                app::Review::Grade(d) => Ok(
                     json!({"correction":grade(d.request)?, "context":context(d.context),
                     "allowedActions":{"approve":d.actions.review,"reject":d.actions.review,
                         "withdraw":d.actions.withdraw,"publish":false},
                     "original":{}, "history":[]}),
-                )
-            } else {
-                detail(app::detail(repo, actor, id)?)
+                ),
+                app::Review::Teacher(d) => detail(*d),
             }
         }
         "/core/queries/list-teacher-corrections" => {

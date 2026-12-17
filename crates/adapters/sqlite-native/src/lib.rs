@@ -25,6 +25,18 @@ impl Sql for Native<'_> {
     }
 }
 
+/// Repository borrows cannot escape the closure. The outer result controls
+/// rollback. A committed denial (e.g. a failed proof counter) is an inner result.
+pub fn transaction<T>(
+    connection: &mut Connection,
+    operation: impl FnOnce(Native<'_>) -> Result<T>,
+) -> Result<T> {
+    let tx = connection.transaction().map_err(|_| Error::Storage)?;
+    let value = operation(Native(&tx))?;
+    tx.commit().map_err(|_| Error::Storage)?;
+    Ok(value)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

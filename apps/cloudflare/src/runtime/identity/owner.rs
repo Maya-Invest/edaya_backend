@@ -120,16 +120,7 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
                 let Key::Account(id) = &target else {
                     return Err(Error::Forbidden);
                 };
-                let store = IdentityStore(&db);
-                let Some(session) = store.get("session", &digest).map_err(|_| Error::Storage)? else {
-                    return Ok(json!({"value":null}));
-                };
-                if session["accountId"] != *id {
-                    return Err(Error::Forbidden);
-                }
-                let account = store.get("account", id).map_err(|_| Error::Storage)?;
-                let security = store.get("security", id).map_err(|_| Error::Storage)?;
-                json!({"session":session,"account":account,"totp":security.is_some_and(|v| v["secret"].is_string())})
+                flow::session_rows(&IdentityStore(&db), id, &digest)?
             }
             Action::Session(body, at) => {
                 if !matches!(&target,Key::Account(id) if body["sub"]==*id) {
@@ -187,8 +178,10 @@ pub(crate) async fn alarm(state: &State, env: &Env, key: Key) -> Result<()> {
     })
     .await
     .map_err(|_| unavailable())?;
-    for item in jobs {
-        if push_projection(env, &item).await.is_ok() {
+    flow::flush(
+        jobs,
+        async |item| push_projection(env, item).await,
+        async |item| {
             let local = key.clone();
             edaya_sqlite_do::transaction(state, move |db| {
                 let repo = Partition::open(&db, &local)?;
@@ -209,9 +202,10 @@ pub(crate) async fn alarm(state: &State, env: &Env, key: Key) -> Result<()> {
                 Ok(())
             })
             .await
-            .map_err(|_| unavailable())?;
-        }
-    }
+            .map_err(|_| unavailable())
+        },
+    )
+    .await?;
     let db = Driver(state.storage().sql());
     let next=db.documents("SELECT cast(min(expires) as text) AS doc FROM identity_rows WHERE expires>0 HAVING min(expires) IS NOT NULL",&[]).map_err(|_|unavailable())?;
     if let Some(at) = next.first().and_then(|v| v.parse::<i64>().ok()) {

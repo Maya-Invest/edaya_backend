@@ -76,14 +76,12 @@ impl Transfer<'_> {
             }
             Self::Bytes(method) => {
                 let id = string(&input, "id")?;
-                let file = match method {
-                    "GET" => docs::file(repo, s, id)?,
-                    "PUT" => app::pending(repo, s, id, now)?,
+                let action = match method {
+                    "GET" => docs::Transfer::Read,
+                    "PUT" => docs::Transfer::Upload,
                     _ => return Err(Error::Forbidden),
                 };
-                if input["key"] != file.storage_key {
-                    return Err(Error::Forbidden);
-                }
+                let file = docs::transfer(repo, s, id, input["key"].as_str(), action, now)?;
                 Ok(Effect::Bytes(file))
             }
             Self::Download(path) => {

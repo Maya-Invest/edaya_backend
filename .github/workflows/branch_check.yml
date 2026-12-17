@@ -27,3 +27,23 @@ jobs:
     with:
       source_ref: ${{ needs.source.outputs.source_sha }}
       target: staging
+  mobile-fixture:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.source.outputs.source_sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          source_sha: ${{ needs.source.outputs.source_sha }}
+          mode: build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target
+          key: mobile-fixture-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', '.github/actions/setup/action.yml') }}
+      - uses: ./.github/actions/mobile-fixture

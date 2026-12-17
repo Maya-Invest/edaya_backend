@@ -3,7 +3,7 @@ use edaya_school::{
     domain::notifications::messaging::Account, ports::communications::Communications,
 };
 
-#[test]
+#[edaya_foundation::scenario]
 fn announcement_delivery_rolls_back_and_deduplicates_audiences_by_profile() {
     let mut db = curriculum_school();
     post(
@@ -56,7 +56,7 @@ fn announcement_delivery_rolls_back_and_deduplicates_audiences_by_profile() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn announcements_check_all_targets_before_granting_class_publication() {
     let mut db = curriculum_school();
     post(
@@ -100,7 +100,7 @@ fn announcements_check_all_targets_before_granting_class_publication() {
     assert_eq!(count_rows(&db, "message_deliveries WHERE kind='staff'"), 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn announcement_reads_and_dispatch_follow_live_membership_and_expiry() -> Result<()> {
     let mut db = curriculum_school();
     db.execute_batch("INSERT INTO account_languages(subject,locale,revision) VALUES('owner','en',1),('t-account','fr',1)").unwrap();
@@ -131,7 +131,7 @@ fn announcement_reads_and_dispatch_follow_live_membership_and_expiry() -> Result
     )?;
     let guardian = profile(Kind::Guardian, "guardian-id", "owner")?;
     let teacher = profile(Kind::Teacher, "teacher-id", "t-account")?;
-    let repo = Store::open(Native(&db), &guardian.school_id)?;
+    let repo = Store::open(FixtureSql(&db), &guardian.school_id)?;
     let year = YearId::new("y1")?;
     let now: Instant = "2026-09-01T09:00:00Z".parse().unwrap();
     let expiry: Instant = "2026-10-01T00:00:00Z".parse().unwrap();
@@ -188,5 +188,63 @@ fn announcement_reads_and_dispatch_follow_live_membership_and_expiry() -> Result
         repo.recipients_with_locales("news", Some(&year), now)?
             .is_empty()
     );
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn target_edits_are_bound_to_the_draft_and_cannot_delete_published_delivery_history() -> Result<()>
+{
+    let mut db = curriculum_school();
+    let create = "commands/create-announcement";
+    let draft = json!({"id":"a","schoolId":"eden","title":"Closure","content":"Pending"});
+    let saved = post(&mut db, create, draft.clone())?;
+    assert_eq!(post(&mut db, create, draft.clone())?, saved);
+    post(
+        &mut db,
+        create,
+        json!({"id":"b","schoolId":"eden","title":"Different","content":"Open"}),
+    )?;
+    let text = format!("{} Confidential ending", "Important news ".repeat(12));
+    let revised = post(
+        &mut db,
+        "commands/update-announcement",
+        json!({"announcementId":"a","title":"  Update ","content":text,"priority":"urgent","expiresAt":null}),
+    )?;
+    assert_eq!(revised["title"], "Update");
+    assert_eq!(revised["priority"], "urgent");
+    let add = "commands/add-target";
+    let target = |notice: &str, kind: &str, id: &str| json!({"announcementId":notice,"id":"audience","targetKind":kind,"targetId":id});
+    let first = post(&mut db, add, target("a", "student", "s1"))?;
+    assert_eq!(
+        post(&mut db, add, target("b", "student", "s2")),
+        Err(Error::Forbidden)
+    );
+    let last = post(&mut db, add, target("a", "guardian", "guardian-id"))?;
+    assert_eq!(last["createdAt"], first["createdAt"]);
+    let cmd = json!({"announcementId":"a"});
+    let remove = "commands/remove-announcement";
+    assert!(matches!(
+        post(&mut db, remove, cmd.clone()),
+        Err(Error::Conflict("ANNOUNCEMENT_HAS_DEPENDENCIES", _))
+    ));
+    post(&mut db, "commands/publish-announcement", cmd.clone())?;
+    assert_eq!(post(&mut db, create, draft), Err(Error::Forbidden));
+    assert!(matches!(
+        post(
+            &mut db,
+            "commands/remove-announcement-target",
+            json!({"announcementTargetId":"audience"})
+        ),
+        Err(Error::Conflict("ANNOUNCEMENT_TARGET_NOT_DRAFT", _))
+    ));
+    assert!(matches!(
+        post(&mut db, remove, cmd),
+        Err(Error::Conflict("ANNOUNCEMENT_HAS_DEPENDENCIES", _))
+    ));
+    assert_eq!(
+        count_rows(&db, "message_deliveries WHERE kind='guardian'"),
+        1
+    );
+    assert_eq!(count_rows(&db, "message_deliveries"), 1);
     Ok(())
 }

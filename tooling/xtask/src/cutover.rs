@@ -226,6 +226,7 @@ fn http(reference: bool, output: &Path) -> Result<()> {
         build("fixtures")?;
         run(&["node", "tooling/cloudflare/partition-test.mjs"])?;
         run(&["node", "tooling/cloudflare/annual-test.mjs"])?;
+        behavior::candidate()?;
     }
     let client = agent();
     let (_worker, actors) = start(reference, &client)?;
@@ -300,7 +301,16 @@ fn comparisons(baseline: &[V], measured: &[V], threshold: f64) -> Result<Vec<V>>
 pub fn compare(reference: bool) -> Result<()> {
     check::verify()?;
     if !reference {
-        run(&["cargo", "test", "--locked", "-p", "edaya-tests", "--tests"])?;
+        run(&[
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "edaya-tests",
+            "-p",
+            "edaya-application-tests",
+            "--tests",
+        ])?;
     }
     let output = Path::new(".local/cutover").join(if reference { "replay" } else { "candidate" });
     http(reference, &output)?;
@@ -326,6 +336,80 @@ pub fn compare(reference: bool) -> Result<()> {
         rows.len(),
         file.display()
     );
+    Ok(())
+}
+
+/// Compare the two ten-object builds independently of the frozen Phase 0 gate.
+/// Recreate the reference from a Git archive, leaving the working tree alone.
+pub fn parity() -> Result<()> {
+    const REV: &str = "85eca6513caec93be19ae791cf5736eb80020ba2";
+    const CONFIG: &str = "apps/cloudflare/wrangler.staging.jsonc";
+    verify(&load(CONTRACT)?)?;
+    let out = Path::new(".local/hexagonal");
+    fs::create_dir_all(out)?;
+    let archive = tempfile::tempdir()?;
+    let tar = archive.path().join("reference.tar");
+    execute(Command::new("git").args(["archive", REV, "-o"]).arg(&tar))?;
+    execute(
+        Command::new("tar")
+            .arg("-xf")
+            .arg(&tar)
+            .arg("-C")
+            .arg(archive.path()),
+    )?;
+    ensure!(
+        digest(archive.path().join(CONFIG))? == digest(CONFIG)?,
+        "Fixture configuration changed"
+    );
+    execute(
+        Command::new("worker-build")
+            .current_dir(archive.path().join(APP))
+            .args([
+                "--release",
+                "--no-opt",
+                "--out-dir",
+                "../../.local/worker",
+                ".",
+                "--features",
+                "local-fixtures",
+                "--locked",
+            ]),
+    )?;
+    // The module paths handed to Miniflare must be inside the repository.
+    let reference = tempfile::tempdir_in(out)?;
+    for module in ["index.js", "index_bg.wasm"] {
+        fs::copy(
+            archive.path().join(".local/worker").join(module),
+            reference.path().join(module),
+        )?;
+    }
+    build("fixtures")?;
+    let mut results = vec![];
+    let behavior = behavior::compare(&[
+        ("reference", reference.path()),
+        ("miniflare", Path::new(".local/worker")),
+    ])?;
+    let mut report = json!({"reference":REV,"behavior":behavior});
+    for (label, path) in [
+        ("before", reference.path()),
+        ("after", Path::new(".local/worker")),
+    ] {
+        let module = path.to_str().context("Invalid build path")?;
+        for suite in ["partition", "annual", "dispatch"] {
+            run(&["node", &format!("{TOOLS}/{suite}-test.mjs"), module])?;
+        }
+        let client = agent();
+        let (_bridge, ready) = worker::launch_with(label, 14982, true, module, CONFIG)?;
+        let actors = benchmark::local_actors(&client, &ready)?;
+        let cases = probes::capture(&client, &actors)?;
+        save(out.join(format!("{label}.json")), &cases)?;
+        report[label] = json!({"wasm":digest(path.join("index_bg.wasm"))?,"js":digest(path.join("index.js"))?,"cases":hash(serde_json::to_vec(&cases)?)});
+        check_wire(&expectations(&load(WIRE)?)?, &cases)?;
+        results.push(cases);
+    }
+    save(out.join("parity.json"), &report)?;
+    ensure!(results[0] == results[1], "Ten-object responses changed");
+    println!("Both ten-object Workers passed partition, annual, delivery and HTTP comparisons");
     Ok(())
 }
 

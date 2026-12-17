@@ -1,14 +1,17 @@
 use crate::domain::access::authorization::Actor;
 use crate::domain::{access::quick_code::*, *};
-use crate::ports::{academics::TeachingReads, access::Profiles};
+use crate::ports::access::Profiles;
 use edaya_kernel::policy::Effective;
 
 pub fn eligible(
-    repo: &impl TeachingReads,
+    repo: &impl Profiles,
     policy: &Effective,
     scope: &TeacherScope,
     subject: &SubjectId,
 ) -> Result<bool> {
+    if repo.school_info()?.id != scope.school_id {
+        return Err(Error::Forbidden);
+    }
     if !policy.active || !policy.teacher_codes || scope.school_id != policy.school_id {
         return Ok(false);
     }

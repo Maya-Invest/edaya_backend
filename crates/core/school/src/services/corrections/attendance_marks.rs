@@ -139,3 +139,57 @@ pub fn checkpoint(
     repo.mark_commit(p, key, &result, now)?;
     Ok(result)
 }
+
+use crate::{
+    domain::school_life::attendance::Occurrence, ports::school_life::Attendance,
+    services::school_life::attendance,
+};
+
+pub struct ReviewedRecord {
+    pub record: Record,
+    pub pending: Option<Correction>,
+}
+fn reviewed(repo: &impl Corrections, actor: &Actor, record: Record) -> Result<ReviewedRecord> {
+    let pending = personal_request(repo, actor, &record)?;
+    Ok(ReviewedRecord { record, pending })
+}
+pub fn lesson_records(
+    repo: &(impl Corrections + Attendance),
+    actor: &Actor,
+    lessons: Vec<LessonId>,
+) -> Result<Vec<ReviewedRecord>> {
+    if lessons.len() > 500 {
+        return Err(Error::Invalid("Too many sheets"));
+    }
+    let mut rows = vec![];
+    let mut seen = std::collections::HashSet::new();
+    for lesson in lessons {
+        if seen.insert(lesson.clone()) {
+            let occurrence = Occurrence::Lesson {
+                lesson_session_id: lesson,
+            };
+            for record in attendance::teacher_records(repo, actor, &occurrence)? {
+                rows.push(reviewed(repo, actor, record)?);
+            }
+        }
+    }
+    Ok(rows)
+}
+pub struct ReviewedCall {
+    pub call: attendance::Call,
+    pub pending: Vec<Option<Correction>>,
+}
+pub fn review_call(
+    repo: &(impl Corrections + Attendance),
+    actor: &Actor,
+    occurrence: &Occurrence,
+    now: Instant,
+) -> Result<ReviewedCall> {
+    let call = attendance::call(repo, actor, occurrence, now)?;
+    let pending = call
+        .records
+        .iter()
+        .map(|r| personal_request(repo, actor, r))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(ReviewedCall { call, pending })
+}

@@ -7,13 +7,13 @@ use edaya_school::{
 };
 
 // Use an issued certificate so the test exercises the same projection updates as a render.
-fn certificates(count: usize) -> Connection {
+fn certificates(count: usize) -> Database {
     let mut db = school();
     enroll(&mut db);
     post(&mut db,"commands/request-document-issuance",json!({
         "id":"initial", "requestId":"first", "sourceId":"e1", "templateKey":"schooling-certificate.v1"
     })).unwrap();
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     let now = "2026-09-01T08:31:00Z".parse().unwrap();
     let work = claim(&repo, now).unwrap().unwrap();
     let mut file = work.file.clone();
@@ -38,10 +38,10 @@ fn certificates(count: usize) -> Connection {
     db
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn family_papers_bind_the_cursor_to_the_child_and_skip_retired_papers() {
     let db = certificates(62);
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     for (id, status) in [("paper-02", "void"), ("paper-34", "superseded")] {
         let mut packet = repo.packet(id).unwrap().unwrap();
         packet.projection.transition(status);
@@ -76,7 +76,7 @@ fn family_papers_bind_the_cursor_to_the_child_and_skip_retired_papers() {
     assert_eq!(page("s2", Value::Null).unwrap()["items"], json!([]));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn bundle_preserves_duplicates_and_rejects_missing_mismatched_or_detached_files() {
     let db = certificates(3);
     let grant = |ids: Value| {
@@ -111,7 +111,7 @@ fn bundle_preserves_duplicates_and_rejects_missing_mismatched_or_detached_files(
         grant(json!(["paper-01", "paper-02"])),
         Err(Error::Forbidden)
     );
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     repo.detach("file-01", "2026-09-01T09:00:00Z".parse().unwrap())
         .unwrap();
     assert_eq!(
@@ -123,7 +123,7 @@ fn bundle_preserves_duplicates_and_rejects_missing_mismatched_or_detached_files(
     assert_eq!(grant(json!(["paper-03"])), Err(Error::Forbidden));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn document_history_preserves_order_and_applies_all_filters() {
     let mut db = certificates(3);
     let q = json!({"studentId":"s1","academicYearId":"y1","classGroupId":"a","sourceId":"e1",
@@ -159,7 +159,7 @@ fn document_history_preserves_order_and_applies_all_filters() {
     }
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn child_photo_prefers_pending_and_never_discloses_another_guardians_review() {
     let db = certificates(2);
     let photo = || {

@@ -43,7 +43,7 @@ impl<S: Store> Service<'_, S> {
     fn active(&self, id: &str) -> Result<Value> {
         let a = self.account(id)?;
         if a["status"] != "active" {
-            return Err(Fault(403, "account_disabled"));
+            return Err(Fault(FailureKind::Forbidden, "account_disabled"));
         }
         Ok(a)
     }
@@ -67,7 +67,7 @@ impl<S: Store> Service<'_, S> {
     fn audit(&self, id: &str, event: &str) -> Result<()> {
         self.save(
             "audit",
-            &token()?,
+            &token(self.config.crypto)?,
             &json!({"accountId":id,"event":event,"createdAt":self.now}),
             0,
         )
@@ -86,7 +86,7 @@ impl<S: Store> Service<'_, S> {
             (self.now + ms, 0)
         };
         if total >= max {
-            return Err(Fault(429, "rate_limited"));
+            return Err(Fault(FailureKind::RateLimited, "rate_limited"));
         }
         self.save("rate", &k, &json!({"until":at,"count":total+1}), at)
     }
@@ -123,9 +123,9 @@ impl<S: Store> Service<'_, S> {
     }
     fn complete(&self, a: &Value, p: &Value, second: bool) -> Result<Output> {
         let id = text(&a["id"])?;
-        let credential = token()?;
+        let credential = token(self.config.crypto)?;
         let digest = sha(&credential);
-        let sid = token()?;
+        let sid = token(self.config.crypto)?;
         let expiry = self.now + 7 * 86400000;
         let s = json!({"accountId":id,"id":sid,"version":a["securityVersion"],"method":p["method"],"primaryAt":p["primaryAt"],"secondAt":second.then_some(self.now),"teacherScope":p["teacherScope"],"expiresAt":expiry});
         if p["terms"].is_object() {
@@ -222,4 +222,13 @@ impl<S: Store> Service<'_, S> {
             _ => self.private(c),
         }
     }
+}
+
+/// The outer result is the transaction decision. An invalid proof still
+/// commits attempt counters. A failed snapshot import must be atomic.
+pub fn transaction_outcome<T>(result: Result<T>, importing: bool) -> Result<Result<T>> {
+    if matches!(result, Err(STORAGE)) || (importing && result.is_err()) {
+        return Err(STORAGE);
+    }
+    Ok(result)
 }

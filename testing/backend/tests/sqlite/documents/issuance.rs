@@ -1,6 +1,6 @@
 use super::*;
 
-fn certificate(db: &mut Connection) -> Result<Value> {
+fn certificate(db: &mut Database) -> Result<Value> {
     post(
         db,
         "commands/request-document-issuance",
@@ -8,7 +8,7 @@ fn certificate(db: &mut Connection) -> Result<Value> {
     )
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn document_history_entities_match_the_authorized_query() {
     let mut db = school();
     enroll(&mut db);
@@ -49,7 +49,7 @@ fn document_history_entities_match_the_authorized_query() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn numbering_rollback_render_lease_recovery_and_late_acknowledgements() {
     use edaya_school::{
         ports::documents::Documents,
@@ -63,7 +63,7 @@ fn numbering_rollback_render_lease_recovery_and_late_acknowledgements() {
     let result = certificate(&mut db).unwrap();
     assert_eq!(result["number"], "SCHOOLIN-2026-2027-000001");
     assert_eq!(certificate(&mut db).unwrap(), result);
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     let now = "2026-09-01T08:31:00Z".parse().unwrap();
     let later = "2026-09-01T08:32:01Z".parse().unwrap();
     let initial = claim(&repo, now).unwrap().unwrap();
@@ -105,7 +105,7 @@ fn numbering_rollback_render_lease_recovery_and_late_acknowledgements() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn stale_source_during_render_does_not_bind_a_pdf() {
     use edaya_school::{
         ports::documents::Documents,
@@ -115,7 +115,7 @@ fn stale_source_during_render_does_not_bind_a_pdf() {
     enroll(&mut db);
     certificate(&mut db).unwrap();
     let now = "2026-09-01T08:31:00Z".parse().unwrap();
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     let work = claim(&repo, now).unwrap().unwrap();
     db.execute(
         "UPDATE students SET doc=json_set(doc,'$.firstName','Changed') WHERE id='s1'",
@@ -141,7 +141,7 @@ fn stale_source_during_render_does_not_bind_a_pdf() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn document_link_binds_the_principal_scope_storage_key_method_and_expiry() {
     use edaya_http::files::{Effect, Links};
     use edaya_school::services::documents::claim;
@@ -149,10 +149,10 @@ fn document_link_binds_the_principal_scope_storage_key_method_and_expiry() {
     enroll(&mut db);
     certificate(&mut db).unwrap();
     let now = "2026-09-01T08:31:00Z".parse().unwrap();
-    let repo = Store::open(Native(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
     let work = claim(&repo, now).unwrap().unwrap();
     let req = SchoolRequest {
-        policy: None,
+        policy: school_policy(),
         school: SchoolId::new("eden").unwrap(),
         method: "POST".into(),
         path: "/core/queries/grant-document-download".into(),

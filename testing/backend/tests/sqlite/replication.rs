@@ -1,7 +1,7 @@
 use super::*;
 use edaya_school::domain::notifications::delivery;
 
-#[test]
+#[edaya_foundation::scenario]
 fn school_projection_survives_stale_ack_replay_and_retention() -> Result<()> {
     use edaya_platform::services::projections::ingest;
     use edaya_school::ports::{
@@ -15,9 +15,9 @@ fn school_projection_survives_stale_ack_replay_and_retention() -> Result<()> {
     call["entries"][0]["status"] = json!("absent");
     post(&mut db, SUBMIT, call)?;
     let school = SchoolId::new("eden")?;
-    let r = Store::open(Native(&db), &school)?;
+    let r = Store::open(FixtureSql(&db), &school)?;
     let admin = platform_db();
-    let platform = PlatformStore::new(Native(&admin));
+    let platform = PlatformStore::new(FixtureSql(&admin));
     let at: Instant = "2026-09-02T12:00:00Z".parse().unwrap();
     assert!(r.seen(at)?);
     assert!(!r.seen(at)?);
@@ -69,26 +69,28 @@ fn school_projection_survives_stale_ack_replay_and_retention() -> Result<()> {
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn notification_projection_drains_more_than_one_transaction_page() {
     let mut db = school();
     enroll(&mut db);
     post(&mut db, SUBMIT, submission()).unwrap();
-    let tx = db.transaction().unwrap();
+    edaya_foundation::atomic(&db, |tx| {
     tx.execute_batch("WITH RECURSIVE counter(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM counter WHERE i<130)
          INSERT INTO command_receipts(scope,digest,result) SELECT 'test:'||i,'digest','{}' FROM counter;
          INSERT INTO command_outbox(scope,event,resource) SELECT scope,'attendance.recorded','daily:a:2026-09-02'
          FROM command_receipts WHERE scope LIKE 'test:%';").unwrap();
-    let repo = Store::open(Native(&tx), &SchoolId::new("eden").unwrap()).unwrap();
+    let repo = Store::open(FixtureSql(tx), &SchoolId::new("eden").unwrap()).unwrap();
     edaya_school::services::notifications::materialize(
         &repo,
         "2026-09-02T11:30:00Z".parse().unwrap(),
     )
     .unwrap();
     assert_eq!(tx.query_row("SELECT count(*) FROM command_outbox WHERE scope LIKE 'test:%' AND processed_at IS NOT NULL",[],|row|row.get::<_,i64>(0)).unwrap(),130);
+    Ok(())
+    }).unwrap();
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn language_replication_respects_versions_later_memberships_and_unset() -> Result<()> {
     use edaya_platform::domain::projections::LanguageChange;
     use edaya_platform::{ports::LanguageQueue, services::projections::language};
@@ -96,7 +98,7 @@ fn language_replication_respects_versions_later_memberships_and_unset() -> Resul
     use edaya_school::ports::communications::Communications;
     use edaya_sqlite::platform::PlatformStore;
     let admin = platform_db();
-    let platform = PlatformStore::new(Native(&admin));
+    let platform = PlatformStore::new(FixtureSql(&admin));
     let account = SubjectId::new("new-family")?;
     let change = |locale, version| LanguageChange {
         account_id: account.clone(),
@@ -125,7 +127,7 @@ fn language_replication_respects_versions_later_memberships_and_unset() -> Resul
     let (id, fresh) = platform.pending_language()?.unwrap();
     assert_eq!(fresh.version, 2);
     let db = school();
-    let repo = Store::open(Native(&db), &id)?;
+    let repo = Store::open(FixtureSql(&db), &id)?;
     language(&repo, &account, fresh)?;
     language(&repo, &account, stale)?;
     assert!(matches!(repo.preferred_locale(&account)?, Some(Locale::En)));
@@ -138,12 +140,12 @@ fn language_replication_respects_versions_later_memberships_and_unset() -> Resul
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn missing_delivery_prevents_acknowledging_the_change_batch() -> Result<()> {
     use edaya_school::ports::read_models::SchoolChanges;
     let db = school();
     let school = SchoolId::new("eden")?;
-    let repo = Store::open(Native(&db), &school)?;
+    let repo = Store::open(FixtureSql(&db), &school)?;
     repo.seen("2026-09-02T12:00:00Z".parse().unwrap())?;
     db.execute(
         "INSERT INTO school_changes(kind, resource) VALUES('delivery', 'missing')",

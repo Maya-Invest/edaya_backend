@@ -11,6 +11,13 @@ pub enum Selector {
 
 impl Selector {
     pub fn from_request(path: &str, b: &Value, year: Option<&str>) -> Self {
+        // Student history is year-scoped. A stale class filter from a
+        // timetable must not redirect this read into another year's store.
+        if path == "/core/queries/get-student-session-history"
+            && let Some(year) = b["academicYearId"].as_str()
+        {
+            return Self::Year(year.to_owned());
+        }
         let resource = |kind: &str, id: &str| Self::Resource(kind.to_owned(), id.to_owned());
         for item in [
             b,

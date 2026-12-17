@@ -460,3 +460,39 @@ pub fn directory(
         assignment_counts,
     })
 }
+
+/// Resolve an offering's class for display without turning the assignment
+/// into a homeroom grant. Ignore stale references across academic years.
+pub fn assignment_classes(
+    repo: &impl TeachingReads,
+    items: Vec<Assignment>,
+) -> Result<Vec<(Assignment, Option<ClassId>)>> {
+    let offerings = items
+        .iter()
+        .filter_map(|a| match &a.teaching {
+            Teaching::Subject { class_subject_id } => Some(class_subject_id.clone()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    if offerings.is_empty() {
+        return Ok(items.into_iter().map(|a| (a, None)).collect());
+    }
+    let classes = repo
+        .teacher_offerings(&offerings)?
+        .into_iter()
+        .map(|o| (o.offering, (o.year, o.class)))
+        .collect::<std::collections::HashMap<_, _>>();
+    Ok(items
+        .into_iter()
+        .map(|a| {
+            let class = match &a.teaching {
+                Teaching::Subject { class_subject_id } => classes
+                    .get(class_subject_id)
+                    .filter(|(year, _)| year == &a.academic_year_id)
+                    .map(|(_, class)| class.clone()),
+                _ => None,
+            };
+            (a, class)
+        })
+        .collect())
+}

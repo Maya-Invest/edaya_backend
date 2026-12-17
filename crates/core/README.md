@@ -1,6 +1,6 @@
 # EDaya core
 
-Choose the core that owns the decision. The three crates are peers. None depends on another. The [Worker](../../apps/cloudflare/src/runtime.rs) coordinates workflows that cross their transaction boundaries.
+Choose the core that owns the decision. The three crates are peers. None depends on another. The [application layer](../application) coordinates workflows that cross their transaction boundaries. A [Worker adapter](../../apps/cloudflare/src/runtime.rs) implements ports for Cloudflare.
 
 | Core | Domain | Ports | Services |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Look up the same group under `domain/`, `ports/` and `services/`. The domain and
 
 1. [Placement](school/src/services/enrollment/placement.rs) loads the student and class through [the enrollment ports](school/src/ports/enrollment.rs) and checks the caller's [authority](school/src/domain/access/authorization).
 2. The [class and student rules](school/src/domain/people/students.rs) check capacity and active status. [Enrollment](school/src/domain/enrollment/placement.rs) defines the valid transitions and dates.
-3. [Participation](school/src/services/enrollment/participation/placement.rs) saves the enrollment and subject choices through the same store. The host supplies the transaction, so a failed step rolls back the operation.
+3. [Participation](school/src/services/enrollment/participation/placement.rs) saves the enrollment and subject choices through the same store. [The enrollment command](school/src/services/enrollment/mod.rs) records student billing work and materializes notifications before returning. All writes share one transaction and roll back together. Bulk imports compose the internal placement primitives under their own billing policy.
 
 ## Adding a use case
 

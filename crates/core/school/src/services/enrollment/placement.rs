@@ -27,7 +27,7 @@ fn unused(repo: &impl Placements, id: &EnrollmentId) -> Result<()> {
     Ok(())
 }
 
-pub fn enroll(
+pub(crate) fn enroll(
     repo: &impl Subjects,
     actor: &Actor,
     input: Enroll,
@@ -69,7 +69,7 @@ pub fn enroll(
     Ok(row)
 }
 
-pub fn promote(
+pub(crate) fn promote(
     repo: &impl Subjects,
     actor: &Actor,
     input: Promotion,
@@ -124,7 +124,7 @@ pub(crate) fn managed(
     actor.manage(&student, Some(&class), &class)?;
     Ok((row, student, class))
 }
-pub fn close(
+pub(crate) fn close(
     repo: &impl Subjects,
     actor: &Actor,
     cmd: CloseEnrollment,
@@ -153,7 +153,7 @@ pub fn decide(
     repo.update(&row)?;
     Ok(row)
 }
-pub fn graduate(
+pub(crate) fn graduate(
     repo: &(impl Subjects + Registry),
     actor: &Actor,
     cmd: Graduate,
@@ -181,7 +181,7 @@ pub fn graduate(
     repo.update_student(&graduate)?;
     Ok(row)
 }
-pub fn transfer(
+pub(crate) fn transfer(
     repo: &impl Subjects,
     actor: &Actor,
     cmd: Transfer,

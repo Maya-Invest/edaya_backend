@@ -3,7 +3,10 @@ use edaya_identity::{domain::Fault, services::crypto::sha};
 use scraper::{ElementRef, Html, Selector};
 use serde_json::json;
 type Answer<T> = std::result::Result<T, Fault>;
-const DOWN: Fault = Fault(503, "terms_unavailable");
+const DOWN: Fault = Fault(
+    edaya_identity::domain::FailureKind::Unavailable,
+    "terms_unavailable",
+);
 thread_local! {static CACHE:RefCell<Option<(i64,Value)>>=const{RefCell::new(None)};}
 fn extract(source: &str, locale: &str, url: &str) -> Answer<Value> {
     if !source.to_lowercase().contains("</main>") {
@@ -133,7 +136,10 @@ async fn load(locale: &str, url: &str) -> Answer<Value> {
 }
 pub(super) async fn current(env: &Env, locale: &str) -> Answer<Value> {
     if !matches!(locale, "fr" | "en") {
-        return Err(Fault(400, "invalid_request"));
+        return Err(Fault(
+            edaya_identity::domain::FailureKind::Invalid,
+            "invalid_request",
+        ));
     }
     if var(env, "AUTH_TERMS_MODE").as_deref() == Ok("off") {
         return Ok(json!({"enforced":false,"document":null}));
@@ -170,12 +176,5 @@ pub(super) async fn current(env: &Env, locale: &str) -> Answer<Value> {
 pub(super) async fn accepted(env: &Env, body: &Value) -> Answer<Value> {
     let a = &body["termsAcceptance"];
     let doc = current(env, a["locale"].as_str().unwrap_or("fr")).await?;
-    if doc["enforced"] == false {
-        return Ok(Value::Null);
-    }
-    let d = &doc["document"];
-    if a["accepted"] != true || a["locale"] != d["locale"] || a["version"] != d["version"] {
-        return Err(Fault(400, "terms_acceptance_required"));
-    }
-    Ok(json!({"version":d["version"],"locale":d["locale"],"documentHash":d["documentHash"]}))
+    edaya_application::identity::accepted(a, &doc)
 }

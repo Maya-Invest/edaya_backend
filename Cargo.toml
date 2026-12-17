@@ -2,6 +2,11 @@
 resolver = "3"
 members = [
     "crates/kernel",
+    "testing/application",
+    "testing/foundation",
+    "testing/scenario",
+    "crates/adapters/crypto",
+    "crates/application",
     "crates/core/platform",
     "crates/core/school",
     "crates/core/identity",
@@ -19,6 +24,11 @@ members = [
 # The Worker and its Durable Object driver are built together for wasm32.
 default-members = [
     "crates/kernel",
+    "testing/application",
+    "testing/foundation",
+    "testing/scenario",
+    "crates/adapters/crypto",
+    "crates/application",
     "crates/core/platform",
     "crates/core/school",
     "crates/core/identity",
@@ -38,6 +48,8 @@ rust-version = "1.92"
 publish = false
 
 [workspace.dependencies]
+edaya-crypto = { path = "crates/adapters/crypto" }
+edaya-application = { path = "crates/application" }
 edaya-kernel = { path = "crates/kernel" }
 edaya-platform = { path = "crates/core/platform" }
 edaya-school = { path = "crates/core/school" }

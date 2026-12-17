@@ -1,6 +1,6 @@
 use super::*;
 
-fn survey_response(db: &Connection) -> Result<Value> {
+pub(super) fn survey_response(db: &Database) -> Result<Value> {
     family_read(
         db,
         "commands/submit-family-feedback-response",
@@ -9,15 +9,15 @@ fn survey_response(db: &Connection) -> Result<Value> {
     )
 }
 
-fn survey_tick(db: &Connection, at: &str) -> Option<i64> {
-    let repo = Store::open(Native(db), &SchoolId::new("eden").unwrap()).unwrap();
+fn survey_tick(db: &Database, at: &str) -> Option<i64> {
+    let repo = Store::open(FixtureSql(db), &SchoolId::new("eden").unwrap()).unwrap();
     let now = at.parse().unwrap();
     let next = edaya_school::services::feedback::advance(&repo, now).unwrap();
     edaya_school::services::notifications::materialize(&repo, now).unwrap();
     next
 }
 
-fn survey() -> Connection {
+pub(super) fn survey() -> Database {
     let mut db = school();
     db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
         .unwrap();
@@ -28,7 +28,7 @@ fn survey() -> Connection {
     db
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn feedback_launch_and_publication_are_atomic_and_moderation_excludes_own_subject() {
     let mut db = survey();
     db.execute_batch("CREATE TRIGGER stop_open BEFORE INSERT ON feedback_slots BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
@@ -101,7 +101,7 @@ fn feedback_launch_and_publication_are_atomic_and_moderation_excludes_own_subjec
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn unrelated_school_alarms_do_not_open_a_campaign_before_the_cron_tick() {
     let mut db = survey();
     post(
@@ -127,7 +127,7 @@ fn unrelated_school_alarms_do_not_open_a_campaign_before_the_cron_tick() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn feedback_schedule_deduplicates_due_reminders_and_purges_on_time() {
     let mut db = survey();
     post(
@@ -172,4 +172,174 @@ fn feedback_schedule_deduplicates_due_reminders_and_purges_on_time() {
         ),
         1
     );
+}
+
+#[edaya_foundation::scenario]
+fn campaign_history_handles_timestamp_ties_and_binds_cursors_to_the_search() {
+    let mut db = survey();
+    db.execute_batch("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<31)
+        INSERT INTO feedback_rounds(doc) SELECT json_set(doc,'$.id',printf('campaign-%02d',n.i),'$.title',printf('Fall %02d',n.i))
+        FROM feedback_rounds,n WHERE id='c'").unwrap();
+    let history = "staff/feedback/history";
+    let search = json!({"academicYearId":"y1","q":"fALL"});
+    let first = request(&mut db, "GET", history, search.clone()).unwrap();
+    assert_eq!(first["total"], 31);
+    assert_eq!(first["items"].as_array().unwrap().len(), 30);
+    assert!(first["nextCursor"].is_string());
+    let mut next = search.clone();
+    next["cursor"] = first["nextCursor"].clone();
+    let last = request(&mut db, "GET", history, next.clone()).unwrap();
+    assert_eq!(last["items"].as_array().unwrap().len(), 1);
+    assert!(last["nextCursor"].is_null());
+    next["q"] = json!("feedback");
+    assert!(matches!(
+        request(&mut db, "GET", history, next),
+        Err(Error::Invalid(_))
+    ));
+    let export = request(&mut db, "GET", "staff/feedback/history/export", search).unwrap();
+    let mut all = first["items"].as_array().unwrap().clone();
+    all.extend_from_slice(last["items"].as_array().unwrap());
+    assert_eq!(json!(all), export["items"]);
+    assert_eq!(
+        request(
+            &mut db,
+            "GET",
+            history,
+            json!({"academicYearId":"y1","q":"draft"})
+        )
+        .unwrap()["total"],
+        32
+    );
+}
+
+fn transition(db: &mut Database, action: &str) -> Result<Value> {
+    post(
+        db,
+        &format!("commands/{action}-family-feedback-campaign"),
+        json!({"requestId":action,"id":"c"}),
+    )
+}
+
+#[edaya_foundation::scenario]
+fn only_eligible_children_can_answer_and_a_completed_form_returns_a_receipt_without_answers()
+-> Result<()> {
+    let mut db = survey();
+    let list = |db: &Database, child: &str| {
+        family_read(
+            db,
+            "queries/list-guardian-family-feedback-campaigns",
+            json!({"studentId":child}),
+            "y1",
+        )
+    };
+    let form = |db: &Database, child: &str| {
+        family_read(
+            db,
+            "queries/get-guardian-family-feedback-questionnaire",
+            json!({"campaignId":"c","targetId":"fft:c:lit-a","studentId":child,"locale":"fr"}),
+            "y1",
+        )
+    };
+    assert_eq!(list(&db, "s1")?, json!([]));
+    transition(&mut db, "open")?;
+    assert_eq!(list(&db, "s2")?, json!([]));
+    assert!(matches!(
+        form(&db, "s2"),
+        Err(Error::Conflict("FAMILY_FEEDBACK_ELIGIBILITY_DENIED", _))
+    ));
+    assert_eq!(form(&db, "unlinked"), Err(Error::Forbidden));
+    assert_eq!(list(&db, "s1")?[0]["pendingTargets"], 1);
+    let open = form(&db, "s1")?;
+    assert_eq!(open["slotState"], "open");
+    assert_eq!(open["questions"][0]["id"], "q");
+    let answer = |db: &Database, score: i32, comment: &str| {
+        family_read(
+            db,
+            "commands/submit-family-feedback-response",
+            json!({"requestId":"retry","campaignId":"c","targetId":"fft:c:lit-a","studentId":"s1","answers":{"q":score},"comment":comment}),
+            "y1",
+        )
+    };
+    for (score, text) in [(6, String::new()), (2, "😀".repeat(1001))] {
+        assert!(matches!(
+            answer(&db, score, &text),
+            Err(Error::Conflict("FAMILY_FEEDBACK_ANSWER_INVALID", _))
+        ));
+    }
+    assert_eq!(count_rows(&db, "feedback_responses"), 0);
+    survey_response(&db)?;
+    assert_eq!(answer(&db, 1, "different")?["alreadyCompleted"], true);
+    assert_eq!(count_rows(&db, "feedback_responses"), 1);
+    assert_eq!(list(&db, "s1")?[0]["completedTargets"], 1);
+    let completed = form(&db, "s1")?;
+    assert_eq!(completed["receipt"]["status"], "completed");
+    assert_eq!(completed["slotId"], open["slotId"]);
+    for field in ["questions", "answers", "comment"] {
+        assert!(completed.get(field).is_none());
+    }
+    transition(&mut db, "close")?;
+    assert!(matches!(
+        family_read(
+            &db,
+            "commands/submit-family-feedback-response",
+            json!({"requestId":"late","campaignId":"c","targetId":"fft:c:lit-a","studentId":"s1","answers":{"q":2}}),
+            "y1"
+        ),
+        Err(Error::Conflict("FAMILY_FEEDBACK_CLOSED", _))
+    ));
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn teacher_results_require_publication_and_preserve_suppression_after_purge() -> Result<()> {
+    let mut db = survey();
+    let read = |db: &mut Database| {
+        teacher_request(
+            db,
+            "POST",
+            "queries/get-teacher-family-feedback-result",
+            json!({"targetId":"fft:c:lit-a"}),
+        )
+    };
+    let list = |db: &mut Database, class: &str| {
+        teacher_request(
+            db,
+            "POST",
+            "queries/list-teacher-family-feedback-results",
+            json!({"classGroupId":class}),
+        )
+    };
+    let theme = |db: &mut Database| {
+        post(
+            db,
+            "commands/save-family-feedback-theme-draft",
+            json!({"requestId":"draft","campaignId":"c","targetId":"fft:c:lit-a","themeDraft":"Working notes"}),
+        )
+    };
+    transition(&mut db, "open")?;
+    survey_response(&db)?;
+    assert!(matches!(
+        theme(&mut db),
+        Err(Error::Conflict("FAMILY_FEEDBACK_LIFECYCLE_INVALID", _))
+    ));
+    assert_eq!(read(&mut db), Err(Error::Forbidden));
+    transition(&mut db, "close")?;
+    theme(&mut db)?;
+    assert_eq!(list(&mut db, "a")?, json!([]));
+    transition(&mut db, "publish")?;
+    assert_eq!(list(&mut db, "b")?, json!([]));
+    let report = read(&mut db)?;
+    assert_eq!(list(&mut db, "a")?, json!([report]));
+    assert_eq!(report["overallSuppressed"], true);
+    assert_eq!(report["completedSlotCount"], 1);
+    assert!(!report.to_string().contains("confidential"));
+    assert!(report.get("studentId").is_none());
+    let brief = teacher_request(&mut db, "GET", "teacher/feedback/summaries", json!({}))?;
+    assert_eq!(brief["items"][0]["overallSuppressed"], true);
+    assert!(brief["items"][0].get("themes").is_none());
+    assert!(brief["items"][0].get("questions").is_none());
+    survey_tick(&db, "2026-12-01T10:00:00Z");
+    assert_eq!(count_rows(&db, "feedback_responses"), 0);
+    assert_eq!(read(&mut db)?, report);
+    Ok(())
 }

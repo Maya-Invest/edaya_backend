@@ -45,6 +45,8 @@ fn quality_wasm() -> Result<()> {
         "edaya-cloudflare",
         "-p",
         "edaya-sqlite-do",
+        "-p",
+        "edaya-foundation",
         "--locked",
         "--target",
         "wasm32-unknown-unknown",
@@ -55,6 +57,7 @@ fn quality_wasm() -> Result<()> {
     ])
 }
 fn unit() -> Result<()> {
+    coverage::run(true)?;
     run(&["cargo", "test", "--workspace", "--locked", "--lib"])?;
     run(&["cargo", "test", "--workspace", "--locked", "--doc"])?;
     run(&["cargo", "test", "--workspace", "--locked", "--bins"])
@@ -91,6 +94,12 @@ fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
         "build" => {
             // Exercise the isolated fixture before packaging the release without fixture hooks.
             cutover::http_only()?;
+            let comparison = load(".local/behavior/comparison.json")?;
+            ensure!(
+                comparison["status"] == "passed",
+                "Behavior comparison incomplete"
+            );
+            evidence["behavior"] = comparison;
             build(target)?;
         }
         _ => {}
@@ -98,9 +107,16 @@ fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
     let before = release::verify(target)?;
     match name {
         "build" => (),
-        "integration-services" => {
-            run(&["cargo", "test", "--locked", "-p", "edaya-tests", "--tests"])?
-        }
+        "integration-services" => run(&[
+            "cargo",
+            "test",
+            "--locked",
+            "-p",
+            "edaya-tests",
+            "-p",
+            "edaya-application-tests",
+            "--tests",
+        ])?,
         "integration-adapters-http" => {
             diff()?;
             smoke::run_smoke(target)?

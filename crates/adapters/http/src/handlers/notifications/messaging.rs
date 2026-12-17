@@ -8,7 +8,7 @@ use edaya_school::{
         notifications::messaging::{Action, Preferences},
     },
     ports::communications::Communications,
-    services::notifications::messaging::account,
+    services::notifications::messaging,
 };
 use serde_json::{Value, json};
 
@@ -17,8 +17,7 @@ pub(crate) fn scope(
     actor: &Actor,
     methods: &DeliveryMethods,
 ) -> Result<Value> {
-    let account = account(actor)?;
-    render((account, methods.business_policy(&repo.templates()?)))
+    render(messaging::scope(repo, actor, methods)?)
 }
 
 pub fn action(method: &str, path: &str, input: Value) -> Result<Action> {

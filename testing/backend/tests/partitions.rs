@@ -449,8 +449,22 @@ fn annual_roster_uses_the_grant_and_placement_visible_at_the_same_revision() {
     let (a, b) = (db(&first), db(&second));
     let (x, y) = (Native(&a), Native(&b));
     let at = "2026-10-01T12:00:00Z".parse().unwrap();
+    let platform = db(&Key::Platform);
+    let directory: edaya_sqlite::platform::InitialPlatform =
+        serde_json::from_str(include_str!("../fixtures/platform.json")).unwrap();
+    directory.initialize(&Native(&platform)).unwrap();
+    let policy = edaya_platform::services::policies::published_policy(
+        &edaya_sqlite::platform::PlatformStore::new(Native(&platform)),
+        &id,
+    )
+    .unwrap();
     let invoke = |db: &Native<'_>, path: &str, body: serde_json::Value| {
-        let req=serde_json::from_value(json!({"method":"POST","path":format!("/core/{path}"),"body":body,"principal":{"subject":"owner","assurance":"verified"},"actor":"staff-id","kind":"staff","school":"eden"})).unwrap();
+        let req = serde_json::from_value(json!({
+            "method":"POST","path":format!("/core/{path}"),"body":body,
+            "principal":{"subject":"owner","assurance":"verified"},
+            "actor":"staff-id","kind":"staff","school":"eden","policy":policy
+        }))
+        .unwrap();
         edaya_http::dispatch(&Store::open(db, &id).unwrap(), req, at)
     };
     let roster = |db: &Native<'_>| {

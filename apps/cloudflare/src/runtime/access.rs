@@ -19,8 +19,18 @@ pub(super) async fn before_commit(
     drain: Option<Key>,
     operation: impl Fn(Driver) -> domain::Result<Value> + 'static,
 ) -> Result<Response> {
+    reply(commit(state, env, drain, operation).await?)
+}
+
+/// Keep domain outcomes typed until the use case has handled rollback.
+pub(super) async fn commit<T: 'static>(
+    state: &State,
+    env: &Env,
+    drain: Option<Key>,
+    operation: impl Fn(Driver) -> domain::Result<T> + 'static,
+) -> Result<domain::Result<T>> {
     let Some(key) = partition::key(state) else {
-        return reply(Err(Error::Forbidden));
+        return Ok(Err(Error::Forbidden));
     };
     let operation = Rc::new(operation);
     // The domain handler is pure SQL. It may be run again after rollback,
@@ -53,13 +63,13 @@ pub(super) async fn before_commit(
         })
         .await;
         let Some((tokens, end)) = dirty.take() else {
-            return reply(result);
+            return Ok(result);
         };
         if end > watermark {
             rounds += 1;
             if rounds > 8 {
                 worker::console_error!("Lease renewal contention during source commit");
-                return reply(Err(Error::Storage));
+                return Ok(Err(Error::Storage));
             }
             watermark = end;
         }
@@ -110,16 +120,7 @@ pub(super) fn subscribe(
         (Key::Platform, target, "policy") if target.school().is_some() => {
             let school = target.school().ok_or(Error::Forbidden)?;
             let id = SchoolId::new(school)?;
-            let mut p = edaya_platform::services::capabilities(&platform, &id)?;
-            if edaya_platform::ports::onboarding::Admissions::reservation(
-                &platform,
-                None,
-                Some(&id),
-            )?
-            .is_some()
-            {
-                p.active = false
-            }
+            let p = edaya_platform::services::policies::published_policy(&platform, &id)?;
             (school, json!(p))
         }
         _ => return Err(Error::Forbidden),

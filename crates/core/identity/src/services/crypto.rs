@@ -7,31 +7,29 @@ use data_encoding::{BASE32_NOPAD, HEXLOWER};
 use ring::{
     aead::{AES_256_GCM, Aad, LessSafeKey, Nonce, UnboundKey},
     digest, hmac,
-    rand::{SecureRandom, SystemRandom},
-    signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair},
 };
 
-fn random<const N: usize>() -> Result<[u8; N]> {
+fn random<const N: usize>(source: &dyn crate::ports::Crypto) -> Result<[u8; N]> {
     let mut b = [0; N];
-    SystemRandom::new().fill(&mut b).map_err(|_| STORAGE)?;
+    source.fill(&mut b)?;
     Ok(b)
 }
-pub fn token() -> Result<String> {
-    Ok(URL.encode(random::<32>()?))
+pub fn token(source: &dyn crate::ports::Crypto) -> Result<String> {
+    Ok(URL.encode(random::<32>(source)?))
 }
 pub fn sha(bytes: impl AsRef<[u8]>) -> String {
     HEXLOWER.encode(digest::digest(&digest::SHA256, bytes.as_ref()).as_ref())
 }
-pub fn code() -> Result<String> {
+pub fn code(source: &dyn crate::ports::Crypto) -> Result<String> {
     loop {
-        let n = u32::from_be_bytes(random()?);
+        let n = u32::from_be_bytes(random(source)?);
         if n < 4_294_000_000 {
             return Ok(format!("{:06}", n % 1_000_000));
         }
     }
 }
-pub fn authenticator_secret() -> Result<String> {
-    Ok(BASE32_NOPAD.encode(&random::<20>()?))
+pub fn authenticator_secret(source: &dyn crate::ports::Crypto) -> Result<String> {
+    Ok(BASE32_NOPAD.encode(&random::<20>(source)?))
 }
 fn totp(secret: &str, step: i64) -> Result<String> {
     let key = BASE32_NOPAD
@@ -93,7 +91,7 @@ impl Config {
         ))
     }
     pub fn seal(&self, purpose: &str, plain: &str) -> Result<String> {
-        let nonce = random::<12>()?;
+        let nonce = random::<12>(self.crypto)?;
         let mut bytes = plain.as_bytes().to_vec();
         let v = &self.version;
         self.cipher(v)?
@@ -129,27 +127,25 @@ impl Config {
     }
 }
 impl<S: Store> Service<'_, S> {
-    fn pair(&self) -> Result<EcdsaKeyPair> {
-        let rng = SystemRandom::new();
+    fn pair(&self) -> Result<Box<dyn crate::ports::Signer>> {
         let raw = if let Some(v) = self.store.get("key", "signing")? {
             URL.decode(self.config.open("signing", text(&v)?)?)
                 .map_err(|_| STORAGE)?
         } else {
-            let pk = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng)
-                .map_err(|_| STORAGE)?;
+            let pk = self.config.crypto.generate_signing_key()?;
             self.save(
                 "key",
                 "signing",
-                &json!(self.config.seal("signing", &URL.encode(pk.as_ref()))?),
+                &json!(self.config.seal("signing", &URL.encode(&pk))?),
                 0,
             )?;
-            pk.as_ref().to_vec()
+            pk
         };
-        EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &raw, &rng).map_err(|_| STORAGE)
+        self.config.crypto.signer(&raw)
     }
     pub fn jwks(&self) -> Result<Value> {
         let pair = self.pair()?;
-        let point = pair.public_key().as_ref();
+        let point = pair.public_key();
         Ok(
             json!({"keys":[{"alg":"ES256","use":"sig","kid":sha(point),"kty":"EC","crv":"P-256","x":URL.encode(&point[1..33]),"y":URL.encode(&point[33..65])}]}),
         )
@@ -159,7 +155,7 @@ impl<S: Store> Service<'_, S> {
             return Err(bad("invalid_resource"));
         }
         let pair = self.pair()?;
-        let head = json!({"alg":"ES256","typ":"JWT","kid":sha(pair.public_key().as_ref())});
+        let head = json!({"alg":"ES256","typ":"JWT","kid":sha(pair.public_key())});
         let mut methods = vec![match session["method"].as_str() {
             Some("email") => "email_otp",
             Some("phone") => "phone_otp",
@@ -189,11 +185,9 @@ impl<S: Store> Service<'_, S> {
             URL.encode(head.to_string()),
             URL.encode(claims.to_string())
         );
-        let sig = pair
-            .sign(&SystemRandom::new(), body.as_bytes())
-            .map_err(|_| STORAGE)?;
+        let sig = pair.sign(body.as_bytes())?;
         Ok(
-            json!({"tokenType":"Bearer","accessToken":format!("{body}.{}",URL.encode(sig.as_ref())),"expiresAt":iso((now+300)*1000)?}),
+            json!({"tokenType":"Bearer","accessToken":format!("{body}.{}",URL.encode(sig)),"expiresAt":iso((now+300)*1000)?}),
         )
     }
 }

@@ -1,12 +1,12 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn school_platform_routes_check_school_scope_before_suspension() -> Result<()> {
     let db = school();
     let platform_db = platform_db();
-    let platform = edaya_sqlite::platform::PlatformStore::new(Native(&platform_db));
+    let platform = edaya_sqlite::platform::PlatformStore::new(FixtureSql(&platform_db));
     let school = SchoolId::new("eden")?;
-    let store = Store::open(Native(&db), &school)?;
+    let store = Store::open(FixtureSql(&db), &school)?;
     let post = |policy_school: &str, path: &str, body: Value| {
         let mut policy =
             edaya_platform::services::capabilities(&platform, &SchoolId::new(policy_school)?)?;
@@ -49,7 +49,7 @@ fn school_platform_routes_check_school_scope_before_suspension() -> Result<()> {
     Ok(())
 }
 
-fn manager(db: &Connection, group: &str, action: &str, input: Value) -> Result<Value> {
+fn manager(db: &Database, group: &str, action: &str, input: Value) -> Result<Value> {
     let path = match group {
         "ownership" => "internal-ownership",
         "support" => "internal-school-support",
@@ -66,7 +66,7 @@ fn manager(db: &Connection, group: &str, action: &str, input: Value) -> Result<V
         },
         body: json!([{"configure":true,"schoolId":"eden","staffId":"staff-id","subject":"owner"},action,input]),
     };
-    let store = edaya_sqlite::platform::PlatformStore::new(Native(db));
+    let store = edaya_sqlite::platform::PlatformStore::new(FixtureSql(db));
     let now = "2026-10-31T08:30:00.000Z".parse().unwrap();
     if group == "ownership" {
         edaya_http::invitation::dispatch(
@@ -80,7 +80,7 @@ fn manager(db: &Connection, group: &str, action: &str, input: Value) -> Result<V
     }
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn owner_can_revoke_a_transfer_and_replay_preferences() -> Result<()> {
     let db = platform_db();
     let call = |group, action, input| manager(&db, group, action, input);
@@ -105,7 +105,7 @@ fn owner_can_revoke_a_transfer_and_replay_preferences() -> Result<()> {
     Ok(())
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn manager_support_is_scoped_and_grants_require_a_decision() -> Result<()> {
     let db = platform_db();
     let call = |action, input| manager(&db, "support", action, input);
@@ -137,7 +137,7 @@ fn manager_support_is_scoped_and_grants_require_a_decision() -> Result<()> {
     assert_eq!(call("decide-access", decision)?["status"], "approved");
     Ok(())
 }
-#[test]
+#[edaya_foundation::scenario]
 fn published_onboarding_versions_and_country_filter() -> Result<()> {
     use edaya_http::onboarding::catalog;
     let datasets = "/core/onboarding/datasets";

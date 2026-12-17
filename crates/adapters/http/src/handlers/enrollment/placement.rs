@@ -4,7 +4,7 @@ use crate::response::render;
 use crate::shared::entities;
 use edaya_school::domain::access::authorization::Actor;
 use edaya_school::domain::{Instant, Result, StudentId};
-use edaya_school::services::enrollment::placement;
+use edaya_school::services::enrollment::{self, Change, placement};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -16,15 +16,7 @@ pub(crate) fn enroll(
 ) -> Result<Value> {
     let mut input = input;
     entities::dated(&mut input, &["enrolledAt", "createdAt"])?;
-    let row = placement::enroll(repo, actor, body(input)?, now)?;
-    edaya_school::services::finance::student_changed(
-        repo,
-        actor,
-        &row.student_id,
-        &row.academic_year_id,
-        "enrollment_changed",
-        now,
-    )?;
+    let row = enrollment::change(repo, actor, Change::Enroll(body(input)?), now)?;
     render(row)
 }
 
@@ -34,15 +26,7 @@ pub(crate) fn close(
     input: Value,
     now: Instant,
 ) -> Result<Value> {
-    let row = placement::close(repo, actor, body(input)?, now)?;
-    edaya_school::services::finance::student_changed(
-        repo,
-        actor,
-        &row.student_id,
-        &row.academic_year_id,
-        "enrollment_changed",
-        now,
-    )?;
+    let row = enrollment::change(repo, actor, Change::Close(body(input)?), now)?;
     render(row)
 }
 
@@ -61,15 +45,7 @@ pub(crate) fn transfer(
     input: Value,
     now: Instant,
 ) -> Result<Value> {
-    let row = placement::transfer(repo, actor, body(input)?, now)?;
-    edaya_school::services::finance::student_changed(
-        repo,
-        actor,
-        &row.student_id,
-        &row.academic_year_id,
-        "enrollment_changed",
-        now,
-    )?;
+    let row = enrollment::change(repo, actor, Change::Transfer(body(input)?), now)?;
     render(row)
 }
 
@@ -79,15 +55,7 @@ pub(crate) fn graduate(
     input: Value,
     now: Instant,
 ) -> Result<Value> {
-    let row = placement::graduate(repo, actor, body(input)?, now)?;
-    edaya_school::services::finance::student_changed(
-        repo,
-        actor,
-        &row.student_id,
-        &row.academic_year_id,
-        "enrollment_changed",
-        now,
-    )?;
+    let row = enrollment::change(repo, actor, Change::Graduate(body(input)?), now)?;
     render(row)
 }
 
@@ -110,14 +78,6 @@ pub(crate) fn promote(
     input: Value,
     now: Instant,
 ) -> Result<Value> {
-    let row = placement::promote(repo, actor, body(input)?, now)?;
-    edaya_school::services::finance::student_changed(
-        repo,
-        actor,
-        &row.student_id,
-        &row.academic_year_id,
-        "enrollment_changed",
-        now,
-    )?;
+    let row = enrollment::change(repo, actor, Change::Promote(body(input)?), now)?;
     render(row)
 }

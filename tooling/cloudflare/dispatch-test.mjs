@@ -143,7 +143,7 @@ async function rpc(binding, name, input) {
     200,
     (input.path ?? input.action) +
       ' ' +
-      (data.code ?? data.message ?? result.status),
+      (data?.code ?? data?.message ?? result.status),
   )
   return data
 }
@@ -176,6 +176,7 @@ try {
     body: { proof },
   } = await identity('otp/verify', { challenge, code })
   const {
+    credential,
     body: {
       user: { id: owner },
     },
@@ -234,7 +235,7 @@ try {
     email: 'profile@example.test',
     sendAccountInvitation: true,
   })
-  await command('enroll-student', {
+  const placement = await command('enroll-student', {
     studentId: 's1',
     classGroupId: 'a',
     id: 'e1',
@@ -247,7 +248,9 @@ try {
       occurrence: { kind: 'daily', classGroupId: 'a', date },
       entries: [{ status: 'absent', studentId: 's1' }],
     })
-  await attendance('2026-09-02')
+  const submission = load('testing/application/fixtures/attendance.json')
+  const sheet = await command('submit-attendance', submission)
+  assert.deepEqual(await command('submit-attendance', submission), sheet)
   for (let i = 0; i < 100 && sent.length < 4; i++) await delay(50)
   const elapsed = Date.now() - start
   await delay(400)
@@ -291,6 +294,64 @@ try {
   console.log(
     'Malformed message reached the dead-letter queue without blocking valid messages',
   )
+  // Precondition the invitation through the existing private command. Drive
+  // the complete cross-owner workflow through its public endpoint twice.
+  const accepted = await admin('/core/platform/creation-invitations/issue', {
+    ...issue,
+    email: 'family@example.test',
+    requestId: randomUUID(),
+  })
+  await admin('internal-claim-accept', {
+    id: accepted.id,
+    requestId: randomUUID(),
+    subjectId: owner,
+    version: 1,
+  })
+  const token = await mf.dispatchFetch(
+    bindings.EDAYA_PUBLIC_ORIGIN + '/auth/edaya/access-token',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + credential,
+        'X-Edaya-Client': 'native',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ resource: bindings.EDAYA_PUBLIC_ORIGIN }),
+    },
+  )
+  assert.equal(token.status, 200)
+  const { accessToken } = await token.json()
+  const batch = load('testing/application/fixtures/document-batch.json')
+  const issuedBatch = await command('request-document-issuance-batch', batch)
+  assert.deepEqual(await command('request-document-issuance-batch', batch), issuedBatch)
+  assert.ok(issuedBatch.items[1].issuanceId)
+  assert.notEqual(issuedBatch.items[1].issuanceId, 'untrusted')
+  assert.ok(placement.createdAt)
+  assert.equal(issuedBatch.items[0].failureCode, 'DOCUMENT_SOURCE_MISSING')
+  const provision = load('testing/application/fixtures/provision.json')
+  let saved
+  provision.creationInvitationId = accepted.id
+  for (const replayed of [false, true]) {
+    const response = await mf.dispatchFetch(
+      bindings.EDAYA_PUBLIC_ORIGIN + '/core/onboarding/provision',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + accessToken,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(provision),
+      },
+    )
+    const data = await response.json()
+    assert.equal(response.status, 200, data.code ?? data.message)
+    assert.equal(data.replayed ?? false, replayed)
+    const { yearId, periodId } = data
+    assert.ok(yearId && periodId)
+    if (replayed) assert.deepEqual({yearId, periodId}, saved)
+    saved = {yearId, periodId}
+  }
+  console.log('School provision and idempotent replay passed')
 } finally {
   await mf.dispose()
 }

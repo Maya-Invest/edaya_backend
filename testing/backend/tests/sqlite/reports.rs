@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn report_modules_can_be_read_back_by_id_and_grade() {
     let mut db = school();
     let module = json!({"id":"m1","schoolId":"eden","gradeLevelId":"g0","academicYearId":"y1",

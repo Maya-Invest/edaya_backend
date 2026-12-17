@@ -15,6 +15,12 @@ impl<D: Sql> Imports for Store<D> {
             &[guardian, id],
         )
     }
+    fn reserve_upload(&self, batch: &str, revision: &str, at: Instant) -> Result<()> {
+        crate::partition::uploads::reserve(&self.0, batch, revision, at.timestamp_millis())
+    }
+    fn bind_upload(&self, batch: &str, revision: &str) -> Result<()> {
+        crate::partition::uploads::finish(&self.0, batch, revision)
+    }
     fn import_id(&self) -> String {
         uuid::Uuid::new_v4().to_string()
     }

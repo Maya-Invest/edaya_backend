@@ -4,20 +4,20 @@ use edaya_school::{
     ports::communications::Threads,
 };
 
-#[test]
+#[edaya_foundation::scenario]
 fn chat_replay_rechecks_relationships_and_late_failure_leaves_no_message() {
     let mut db = school();
     enroll(&mut db);
     let input = json!({"requestId":"family","destination":"teacher","studentId":"s1","teacherId":"teacher-id","body":"When?","subject":"Trip"});
-    let start = |db: &mut Connection| -> Result<Value> {
-        let tx = db.transaction().unwrap();
-        let value = family_read(&tx, "commands/start-conversation", input.clone(), "y1")?;
-        tx.commit().unwrap();
-        Ok(value)
+    let start = |db: &mut Database| -> Result<Value> {
+        edaya_foundation::atomic(db, |tx| {
+            let value = family_read(tx, "commands/start-conversation", input.clone(), "y1")?;
+            Ok(value)
+        })
     };
     db.execute_batch("CREATE TEMP TRIGGER outbox_failure BEFORE INSERT ON command_outbox BEGIN SELECT RAISE(ABORT,'outbox failure'); END;").unwrap();
     assert!(matches!(start(&mut db), Err(Error::Storage)));
-    let count = |db: &Connection, table: &str| {
+    let count = |db: &Database, table: &str| {
         db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| {
             r.get::<_, u32>(0)
         })
@@ -42,13 +42,13 @@ fn chat_replay_rechecks_relationships_and_late_failure_leaves_no_message() {
     let query = json!({"conversationId":thread["id"]});
     db.execute_batch("UPDATE teacher_assignments SET doc=json_set(doc,'$.status','ended');
         INSERT INTO teacher_assignments(doc) SELECT json_set(doc,'$.id','replacement','$.status','active') FROM teacher_assignments WHERE id='home-a';").unwrap();
-    let teacher_read = |db: &Connection| -> Result<Value> {
+    let teacher_read = |db: &Database| -> Result<Value> {
         let school = SchoolId::new("eden")?;
-        let repo = Store::open(Native(db), &school)?;
+        let repo = Store::open(FixtureSql(db), &school)?;
         dispatch(
             &repo,
             SchoolRequest {
-                policy: None,
+                policy: school_policy(),
                 school,
                 method: "POST".into(),
                 path: "/core/queries/get-conversation".into(),
@@ -81,7 +81,7 @@ fn chat_replay_rechecks_relationships_and_late_failure_leaves_no_message() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn totals_lists_and_details_share_the_same_role_and_relationship_checks() -> Result<()> {
     let db = curriculum_school();
     let stamp = "2026-09-01T08:30:00.000Z";
@@ -117,7 +117,7 @@ fn totals_lists_and_details_share_the_same_role_and_relationship_checks() -> Res
     let teacher = profile(Kind::Teacher, "teacher-id", "t-account")?;
     let staff = profile(Kind::Staff, "staff-id", "owner")?;
     let student = profile(Kind::Student, "s1", "student")?;
-    let repo = Store::open(Native(&db), &guardian.school_id)?;
+    let repo = Store::open(FixtureSql(&db), &guardian.school_id)?;
     let check = |profile: &Profile, school, review, expected: &[&str], unread| -> Result<()> {
         let scope = Scope {
             profile,

@@ -7,7 +7,7 @@ use edaya_school::{
     ports::academics::CalendarWrites,
     services::{Session, academics::academic as service},
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 
 pub(crate) fn accepts(path: &str) -> bool {
     if let Some(cmd) = path.strip_prefix("/core/commands/") {
@@ -73,40 +73,14 @@ pub(crate) fn handle(
     };
     let command = action == "command";
     let save = |mut v: Value| -> Result<Value> {
-        if !v.is_object() {
-            return Err(Error::Invalid("Missing entity"));
-        }
-        if command && resource == Resource::Year {
-            v["createdAt"] = json!(now);
-            v["status"] = json!("draft");
-        }
-        if command && resource == Resource::Definition {
-            v["schoolId"] = json!(actor.profile().school_id);
-            if v.get("shortName").is_none()
-                && let Some(old) = repo.definitions()?.into_iter().find(|d| v["id"] == d.id)
-                && let Some(previous) = old.short_name
-            {
-                v["shortName"] = json!(previous)
-            }
-        }
-        entities::named(&mut v, command, now)?;
-        entities::dated(&mut v, &["startDate", "endDate", "createdAt"])?;
-        let row = match resource {
-            Resource::Year => {
-                if v.get("status").is_none() {
-                    v["status"] = json!("draft")
-                }
-                Save::Year(body(v)?)
-            }
-            Resource::Period => Save::Period(body(v)?),
-            Resource::Definition => {
-                if v.get("isTeachingSlot").is_none() {
-                    v["isTeachingSlot"] = json!(true)
-                }
-                Save::Definition(body(v)?)
-            }
+        let dates: &[&str] = if command && resource == Resource::Year {
+            &["startDate", "endDate"]
+        } else {
+            &["startDate", "endDate", "createdAt"]
         };
-        service::save(repo, actor, &row)?;
+        entities::dated(&mut v, dates)?;
+        let row =
+            edaya_application::entities::save_calendar(repo, actor, resource, command, v, now)?;
         match row {
             Save::Year(v) => render(v),
             Save::Period(v) => render(v),

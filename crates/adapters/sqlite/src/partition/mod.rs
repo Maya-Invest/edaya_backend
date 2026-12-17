@@ -6,7 +6,7 @@ use serde_json::Value;
 
 mod quota;
 mod selector;
-mod uploads;
+pub(crate) mod uploads;
 pub use selector::Selector;
 mod reference;
 pub use reference::{ROWS, WATCH};

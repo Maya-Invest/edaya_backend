@@ -4,7 +4,7 @@ use crate::response::render;
 use crate::shared::entities;
 use crate::shared::filtering;
 use crate::shared::serialization;
-use edaya_school::domain::school_life::incidents::{Incident, Proposal};
+use edaya_school::domain::school_life::incidents::Incident;
 use edaya_school::domain::{ClassId, Error, Instant, LessonId, Result};
 use edaya_school::{
     ports::{corrections::Corrections, school_life::Incidents},
@@ -77,26 +77,7 @@ struct Cursor {
 impl Cursor {
     fn new(session: &Session, q: &Query, lesson: bool) -> Result<Self> {
         let p = session.actor.profile();
-        let grants = p
-            .grants
-            .iter()
-            .filter(|g| {
-                if lesson {
-                    matches!(
-                        g.permission.as_str(),
-                        "TIMETABLE_READ"
-                            | "ATTENDANCE_RECORD"
-                            | "CLASS_LOGBOOK_MANAGE"
-                            | "DISCIPLINE_CREATE"
-                    )
-                } else {
-                    matches!(
-                        g.permission.as_str(),
-                        "DISCIPLINE_CREATE" | "DISCIPLINE_READ"
-                    )
-                }
-            })
-            .collect::<Vec<_>>();
+        let grants = app::cursor_grants(&session.actor, lesson);
         let identity = json!([
             p.subject_id,
             p.actor_id,
@@ -162,26 +143,14 @@ fn page(repo: &impl Incidents, session: &Session, q: Query) -> Result<Value> {
 }
 
 fn detail(repo: &impl Corrections, session: &Session, q: Query) -> Result<Value> {
-    let row = app::detail(
+    let (row, review) = app::review(
         repo,
         &session.actor,
         &q.class_group_id,
         q.incident_id.as_deref().ok_or(BAD)?,
     )?;
-    let proposal = Proposal {
-        workflow: "discipline".into(),
-        target_id: row.id.clone(),
-        title: row.title.clone(),
-        description: Some(row.description.clone()),
-        kind: row.kind,
-        student_ids: vec![],
-    };
-    let eligibility = corrections::official(
-        repo,
-        session,
-        edaya_school::domain::corrections::Proposal::Incident(proposal),
-    )?;
-    let locked = eligibility["locked"].as_bool().ok_or(Error::Storage)?;
+    let locked = review.locked;
+    let eligibility = corrections::present_eligibility(review)?;
     Ok(
         json!({"incident":item(&row,locked,chrono::SecondsFormat::Millis),"eligibility":eligibility}),
     )
@@ -189,35 +158,18 @@ fn detail(repo: &impl Corrections, session: &Session, q: Query) -> Result<Value>
 
 fn options(repo: &impl Incidents, session: &Session, q: Query) -> Result<Value> {
     let cursor = Cursor::new(session, &q, true)?;
-    let search = q.q.unwrap_or_default().trim().to_lowercase();
-    let mut selected = None;
-    let mut items = vec![];
-    for row in app::lessons(repo, session, &q.class_group_id)? {
-        let starts = row
-            .starts_at
-            .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
-        let option = json!({"id":row.id,"startsAt":starts,"displayLabel":row.display_label});
-        if q.selected_id.as_ref() == Some(&row.id) {
-            selected = Some(option.clone())
-        }
-        if items.len() <= 30
-            && cursor
-                .after
-                .as_ref()
-                .is_none_or(|after| row.id.as_str() > after.as_str())
-            && format!("{} · {starts}", row.display_label)
-                .to_lowercase()
-                .contains(&search)
-        {
-            items.push(option)
-        }
-    }
-    let next = if items.len() > 30 {
-        items.truncate(30);
-        Some(cursor.encode(items[29]["id"].as_str().ok_or(Error::Storage)?))
-    } else {
-        None
-    };
+    let page = app::lesson_options(
+        repo,
+        session,
+        &q.class_group_id,
+        q.q.as_deref().unwrap_or_default(),
+        q.selected_id.as_ref(),
+        cursor.after.as_deref(),
+    )?;
+    let option = |row: edaya_school::domain::timetable::calendar::LessonSession| json!({"id":row.id,"startsAt":row.starts_at.to_rfc3339_opts(chrono::SecondsFormat::Millis,true),"displayLabel":row.display_label});
+    let selected = page.selected.map(option);
+    let items = page.items.into_iter().map(option).collect::<Vec<_>>();
+    let next = page.next.map(|id| cursor.encode(id.as_str()));
     Ok(json!({"items":items,"selected":selected,"nextCursor":next}))
 }
 
@@ -371,16 +323,11 @@ pub(crate) fn handle(
             Ok(json!({"message":"remove-disciplinary-action completed"}))
         }
         "/core/queries/get-incident-sanctions" => {
-            let sanctions = app::actions(repo, actor, Some(id("incidentId")?))?;
-            let actions = if sanctions.is_empty() {
-                vec![]
-            } else {
-                app::catalog(repo, actor)?
-                    .into_iter()
-                    .filter(|a| sanctions.iter().any(|s| s.disciplinary_action_id == a.id))
-                    .map(|a| json!({"id":a.id,"name":a.name}))
-                    .collect()
-            };
+            let (sanctions, names) = app::sanctions(repo, actor, id("incidentId")?)?;
+            let actions = names
+                .into_iter()
+                .map(|a| json!({"id":a.id,"name":a.name}))
+                .collect::<Vec<_>>();
             Ok(json!({"sanctions":sanctions,"actions":actions}))
         }
         _ => Err(Error::Missing),

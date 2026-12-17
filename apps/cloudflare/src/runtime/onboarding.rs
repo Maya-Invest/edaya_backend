@@ -17,96 +17,152 @@ async fn platform(env: &Env, p: &Principal, path: &str, body: Value) -> Result<R
     )
     .await
 }
+use super::remote::{Failure, Remote, checked, respond};
+use edaya_application::onboarding::{self as flow, ProvisionFailure, Submission};
+use edaya_school::domain::onboarding::Created;
+
+struct Gateway<'a>(&'a Env, bool);
+impl flow::SchoolProvisioning for Gateway<'_> {
+    type Failure = Failure;
+    type Published = Response;
+    fn require_strong(&self) -> bool {
+        self.1
+    }
+    async fn primary_email(&mut self, p: &Principal) -> Remote<Option<String>> {
+        let mut response =
+            messaging::private_account(self.0, "primary", &json!({"subjectId":p.subject})).await?;
+        if response.status_code() != 200 {
+            return Err(Error::Storage.into());
+        }
+        Ok(response
+            .json::<domain::notifications::messaging::Primary>()
+            .await?
+            .email)
+    }
+    async fn reserve(
+        &mut self,
+        p: &Principal,
+        email: Option<String>,
+        selected: Option<&str>,
+        input: &Submission,
+    ) -> Remote<(Admission, Box<Effective>)> {
+        let body = json!({"email":email,"command":input.command,"selected":selected,"digest":input.digest});
+        Ok(
+            checked(platform(self.0, p, "internal-admission", body).await?)?
+                .json()
+                .await?,
+        )
+    }
+    async fn provision(
+        &mut self,
+        p: &Principal,
+        plan: &Admission,
+        policy: Box<Effective>,
+        submission: Submission,
+    ) -> std::result::Result<Created, ProvisionFailure<Failure>> {
+        let request = SchoolRequest {
+            principal: p.clone(),
+            method: "POST".into(),
+            path: "internal-provision".into(),
+            policy: Some(policy),
+            school: plan.school.clone(),
+            kind: None,
+            actor: None,
+            year: None,
+            body: json!([plan, submission]),
+        };
+        let response = send_school(self.0, &request)
+            .await
+            .map_err(|e| ProvisionFailure::Unknown(e.into()))?;
+        let mut response = checked(response).map_err(Failure::provision)?;
+        response
+            .json()
+            .await
+            .map_err(|e| ProvisionFailure::Unknown(e.into()))
+    }
+    async fn release(&mut self, p: &Principal, plan: &Admission) -> Remote<()> {
+        checked(platform(self.0, p, "internal-release-school", json!(plan)).await?)?;
+        Ok(())
+    }
+    async fn ensure_ready(&mut self, school: &SchoolId) -> Remote<()> {
+        Ok(prime(self.0, school).await?)
+    }
+    async fn publish(
+        &mut self,
+        p: &Principal,
+        plan: Admission,
+        created: Created,
+    ) -> Remote<Response> {
+        checked(platform(self.0, p, "internal-publish-school", json!([plan, created])).await?)
+    }
+}
+
+async fn send_school(env: &Env, req: &SchoolRequest) -> Result<Response> {
+    let stub = env
+        .durable_object("SCHOOLS")?
+        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
+    internal(stub, serde_json::to_string(req)?).await
+}
+
 pub(super) async fn create(
     env: &Env,
     req: &Request,
     principal: Principal,
     body: Value,
 ) -> Result<Response> {
-    if env
+    let strong = env
         .var("REQUIRE_PRIVILEGED_TOTP")
-        .is_ok_and(|s| s.to_string() == "true")
-        && principal.assurance != domain::Assurance::Strong
-    {
-        return reply(Err(Error::Forbidden));
+        .is_ok_and(|s| s.to_string() == "true");
+    if let Err(e) = flow::check_assurance(&principal, strong) {
+        return reply(Err(e));
     }
     let submission = match onboarding::submission(&req.path(), body) {
         Ok(v) => v,
         Err(e) => return reply(Err(e)),
     };
-    let selected = if header(req, "X-Actor-Kind").as_deref() == Some("staff") {
-        header(req, "X-School-Id")
-    } else {
-        None
-    };
-    let mut primary =
-        messaging::private_account(env, "primary", &json!({"subjectId":principal.subject})).await?;
-    if primary.status_code() != 200 {
-        return reply(Err(Error::Storage));
-    }
-    let account: domain::notifications::messaging::Primary = primary.json().await?;
-    let mut admission=platform(env,&principal,"internal-admission",json!({"email":account.email,"command":submission.command,"selected":selected,"digest":submission.digest})).await?;
-    if admission.status_code() != 200 {
-        return Ok(admission);
-    }
-    let (plan, policy): (Admission, Box<Effective>) = admission.json().await?;
-    let input = SchoolRequest {
-        principal: principal.clone(),
-        method: "POST".into(),
-        path: "internal-provision".into(),
-        policy: Some(policy),
-        school: plan.school.clone(),
-        kind: None,
-        actor: None,
-        year: None,
-        body: json!([plan, submission]),
-    };
-    let school = env
-        .durable_object("SCHOOLS")?
-        .get_by_name(&Key::School(plan.school.as_str().to_owned()).name())?;
-    let mut response = internal(school, serde_json::to_string(&input)?).await?;
-    if response.status_code() != 200 {
-        // A rejection from the transaction proves rollback. A transport failure
-        // leaves the reservation intact for the original request to recover.
-        if !plan.existing && response.status_code() < 500 {
-            let release = platform(env, &principal, "internal-release-school", json!(plan)).await?;
-            if release.status_code() != 200 {
-                return Ok(release);
-            }
-        }
-        return Ok(response);
-    }
-    let created: Value = response.json().await?;
-    if !plan.existing {
-        prime(env, &plan.school).await?;
-    }
-    platform(
-        env,
-        &principal,
-        "internal-publish-school",
-        json!([plan, created]),
+    let selected = flow::selected_school(
+        header(req, "X-Actor-Kind").as_deref(),
+        header(req, "X-School-Id"),
+    );
+    respond(
+        flow::create(
+            &mut Gateway(env, strong),
+            &principal,
+            selected.as_deref(),
+            submission,
+        )
+        .await,
     )
-    .await
+}
+
+struct Wizard<'a> {
+    env: &'a Env,
+    req: SchoolRequest,
+}
+impl flow::Wizard for Wizard<'_> {
+    type Status = Response;
+    type Failure = Failure;
+    async fn complete_local(&mut self) -> Remote<Response> {
+        checked(send_school(self.env, &self.req).await?)
+    }
+    async fn ensure_ready(&mut self) -> Remote<()> {
+        Ok(prime(self.env, &self.req.school).await?)
+    }
+    async fn project_completion(&mut self) -> Remote<()> {
+        checked(
+            platform(
+                self.env,
+                &self.req.principal,
+                "internal-wizard-completed",
+                json!(self.req.school),
+            )
+            .await?,
+        )?;
+        Ok(())
+    }
 }
 pub(super) async fn complete(env: &Env, req: SchoolRequest) -> Result<Response> {
-    let school = env
-        .durable_object("SCHOOLS")?
-        .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
-    let response = internal(school, serde_json::to_string(&req)?).await?;
-    if response.status_code() == 200 {
-        prime(env, &req.school).await?;
-        let saved = platform(
-            env,
-            &req.principal,
-            "internal-wizard-completed",
-            json!(req.school),
-        )
-        .await?;
-        if saved.status_code() != 200 {
-            return Ok(saved);
-        }
-    }
-    Ok(response)
+    respond(flow::complete(&mut Wizard { env, req }).await)
 }
 
 /// School's existing provisioning receipt contains the normalized submission

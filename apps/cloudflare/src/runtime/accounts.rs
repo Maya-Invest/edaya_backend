@@ -1,6 +1,10 @@
 use super::messaging::private_account;
+use super::remote::{Failure, Remote, checked, respond};
 use super::*;
-use edaya_platform::domain::operators::accounts::{Diagnostics, Prepared, Revoked};
+use edaya_application::access::{self as flow, AccountResult};
+use edaya_platform::domain::operators::accounts::{
+    CreateOperator, Diagnostics, Inspect, Prepared, Revoke, Revoked,
+};
 
 async fn linked(
     env: &Env,
@@ -17,8 +21,7 @@ async fn linked(
         .durable_object("PLATFORM")?
         .get_by_name(&Key::Platform.name())?;
     let mut response = internal(index, serde_json::to_string(&input)?).await?;
-    let mut linked = vec![];
-    for school in response.json::<Vec<SchoolId>>().await? {
+    flow::linked_schools(response.json().await?, async |school| {
         let req = SchoolRequest {
             policy: None,
             method: "GET".into(),
@@ -34,88 +37,104 @@ async fn linked(
             .durable_object("SCHOOLS")?
             .get_by_name(&Key::School(school.as_str().to_owned()).name())?;
         let mut facts = internal(stub, serde_json::to_string(&req)?).await?;
-        if facts.status_code() != 403 && facts.json::<bool>().await? {
-            linked.push(school)
-        }
-    }
-    Ok(linked)
+        Ok(facts.status_code() != 403 && facts.json::<bool>().await?)
+    })
+    .await
 }
-pub(super) async fn handle(env: &Env, mut req: PlatformRequest) -> Result<Response> {
-    let stub = env
-        .durable_object("PLATFORM")?
-        .get_by_name(&Key::Platform.name())?;
-    let mut auth = internal(stub, serde_json::to_string(&req)?).await?;
-    if auth.status_code() != 200 {
-        return Ok(auth);
+struct Admin<'a> {
+    env: &'a Env,
+    req: PlatformRequest,
+}
+impl Admin<'_> {
+    async fn platform(&self) -> Remote<Response> {
+        let stub = self
+            .env
+            .durable_object("PLATFORM")?
+            .get_by_name(&Key::Platform.name())?;
+        checked(internal(stub, serde_json::to_string(&self.req)?).await?)
     }
-    match auth.json::<Prepared>().await? {
-        Prepared::Completed(prior) => reply(Ok(serde_json::to_value(prior)?)),
-        Prepared::Create(q) => {
-            let mut res =
-                private_account(env, "inspect", &serde_json::json!({"email":q.email})).await?;
-            if res.status_code() != 200 {
-                return reply(Err(Error::Storage));
-            }
-            let account = res.json::<Option<Diagnostics>>().await?;
-            req.path = "internal-finish-operator".into();
-            req.body = serde_json::to_value((q, account))?;
-            let stub = env
-                .durable_object("PLATFORM")?
-                .get_by_name(&Key::Platform.name())?;
-            internal(stub, serde_json::to_string(&req)?).await
+}
+impl flow::AccountAdministration for Admin<'_> {
+    type Error = Failure;
+    type Output = Response;
+    async fn prepare(&self) -> Remote<Prepared> {
+        Ok(self.platform().await?.json().await?)
+    }
+    async fn lookup(&self, email: &str, request: Option<&str>) -> Remote<Option<Diagnostics>> {
+        let mut payload = serde_json::json!({"email":email});
+        if let Some(id) = request {
+            payload["requestId"] = Value::String(id.into());
         }
-        Prepared::Lookup(q) => {
-            let mut res = private_account(env, "inspect", &q).await?;
-            if res.status_code() != 200 {
-                return reply(Err(Error::Storage));
-            }
-            let mut result = res.json::<Option<Diagnostics>>().await?;
-            if let Some(row) = result.as_mut() {
-                row.linked_school_ids = linked(env, &req.principal, &row.subject_id).await?;
-            }
-            req.path = "internal-finish-inspection".into();
-            req.body = serde_json::to_value((q, result))?;
-            let stub = env
-                .durable_object("PLATFORM")?
-                .get_by_name(&Key::Platform.name())?;
-            internal(stub, serde_json::to_string(&req)?).await
+        let mut res = private_account(self.env, "inspect", &payload).await?;
+        if res.status_code() != 200 {
+            return Err(Error::Storage.into());
         }
-        Prepared::Revoke { command, operator } => {
-            let mut res = private_account(
-                env,
-                "revoke",
-                &serde_json::json!({"command":command,"operator":operator}),
+        Ok(res.json().await?)
+    }
+    async fn linked(&self, subject: &domain::SubjectId) -> Remote<Vec<SchoolId>> {
+        Ok(linked(self.env, &self.req.principal, subject).await?)
+    }
+    async fn create(
+        mut self,
+        cmd: CreateOperator,
+        account: Option<Diagnostics>,
+    ) -> Remote<Response> {
+        self.req.path = "internal-finish-operator".into();
+        self.req.body = serde_json::to_value((cmd, account))?;
+        self.platform().await
+    }
+    async fn finish(mut self, cmd: Inspect, account: Option<Diagnostics>) -> Remote<Response> {
+        self.req.path = "internal-finish-inspection".into();
+        self.req.body = serde_json::to_value((cmd, account))?;
+        self.platform().await
+    }
+    async fn revoke(self, command: Revoke, operator: domain::SubjectId) -> Remote<Revoked> {
+        let mut res = private_account(
+            self.env,
+            "revoke",
+            &serde_json::json!({"command":command,"operator":operator}),
+        )
+        .await?;
+        match res.status_code() {
+            200 => Ok(res.json().await?),
+            409 => Err(Error::Conflict(
+                "ACCOUNT_COMMAND_CONFLICT",
+                "Request identity was already used with different input".into(),
             )
-            .await?;
-            match res.status_code() {
-                200 => reply(Ok(serde_json::to_value(res.json::<Revoked>().await?)?)),
-                409 => reply(Err(Error::Conflict(
-                    "ACCOUNT_COMMAND_CONFLICT",
-                    "Request identity was already used with different input".into(),
-                ))),
-                _ => reply(Err(Error::Storage)),
-            }
+            .into()),
+            _ => Err(Error::Storage.into()),
         }
+    }
+}
+pub(super) async fn handle(env: &Env, req: PlatformRequest) -> Result<Response> {
+    match flow::administer(Admin { env, req }).await {
+        Ok(AccountResult::Completed(prior)) => reply(Ok(serde_json::to_value(prior)?)),
+        Ok(AccountResult::Revoked(result)) => reply(Ok(serde_json::to_value(result)?)),
+        Ok(AccountResult::Saved(res)) => Ok(res),
+        Err(e) => respond(Err(e)),
     }
 }
 pub(super) async fn quick_code(env: &Env, req: SchoolRequest) -> Result<Response> {
     let stub = env
         .durable_object("SCHOOLS")?
         .get_by_name(&Key::School(req.school.as_str().to_owned()).name())?;
-    let mut prepared = internal(stub, serde_json::to_string(&req)?).await?;
-    if prepared.status_code() != 200 {
-        return Ok(prepared);
-    }
-    let validated = prepared
-        .json::<domain::access::quick_code::Request>()
-        .await?;
-    let mut response = private_account(env, "quick-code", &validated).await?;
-    if !matches!(response.status_code(), 200 | 409) {
-        return reply(Err(Error::Storage));
-    }
-    let status = response.status_code();
-    let data = response.json::<Value>().await?;
-    Ok(reply(Ok(data))?.with_status(status))
+    let outcome = flow::quick_code(
+        async || {
+            let res = internal(stub, serde_json::to_string(&req)?).await?;
+            Ok::<_, Failure>(checked(res)?.json().await?)
+        },
+        async |validated| {
+            let mut response = private_account(env, "quick-code", &validated).await?;
+            if !matches!(response.status_code(), 200 | 409) {
+                return Err(Error::Storage.into());
+            }
+            let status = response.status_code();
+            let data = response.json::<Value>().await?;
+            Ok(reply(Ok(data))?.with_status(status))
+        },
+    )
+    .await;
+    respond(outcome)
 }
 pub(super) async fn privileged(env: &Env, p: &domain::Principal) -> Result<bool> {
     let req = PlatformRequest {
@@ -140,10 +159,7 @@ pub(super) async fn check_schools(
     p: domain::Principal,
     check: Option<Vec<SchoolId>>,
 ) -> Result<Response> {
-    let Some(schools) = check else {
-        return reply(Ok(Value::Bool(true)));
-    };
-    for school in schools {
+    let result: Remote<bool> = flow::privileged(check, async |school| {
         let stub = env
             .durable_object("SCHOOLS")?
             .get_by_name(&Key::School(school.as_str().to_owned()).name())?;
@@ -160,14 +176,14 @@ pub(super) async fn check_schools(
         };
         let mut res = internal(stub, serde_json::to_string(&req)?).await?;
         match res.status_code() {
-            200 => {
-                if res.json::<bool>().await? {
-                    return reply(Ok(Value::Bool(true)));
-                }
-            }
-            403 => continue,
-            _ => return reply(Err(Error::Storage)),
+            200 => Ok(res.json().await?),
+            403 => Ok(false),
+            _ => Err(Error::Storage.into()),
         }
+    })
+    .await;
+    match result {
+        Ok(allowed) => reply(Ok(Value::Bool(allowed))),
+        Err(e) => respond(Err(e)),
     }
-    reply(Ok(Value::Bool(false)))
 }

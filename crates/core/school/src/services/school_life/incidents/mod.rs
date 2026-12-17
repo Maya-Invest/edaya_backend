@@ -9,7 +9,10 @@ use crate::services::Session;
 mod queries;
 mod sanctions;
 
-pub use queries::{actions, catalog, detail, incidents, lessons, links, page};
+pub use queries::{
+    LessonOptions, actions, catalog, detail, incidents, lesson_options, lessons, links, page,
+    review, sanctions,
+};
 pub use sanctions::{assign, configure, delete_action, outcomes, resolve, status};
 
 const CREATE: &str = "DISCIPLINE_CREATE";
@@ -406,4 +409,26 @@ pub fn take_over(
     }
     repo.incident_commit(p, key, &state, now)?;
     Ok(state)
+}
+
+/// Bind resumption to the rights affecting the selected list.
+pub fn cursor_grants(
+    actor: &Actor,
+    lesson: bool,
+) -> Vec<&crate::domain::access::membership::Grant> {
+    actor
+        .profile()
+        .grants
+        .iter()
+        .filter(|g| {
+            if lesson {
+                matches!(
+                    g.permission.as_str(),
+                    "TIMETABLE_READ" | "ATTENDANCE_RECORD" | "CLASS_LOGBOOK_MANAGE" | CREATE
+                )
+            } else {
+                matches!(g.permission.as_str(), CREATE | READ)
+            }
+        })
+        .collect()
 }

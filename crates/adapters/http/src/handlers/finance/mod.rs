@@ -3,17 +3,14 @@ use crate::response::render;
 use crate::shared::entities;
 use crate::shared::filtering;
 use crate::shared::serialization;
-use edaya_school::domain::{Error, Instant, Result, YearId};
 use edaya_school::domain::{
+    Error, Instant, Result, YearId,
     documents::iso,
-    finance::{Action, Allocation, Change, Charge, Entry, FamilyPage, Filter, Payment, Scope, sum},
+    finance::{Action, Change},
 };
 use edaya_school::{
-    ports::finance::{Books, Finance},
-    services::{
-        Session,
-        finance::{self as app, Purpose, Statement, Totals},
-    },
+    ports::finance::Finance,
+    services::{Session, finance as app},
 };
 use serde_json::{Value, json};
 mod accounts;
@@ -210,33 +207,18 @@ pub(crate) fn handle(
                     .map_err(|_| Error::Invalid("Invalid limit"))?
             )
         }
-        return family::page(repo, s, key, body(q)?, at);
+        return family::handle(repo, s, key, q, at);
     }
     if let Some(key) = path.strip_prefix("/core/queries/") {
         return match key {
             "preview-account-allocation" => render(app::preview(repo, a, body(q)?)?),
-            "get-student-finance-summary" => {
-                accounts::summary(&app::statement(repo, a, body(q)?, false)?, false, at)
-            }
-            "get-student-account-statement" => {
-                accounts::statement(&app::statement(repo, a, body(q)?, false)?, false)
-            }
-            "get-payment-settlement-history" | "get-account-statement" => accounts::statement(
-                &app::account(repo, a, required(&q, "accountId")?, false)?,
-                key.contains("settlement"),
-            ),
-            "reconcile-student-year-account" => {
-                accounts::reconcile(&app::account(repo, a, required(&q, "accountId")?, true)?)
-            }
-            "get-related-family-finance-overview" => {
-                let year = YearId::new(required(&q, "academicYearId")?)?;
-                let students = app::related(repo, a, year.clone())?
-                    .iter()
-                    .map(|v| accounts::summary(v, false, at))
-                    .collect::<Result<Vec<_>>>()?;
-                Ok(json!({"academicYearId":year,"students":students}))
-            }
-            _ => reports::handle(repo, s, key, body(q)?, at),
+            "get-student-finance-summary"
+            | "get-student-account-statement"
+            | "get-payment-settlement-history"
+            | "get-account-statement"
+            | "reconcile-student-year-account"
+            | "get-related-family-finance-overview" => accounts::handle(repo, s, key, q, at),
+            _ => reports::handle(repo, s, key, q, at),
         };
     }
     let key = path.strip_prefix("/core/commands/").ok_or(Error::Missing)?;

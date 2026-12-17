@@ -47,20 +47,6 @@ fn metrics(m: Metrics, now: Instant) -> Result<Value> {
     Ok(v)
 }
 
-fn valid_platform_permissions(input: &[String]) -> Result<()> {
-    let catalog = permissions()?;
-    let actions = catalog["items"].as_array().ok_or(Error::Storage)?;
-    if input.iter().any(|p| {
-        p == "PLATFORM_REGISTER_SCHOOL"
-            || !actions
-                .iter()
-                .any(|v| v["permission"] == *p && v["scopePolicy"]["mode"] == "platform")
-    }) {
-        return Err(Error::Invalid("Invalid platform permission"));
-    }
-    Ok(())
-}
-
 pub fn dispatch(repo: &impl Administration, req: PlatformRequest, now: Instant) -> Result<Value> {
     if req.method == "POST" {
         if let Some(path) = req.path.strip_prefix("/core/platform/support/")
@@ -132,7 +118,6 @@ pub fn dispatch(repo: &impl Administration, req: PlatformRequest, now: Instant) 
         ("GET", "/core/authorization/permission-catalog") => permissions(),
         ("POST", "/core/platform-users") => {
             let q: edaya_platform::domain::operators::accounts::CreateOperator = body(input)?;
-            valid_platform_permissions(&q.permissions)?;
             render(service.operator_request(q)?)
         }
         ("POST", "internal-finish-operator") => {
@@ -157,7 +142,6 @@ pub fn dispatch(repo: &impl Administration, req: PlatformRequest, now: Instant) 
         }
         ("POST", "/core/platform/operators/update") => {
             let update: OperatorCommand = body(input)?;
-            valid_platform_permissions(&update.permissions)?;
             changed(service.change(Change::Operator(update), now)?)
         }
         ("POST", path)
@@ -181,7 +165,7 @@ pub fn dispatch(repo: &impl Administration, req: PlatformRequest, now: Instant) 
                 reason: String,
             }
             let q: Deactivate = body(input)?;
-            if !uuid_format(&q.request_id) || q.revision == 0 {
+            if !uuid_format(&q.request_id) {
                 return Err(Error::Invalid("Invalid deactivation request"));
             }
             changed(service.deactivate(id, q.request_id, q.revision, q.reason, now)?)
@@ -272,5 +256,27 @@ fn changed(row: Changed) -> Result<Value> {
         Changed::Organization(v) => render(v),
         Changed::Settings(s) => render(s),
         Changed::Operator(op) => render(op),
+    }
+}
+
+impl PlatformRequest {
+    pub fn operation(&self) -> edaya_application::platform::Operation {
+        use edaya_application::platform::Operation::*;
+        if self.method != "POST" {
+            return Other;
+        }
+        match self.path.as_str() {
+            "internal-mail-complete"
+            | "internal-ownership"
+            | "/core/platform/creation-invitations/issue"
+            | "/core/platform/creation-invitations/act" => Invitations,
+            "internal-publish-invites" => PublishInvitations,
+            "internal-language-copy" => Language,
+            "internal-publish-school" => PublishSchool,
+            "internal-claim-accept" | "internal-transfer-resume" => Ownership,
+            "/core/platform/operations/retry" => Retry,
+            path if path.starts_with("/core/platform/schools/") => Schools,
+            _ => Other,
+        }
     }
 }

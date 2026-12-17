@@ -1,6 +1,6 @@
 use super::*;
 
-#[test]
+#[edaya_foundation::scenario]
 fn family_reads_recheck_each_relationship_and_exclude_others_before_paging() {
     let mut db = school();
     enroll(&mut db);
@@ -47,7 +47,7 @@ fn family_reads_recheck_each_relationship_and_exclude_others_before_paging() {
     assert_eq!(remaining["enrollments"], json!([]));
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn staff_profile_revocation_does_not_disable_other_roles() {
     let mut db = school();
     let route = "commands/update-guardian-profile";
@@ -76,7 +76,7 @@ fn staff_profile_revocation_does_not_disable_other_roles() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn priorities_are_unique_per_child_and_family_reads_hide_other_contacts() {
     let mut db = school();
     db.execute_batch("INSERT INTO guardians(doc) SELECT json_set(doc,'$.id','extra','$.subjectId',NULL) FROM guardians WHERE id='guardian-id'").unwrap();
@@ -140,7 +140,7 @@ fn priorities_are_unique_per_child_and_family_reads_hide_other_contacts() {
     assert_eq!(visible[0]["guardianId"], "guardian-id");
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn profile_creation_rolls_back_late_failure_and_checks_permissions_before_replay() {
     let mut db = school();
     let cmd = "commands/register-student";
@@ -148,7 +148,7 @@ fn profile_creation_rolls_back_late_failure_and_checks_permissions_before_replay
     db.execute_batch("CREATE TEMP TRIGGER reject_creation BEFORE INSERT ON command_audit BEGIN SELECT RAISE(ABORT,'audit failed'); END;").unwrap();
     assert_eq!(post(&mut db, cmd, input.clone()), Err(Error::Storage));
     assert_counts(&db, 0);
-    let count = |db: &Connection| {
+    let count = |db: &Database| {
         db.query_row(
             "SELECT count(*) FROM students WHERE identifier_key='a-1'",
             [],
@@ -191,7 +191,7 @@ fn profile_creation_rolls_back_late_failure_and_checks_permissions_before_replay
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn guardian_class_lookup_requires_a_linked_enrollment_in_the_selected_year() {
     let mut db = school();
     let path = "entities/class-groups/a";
@@ -221,7 +221,7 @@ fn guardian_class_lookup_requires_a_linked_enrollment_in_the_selected_year() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn guardian_timetable_uses_the_school_day_and_prefers_explicit_assessment_times() {
     let mut db = school();
     enroll(&mut db);
@@ -264,7 +264,7 @@ fn guardian_timetable_uses_the_school_day_and_prefers_explicit_assessment_times(
     assert_eq!(home["highlights"]["cards"]["unread"], 0);
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn guardian_home_filters_events_cards_and_periods_by_child_and_year() {
     let mut db = school();
     setup_subjects(&db);
@@ -318,7 +318,7 @@ fn guardian_home_filters_events_cards_and_periods_by_child_and_year() {
     );
 }
 
-#[test]
+#[edaya_foundation::scenario]
 fn guardian_alerts_are_atomic_scoped_and_do_not_repeat_after_a_preference_change() {
     let mut db = school();
     enroll(&mut db);

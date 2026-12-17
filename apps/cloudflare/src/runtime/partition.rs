@@ -1,6 +1,5 @@
 //! Internal owner protocol. This URL is only reachable by a namespace binding.
 use super::*;
-use edaya_school::ports::read_models::SchoolChanges;
 use edaya_sqlite::partition::{DECISIONS, Event, Outcome, Owner, Partition, VERSION};
 use serde::Serialize;
 use serde_json::json;
@@ -457,21 +456,28 @@ pub(super) async fn alarm(state: &State, env: &Env) -> Result<bool> {
     flush(state, env).await?;
     if let Some(Key::SchoolNotifications(name)) = key(state) {
         let school = SchoolId::new(&name).map_err(|_| dispatch::unavailable())?;
-        dispatch::signal(env, state, Some(&school)).await?;
-        if let Some(days) = var(env, "EDAYA_DELIVERY_DETAIL_DAYS")
+        let days = var(env, "EDAYA_DELIVERY_DETAIL_DAYS")
             .ok()
-            .and_then(|v| v.parse::<u16>().ok())
-            .filter(|n| *n > 0)
-        {
-            let more = edaya_sqlite_do::transaction(state, move |db| {
-                Store::open(db, &school)?
-                    .expire_details(now() - chrono::Duration::days(days.into()))
-            })
-            .await
-            .map_err(|_| dispatch::unavailable())?;
-            if more {
-                wake_before(state, 1000).await?
-            }
+            .and_then(|v| v.parse::<u16>().ok());
+        let outcome = edaya_application::jobs::notification_tick(
+            days,
+            async || dispatch::signal(env, state, Some(&school)).await,
+            async |days| {
+                let school = school.clone();
+                edaya_sqlite_do::transaction(state, move |db| {
+                    edaya_school::services::read_models::projections::expire_delivery_details(
+                        &Store::open(db, &school)?,
+                        now(),
+                        days,
+                    )
+                })
+                .await
+                .map_err(|_| dispatch::unavailable())
+            },
+        )
+        .await?;
+        if let Some(delay) = outcome.delay_ms(now()) {
+            wake_before(state, delay).await?;
         }
     }
     if let Some(owner @ (Key::SchoolYear(..) | Key::SchoolFinance(_))) = key(state) {

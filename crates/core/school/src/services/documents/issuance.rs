@@ -247,7 +247,7 @@ pub fn claim(repo: &impl Documents, now: Instant) -> Result<Option<Work>> {
     Ok(Some(Work { packet: row, file }))
 }
 pub fn finish(
-    repo: &impl Documents,
+    repo: &impl crate::ports::notifications::Notifications,
     work: Work,
     result: std::result::Result<Attachment, &str>,
     now: Instant,
@@ -302,5 +302,9 @@ pub fn finish(
         repo.write_packet(&prior)?;
     }
     repo.write_packet(&packet)?;
-    Ok(packet.projection.status == "ready")
+    let ready = packet.projection.status == "ready";
+    if ready {
+        crate::services::notifications::materialize(repo, now)?;
+    }
+    Ok(ready)
 }

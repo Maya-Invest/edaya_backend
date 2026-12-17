@@ -1,0 +1,36 @@
+family	use case	ports or inputs	transaction	recovery
+auth-edge	Identity service and edge adapters	Config and signer	Read issuer keys or accept provider callback	Validate callback before acknowledgement
+identity-lookup	identity::execute and Identity login	AccountAccess and Crypto	Commit proof before delivery	Record delivery status or uncertainty
+account	identity::principal and authenticate	AccessPolicy and Store	Account session with identifier records	Recheck live session and privileges
+administration	Platform services and access::inspect	Administration and Support	Operator command or permit then finish	Repeat permission check and preserve audit
+operator-account	access::administer	AccountAdministration	Prepare then inspect or revoke then finish	Audit projection by event ID
+policy	Platform policies and School Scope	Policies and Profiles	Policy read or local change	Refresh stale policy on next use
+import	imports::submit and School imports	TabularCodec and BlobStorage	Authorize then upload then save	Delete only on rejection or replay
+quick-code	access::quick_code and Identity	School quick code and AccountAccess	Authorize then issue then acknowledge	Require current eligibility
+edge	Worker public endpoints	No repository	Protocol only	Preserve unsupported routes
+authorization	access::drive and School Scope	Profiles and grants	Live session scoped to school and year	Recheck every request
+discovery	access::discover	Directory	Read candidates then current profiles	Ignore forbidden schools and abort on transport error
+catalog	School onboarding and Platform policies	Pinned catalogs	Read only	Reject unknown versions
+admission	onboarding::create	SchoolProvisioning and Admissions	Reserve then provision then verify then publish	Release confirmed rejection and replay unknown outcome
+setup	onboarding::complete and School setup	Wizard and Setup	School commit before platform projection	Retry completion with same identifiers
+institution	School academics and people	Registry and TeachingWrites	School mutation	Publish durable membership changes
+admin-delivery	Platform monitoring and delivery	InspectionStore and DeliveryQuota	Inspect or retry by ticket	Do not resend uncertain attempts
+messaging-preferences	messaging::execute	Messaging	Verify scope before account command	Reserve contact before sending challenge
+notifications	School notifications and delivery::deliver	Notifications and DeliveryProvider	Materialize then claim then finish	Match attempt ID and quarantine failed queue items
+invite-index	invitations::inbox	Invitations and Vault	Match verified contacts then use school	Revalidate invitation and current subject
+claim	identity::claims and invitations::ownership	InvitationAccess and Ownership	Prepare then accept then finalize	Resume pending transfer and preserve rejection
+files-documents	files::copy, School issue_batch and documents::advance	BlobStorage and DocumentProcessing	Reserve then write then finalize	Lease expiry and repeated disposal
+thread-index	School communications	Messaging and school communication stores	Read eligible conversations	Recheck membership
+composed-read	School read models	School read ports	Scoped reads	Refresh invalidated inputs
+placement	School enrollment::change	Subjects and Finance and Notifications	One enrollment change with billing and outbox	Rollback on failure then wake Finance by token
+academics	School academics and assessments	TeachingWrites and Grading	Year command with notifications	Resume grading by checkpoint
+school-life	School school_life	SchoolLife	Authorized school or year command	Rollback command errors
+ledger	School finance and jobs::run_owner	Finance and Notifications	Local ledger command or run step	Mark failed run after rollback
+feedback-campaign	School feedback and jobs::run_owner	Grading and Notifications	One campaign step	Resume at earliest due time
+feedback-template	School feedback	School feedback stores	School command	Rollback command errors
+academic-calendar	entities::save_calendar and School timetable	Calendar and scheduling stores	School calendar change	Recheck overlapping years
+people	School people and invitations	Registry and StaffWrites	Profile mutation	Project contact routes after commit
+attendance	School attendance and corrections::review_call	SchoolLife and attendance stores	Year command with notification writes	Retry from durable outbox
+thread	School communications	Conversation and notification stores	Conversation command	Publish durable notification changes
+summary	School read models and reporting	YearScopes and Reports	Scoped projection read	Refresh stale input
+resource-reservation	timetable::generate	TimetablePlanning and Scheduling	Prepare then solve then commit	Reject stale planning revision

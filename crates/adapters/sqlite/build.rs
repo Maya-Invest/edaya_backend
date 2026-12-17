@@ -38,6 +38,13 @@ fn identifier(text: &str) -> &str {
 
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    // The upload manifest is local recovery state in both storage layouts.
+    const UPLOADS: &str = "CREATE TABLE IF NOT EXISTS object_uploads(revision TEXT PRIMARY KEY,batch TEXT NOT NULL,due INTEGER NOT NULL,removing INTEGER NOT NULL DEFAULT 0);CREATE INDEX IF NOT EXISTS uploads_due ON object_uploads(due);\n";
+    fs::write(
+        out.join("native_school.sql"),
+        format!("{}{UPLOADS}", school::SCHEMA),
+    )
+    .unwrap();
     let mut tables = BTreeMap::new();
     let mut inputs = Vec::new();
     for (store, schema) in [
@@ -326,7 +333,7 @@ fn main() {
                 }
             }
             fs::write(out.join("school_projections.sql"), projections).unwrap();
-            schema.push_str("CREATE TABLE IF NOT EXISTS object_uploads(revision TEXT PRIMARY KEY,batch TEXT NOT NULL,due INTEGER NOT NULL,removing INTEGER NOT NULL DEFAULT 0);CREATE INDEX IF NOT EXISTS uploads_due ON object_uploads(due);\n");
+            schema.push_str(UPLOADS);
         }
         if owner == "DeliveryLimiter" {
             schema.push_str("CREATE TABLE IF NOT EXISTS quota_attempts(attempt TEXT PRIMARY KEY,starts INTEGER NOT NULL);CREATE INDEX IF NOT EXISTS quota_time ON quota_attempts(starts);");

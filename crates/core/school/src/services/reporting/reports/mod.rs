@@ -22,3 +22,13 @@ use generation::{pending, submitted, unsubmitted, updating};
 pub use publication::{comment, publish};
 use queries::visible;
 pub use queries::{Roster, list, period, roster};
+
+pub fn published_count(repo: &impl Reports, actor: &Actor, school: &SchoolId) -> Result<usize> {
+    if &actor.profile().school_id != school {
+        return Err(Error::Forbidden);
+    }
+    Ok(list(repo, actor)?
+        .iter()
+        .filter(|row| row.published())
+        .count())
+}

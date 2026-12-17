@@ -5,9 +5,9 @@ use crate::request::body;
 use crate::response::render;
 use crate::shared::entities;
 use crate::shared::filtering;
-use crate::shared::permissions::permissions;
 use crate::shared::serialization;
-use edaya_school::domain::access::{Detach, Report, Revoke, Rules};
+use edaya_application::access::rules;
+use edaya_school::domain::access::{Detach, Report, Revoke};
 use edaya_school::domain::{Error, Instant, Result};
 use edaya_school::{
     ports::access::Access,
@@ -47,10 +47,6 @@ pub(crate) fn accepts(method: &str, path: &str) -> bool {
                 | "/core/commands/reorder-staff-permission-profiles"
                 | "/core/commands/remove-staff-permission-profile"
         )
-}
-
-fn rules() -> Result<Rules> {
-    body(permissions()?)
 }
 
 fn output((row, report): (impl Serialize, Report)) -> Result<Value> {

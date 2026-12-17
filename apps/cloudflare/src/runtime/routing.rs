@@ -1,6 +1,7 @@
 //! Resolve public requests to the appropriate school, platform or identity context.
 
 use super::*;
+use edaya_application::access as auth;
 
 enum Target {
     Discover(domain::Principal),
@@ -66,9 +67,7 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
         )
     };
     if req.path().starts_with("/core/onboarding/") {
-        if principal.teacher_scope.is_some() {
-            return Err(Error::Forbidden);
-        }
+        auth::unrestricted(&principal)?;
         if req.method() == Method::Get && req.path() != "/core/onboarding/account-status" {
             return Ok(Target::Catalog(
                 principal,
@@ -90,8 +89,8 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
         || (req.path() == "/core/authorization/permission-catalog"
             && header(req, "X-Actor-Kind").as_deref() == Some("platform"))
     {
+        auth::unrestricted(&principal)?;
         if header(req, "X-Actor-Kind").as_deref() != Some("platform")
-            || principal.teacher_scope.is_some()
             || ["X-School-Id", "X-Actor-Id", "X-Academic-Year-Id"]
                 .iter()
                 .any(|k| header(req, k).is_some())
@@ -115,17 +114,15 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
             | (Method::Post, "/core/onboarding/invite-staff-members")
             | (Method::Get, "/core/onboarding/account-status")
     );
-    let implicit = if (grants || onboarding)
-        && principal.teacher_scope.is_none()
-        && [
-            "X-School-Id",
-            "X-Actor-Id",
-            "X-Actor-Kind",
-            "X-Academic-Year-Id",
-        ]
-        .iter()
-        .all(|h| header(req, h).is_none())
-    {
+    let provided = [
+        "X-School-Id",
+        "X-Actor-Id",
+        "X-Actor-Kind",
+        "X-Academic-Year-Id",
+    ]
+    .iter()
+    .any(|h| header(req, h).is_some());
+    let implicit = auth::implicit(&principal, provided, grants, onboarding, async || {
         let mut response = discover(env, principal.clone())
             .await
             .map_err(|_| Error::Storage)?;
@@ -141,31 +138,16 @@ async fn parse(req: &mut Request, env: &Env) -> domain::Result<Target> {
             .await
             .map_err(|_| Error::Storage)?
             .profiles;
-        Some(edaya_school::services::implicit_identity(
-            profiles, onboarding,
-        )?)
-    } else {
-        None
-    };
-    let school = header(req, "X-School-Id")
-        .map(|s| SchoolId::new(&s))
-        .transpose()?
-        .or_else(|| implicit.as_ref().map(|p| p.school_id.clone()))
-        .or_else(|| {
-            principal
-                .teacher_scope
-                .as_ref()
-                .map(|s| s.school_id.clone())
-        })
-        .ok_or(Error::Forbidden)?;
-    if school.as_str().len() > 256
-        || principal
-            .teacher_scope
-            .as_ref()
-            .is_some_and(|s| s.school_id != school)
-    {
-        return Err(Error::Forbidden);
-    }
+        Ok(profiles)
+    })
+    .await?;
+    let school = auth::select_school(
+        &principal,
+        header(req, "X-School-Id")
+            .map(|s| SchoolId::new(&s))
+            .transpose()?
+            .or_else(|| implicit.as_ref().map(|p| p.school_id.clone())),
+    )?;
     let actor = header(req, "X-Actor-Id")
         .map(|s| ActorId::new(&s))
         .transpose()?
@@ -218,25 +200,39 @@ pub(super) async fn route(mut req: Request, env: &Env) -> Result<Response> {
         Ok(value) => value,
         Err(err) => return reply(Err(err)),
     };
-    if env
+    let strong = env
         .var("REQUIRE_PRIVILEGED_TOTP")
-        .is_ok_and(|s| s.to_string() == "true")
+        .is_ok_and(|s| s.to_string() == "true");
+    let p = match &input {
+        Target::Discover(p)
+        | Target::Create(p, _)
+        | Target::Inbox(p, _)
+        | Target::Catalog(p, _) => p,
+        Target::Platform(r) => &r.principal,
+        Target::School(r) => &r.principal,
+    };
+    let p = p.clone();
+    match auth::drive(
+        strong,
+        &p,
+        async || accounts::privileged(env, &p).await,
+        async move || dispatch_target(input, req, env).await,
+    )
+    .await?
     {
-        let p = match &input {
-            Target::Discover(p)
-            | Target::Create(p, _)
-            | Target::Inbox(p, _)
-            | Target::Catalog(p, _) => p,
-            Target::Platform(r) => &r.principal,
-            Target::School(r) => &r.principal,
-        };
-        if p.assurance != domain::Assurance::Strong && accounts::privileged(env, p).await? {
-            let mut res=Response::from_json(&serde_json::json!({"message":"Authenticator enrollment or reauthentication required"}))?.with_status(403);
+        auth::Admission::Authorized(res) => Ok(res),
+        auth::Admission::Reauthenticate => {
+            let mut res = Response::from_json(
+            &serde_json::json!({"message":"Authenticator enrollment or reauthentication required"}),
+        )?
+        .with_status(403);
             res.headers_mut().set("Cache-Control", "no-store")?;
-            return Ok(res);
+            Ok(res)
         }
     }
-    let external_request = req;
+}
+
+async fn dispatch_target(input: Target, external_request: Request, env: &Env) -> Result<Response> {
     let (stub, payload) = match input {
         Target::Catalog(_, v) => return reply(Ok(v)),
         Target::Create(principal, body) => {
@@ -362,53 +358,64 @@ async fn directory_response(
     Ok(response)
 }
 
-async fn discover(env: &Env, principal: domain::Principal) -> Result<Response> {
-    let path = "/core/authorization/profiles";
-    let mut response = partition::send(
-        env,
-        Key::Account(principal.subject.as_str().to_owned()),
-        partition::Command::Candidates,
-    )
-    .await?;
-    if response.status_code() != 200 {
-        return Ok(response);
+use super::remote::{Failure, Remote, checked, respond};
+struct Directory<'a>(&'a Env);
+impl edaya_application::access::Directory for Directory<'_> {
+    type Error = Failure;
+    async fn candidates(&self, p: &domain::Principal) -> Remote<Vec<SchoolId>> {
+        let result = partition::send(
+            self.0,
+            Key::Account(p.subject.as_str().to_owned()),
+            partition::Command::Candidates,
+        )
+        .await?;
+        Ok(checked(result)?.json().await?)
     }
-    let mut candidates: Vec<SchoolId> = response.json().await?;
-    if let Some(scope) = &principal.teacher_scope {
-        candidates.retain(|id| id == &scope.school_id)
-    }
-    // Candidate schools are independent routing hints. Keep a bounded number
-    // of reads in flight and consume replies in the same order as the index.
-    let mut replies = futures_util::stream::iter(candidates)
-        .map(|school| {
-            let request = SchoolRequest {
-                policy: None,
-                school,
-                principal: principal.clone(),
-                actor: None,
-                kind: None,
-                year: None,
-                path: path.into(),
-                method: "GET".into(),
-                body: Value::Null,
-            };
-            async move {
-                let stub = env
-                    .durable_object("SCHOOLS")?
-                    .get_by_name(&Key::School(request.school.as_str().to_owned()).name())?;
-                internal(stub, serde_json::to_string(&request)?).await
+    async fn live_profiles(
+        &self,
+        principal: &domain::Principal,
+        candidates: Vec<SchoolId>,
+    ) -> Remote<Vec<domain::Identity>> {
+        let env = self.0;
+        let path = "/core/authorization/profiles";
+        // Candidate schools are independent routing hints. Keep a bounded number
+        // of reads in flight and consume replies in the same order as the index.
+        let mut replies = futures_util::stream::iter(candidates)
+            .map(|school| {
+                let request = SchoolRequest {
+                    policy: None,
+                    school,
+                    principal: principal.clone(),
+                    actor: None,
+                    kind: None,
+                    year: None,
+                    path: path.into(),
+                    method: "GET".into(),
+                    body: Value::Null,
+                };
+                async move {
+                    let stub = env
+                        .durable_object("SCHOOLS")?
+                        .get_by_name(&Key::School(request.school.as_str().to_owned()).name())?;
+                    internal(stub, serde_json::to_string(&request)?).await
+                }
+            })
+            .buffered(4);
+        let mut profiles = vec![];
+        while let Some(response) = replies.next().await {
+            let mut school_response = response?;
+            match school_response.status_code() {
+                200 => profiles.extend(school_response.json::<Vec<domain::Identity>>().await?),
+                403 => continue,
+                _ => return Err(Error::Storage.into()),
             }
-        })
-        .buffered(4);
-    let mut profiles = vec![];
-    while let Some(response) = replies.next().await {
-        let mut school_response = response?;
-        match school_response.status_code() {
-            200 => profiles.extend(school_response.json::<Vec<domain::Identity>>().await?),
-            403 => continue,
-            _ => return reply(Err(Error::Storage)),
         }
+        Ok(profiles)
     }
-    edaya_school::services::order_profiles(&mut profiles);
-    reply(Ok(serde_json::json!({"profiles":profiles})))
+}
+async fn discover(env: &Env, principal: domain::Principal) -> Result<Response> {
+    match edaya_application::access::discover(&Directory(env), &principal).await {
+        Ok(profiles) => reply(Ok(serde_json::json!({"profiles":profiles}))),
+        Err(e) => respond(Err(e)),
+    }
 }

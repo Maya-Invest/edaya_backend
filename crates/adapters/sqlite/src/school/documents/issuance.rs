@@ -175,10 +175,7 @@ impl<D: Sql> Documents for Store<D> {
             &[&file.storage_key],
         )
     }
-}
-
-impl<D: Sql> Store<D> {
-    pub fn has_render_lease(&self) -> Result<bool> {
+    fn has_render_lease(&self) -> Result<bool> {
         Ok(!self
             .0
             .documents(

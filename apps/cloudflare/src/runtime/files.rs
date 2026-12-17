@@ -97,34 +97,64 @@ pub(super) async fn bytes(bucket: &Bucket, a: &Attachment) -> domain::Result<Vec
     }
     Ok(data)
 }
-async fn copy(
-    env: &Env,
-    bucket: &Bucket,
-    req: &mut SchoolRequest,
-    a: &Attachment,
-) -> domain::Result<String> {
-    let data = bytes(bucket, a).await?;
-    let checksum = edaya_http::files::validate(a, &data)?;
-    let file = a.accept(&checksum)?;
-    let previous = std::mem::replace(&mut req.path, "internal-file-reserve".into());
-    let body = std::mem::replace(
-        &mut req.body,
-        serde_json::json!({"id":a.id,"checksum":checksum}),
-    );
-    let reservation = dispatch(env, req).await;
-    req.path = previous;
-    req.body = body;
-    let status = reservation.map_err(|_| Error::Storage)?.status_code();
-    if status != 200 {
-        return Err(if status == 403 {
-            Error::Forbidden
-        } else {
-            Error::Storage
-        });
+use super::remote::{Failure, Remote, checked, respond};
+use edaya_application::files::{self as flow, BlobStorage};
+pub(super) struct Objects<'a>(pub &'a Env);
+impl BlobStorage for Objects<'_> {
+    async fn read(&self, a: &Attachment) -> domain::Result<Vec<u8>> {
+        bytes(&self.0.bucket("FILES").map_err(|_| Error::Storage)?, a).await
     }
-    store(bucket, &file.storage_key, file.mime_type, data).await?;
-    Ok(checksum)
+    async fn write(&self, key: &str, mime: &str, body: Vec<u8>) -> domain::Result<()> {
+        store(
+            &self.0.bucket("FILES").map_err(|_| Error::Storage)?,
+            key,
+            mime.into(),
+            body,
+        )
+        .await
+    }
+    async fn delete(&self, key: &str) -> domain::Result<()> {
+        delete(&self.0.bucket("FILES").map_err(|_| Error::Storage)?, key)
+            .await
+            .map_err(|_| Error::Storage)
+    }
 }
+struct Copy<'a> {
+    objects: Objects<'a>,
+    req: SchoolRequest,
+}
+impl flow::AttachmentCopy for Copy<'_> {
+    type Error = Failure;
+    type Output = Response;
+    fn storage(&self) -> &impl BlobStorage {
+        &self.objects
+    }
+    async fn reserve(&mut self, id: &str, checksum: &str) -> domain::Result<()> {
+        let prev = std::mem::replace(&mut self.req.path, "internal-file-reserve".into());
+        let body = std::mem::replace(
+            &mut self.req.body,
+            serde_json::json!({"id":id,"checksum":checksum}),
+        );
+        let response = dispatch(self.objects.0, &self.req).await;
+        self.req.path = prev;
+        self.req.body = body;
+        match response.map_err(|_| Error::Storage)?.status_code() {
+            200 => Ok(()),
+            403 => Err(Error::Forbidden),
+            _ => Err(Error::Storage),
+        }
+    }
+    async fn attach(&mut self, checksum: String) -> Remote<Response> {
+        self.req.body = serde_json::json!([self.req.path, self.req.body, checksum]);
+        self.req.path = "internal-file-copy".into();
+        let mut result = checked(dispatch(self.objects.0, &self.req).await?)?;
+        match result.json::<Effect>().await? {
+            Effect::Done(v) => Ok(reply(Ok(v))?),
+            _ => Err(Error::Storage.into()),
+        }
+    }
+}
+
 fn grant(env: &Env, req: &SchoolRequest, v: Effect) -> domain::Result<Value> {
     let origin = var(env, "EDAYA_PUBLIC_ORIGIN")?;
     let url = worker::Url::parse(&origin).map_err(|_| Error::Storage)?;
@@ -137,7 +167,7 @@ fn grant(env: &Env, req: &SchoolRequest, v: Effect) -> domain::Result<Value> {
     }
     links(env)?.grant(&origin, req, v, now())
 }
-pub(super) async fn handle(env: &Env, raw: Request, mut req: SchoolRequest) -> Result<Response> {
+pub(super) async fn handle(env: &Env, raw: Request, req: SchoolRequest) -> Result<Response> {
     let Ok(bucket) = env.bucket("FILES") else {
         return reply(Err(Error::Storage));
     };
@@ -171,26 +201,16 @@ pub(super) async fn handle(env: &Env, raw: Request, mut req: SchoolRequest) -> R
                 .set("X-Content-Type-Options", "nosniff")?;
             Ok(response)
         }
-        Effect::Copy(a) => {
-            // Only this adapter can reach the internal commit route. No external I/O runs inside a school transaction.
-            let checksum = match copy(env, &bucket, &mut req, &a).await {
-                Ok(v) => v,
-                Err(e) => return reply(Err(e)),
-            };
-            req.body = serde_json::json!([req.path, req.body, checksum]);
-            req.path = "internal-file-copy".into();
-            let mut result = dispatch(env, &req).await?;
-            if result.status_code() != 200 {
-                return Ok(result);
-            }
-            match result.json::<Effect>().await? {
-                Effect::Done(v) => {
-                    let _ = delete(&bucket, &a.storage_key).await;
-                    reply(Ok(v))
-                }
-                _ => reply(Err(Error::Storage)),
-            }
-        }
+        Effect::Copy(a) => respond(
+            flow::copy(
+                &mut Copy {
+                    objects: Objects(env),
+                    req,
+                },
+                &a,
+            )
+            .await,
+        ),
         Effect::Done(v) => reply(Ok(v)),
         effect => {
             let grant = grant(env, &req, effect);
@@ -210,23 +230,23 @@ pub(super) async fn handle(env: &Env, raw: Request, mut req: SchoolRequest) -> R
         }
     }
 }
-pub(super) async fn cleanup(env: &Env, state: &State, id: &SchoolId) -> Result<()> {
-    use edaya_school::{ports::documents::Files, services::documents::files::due};
-    let unavailable = |_| worker::Error::RustError("Cleanup unavailable".into());
-    let repo = Store::open(Driver(state.storage().sql()), id).map_err(unavailable)?;
-    for _ in 0..8 {
-        let Some((key, at)) = due(&repo, id).map_err(unavailable)? else {
-            return Ok(());
-        };
-        let wait = (at - now()).num_milliseconds();
-        if wait > 0 {
-            return wake_before(state, wait.min(86400000)).await;
-        }
-        // Reserve disposal before the network call. A delayed upload or
-        // render cannot race a cleanup and attach a key being removed.
-        let claim = key.clone();
-        let owner = id.clone();
-        let reserved = edaya_sqlite_do::transaction(state, move |db| {
+struct Disposal<'a> {
+    state: &'a State,
+    env: &'a Env,
+    id: &'a SchoolId,
+    repo: Store<Driver>,
+}
+impl edaya_application::files::Disposal for Disposal<'_> {
+    type Error = worker::Error;
+    fn due(&self) -> Result<Option<(String, domain::Instant)>> {
+        edaya_school::services::documents::files::due(&self.repo, self.id)
+            .map_err(|_| worker::Error::RustError("Cleanup unavailable".into()))
+    }
+    async fn reserve(&self, key: &str) -> Result<bool> {
+        use edaya_school::services::documents::files::due;
+        let claim = key.to_owned();
+        let owner = self.id.clone();
+        edaya_sqlite_do::transaction(self.state, move |db| {
             let repo = Store::open(&db, &owner)?;
             if !matches!(due(&repo,&owner)?,Some((ref current,at)) if current==&claim && at<=now())
             {
@@ -239,22 +259,38 @@ pub(super) async fn cleanup(env: &Env, state: &State, id: &SchoolId) -> Result<(
             Ok(true)
         })
         .await
-        .map_err(unavailable)?;
-        if !reserved {
-            continue;
-        }
-        delete(&env.bucket("FILES")?, &key).await?;
-        // If the object stops before this commit, repeating the delete is safe.
-        let school = id.clone();
-        let result = access::guarded(state, env, move |db| {
+        .map_err(|_| worker::Error::RustError("Cleanup unavailable".into()))
+    }
+    async fn delete(&self, key: &str) -> Result<()> {
+        delete(&self.env.bucket("FILES")?, key).await
+    }
+    async fn finish(&self, key: String) -> Result<bool> {
+        use edaya_school::ports::documents::Files;
+        let school = self.id.clone();
+        let result = access::guarded(self.state, self.env, move |db| {
             db.execute("DELETE FROM object_disposals WHERE key=?", &[&key])?;
             Store::open(db, &school)?.disposed(&key)?;
             Ok(Value::Null)
         })
         .await?;
-        if result.status_code() != 200 {
-            return wake_before(state, 60000).await;
-        }
+        Ok(result.status_code() == 200)
     }
-    wake_before(state, 1000).await
+}
+pub(super) async fn cleanup(env: &Env, state: &State, id: &SchoolId) -> Result<()> {
+    let repo = Store::open(Driver(state.storage().sql()), id)
+        .map_err(|_| worker::Error::RustError("Cleanup unavailable".into()))?;
+    let job = edaya_application::files::cleanup(
+        &Disposal {
+            env,
+            state,
+            id,
+            repo,
+        },
+        now,
+    )
+    .await?;
+    if let Some(delay) = job.delay_ms(now()) {
+        wake_before(state, delay.min(86400000)).await?;
+    }
+    Ok(())
 }

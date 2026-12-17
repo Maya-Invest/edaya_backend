@@ -5,6 +5,7 @@ use edaya_school::{
         access::authorization::StudentScope,
     },
     ports::{
+        access::AccountLinks,
         enrollment::Selections,
         finance::Finance,
         timetable::{Calendar, LessonScope, Scheduling},

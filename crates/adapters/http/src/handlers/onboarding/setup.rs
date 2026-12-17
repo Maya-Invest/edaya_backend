@@ -2,53 +2,23 @@ use crate::SchoolRequest;
 use crate::handlers::platform::{self, integration};
 use crate::request::body;
 use crate::response::render;
-use edaya_platform::{
-    domain::onboarding::{Application, Publication},
-    ports::onboarding::Admissions,
-    services::{
-        capabilities,
-        onboarding::{Applicant, admit, publish},
-    },
-};
+use edaya_application::onboarding as flow;
+use edaya_platform::{ports::onboarding::Admissions, services::onboarding::Applicant};
 use edaya_school::domain::onboarding::{curriculum::Dataset, *};
 use edaya_school::domain::{Error, Instant, Result, SchoolId};
 use edaya_school::{ports::onboarding::Setup, services::onboarding as service};
 use percent_encoding::percent_decode_str;
-use ring::digest::{SHA256, digest};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-const CATALOG: &str = include_str!("../../../../../../data/catalogs/onboarding.json");
-fn published() -> Result<Value> {
-    serde_json::from_str(CATALOG).map_err(|_| Error::Storage)
-}
-
-fn unknown() -> Error {
-    Error::Conflict(
-        "UNKNOWN_ONBOARDING_DATASET",
-        "Unknown onboarding dataset".into(),
-    )
-}
+use flow::catalog::{self as curriculum, Provision, roles};
 
 pub fn catalog(path: &str, input: Value) -> Result<Value> {
     let country = input.get("country").and_then(Value::as_str);
-    let mut data = published()?;
     match path {
-        "/core/onboarding/datasets" => {
-            let choices = if country.is_none_or(ci) {
-                data["choices"].take()
-            } else {
-                json!([])
-            };
-            Ok(json!({"datasets":choices}))
-        }
+        "/core/onboarding/datasets" => Ok(json!({"datasets":curriculum::choices(country)?})),
         "/core/onboarding/structure-templates" => {
-            let value = country.unwrap_or_default().trim().to_lowercase();
-            if ci(&value) || value.contains("ivoire") {
-                Ok(json!({"countryCode":"CI","templates":data["templates"].take()}))
-            } else {
-                Ok(json!({"countryCode":"FR","templates":[]}))
-            }
+            let (code, templates) = curriculum::templates(country)?;
+            Ok(json!({"countryCode":code,"templates":templates}))
         }
         _ => {
             let (id, version) = path
@@ -56,73 +26,53 @@ pub fn catalog(path: &str, input: Value) -> Result<Value> {
                 .and_then(|v| v.split_once('/'))
                 .filter(|(i, v)| !i.is_empty() && !v.is_empty() && !v.contains('/'))
                 .ok_or(Error::Missing)?;
-            let ds = data["dataset"].take();
-            if ds["id"] != percent_decode_str(id).decode_utf8_lossy().as_ref()
-                || ds["version"] != percent_decode_str(version).decode_utf8_lossy().as_ref()
-            {
-                return Err(unknown());
-            }
-            Ok(ds)
+            curriculum::dataset(Some((
+                &percent_decode_str(id).decode_utf8_lossy(),
+                &percent_decode_str(version).decode_utf8_lossy(),
+            )))
         }
     }
 }
-
-fn selection(
-    input: &Value,
-) -> Result<(
-    edaya_school::domain::onboarding::curriculum::Selection,
-    Dataset,
-)> {
-    if input.get("templateSnapshots").is_some()
-        || input.get("dataset").is_some() && input.get("datasetSnapshot").is_some()
-    {
+struct Structure {
+    snapshot: Option<Dataset>,
+    reference: Option<(String, String)>,
+    levels: edaya_school::domain::onboarding::curriculum::Selection,
+}
+fn structure(input: &Value) -> Result<Structure> {
+    if input.get("templateSnapshots").is_some() {
         return Err(Error::Invalid("Supply one canonical dataset"));
     }
-    let dataset = if let Some(snapshot) = input.get("datasetSnapshot") {
-        body::<Dataset>(snapshot.clone())?
-    } else {
-        let ds = published()?["dataset"].take();
-        if let Some(reference) = input.get("dataset") {
-            let id = reference["id"]
-                .as_str()
-                .ok_or(Error::Invalid("Missing dataset id"))?
-                .trim();
-            let version = reference["version"]
-                .as_str()
-                .ok_or(Error::Invalid("Missing dataset version"))?;
-            if id.is_empty()
-                || version.split('.').count() != 3
-                || version.split('.').any(|s| s.parse::<u32>().is_err())
-            {
-                return Err(Error::Invalid("Invalid dataset reference"));
-            }
-            if ds["id"] != id || ds["version"] != version {
-                return Err(unknown());
-            }
-        }
-        body(ds)?
-    };
-    dataset.validate()?;
-    let levels: edaya_school::domain::onboarding::curriculum::Selection =
-        body(json!({"templates":input["templates"],"levels":input["levels"]}))?;
-    dataset.resolve(&levels)?;
-    Ok((levels, dataset))
+    let reference = input
+        .get("dataset")
+        .map(|v| {
+            Ok((
+                v["id"]
+                    .as_str()
+                    .ok_or(Error::Invalid("Missing dataset id"))?
+                    .to_owned(),
+                v["version"]
+                    .as_str()
+                    .ok_or(Error::Invalid("Missing dataset version"))?
+                    .to_owned(),
+            ))
+        })
+        .transpose()?;
+    Ok(Structure {
+        reference,
+        snapshot: input
+            .get("datasetSnapshot")
+            .cloned()
+            .map(body)
+            .transpose()?,
+        levels: body(json!({"templates":input["templates"],"levels":input["levels"]}))?,
+    })
 }
 
-fn roles() -> Result<Roles> {
-    serde_json::from_value(published()?["roles"].take()).map_err(|_| Error::Storage)
-}
-
-#[derive(Serialize, Deserialize)]
-pub struct Submission {
-    pub command: Command,
-    pub snapshot: Option<Dataset>,
-    pub digest: String,
-}
+pub use edaya_application::onboarding::Submission;
 
 pub fn submission(path: &str, input: Value) -> Result<Submission> {
-    let (mut command, dataset, snapshot) = match path {
-        "/core/onboarding/register-school" => (
+    match path {
+        "/core/onboarding/register-school" => Submission::normalized(
             Command {
                 registration: body(input)?,
                 draft: None,
@@ -132,7 +82,7 @@ pub fn submission(path: &str, input: Value) -> Result<Submission> {
         ),
         "/core/onboarding/provision" => {
             let q = &input["school"];
-            let mut registration: Registration = body(q.clone())?;
+            let registration: Registration = body(q.clone())?;
             let id: SchoolId = body(input["schoolId"].clone())?;
             let request: String = body(input["requestId"].clone())?;
             if [&request, id.as_str()].iter().any(|id| {
@@ -145,47 +95,30 @@ pub fn submission(path: &str, input: Value) -> Result<Submission> {
             }) {
                 return Err(Error::Invalid("Invalid school or request identity"));
             }
-            registration.id = Some(id);
-            registration.creation_invitation_id = body(input["creationInvitationId"].clone())?;
-            registration.owner_identifier = body(input["ownerIdentifier"].clone())?;
-            registration.owner_staff_id = None;
-            registration.owner_email = None;
-            registration.owner_first_name = None;
-            registration.owner_last_name = None;
-            let (levels, dataset) = selection(&input["structure"])?;
-            let invites = match input.get("invites") {
-                Some(v) => body(v.clone())?,
-                None => vec![],
-            };
-            let draft = Draft {
-                calendar: body(q.clone())?,
-                request,
-                levels,
-                invites,
-            };
-            (
-                Command {
-                    registration,
-                    draft: Some(draft),
+            let structure = structure(&input["structure"])?;
+            Provision {
+                school: id,
+                registration,
+                invitation: body(input["creationInvitationId"].clone())?,
+                owner_identifier: body(input["ownerIdentifier"].clone())?,
+                draft: Draft {
+                    request,
+                    calendar: body(q.clone())?,
+                    levels: structure.levels,
+                    invites: input
+                        .get("invites")
+                        .cloned()
+                        .map(body)
+                        .transpose()?
+                        .unwrap_or_default(),
                 },
-                Some(dataset),
-                input["structure"].get("datasetSnapshot").is_some(),
-            )
+                snapshot: structure.snapshot,
+                reference: structure.reference,
+            }
+            .submission()
         }
-        _ => return Err(Error::Missing),
-    };
-    command.normalize()?;
-    let raw = serde_json::to_vec(&(&command, &dataset)).map_err(|_| Error::Storage)?;
-    let digest = digest(&SHA256, &raw)
-        .as_ref()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    Ok(Submission {
-        command,
-        digest,
-        snapshot: if snapshot { dataset } else { None },
-    })
+        _ => Err(Error::Missing),
+    }
 }
 
 pub fn administration(
@@ -204,33 +137,11 @@ pub fn administration(
                 selected: body(payload["selected"].clone())?,
                 digest: body(payload["digest"].clone())?,
             };
-            let application = Application {
-                id: command.registration.id,
-                owner_staff_id: command.registration.owner_staff_id,
-                creation_invitation_id: command.registration.creation_invitation_id,
-                has_draft: command.draft.is_some(),
-            };
-            let plan = admit(repo, caller, &application, now)?;
-            let policy = capabilities(repo, &plan.school)?;
-            render((plan, policy))
+            render(flow::reserve(repo, caller, &command, now)?)
         }
         "internal-publish-school" => {
             let (plan, created): (Admission, Created) = body(payload)?;
-            if plan.subject != p.subject {
-                return Err(Error::Forbidden);
-            }
-            let school = &created.school;
-            let publication = Publication {
-                id: school.id.clone(),
-                owner_subject_id: school.owner_subject_id.clone(),
-                name: school.name.clone(),
-                short_name: school.short_name.clone(),
-                country: school.country.clone(),
-                city: school.city.clone(),
-                created_at: school.created_at,
-                completed: created.result.is_some(),
-            };
-            publish(repo, &plan, &publication, &integration::Issuer(Value::Null))?;
+            flow::publish_created(repo, p, &plan, &created, &integration::Issuer(Value::Null))?;
             match created.result {
                 Some(v) => render(v),
                 None => render(created.school),
@@ -238,14 +149,11 @@ pub fn administration(
         }
         "internal-release-school" => {
             let plan: Admission = body(payload)?;
-            if plan.subject != p.subject {
-                return Err(Error::Forbidden);
-            }
-            repo.release_creation(&plan)?;
+            flow::release(repo, p, &plan)?;
             Ok(Value::Null)
         }
         "internal-wizard-completed" => {
-            repo.project_completed(&body(payload)?, &p.subject)?;
+            flow::project_completion(repo, p, &body(payload)?)?;
             Ok(Value::Null)
         }
         _ => Err(Error::Missing),
@@ -260,12 +168,9 @@ pub fn setup(
     clock: fn() -> Instant,
 ) -> Result<Value> {
     let (plan, submission): (Admission, Submission) = body(req.body)?;
-    if plan.school != req.school || plan.digest != submission.digest {
-        return Err(Error::Forbidden);
-    }
     let dataset = match submission.snapshot {
         Some(ds) => ds,
-        None => body(published()?["dataset"].take())?,
+        None => body(curriculum::dataset(None)?)?,
     };
     let roles = roles()?;
     let security = crate::invitation::Security(secret);
@@ -286,7 +191,13 @@ pub fn setup(
         dataset: &dataset,
         clock,
     };
-    render(service::execute(repo, context, submission.command)?)
+    render(flow::provision(
+        repo,
+        &req.school,
+        context,
+        &submission.digest,
+        submission.command,
+    )?)
 }
 
 pub(crate) fn selected(
@@ -299,13 +210,15 @@ pub(crate) fn selected(
     let actor = &session.actor;
     match path {
         "/core/onboarding/complete-wizard" => {
-            if !input.is_object()
-                || input
+            let fields = input
+                .as_object()
+                .ok_or(Error::Invalid("Invalid wizard step"))?;
+            curriculum::wizard_step(
+                fields
                     .get("maxReachedStep")
-                    .is_some_and(|v| !matches!(v.as_u64(), Some(1..=4)))
-            {
-                return Err(Error::Invalid("Invalid wizard step"));
-            }
+                    .map(|n| n.as_u64().ok_or(Error::Invalid("Invalid wizard step")))
+                    .transpose()?,
+            )?;
             render(service::complete(repo, actor, issuer.now)?)
         }
         "/core/onboarding/invite-staff-members" => {
@@ -313,7 +226,16 @@ pub(crate) fn selected(
             render(service::invite(repo, actor, issuer, &roles()?, invites)?)
         }
         "/core/onboarding/apply-structure-template" => {
-            let (levels, dataset) = selection(&input)?;
+            let Structure {
+                levels,
+                snapshot,
+                reference,
+            } = structure(&input)?;
+            let dataset = curriculum::resolve(
+                snapshot,
+                reference.as_ref().map(|(id, v)| (id.as_str(), v.as_str())),
+                &levels,
+            )?;
             render(service::apply_structure(
                 repo,
                 actor,

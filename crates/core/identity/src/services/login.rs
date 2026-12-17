@@ -3,8 +3,8 @@ use super::*;
 impl<S: Store> Service<'_, S> {
     pub(super) fn new_account(&self, k: &str, v: &str, status: &str) -> Result<Value> {
         Ok(
-            json!({"id":token()?,"name":"","status":status,"securityVersion":0,"createdAt":self.now,
-            "identifiers":[{"id":token()?,"kind":k,"value":v,"verifiedAt":self.now,"messagingPrimary":true,"recoveryEligible":true}]}),
+            json!({"id":token(self.config.crypto)?,"name":"","status":status,"securityVersion":0,"createdAt":self.now,
+            "identifiers":[{"id":token(self.config.crypto)?,"kind":k,"value":v,"verifiedAt":self.now,"messagingPrimary":true,"recoveryEligible":true}]}),
         )
     }
     fn sms_available(&self) -> bool {
@@ -58,7 +58,7 @@ impl<S: Store> Service<'_, S> {
             && let Some(r) = self.store.get("request", key)?
         {
             if r["fingerprint"] != fingerprint {
-                return Err(Fault(409, "request_conflict"));
+                return Err(Fault(FailureKind::Conflict, "request_conflict"));
             }
             return self.status(&self.challenge(text(&r["id"])?, c)?);
         }
@@ -119,7 +119,7 @@ impl<S: Store> Service<'_, S> {
                 .get("cooldown", &destination)?
                 .unwrap_or_default();
             if last["next"].as_i64().is_some_and(|next| self.now < next) {
-                return Err(Fault(429, "resend_too_soon"));
+                return Err(Fault(FailureKind::RateLimited, "resend_too_soon"));
             }
             if last["at"]
                 .as_i64()
@@ -144,7 +144,7 @@ impl<S: Store> Service<'_, S> {
             }
             if (resend || !fixture || p["kind"] != "email") && num(&old["nextResendAt"])? > self.now
             {
-                return Err(Fault(429, "resend_too_soon"));
+                return Err(Fault(FailureKind::RateLimited, "resend_too_soon"));
             }
             if num(&old["expiresAt"])? > self.now {
                 if old["state"] == "exhausted" {
@@ -169,8 +169,8 @@ impl<S: Store> Service<'_, S> {
             old["state"] = json!("superseded");
             self.save("otp", text(&old["id"])?, &old, self.now + 600000)?;
         }
-        let id = token()?;
-        let code = crypto::code()?;
+        let id = token(self.config.crypto)?;
+        let code = crypto::code(self.config.crypto)?;
         let expiry = self.now + 300000;
         p["id"] = json!(id);
         p["expiresAt"] = json!(expiry);
@@ -241,13 +241,13 @@ impl<S: Store> Service<'_, S> {
                 return Err(bad("invalid_registration"));
             }
             if !self.config.registration {
-                return Err(Fault(403, "registration_disabled"));
+                return Err(Fault(FailureKind::Forbidden, "registration_disabled"));
             }
             if account
                 .as_ref()
                 .is_some_and(|a| a["status"] != "pending_invitation")
             {
-                return Err(Fault(409, "identifier_unavailable"));
+                return Err(Fault(FailureKind::Conflict, "identifier_unavailable"));
             }
             self.store.remove("otp", id)?;
         } else {
@@ -280,10 +280,10 @@ impl<S: Store> Service<'_, S> {
                 let (mut a, _) = self.session(&c.credential, true)?;
                 if let Some(owner) = owner {
                     if a["id"] != owner {
-                        return Err(Fault(409, "identifier_unavailable"));
+                        return Err(Fault(FailureKind::Conflict, "identifier_unavailable"));
                     }
                 } else {
-                    a["identifiers"].as_array_mut().ok_or(STORAGE)?.push(json!({"id":token()?,"kind":k,"value":v,"verifiedAt":self.now,"recoveryEligible":p["recoveryEligible"]}));
+                    a["identifiers"].as_array_mut().ok_or(STORAGE)?.push(json!({"id":token(self.config.crypto)?,"kind":k,"value":v,"verifiedAt":self.now,"recoveryEligible":p["recoveryEligible"]}));
                     self.put_account(&a)?;
                 }
                 self.save("provider", &key, &a["id"], 0)?;
@@ -295,7 +295,7 @@ impl<S: Store> Service<'_, S> {
                     .as_ref()
                     .is_none_or(|a| a["status"] == "pending_invitation")
             {
-                let proof = token()?;
+                let proof = token(self.config.crypto)?;
                 used["proof"] = json!(self.config.digest(&proof));
                 used["proofExpiry"] = json!(self.now + 300000);
                 self.save("otp", id, &used, self.now + 300000)?;
@@ -305,14 +305,14 @@ impl<S: Store> Service<'_, S> {
             }
         }
         if account.is_none() && !self.config.registration {
-            return Err(Fault(403, "registration_disabled"));
+            return Err(Fault(FailureKind::Forbidden, "registration_disabled"));
         }
         let mut a = match account.take() {
             Some(a) => a,
             None => self.new_account(k, v, "active")?,
         };
         if a["status"] == "disabled" {
-            return Err(Fault(403, "account_disabled"));
+            return Err(Fault(FailureKind::Forbidden, "account_disabled"));
         }
         let recovery = identifiers(&a)?
             .iter()
@@ -322,7 +322,7 @@ impl<S: Store> Service<'_, S> {
             .get("provider", &key)?
             .map_or(!recovery, |id| id != a["id"])
         {
-            return Err(Fault(403, "continuity_proof_required"));
+            return Err(Fault(FailureKind::Forbidden, "continuity_proof_required"));
         }
         a["status"] = json!("active");
         self.put_account(&a)?;

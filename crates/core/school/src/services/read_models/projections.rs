@@ -3,15 +3,28 @@ use crate::domain::read_models::projections::Source;
 use crate::domain::*;
 use crate::ports::{assessments::Grading, documents::Documents, read_models::SchoolChanges};
 use edaya_kernel::projections::Ticket;
-pub use edaya_kernel::projections::language;
+use edaya_kernel::projections::{LanguageChange, LanguageStore};
+
+/// A directory entry is only a hint. Check live membership before copying a preference.
+pub fn language(
+    repo: &(impl crate::ports::access::Profiles + LanguageStore),
+    subject: &SubjectId,
+    change: LanguageChange,
+) -> Result<()> {
+    if repo.profiles(subject)?.is_empty() {
+        return Ok(());
+    }
+    edaya_kernel::projections::language(repo, subject, change)
+}
 
 pub fn retry(
     repo: &(impl SchoolChanges + Documents + Grading),
+    policy: &edaya_kernel::policy::Effective,
     ticket: &Ticket,
     now: Instant,
 ) -> Result<bool> {
     let school = repo.school_info()?;
-    if ticket.school != school.id {
+    if !policy.active || policy.school_id != school.id || ticket.school != school.id {
         return Err(Error::Forbidden);
     }
     let Some(source) = repo.operation(&ticket.id)? else {
@@ -56,4 +69,17 @@ pub fn retry(
     }
     repo.resolved(&ticket.id)?;
     Ok(true)
+}
+
+/// Retain recent delivery details. A non-zero result means another bounded
+/// cleanup transaction is required for the same retention policy.
+pub fn expire_delivery_details(
+    repo: &impl SchoolChanges,
+    now: Instant,
+    days: std::num::NonZeroU16,
+) -> Result<bool> {
+    let cutoff = now
+        .checked_sub_signed(chrono::Duration::days(days.get().into()))
+        .ok_or(Error::Storage)?;
+    repo.expire_details(cutoff)
 }

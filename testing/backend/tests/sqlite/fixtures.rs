@@ -8,9 +8,9 @@ fn standalone_client_history_initializes_both_schools() {
     let schools: Vec<InitialSchool> = serde_json::from_value(fixture["schools"].take()).unwrap();
     assert_eq!(schools.len(), 2);
     for (i, seed) in schools.iter().enumerate() {
-        let db = Connection::open_in_memory().unwrap();
+        let db = Database::open_in_memory().unwrap();
         db.execute_batch(SCHEMA).unwrap();
-        seed.initialize(&Native(&db)).unwrap();
+        seed.initialize(&FixtureSql(&db)).unwrap();
         for (table, expected) in [
             ("enrollments", 30),
             ("subject_enrollments", 210),
@@ -42,12 +42,12 @@ fn staging_demo_reset_is_scoped_to_marked_schools() {
         cohort: "original".into(),
         recipe: "v1".into(),
     };
-    let platform = Connection::open_in_memory().unwrap();
+    let platform = Database::open_in_memory().unwrap();
     platform
         .execute_batch(edaya_sqlite::platform::SCHEMA)
         .unwrap();
     platform.execute_batch(MARKERS).unwrap();
-    let directory = Native(&platform);
+    let directory = FixtureSql(&platform);
     directory
         .execute(
             "INSERT INTO membership_index(subject, school) VALUES('other','other')",
@@ -59,11 +59,11 @@ fn staging_demo_reset_is_scoped_to_marked_schools() {
         .unwrap();
     plan.platform(&directory, &tenants, &subjects, false)
         .unwrap();
-    let school = Connection::open_in_memory().unwrap();
+    let school = Database::open_in_memory().unwrap();
     school.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
     school.execute_batch(SCHEMA).unwrap();
     school.execute_batch(MARKERS).unwrap();
-    let db = Native(&school);
+    let db = FixtureSql(&school);
     let stats = plan.school(&db, &schools[0], false).unwrap();
     assert_eq!(stats["students"], 30);
     db.execute(

@@ -1,7 +1,7 @@
 use crate::handlers::assessments::ranked;
 use crate::request::body;
 use crate::response::render;
-use edaya_school::domain::reporting::results::{Contribution, Page, Section, SubjectQuery};
+use edaya_school::domain::reporting::results::{Contribution, Page, SubjectQuery};
 use edaya_school::domain::{Error, Instant, Result, StudentId};
 use edaya_school::{
     ports::reporting::Results,
@@ -37,7 +37,7 @@ fn mark(c: &Contribution) -> Value {
 
 fn overview(data: app::PeriodResults, student: &StudentId, include: bool) -> Value {
     let report = data.report.as_ref();
-    let mut value = json!({"studentId":student,"periodId":data.period.id,"academicYearId":data.period.academic_year_id,"classGroupId":data.class.id,"state":if report.is_some(){"published"}else{"provisional"},"reportId":report.map(|r|&r.id),"publishedAt":report.and_then(|r|r.published_at.map(milliseconds)),"teacherComment":report.and_then(|r|r.teacher_comment.as_ref()),"principalComment":report.and_then(|r|r.principal_comment.as_ref()),"calculationReady":data.ready,"average":data.average,"grading":data.grading,"sections":data.sections});
+    let mut value = json!({"studentId":student,"periodId":data.period.id,"academicYearId":data.period.academic_year_id,"classGroupId":data.class.id,"state":data.publication(),"reportId":report.map(|r|&r.id),"publishedAt":report.and_then(|r|r.published_at.map(milliseconds)),"teacherComment":report.and_then(|r|r.teacher_comment.as_ref()),"principalComment":report.and_then(|r|r.principal_comment.as_ref()),"calculationReady":data.ready,"average":data.average,"grading":data.grading,"sections":data.sections});
     if include {
         value["marks"] = Value::Array(data.marks.iter().map(mark).collect())
     }
@@ -54,9 +54,14 @@ fn limit(input: &Value) -> Result<usize> {
         .ok_or(Error::Invalid("Invalid limit"))
 }
 
-fn subject(repo: &impl Results, session: &Session, q: SubjectQuery, limit: usize) -> Result<Value> {
+fn subject(
+    repo: &impl Results,
+    session: &Session,
+    mut q: SubjectQuery,
+    limit: usize,
+) -> Result<Value> {
     let bad = Error::Invalid("Invalid subject marks cursor");
-    let cursor = if let Some(token) = q.cursor {
+    let cursor = if let Some(token) = q.cursor.take() {
         if token.len() > 4096 {
             return Err(bad);
         }
@@ -73,41 +78,23 @@ fn subject(repo: &impl Results, session: &Session, q: SubjectQuery, limit: usize
     } else {
         None
     };
-    let mut data = app::family(repo, &session.actor, &q.student_id, &q.period_id)?;
-    let section = Section::lookup(&data.sections, &q.subject_id);
-    data.marks.retain(|row| {
-        section.is_some_and(|s| {
-            s.subject_id.as_ref() == Some(&row.subject)
-                || s.class_subject_id.as_ref() == Some(&row.sheet.class_subject_id)
-        })
-    });
-    data.marks
-        .sort_by(|a, b| b.date().cmp(&a.date()).then(a.mark.id.cmp(&b.mark.id)));
-    let mut items = data
-        .marks
-        .iter()
-        .filter(|row| {
-            cursor.as_ref().is_none_or(|(date, id)| {
-                row.date() < *date || row.date() == *date && row.mark.id > *id
-            })
-        })
-        .take(limit + 1)
-        .map(mark)
-        .collect::<Vec<_>>();
-    let next = if items.len() > limit {
-        items.truncate(limit);
+    let data = app::subject_marks(repo, &session.actor, &q)?;
+    let app::MarkPage {
+        section,
+        items,
+        more,
+        focus,
+    } = data.mark_page(&q, cursor, limit)?;
+    let items = items.into_iter().map(mark).collect::<Vec<_>>();
+    let next = if more {
         let last = items.last().ok_or(Error::Storage)?;
         Some(json!([last["date"], last["id"]]).to_string())
     } else {
         None
     };
-    let focus = q
-        .focus_mark_id
-        .filter(|id| !items.iter().any(|row| row["id"] == *id))
-        .and_then(|id| data.marks.iter().find(|row| row.mark.id == id))
-        .map(mark);
+    let focus = focus.map(mark);
     Ok(
-        json!({"periodId":data.period.id,"periodName":data.period.name,"academicYearId":data.period.academic_year_id,"state":if data.report.is_some(){"published"}else{"provisional"},"section":section,"marks":items,"focusedMark":focus,"nextCursor":next}),
+        json!({"periodId":data.period.id,"periodName":data.period.name,"academicYearId":data.period.academic_year_id,"state":data.publication(),"section":section,"marks":items,"focusedMark":focus,"nextCursor":next}),
     )
 }
 

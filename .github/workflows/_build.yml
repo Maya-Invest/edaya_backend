@@ -48,3 +48,7 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           path: .ci-evidence/stages/build.json
+      - name: Share the fixture with mobile CI
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: ./.github/actions/mobile-fixture

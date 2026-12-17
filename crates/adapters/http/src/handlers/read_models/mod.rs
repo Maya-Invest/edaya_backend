@@ -13,7 +13,7 @@ use crate::{
     handlers::{people::family, school_life::attendance},
 };
 use edaya_school::{
-    domain::{Error, Instant, Kind, Result},
+    domain::{Error, Instant, Result},
     ports::read_models::Collection,
     services::Session,
 };
@@ -81,7 +81,8 @@ fn entity(
     action: &str,
     input: Value,
 ) -> Result<Value> {
-    let kind = session.actor.profile().kind;
+    use edaya_school::services::read_models::records::{AttendanceView, attendance_view};
+    let view = attendance_view(&session.actor);
     let collection = match resource {
         "account-invitations" => Collection::Invitations,
         "guardians" => Collection::Guardians,
@@ -89,10 +90,10 @@ fn entity(
         "students" => Collection::Students,
         "enrollments" => Collection::Enrollments,
         // Only staff use generic attendance queries. Other profiles have scoped lists.
-        "attendance-records" if kind == Kind::Staff => Collection::Marks,
-        "attendance-sheets" if kind == Kind::Staff => Collection::Sheets,
+        "attendance-records" if matches!(view, AttendanceView::Staff) => Collection::Marks,
+        "attendance-sheets" if matches!(view, AttendanceView::Staff) => Collection::Sheets,
         "attendance-records" if method == "POST" && action == "list" => {
-            return if kind == Kind::Teacher {
+            return if matches!(view, AttendanceView::Teacher) {
                 attendance::teacher_records(repo, session, input)
             } else {
                 family::records(repo, session, input)

@@ -39,7 +39,7 @@ impl<S: Store> Service<'_, S> {
         let target = &b["target"];
         let a = self
             .active(text(&target["accountId"])?)
-            .map_err(|_| Fault(409, "active_account_required"))?;
+            .map_err(|_| Fault(FailureKind::Conflict, "active_account_required"))?;
         let slot = sha(json!([target["teacherId"], target["schoolId"]]).to_string());
         let mut contacts = Vec::new();
         for i in identifiers(&a)?.iter().filter(|v| v["kind"] == "email") {
@@ -62,11 +62,11 @@ impl<S: Store> Service<'_, S> {
         let id = text(&issue["requestId"])?;
         if let Some(q) = self.store.get("quick", id)? {
             if q["target"] != *target || q["identifierId"] != issue["identifierId"] {
-                return Err(Fault(409, "request_conflict"));
+                return Err(Fault(FailureKind::Conflict, "request_conflict"));
             }
             return Ok(Output::body(json!({"status":q["status"]})));
         }
-        let unavailable = Fault(409, "delivery_unavailable");
+        let unavailable = Fault(FailureKind::Conflict, "delivery_unavailable");
         let i = identifiers(&a)?
             .iter()
             .find(|v| v["kind"] == "email" && v["id"] == issue["identifierId"])
@@ -74,7 +74,7 @@ impl<S: Store> Service<'_, S> {
         let expiry = b["expiries"]
             .get(text(&issue["expiry"])?)
             .ok_or(unavailable)?;
-        let code = crypto::authenticator_secret()?[..8].to_string();
+        let code = crypto::authenticator_secret(self.config.crypto)?[..8].to_string();
         let digest = self.config.digest(&format!("teacher:{code}"));
         if self.store.get("quick_digest", &digest)?.is_some() {
             return Err(STORAGE);
@@ -190,13 +190,13 @@ impl<S: Store> Service<'_, S> {
                 let key = sha(json!([b["operator"], q["requestId"]]).to_string());
                 let e = if let Some(row) = self.store.get("revoke", &key)? {
                     if row["input"] != *b {
-                        return Err(Fault(409, "account_command_conflict"));
+                        return Err(Fault(FailureKind::Conflict, "account_command_conflict"));
                     }
                     row["event"].clone()
                 } else {
                     let mut a = self.account(id)?;
                     self.invalidate(&mut a, "administrator_revoked")?;
-                    let e = json!({"id":token()?,"actorId":b["operator"],"resourceId":id,"reason":q["reason"],"createdAt":iso(self.now)?});
+                    let e = json!({"id":token(self.config.crypto)?,"actorId":b["operator"],"resourceId":id,"reason":q["reason"],"createdAt":iso(self.now)?});
                     self.save("revoke", &key, &json!({"input":b,"event":e}), 0)?;
                     self.save("outbox", text(&e["id"])?, &e, 0)?;
                     e
@@ -223,7 +223,7 @@ impl<S: Store> Service<'_, S> {
                 Ok(Output::success())
             }
             "claim-review" | "claim-prepare" | "claim-finish" | "claim-id" => self.claim(c),
-            _ => Err(Fault(404, "not_found")),
+            _ => Err(Fault(FailureKind::Missing, "not_found")),
         }
     }
 }
