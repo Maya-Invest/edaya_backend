@@ -172,6 +172,7 @@ impl DurableObject for School {
             operation
                 .after_commit(email, async |effect| {
                     match effect {
+                        Effect::WakeImport => self.state.storage().set_alarm(1_i64).await?,
                         Effect::Signal => {
                             dispatch::after_commit(&self.env, &self.state, Some(&school)).await
                         }
@@ -240,7 +241,7 @@ impl DurableObject for School {
                         .await?;
                         return Ok(result.status_code() != 200);
                     }
-                    Imports => return imports::advance(state, env, &id).await,
+                    Imports => imports::advance(state, env, &id).await?,
                     Billing => return notify_billing(state, env, &id).await,
                     Documents => return documents::advance(env, state, &id).await,
                     ReclaimImports => imports::cleanup(state, env, &id).await?,

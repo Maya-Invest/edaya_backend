@@ -28,6 +28,16 @@ For registration alone, omit the class and enrollment date. For an enrollment or
 5. Poll status while the batch is `running`. The worker rechecks permissions, dependencies, capacity and reviewed data. Each row commits independently except for complete guardian relationship replacements, which commit as a group. Cancellation leaves committed changes in place.
 6. Inspect counts even after `completed`. Correct blocked rows or use retry to revalidate after resolving an external problem. Retry is unavailable while the batch is running. Review and confirm the new preview to run pending work. Previously committed rows with matching input digests retain their results.
 
+### Background execution
+
+Confirmation arms a recovery alarm before the transaction. A successful commit schedules an immediate school alarm again, before notification work. This covers a slow confirmation that outlives the first alarm. Clients can poll status without repeating confirmation.
+
+Each school alarm processes up to 100 import steps. The worker checks a 100 ms elapsed-time budget between transactions, so a slow step or an indivisible group can finish before yielding. The step cap still applies if the clock does not advance. Productive turns that reach either limit request another alarm after 20 ms. A rollback without a recorded outcome retains the one-second retry delay. An idle import requests no alarm.
+
+While any batch is running, dashboard and directory queries that need a fresh analytics snapshot read directly at the school. The school checks the caller's policy and permissions against committed data. Existing leases still require invalidation before a conflicting change can commit. After the last batch stops, normal analytics subscriptions resume from the last installed version.
+
+An analytics query can also fall back once to the school if dispatch to the analytics object fails. The original identity, actor and selectors travel with that request. An explicit denial is final. Commands never use this fallback.
+
 ## Local verification
 
 Run the workflow, file format and SQL cost checks from the repository root.
@@ -41,6 +51,22 @@ cargo test --locked -p edaya-tests --test query_cost imports::
 The [query cost test](../testing/backend/tests/query_cost/imports.rs) compares two reads of the same 256-row file with 255 rows completed. In a local run, loading every row took 1,290 SQLite VM instructions. Selecting the same next row through the pending index took 50. These counts measure SQL work for row selection alone. The worker still checks permissions and reviewed data before saving a result.
 
 Two partial indexes cover pending rows by type and pending placements by class. Applying the school schema builds them once on existing databases. A capacity conflict still triggers a full cohort review to block competing placements together.
+
+### Local Worker benchmark
+
+Run `cargo xtask benchmark --imports` to build the release fixture Worker and import 1,000, 5,000 and 10,000 synthetic students over HTTP. Each size uses a fresh demo school on port 14982. Two CSV files split the rows 60/40. Each batch includes 48 placements across four existing classes. Other students are registered without a class. The benchmark checks final outcomes, unique target IDs, enrollment counts and the change in the school's student count.
+
+Results go to `.local/bench/imports.json`. Compare `serverConfirmToCompleteMs` (the batch timestamps at confirmation and completion) with `observedAfterConfirmMs` (from the confirmation response to the first completed status read, polling every three seconds). These intervals overlap. `totalMs` covers batch creation through the final detail read, including upload, validation, confirmation and polling. Worker startup, authentication, user review and spreadsheet corrections are excluded.
+
+Two consecutive runs on macOS arm64 without concurrent builds gave these ranges. Use them as a local reference only. With compilation running concurrently, the 5,000-student batch took 31.62 seconds on the server.
+
+| Students | Server confirmation to completion | Completion observed after confirmation response | Creation through final detail |
+| ---: | ---: | ---: | ---: |
+| 1,000 | 1.41–1.48 s | 3.02–3.04 s | 3.79–3.99 s |
+| 5,000 | 7.31–7.37 s | 9.92–9.99 s | 12.74–12.86 s |
+| 10,000 | 18.79–19.73 s | 20.89–20.95 s | 26.59–26.80 s |
+
+### Native SQLite benchmark
 
 The opt-in release benchmark registers 100, 1,000, 5,000 and 10,000 students in separate in-memory SQLite databases. It measures submission of parsed rows, validation and confirmation, and worker execution through completion. It verifies both the final counters and stored records. Timings exclude file parsing, class placement, network calls and Worker scheduling.
 

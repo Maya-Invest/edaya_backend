@@ -67,10 +67,30 @@ thread_local! {static CACHE: RefCell<Directory>=const { RefCell::new(Directory::
 pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response> {
     let id = request.school.as_str().to_owned();
     if let Some(target) = direct(&request) {
-        return partition::send(
+        let analytics_read = matches!(target, Key::SchoolAnalytics(_)) && request.operation().query;
+        let result = partition::send(
             env,
             target,
-            Command::Execute(serde_json::to_value(request)?),
+            Command::Execute(serde_json::to_value(&request)?),
+        )
+        .await;
+        if !analytics_read {
+            return result;
+        }
+        // A failed analytics dispatch can also race a snapshot refresh before
+        // confirmation. Fall back once on transport failure or an explicit
+        // redirect. Preserve every domain response, including access denials.
+        match result {
+            Ok(response) if response.status_code() != 421 => return Ok(response),
+            Err(_) => worker::console_warn!("Analytics dispatch failed, reading from School"),
+            Ok(_) => {}
+        }
+        // Internal redirect only. Reuse the original principal and selectors,
+        // never a cached policy or grant from the analytics object.
+        return internal(
+            env.durable_object("SCHOOLS")?
+                .get_by_name(&Key::School(id).name())?,
+            serde_json::to_string(&request)?,
         )
         .await;
     }
@@ -165,7 +185,11 @@ pub(super) async fn execute(
     }
     let policy = access::get(state, env, Key::Platform, "policy").await?;
     req.policy = Some(serde_json::from_value(policy.payload)?);
-    let reference = access::get(state, env, Key::School(school.to_owned()), "school").await?;
+    let Some(reference) =
+        access::get_or_primary(state, env, Key::School(school.to_owned()), "school").await?
+    else {
+        return Ok(Response::empty()?.with_status(421));
+    };
     let notifications = matches!(target, Key::SchoolNotifications(_));
     let school_id = req.school.clone();
     let at = now();
@@ -207,7 +231,16 @@ pub(super) async fn execute(
     let guard = Driver(state.storage().sql());
     let result = edaya_sqlite_do::transaction(state, move |db| {
         access::check(&db, &policy.ticket)?;
-        access::check(&db, &reference.ticket)?;
+        // The lease can be invalidated between lookup and this transaction.
+        // Never use a revoked snapshot or replay a command.
+        match access::check(&db, &reference.ticket) {
+            Err(Error::Forbidden)
+                if matches!(target, Key::SchoolAnalytics(_)) && req.operation().query =>
+            {
+                return Ok(None);
+            }
+            other => other?,
+        }
         let key = selector(&req);
         if let Key::SchoolYear(_, year) = &target
             && key != Selector::Default
@@ -237,10 +270,8 @@ pub(super) async fn execute(
     if matches!(result, Ok(None)) {
         return Ok(Response::empty()?.with_status(421));
     }
-    if write && result.is_ok() {
-        if !published(state, env).await? {
-            return reply(Err(Error::Storage));
-        }
+    if write && result.is_ok() && !published(state, env).await? {
+        return reply(Err(Error::Storage));
     }
     if notifications && write && result.is_ok() {
         dispatch::after_commit(env, state, Some(&school_id)).await;

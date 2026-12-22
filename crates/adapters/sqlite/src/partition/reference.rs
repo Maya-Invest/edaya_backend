@@ -229,6 +229,39 @@ impl<D: Sql> Partition<'_, D> {
             &[&target.name()],
         )
     }
+    /// A running import can invalidate analytics faster than a snapshot crosses
+    /// the network. Decide whether to read at the school and register any
+    /// new subscription in the same source transaction.
+    pub fn subscribe_school(
+        &self,
+        dest: &Key,
+        initial: bool,
+        since: &Value,
+        at: i64,
+    ) -> Result<Option<Lease>> {
+        let Key::School(id) = self.key else {
+            return Err(Error::Forbidden);
+        };
+        self.key.check_peer(dest)?;
+        if dest.school() != Some(id.as_str()) {
+            return Err(Error::Forbidden);
+        }
+        if matches!(dest, Key::SchoolAnalytics(_))
+            && !self
+                .db
+                .documents(
+                    "SELECT '1' AS doc FROM import_batches WHERE doc->>'$.state'='running' LIMIT 1",
+                    &[],
+                )?
+                .is_empty()
+        {
+            return Ok(None);
+        }
+        let payload = self.snapshot_since(dest, initial, since)?;
+        let ticket = self.subscribe(dest, "school", id, at)?;
+        Ok(Some(Lease { ticket, payload }))
+    }
+
     pub fn snapshot_since(&self, dest: &Key, initial: bool, since: &Value) -> Result<Value> {
         self.key.check_peer(dest)?;
         if let Key::Conversation(school, _) = dest {

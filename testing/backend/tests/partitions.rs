@@ -430,6 +430,91 @@ fn analytics_refresh_tracks_delivery_updates_and_removals_without_resetting_disp
 }
 
 #[test]
+fn analytics_reads_at_the_school_only_while_an_import_is_running() {
+    use edaya_sqlite::{
+        InitialSchool, Sql,
+        partition::{SCHOOL_PROJECTIONS, WATCH},
+    };
+    let school = Key::School("eden".into());
+    let target = Key::SchoolAnalytics("eden".into());
+    let db = db(&school);
+    db.execute_batch(SCHOOL_PROJECTIONS).unwrap();
+    db.execute_batch(WATCH).unwrap();
+    let sql = Native(&db);
+    let fixtures: Vec<InitialSchool> =
+        serde_json::from_str(include_str!("../fixtures/schools.json")).unwrap();
+    fixtures[0].initialize(&sql).unwrap();
+    let source = Partition::open(&sql, &school).unwrap();
+    let before = source
+        .subscribe_school(&target, true, &json!(null), 100)
+        .unwrap()
+        .unwrap();
+    let versions = &before.payload["versions"];
+    sql.execute(
+        "INSERT INTO import_batches(id,doc) VALUES('a',json_object('state','running'))",
+        &[],
+    )
+    .unwrap();
+    source.imported().unwrap();
+    // The first commit still has to invalidate outstanding readers.
+    let dirty = source.changes(101).unwrap();
+    assert_eq!(dirty, [before.ticket]);
+    source.forget(&dirty[0]).unwrap();
+    for initial in [true, false] {
+        assert!(
+            source
+                .subscribe_school(&target, initial, versions, 102)
+                .unwrap()
+                .is_none()
+        );
+    }
+    assert!(
+        source
+            .subscribe_school(&Key::SchoolAnalytics("other".into()), false, versions, 102)
+            .is_err()
+    );
+    assert!(
+        source
+            .subscribe_school(
+                &Key::SchoolYear("eden".into(), "y1".into()),
+                true,
+                &json!(null),
+                103
+            )
+            .unwrap()
+            .is_some()
+    );
+    sql.execute(
+        "UPDATE students SET doc=json_set(doc,'$.lastName','Imported') WHERE id='s1'",
+        &[],
+    )
+    .unwrap();
+    source.imported().unwrap();
+    assert!(
+        source
+            .changes(104)
+            .unwrap()
+            .iter()
+            .all(|ticket| ticket.target != target)
+    );
+    sql.execute(
+        "UPDATE import_batches SET doc=json_object('state','completed')",
+        &[],
+    )
+    .unwrap();
+    let after = source
+        .subscribe_school(&target, false, versions, 105)
+        .unwrap()
+        .unwrap();
+    assert!(
+        after.payload["tables"]["students"]
+            .to_string()
+            .contains("Imported")
+    );
+    assert_eq!(after.ticket.target, target);
+}
+
+#[test]
 fn annual_roster_uses_the_grant_and_placement_visible_at_the_same_revision() {
     use edaya_school::domain::SchoolId;
     use edaya_sqlite::{InitialSchool, Sql, Store, partition::WATCH};

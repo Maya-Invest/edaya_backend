@@ -29,6 +29,7 @@ pub struct Operation {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
+    WakeImport,
     Signal,
     CheckProjection,
     PublishMembership,
@@ -87,6 +88,12 @@ impl Operation {
         enabled: bool,
         mut emit: impl AsyncFnMut(Effect) -> std::result::Result<(), E>,
     ) -> std::result::Result<(), E> {
+        // The recovery alarm can run while confirmation is still committing.
+        // Rearm before notification work. Internal upload authorization uses
+        // the same action but starts no work.
+        if self.action == Action::Import && self.public && !self.query {
+            emit(Effect::WakeImport).await?;
+        }
         if self.dispatch(enabled) {
             emit(Effect::Signal).await?;
         }

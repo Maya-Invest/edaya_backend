@@ -25,7 +25,10 @@ const observe = `
       this.analytics = env.SCHOOL_ANALYTICS
     }
     async fetch(request) {
-      await this.trace.fetch("https://local.invalid/" + name)
+      const trace = await this.trace.fetch("https://local.invalid/" + name)
+      if (name === 'SchoolAnalytics' && trace.status === 503) {
+        throw Error('Simulated analytics dispatch failure')
+      }
       if (name === 'School' && !this.interrupted && new URL(request.url).pathname === '/partition') {
         const {request:command} = await request.clone().json()
         if (command.subscribe?.target.schoolAnalytics) {
@@ -50,6 +53,7 @@ const observe = `
   }
   export const Platform = count('Platform')
   export const School = count('School')
+  export const SchoolAnalytics = count('SchoolAnalytics')
   export const SchoolYear = count('SchoolYear')
 `
 const bindings = {
@@ -111,8 +115,11 @@ try {
     startsAt:'2027-08-10T09:00:00.000Z',endsAt:'2027-08-10T10:00:00.000Z'})
   bindings.EDAYA_FIXTURES=JSON.stringify([fixture]).replaceAll('"owner"',JSON.stringify(user.id)).replaceAll('"t-account"',JSON.stringify(teacher.id))
   const calls=[]
+  let failAnalytics=false
   await mf.setOptions(options({OBSERVE: req=>{
-    calls.push(new URL(req.url).pathname.slice(1))
+    const name=new URL(req.url).pathname.slice(1)
+    calls.push(name)
+    if (failAnalytics && name==='SchoolAnalytics') return new Response(null,{status:503})
     return new Response(null,{status:204})
   }}))
   const send=async (path,body,extra={})=>{
@@ -142,6 +149,12 @@ try {
   const shell=await ok(staffShell,{schoolId:'eden'})
   assert.ok(calls.includes('invalidated'), 'the first staff snapshot must be invalidated before delivery')
   assert.deepEqual(await ok(staffShell,{schoolId:'eden'}),shell)
+  calls.length=0
+  failAnalytics=true
+  assert.deepEqual(await ok(staffShell,{schoolId:'eden'}),shell)
+  assert.deepEqual(calls.filter(x=>['SchoolAnalytics','School'].includes(x)),['SchoolAnalytics','School'])
+  assert.equal((await send(staffShell,{schoolId:'eden'},{'X-Actor-Id':'missing'})).status,403)
+  failAnalytics=false
   assert.equal((await send(roster,a,{'X-Academic-Year-Id':'y2'})).status,403)
   assert.equal((await send(roster,a,{'X-School-Id':'unrelated'})).status,403)
   const times={startsAt:'2027-08-12T09:00:00.000Z',endsAt:'2027-08-12T10:00:00.000Z'}

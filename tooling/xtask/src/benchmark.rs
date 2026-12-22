@@ -1,6 +1,7 @@
 //! API benchmarks against an isolated Worker or a read-only staging fixture.
 use super::*;
 use std::io::Read;
+mod imports;
 
 const SCHOOL: &str = "sch-edaya-ci-cocody";
 const ROLES: [(&str, &str, &str); 3] = [
@@ -311,6 +312,7 @@ fn profile_objects(label: &str, students: Option<u64>) -> Result<()> {
 
 pub fn run_bench(args: &[&str]) -> Result<()> {
     let staging = match args {
+        ["--imports"] => return imports::run(),
         ["--do-profile"] => return profile_objects("do-profile", None),
         ["--do-storage", n, y] => {
             let students: u64 = n.parse()?;
@@ -324,7 +326,9 @@ pub fn run_bench(args: &[&str]) -> Result<()> {
         ["--staging"] => true,
         ["--reuse-build"] | [] => false,
         _ => {
-            bail!("Expected --staging, --do-profile, --do-storage STUDENTS YEARS or --reuse-build")
+            bail!(
+                "Expected --staging, --do-profile, --do-storage STUDENTS YEARS, --imports or --reuse-build"
+            )
         }
     };
     let n = if staging {
