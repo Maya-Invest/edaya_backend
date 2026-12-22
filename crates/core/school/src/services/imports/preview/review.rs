@@ -6,26 +6,17 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
     let latest: HashMap<_, _> = files.iter().map(|f| (&f.file_id, &f.id)).collect();
     let mut rows = repo.import_rows(&b.id)?;
     rows.retain(|r| latest.get(&r.source.file_id) == Some(&&r.source.revision_id));
+    // Kinds can share a dependency rank. Keep each kind together for duplicate
+    // checks even if rows from two files have interleaved row IDs.
     rows.sort_by(|x, y| {
         x.kind
             .template()
             .rank
             .cmp(&y.kind.template().rank)
-            .then(x.id.cmp(&y.id))
+            .then_with(|| x.kind.name().cmp(y.kind.name()))
+            .then_with(|| x.id.cmp(&y.id))
     });
-    let mut supplied = HashMap::new();
-    let human_key = |r: &Row| {
-        (
-            r.kind,
-            scalar(&r.values["identifier"]).trim().to_uppercase(),
-        )
-    };
-    for r in rows
-        .iter()
-        .filter(|r| r.kind.human() && !blank(&r.values["identifier"]))
-    {
-        *supplied.entry(human_key(r)).or_insert(0) += 1;
-    }
+    let human_key = |r: &Row| identifier_key(&scalar(&r.values["identifier"]));
     let mut start = 0;
     while start < rows.len() {
         let k = rows[start].kind;
@@ -35,6 +26,16 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
             .map(|r| r.source_key.as_str())
             .collect();
         let identities = repo.import_identities(k, &sources)?;
+        let mut supplied = HashMap::new();
+        let mut source_counts = HashMap::new();
+        for r in &rows[start..end] {
+            if k.human() && !blank(&r.values["identifier"]) {
+                *supplied.entry(human_key(r)).or_insert(0) += 1;
+            }
+            if r.source_key.starts_with("source:") {
+                *source_counts.entry(r.source_key.clone()).or_insert(0) += 1;
+            }
+        }
         let mut prepared = Vec::new();
         for r in &mut rows[start..end] {
             r.current = None;
@@ -44,9 +45,17 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
             r.dependencies.clear();
             r.resolved_references = Some(Links::new());
             r.issues.retain(|i| i.code == "IMPORT_COLUMN_UNSUPPORTED");
-            if supplied.get(&human_key(r)).is_some_and(|n| *n > 1) {
-                r.issues
-                    .push(Issue::error("IMPORT_DUPLICATE_TARGET").at("identifier"))
+            if !r.outcome.done() {
+                if k.human() && supplied.get(&human_key(r)).is_some_and(|n| *n > 1) {
+                    r.issues.push(
+                        Issue::error("IMPORT_DUPLICATE_TARGET").at(r.column_for("identifier")),
+                    );
+                }
+                if source_counts.get(&r.source_key).is_some_and(|n| *n > 1) {
+                    r.issues.push(
+                        Issue::error("IMPORT_DUPLICATE_TARGET").at(r.column_for("source_id")),
+                    );
+                }
             }
             match resolve_mode(&r.values["on_existing"], b.default_on_existing) {
                 Ok(mode) => r.effective_mode = mode,
@@ -82,44 +91,7 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
             }
         }
         if k.named() {
-            for i in start..end {
-                let row = &rows[i];
-                if row.current.is_some()
-                    || row.target_decision.as_deref() == Some("create")
-                    || row.outcome != Outcome::Pending
-                {
-                    continue;
-                }
-                let Some(v) = &row.proposed else { continue };
-                let scope = |w: &Value| match k {
-                    Subjects => w["gradeLevelId"] == v["gradeLevelId"],
-                    Chapters => w["subjectId"] == v["subjectId"],
-                    _ => true,
-                };
-                let mut ids = BTreeSet::new();
-                let mut staged = false;
-                for field in ["name", "shortName"] {
-                    let s = normalized_key(field, &v[field]);
-                    for id in facts.matching(k.name(), field, &s)? {
-                        if id != row.target_id && scope(&facts.records[k.name()][&id]) {
-                            ids.insert(id);
-                        }
-                    }
-                    staged |= rows[start..end].iter().any(|other| {
-                        other.target_id != row.target_id
-                            && other.proposed.as_ref().is_some_and(|data| {
-                                scope(data) && normalized_key(field, &data[field]) == s
-                            })
-                    });
-                }
-                if staged || !ids.is_empty() {
-                    rows[i].block(
-                        Issue::error("IMPORT_TARGET_DECISION_REQUIRED")
-                            .at("target")
-                            .choices(ids.into_iter().collect()),
-                    )
-                }
-            }
+            review_names(&mut facts, k, &mut rows[start..end])?;
         }
         let mut seen = HashMap::new();
         let mut dup = HashSet::new();
@@ -127,7 +99,8 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
             let Some(data) = &r.proposed else { continue };
             let fields = k.business_key();
             let mut keys = vec![format!("target:{}", r.target_id)];
-            if !fields.is_empty() {
+            // Distinct people without an optional identifier do not share a business key.
+            if !fields.is_empty() && (!k.human() || !blank(&data["identifier"])) {
                 keys.push(format!(
                     "business:{}",
                     fields
@@ -169,6 +142,14 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
         }
         start = end;
     }
+    // Retain the existing order of rows in stored preview digests.
+    rows.sort_by(|x, y| {
+        x.kind
+            .template()
+            .rank
+            .cmp(&y.kind.template().rank)
+            .then_with(|| x.id.cmp(&y.id))
+    });
     capacity(&mut facts, &mut rows)?;
     collections(&mut facts, &mut rows)?;
     let mut blocked = HashSet::new();
@@ -182,6 +163,63 @@ pub(super) fn review<R: Imports>(repo: &R, a: &Actor, b: &Batch, at: Instant) ->
         }
     }
     Ok(rows)
+}
+
+fn name_scope(kind: ImportKind, v: &Value) -> &str {
+    match kind {
+        Subjects => text(&v["gradeLevelId"]),
+        Chapters => text(&v["subjectId"]),
+        _ => "",
+    }
+}
+
+fn review_names(facts: &mut Facts<impl Imports>, k: ImportKind, rows: &mut [Row]) -> Result<()> {
+    // Compare staged labels in the same parent scope without scanning every
+    // other proposal for each row. Only persisted records are update targets.
+    let mut staged = HashMap::<_, HashSet<&str>>::new();
+    for row in rows.iter() {
+        let Some(v) = &row.proposed else { continue };
+        for field in ["name", "shortName"].into_iter().filter(|f| !blank(&v[*f])) {
+            let key = (name_scope(k, v), field, normalized_key(field, &v[field]));
+            staged.entry(key).or_default().insert(&row.target_id);
+        }
+    }
+    let mut blocked = vec![];
+    for (i, row) in rows.iter().enumerate() {
+        if row.current.is_some()
+            || row.target_decision.as_deref() == Some("create")
+            || row.outcome != Outcome::Pending
+        {
+            continue;
+        }
+        let Some(v) = &row.proposed else { continue };
+        let scope = name_scope(k, v);
+        let mut ids = BTreeSet::new();
+        let mut conflict = false;
+        for field in ["name", "shortName"].into_iter().filter(|f| !blank(&v[*f])) {
+            let s = normalized_key(field, &v[field]);
+            for id in facts.matching(k.name(), field, &s)? {
+                if id != row.target_id && scope == name_scope(k, &facts.records[k.name()][&id]) {
+                    ids.insert(id);
+                }
+            }
+            conflict |= staged
+                .get(&(scope, field, s))
+                .is_some_and(|targets| targets.len() > 1);
+        }
+        if conflict || !ids.is_empty() {
+            blocked.push((
+                i,
+                Issue::error("IMPORT_TARGET_DECISION_REQUIRED")
+                    .at("target")
+                    .choices(ids.into_iter().collect()),
+            ));
+        }
+    }
+    for (i, issue) in blocked {
+        rows[i].block(issue);
+    }
+    Ok(())
 }
 pub(in crate::services::imports) fn capacity(
     facts: &mut Facts<impl Imports>,

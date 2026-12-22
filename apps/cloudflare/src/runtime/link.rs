@@ -243,3 +243,35 @@ pub(super) async fn deliver(env: &Env, tenant: SchoolId, id: String) -> Result<&
     )
     .await
 }
+
+// The caller must only supply a contact from a completed verification challenge.
+pub(super) async fn eligible(env: &Env, contact: Value) -> Remote<Vec<SessionInvite>> {
+    use flow::Invitations;
+    let p = Principal {
+        subject: domain::SubjectId::new("profile-eligibility").map_err(|_| error())?,
+        assurance: domain::Assurance::Verified,
+        teacher_scope: None,
+    };
+    let host = Lookup {
+        env,
+        p: &p,
+        secret: Default::default(),
+    };
+    let i: Identifier = serde_json::from_value(
+        serde_json::json!({"kind":contact["kind"],"value":contact["value"]}),
+    )?;
+    let key =
+        edaya_school::services::onboarding::link::contact_key(&host.vault()?, i.kind, &i.value)?;
+    let inbox = Inbox {
+        id: None,
+        addresses: vec![i],
+        actor: None,
+        selected: None,
+        kind: None,
+    };
+    let mut found = vec![];
+    for school in host.locate(vec![key], None).await? {
+        found.extend(host.list(school, &inbox).await?);
+    }
+    Ok(found)
+}

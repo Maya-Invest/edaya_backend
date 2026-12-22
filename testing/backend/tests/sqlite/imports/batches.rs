@@ -71,6 +71,147 @@ fn late_chunk_failure_rolls_back_sources_revisions_and_progress() {
 }
 
 #[edaya_foundation::scenario]
+fn restoring_a_previous_file_creates_a_new_revision_and_invalidates_the_preview() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    let original = json!([{"row":2,"cells":[null,"a","S1","Ana","A"]}]);
+    let first = submit(&mut db, &id, original.clone(), "A", None).unwrap();
+    let changed = json!([{"row":2,"cells":[null,"a","S1","Anna","A"]}]);
+    let second = submit(&mut db, &id, changed, "B", Some(&first)).unwrap();
+    let stale = preview(&mut db, &id);
+    let restored = submit(&mut db, &id, original.clone(), "A", Some(&second)).unwrap();
+    assert_eq!(restored["revision"], 3);
+    assert_eq!(restored["fileId"], first["fileId"]);
+    assert_ne!(restored["id"], first["id"]);
+    assert!(matches!(
+        confirm(&mut db, &stale),
+        Err(Error::Conflict("IMPORT_PREVIEW_STALE", _))
+    ));
+    let checked = preview(&mut db, &id);
+    let active: Vec<_> = checked["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["outcome"] == "pending")
+        .collect();
+    assert_eq!(active.len(), 1);
+    assert_eq!(active[0]["source"]["revisionId"], restored["id"]);
+    assert_eq!(active[0]["values"]["first_name"], "Ana");
+    let status = post(&mut db, "imports/status", id.clone()).unwrap();
+    for target in [Some(&restored), None] {
+        let replay = submit(&mut db, &id, original.clone(), "A", target).unwrap();
+        assert_eq!(replay, restored);
+        assert_eq!(post(&mut db, "imports/status", id.clone()).unwrap(), status);
+    }
+    confirm(&mut db, &checked).unwrap();
+}
+
+#[edaya_foundation::scenario]
+fn batch_limit_counts_only_current_revisions_even_after_repeated_replacement() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    let row = |name: &str| json!([{"row":2,"cells":[null,"a","S1",name,"A"]}]);
+    let first = submit(&mut db, &id, row("Ana"), "A", None).unwrap();
+    let second = submit(&mut db, &id, row("Anna"), "B", Some(&first)).unwrap();
+    let third = submit(&mut db, &id, row("Anne"), "C", Some(&second)).unwrap();
+    // Only the latest of the three revisions contributes to the active count.
+    // The other file is never read as a full row in this boundary check.
+    submit(&mut db, &id, row("Other"), "other", None).unwrap();
+    db.execute_batch(
+        "WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<9997)
+         INSERT INTO import_rows(id,batch,doc)
+         SELECT 'extra:'||n, batch, json_object('source',json_object('revisionId',id,'fileId',doc->>'$.fileId'))
+         FROM seq CROSS JOIN import_files WHERE doc->>'$.sha256'='other'",
+    ).unwrap();
+    submit(&mut db, &id, row("Last"), "last", None).unwrap();
+    assert!(matches!(
+        submit(&mut db, &id, row("Extra"), "extra", None),
+        Err(Error::Conflict("IMPORT_BATCH_ROW_LIMIT", _))
+    ));
+    let two = json!([
+        {"row":2,"cells":[null,"a","S1","Anne","A"]},
+        {"row":3,"cells":[null,"b","S2","Bea","B"]},
+    ]);
+    assert!(matches!(
+        submit(&mut db, &id, two, "too-many", Some(&third)),
+        Err(Error::Conflict("IMPORT_BATCH_ROW_LIMIT", _))
+    ));
+    let replaced = submit(&mut db, &id, row("Ann"), "D", Some(&third)).unwrap();
+    assert_eq!(replaced["revision"], 4);
+}
+
+#[edaya_foundation::scenario]
+fn running_batches_reject_retry_without_interrupting_execution() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "students",
+        &["identifier", "first_name", "last_name"],
+        json!([["T100", "Ana", "A"], ["T200", "Jim", "J"]]),
+    );
+    let checked = preview(&mut db, &id);
+    let running = confirm(&mut db, &checked).unwrap();
+    assert!(step(&mut db).unwrap());
+    let before = post(&mut db, "imports/status", id.clone()).unwrap();
+    assert_eq!(before["counts"]["created"], 1);
+    assert_eq!(before["counts"]["pending"], 1);
+    for route in ["imports/retry", "imports/validate"] {
+        assert!(matches!(
+            post(&mut db, route, id.clone()),
+            Err(Error::Conflict("IMPORT_BATCH_RUNNING", _))
+        ));
+        assert_eq!(post(&mut db, "imports/status", id.clone()).unwrap(), before);
+    }
+    assert_eq!(confirm(&mut db, &checked).unwrap(), running);
+    assert!(step(&mut db).unwrap());
+    assert!(step(&mut db).unwrap());
+    let done = post(&mut db, "imports/status", id.clone()).unwrap();
+    assert_eq!(done["counts"]["created"], 2);
+    assert_eq!(done["batch"]["state"], "completed");
+    // A late stop must not relabel a batch the worker already finished.
+    assert_eq!(post(&mut db, "imports/cancel", id).unwrap(), done["batch"]);
+}
+
+#[edaya_foundation::scenario]
+fn cancelled_work_does_not_restart_until_a_new_preview_is_confirmed() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "students",
+        &["identifier", "first_name", "last_name"],
+        json!([["T100", "Ana", "A"], ["T200", "Jim", "J"]]),
+    );
+    let checked = preview(&mut db, &id);
+    let running = confirm(&mut db, &checked).unwrap();
+    assert!(step(&mut db).unwrap());
+    let stopped = post(&mut db, "imports/cancel", id.clone()).unwrap();
+    assert_eq!(stopped["state"], "cancelled");
+    assert!(stopped["workId"].is_null());
+    assert_eq!(
+        post(&mut db, "imports/cancel", id.clone()).unwrap(),
+        stopped
+    );
+    assert_eq!(confirm(&mut db, &checked).unwrap(), stopped);
+    assert!(!step(&mut db).unwrap());
+    let retry = post(&mut db, "imports/retry", id.clone()).unwrap();
+    assert_eq!(retry["counts"]["created"], 1);
+    assert_eq!(retry["counts"]["pending"], 1);
+    assert!(retry["batch"]["workId"].is_null());
+    assert!(!step(&mut db).unwrap());
+    let resumed = confirm(&mut db, &retry).unwrap();
+    assert_ne!(resumed["workId"], running["workId"]);
+    assert!(step(&mut db).unwrap());
+    assert!(step(&mut db).unwrap());
+    let done = post(&mut db, "imports/status", id).unwrap();
+    assert_eq!(done["counts"]["created"], 2);
+    assert_eq!(done["batch"]["state"], "completed");
+}
+
+#[edaya_foundation::scenario]
 fn corrections_keep_row_ids_and_retire_only_the_replaced_file() {
     let mut db = curriculum_school();
     let id = create(&mut db);

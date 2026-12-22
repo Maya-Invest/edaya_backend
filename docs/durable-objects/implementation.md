@@ -54,7 +54,15 @@ Suppressed deliveries publish their status immediately. There will be no provide
 
 ## W8 · Conversations
 
-The opening actor, school, command and request ID determine the thread address. Retrying the same command finds the same receipt. The thread owns participants, version, notes and read positions. It rechecks current school access for each command. The school projection supplies the inbox index to SchoolNotifications. The Worker test races two replies at the same version, checks one conflict and verifies that removing the last applicable teaching assignment removes thread access.
+The opening actor, school, command and request ID determine the thread address. The [Conversation owner](../../apps/cloudflare/src/runtime/conversation.rs) stores the participants, version, notes, read positions, command receipts, audit and durable projection events. A new database can recover only its own conversation, notes and read positions from the school inbox. No school roster, permission tables or school-wide reference subscriptions are needed.
+
+SchoolNotifications checks live Platform and School leases and the current session. It resolves participants and permissions against its shared inbox. Each action registers a separate, durable pending ticket bound to the thread and a digest of the request. The private response includes the typed operation, verified actor and relationship facts. Conversation checks the binding, expiry and its local participants, then applies the same domain action rules, version check and idempotency receipt as the native service.
+
+An upstream invalidation closes the lease before taking a watermark of pending actions. SchoolNotifications waits for those actions to finish or expire before acknowledging. A ticket lasts at most 15 seconds, capped by both upstream leases. The thread reserves the last 10 seconds for clock skew. It releases the ticket after its local transaction and before flushing to School, since updating the inbox can itself invalidate the lease.
+
+School resolves notification recipients when it applies a newly inserted note in the deduplicated projection transaction. Retrying delivery cannot enqueue the same notice twice. The Worker test covers conflicting start retries, simultaneous replies, monotonic read positions, assignment removal and suspension.
+
+The reduced schema applies to fresh databases. Existing development databases created by the previous build may retain obsolete tables. This preproduction change does not drop tables or delete existing data.
 
 ## W9 · Analytics and projection delivery
 

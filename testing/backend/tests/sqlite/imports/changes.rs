@@ -217,3 +217,80 @@ fn invalid_cohort_rows_are_isolated_from_the_eligible_student() {
     assert_eq!(person(&db, "students", "VALID")["firstName"], "Ana");
     assert_eq!(db.query_row("SELECT count(*) FROM students WHERE doc->>'$.identifier' IN ('A1','B2','C3','D4','DUP','dup')",[],|r|r.get::<_,i64>(0)).unwrap(),0);
 }
+
+#[edaya_foundation::scenario]
+fn same_rank_import_kinds_do_not_split_duplicate_name_checks() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "academic_disciplines",
+        &["name", "short_name"],
+        json!([
+            ["Arts", "Art"],
+            [" ARTS ", "Painting"],
+            ["Music", ""],
+            ["History", null]
+        ]),
+    );
+    upload(
+        &mut db,
+        &id,
+        "placement_statuses",
+        &["name", "short_name"],
+        json!([["Arts", "Art"]]),
+    );
+    // Exercise an exact ordering instead of relying on random server IDs.
+    db.execute_batch(
+        "UPDATE import_rows SET id=CASE doc->>'$.type'
+        WHEN 'placement_statuses' THEN '2a' ELSE CAST(doc->>'$.source.row' AS TEXT) END;
+        UPDATE import_rows SET doc=json_set(doc,'$.id',id,'$.values.row_id',id);",
+    )
+    .unwrap();
+    let d = preview(&mut db, &id);
+    assert_eq!(d["counts"], json!({"blocked":2,"pending":3}), "{d}");
+    for row in d["rows"].as_array().unwrap() {
+        if matches!(row["id"].as_str(), Some("2" | "3")) {
+            assert_eq!(row["issues"][0]["code"], "IMPORT_TARGET_DECISION_REQUIRED");
+        } else {
+            assert_eq!(row["outcome"], "pending");
+        }
+    }
+}
+
+#[edaya_foundation::scenario]
+fn normalized_identifier_looks_up_the_same_student_and_blank_overwrite_preserves_it() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "students",
+        &["identifier", "first_name", "last_name"],
+        json!([["A1", "Aya", "Test"]]),
+    );
+    assert_eq!(apply_batch(&mut db, &id, 1)["created"], 1);
+    let target = person(&db, "students", "A1")["id"].clone();
+    let edit = create(&mut db);
+    upload(
+        &mut db,
+        &edit,
+        "students",
+        &["identifier", "last_name"],
+        json!([["ａ１", "Kone"]]),
+    );
+    assert_eq!(apply_batch(&mut db, &edit, 1)["updated"], 1);
+    let overwrite = create(&mut db);
+    upload(
+        &mut db,
+        &overwrite,
+        "students",
+        &["target_id", "identifier", "last_name", "on_existing"],
+        json!([[target, "", "Kouame", "O"]]),
+    );
+    assert_eq!(apply_batch(&mut db, &overwrite, 1)["updated"], 1);
+    let saved = person(&db, "students", "A1");
+    assert_eq!(saved["id"], target);
+    assert_eq!(saved["lastName"], "Kouame");
+}

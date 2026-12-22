@@ -10,6 +10,7 @@ use ring::{
 };
 pub mod bearer;
 pub mod invitation;
+pub mod social;
 pub struct Ring;
 struct SigningKey(EcdsaKeyPair);
 impl Crypto for Ring {

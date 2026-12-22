@@ -8,7 +8,7 @@ impl<R: Imports> Facts<'_, R> {
             return self
                 .get(k.name(), explicit)?
                 .map(Some)
-                .ok_or(Issue::error("IMPORT_TARGET_RESTRICTED_OR_MISSING"));
+                .ok_or(Issue::error("IMPORT_TARGET_RESTRICTED_OR_MISSING").at("target_id"));
         }
         if let Some(current) = self.get(k.name(), &r.target_id)? {
             return Ok(Some(current));
@@ -54,7 +54,8 @@ impl<R: Imports> Facts<'_, R> {
     ) -> Check<()> {
         let k = r.kind;
         auth::write(a, k)?;
-        let mut data = normalized(k, &r.values, at)?;
+        let mut data = normalize_cells(k, &r.values, at)
+            .map_err(|(e, field)| Issue::from(e).at(r.column_for(field)))?;
         r.input_digest = self.repo.fingerprint(&json!([
             k,
             data,
@@ -69,7 +70,8 @@ impl<R: Imports> Facts<'_, R> {
         {
             let age = (at.date_naive() - birth).num_days() as f64 / 365.2425;
             if !(3.0..=80.0).contains(&age) {
-                let mut issue = Issue::error("IMPORT_BIRTH_DATE_REVIEW").at("birth_date");
+                let mut issue =
+                    Issue::error("IMPORT_BIRTH_DATE_REVIEW").at(r.column_for("birthDate"));
                 issue.severity = "warning".into();
                 r.issues.push(issue)
             }
@@ -103,7 +105,9 @@ impl<R: Imports> Facts<'_, R> {
                 && normalized_key("identifier", &orig["identifier"])
                     != normalized_key("identifier", &data["identifier"])
             {
-                return Err(Issue::error("IMPORT_IDENTIFIER_IMMUTABLE"));
+                return Err(
+                    Issue::error("IMPORT_IDENTIFIER_IMMUTABLE").at(r.column_for("identifier"))
+                );
             }
             r.target_id = text(&orig["id"]).to_owned();
             current = Some(self.projected(k, &orig)?);
@@ -151,7 +155,8 @@ impl<R: Imports> Facts<'_, R> {
                         v["enrolledAt"] = json!(self.b.enrollment_effective_date)
                     }
                     if blank(&v["enrolledAt"]) {
-                        return Err(Issue::error("IMPORT_ENROLLMENT_DATE_REQUIRED"));
+                        return Err(Issue::error("IMPORT_ENROLLMENT_DATE_REQUIRED")
+                            .at(r.column_for("enrolledAt")));
                     }
                 }
                 if blank(&v["classGroupId"]) && !blank(&base["classGroupId"]) {
@@ -196,7 +201,9 @@ impl<R: Imports> Facts<'_, R> {
                     return Err(Issue::error("IMPORT_OFFERING_NOT_FOUND"));
                 }
                 if !v["isOffered"].is_boolean() {
-                    return Err(Issue::error("IMPORT_IS_OFFERED_REQUIRED"));
+                    return Err(
+                        Issue::error("IMPORT_IS_OFFERED_REQUIRED").at(r.column_for("isOffered"))
+                    );
                 }
             }
             Billing => {
@@ -223,7 +230,9 @@ impl<R: Imports> Facts<'_, R> {
                         return Err(Issue::error("IMPORT_INACTIVE_REFERENCE"));
                     }
                     if !blank(&v["priceOverride"]) && v["priceOverride"].as_u64().is_none() {
-                        return Err(Issue::error("IMPORT_AMOUNT_INVALID"));
+                        return Err(
+                            Issue::error("IMPORT_AMOUNT_INVALID").at(r.column_for("priceOverride"))
+                        );
                     }
                     v["acceptedTerms"] = json!(
                         service
@@ -239,15 +248,23 @@ impl<R: Imports> Facts<'_, R> {
                 }
             }
             Payments => {
-                if blank(&v["reference"])
-                    || v["amount"].as_u64().unwrap_or(0) == 0
-                    || blank(&v["paymentDate"])
-                    || !matches!(
-                        text(&v["method"]),
-                        "cash" | "card" | "bank_transfer" | "mobile_money" | "other"
-                    )
-                {
-                    return Err(Issue::error("IMPORT_PAYMENT_FIELDS_REQUIRED"));
+                for (field, invalid) in [
+                    ("reference", blank(&v["reference"])),
+                    ("amount", v["amount"].as_u64().unwrap_or(0) == 0),
+                    ("paymentDate", blank(&v["paymentDate"])),
+                    (
+                        "method",
+                        !matches!(
+                            text(&v["method"]),
+                            "cash" | "card" | "bank_transfer" | "mobile_money" | "other"
+                        ),
+                    ),
+                ] {
+                    if invalid {
+                        return Err(
+                            Issue::error("IMPORT_PAYMENT_FIELDS_REQUIRED").at(r.column_for(field))
+                        );
+                    }
                 }
                 if let Some(old) = &current {
                     if mode != Mode::S
@@ -283,7 +300,20 @@ impl<R: Imports> Facts<'_, R> {
             }
             _ => {}
         }
-        construct(r, &mut v, at)?;
+        construct(r, &mut v, at).map_err(|err| {
+            let issue = Issue::from(err);
+            // Report missing names after merging, so a partial update can omit them.
+            let names: &[&str] = match k {
+                Guardians => &["lastName"],
+                _ if k.human() => &["firstName", "lastName"],
+                _ if k.named() => &["name"],
+                _ => &[],
+            };
+            match names.iter().find(|name| blank(&v[**name])) {
+                Some(name) => issue.at(r.column_for(name)),
+                None => issue,
+            }
+        })?;
         r.expected_digest = Some(self.repo.fingerprint(&json!(current))?);
         r.current = current;
         r.proposed = Some(v);

@@ -10,6 +10,7 @@ mod login;
 mod private;
 mod second_factor;
 pub mod snapshot;
+mod social;
 mod types;
 
 use crypto::{sha, token};
@@ -136,6 +137,7 @@ impl<S: Store> Service<'_, S> {
                 0,
             )?
         }
+        self.bind_flow(p, id, &digest)?;
         self.save("session", &digest, &s, expiry)?;
         self.save("sid", &sid, &json!(digest), expiry)?;
         let mut body = self.snapshot(a, &s)?;
@@ -162,7 +164,10 @@ impl<S: Store> Service<'_, S> {
             Ok((a, s))
         };
         match c.action.as_str() {
-            "otp/start"
+            action if action.starts_with("social-") => self.social(c),
+            "social/contact/start"
+            | "social/contact/verify"
+            | "otp/start"
             | "identifiers/start"
             | "otp/resend"
             | "otp/status"

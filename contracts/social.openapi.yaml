@@ -1,0 +1,301 @@
+openapi: 3.0.3
+info:
+  title: Edaya social authentication
+  version: 1.0.0
+  description: >
+    Additive Worker routes outside the frozen cutover baseline. Use the same
+    native session or credentialed browser origin as the primary auth API.
+    Native clients send X-EDaya-Client native and a random 32-byte unpadded
+    base64url deviceKey. Browsers retain the HttpOnly flow cookie instead.
+servers:
+  - url: /auth/edaya/social
+components:
+  schemas:
+    Client:
+      type: object
+      required: [application]
+      properties:
+        application: {type: string, example: guardian}
+        deviceKey: {type: string, minLength: 43, maxLength: 43}
+    Transaction:
+      allOf:
+        - {$ref: '#/components/schemas/Client'}
+        - type: object
+          required: [transaction]
+          properties:
+            transaction: {type: string}
+    Provider:
+      allOf:
+        - {$ref: '#/components/schemas/Client'}
+        - type: object
+          required: [provider]
+          properties:
+            provider: {type: string, enum: [google, apple]}
+            link: {type: boolean, default: false}
+            invitation: {type: string, maxLength: 512, description: Optional route to revalidate on return}
+    Result:
+      type: object
+      properties:
+        state: {type: string, enum: [provider_required, primary_required, linked_login, contact_verification_required, account_verified, registration_required, authenticating, totp_required, enrollment_required, school_link_required, identity_link_required, linked, complete]}
+        transaction: {type: string}
+        expiresAt: {type: integer, format: int64}
+        nonce: {type: string}
+        challenge: {type: string}
+        returning: {type: boolean}
+        recoveryEligible: {type: boolean}
+        selected: {type: string, description: Retry only this previously confirmed invitation ID}
+        invitation: {type: string}
+        invitations: {type: array, items: {type: object}}
+        provider: {type: string}
+        email: {type: string, nullable: true}
+        success: {type: boolean}
+  responses:
+    Progress:
+      description: Flow progress or completed operation
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Result'}
+    Error:
+      description: Invalid or expired proof, invitation_required, ownership conflict, rate limit or service error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: {type: string}
+              message: {type: string}
+paths:
+  /providers:
+    get:
+      operationId: socialProviders
+      parameters:
+        - {in: query, name: application, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Enabled providers, public client settings and authenticated link status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [providers]
+                properties:
+                  providers: {type: array, items: {type: string, enum: [apple, google]}}
+                  links: {type: object}
+                  googleClientId: {type: string, nullable: true}
+                  iosClientId: {type: string, nullable: true}
+                  appleClientId: {type: string, nullable: true}
+                  redirectUri: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+  /callback/apple:
+    post:
+      operationId: socialAppleCallback
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                code: {type: string}
+                state: {type: string}
+                error: {type: string}
+      responses:
+        '303': {description: Android package intent with sealed code or cancellation}
+        '400': {description: Invalid callback}
+  /apple/events:
+    post:
+      operationId: socialAppleEvent
+      parameters:
+        - {in: query, name: application, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payload]
+              properties:
+                payload: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /start:
+    post:
+      operationId: socialStart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Provider'}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /verify:
+    post:
+      operationId: socialVerify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  required: [platform]
+                  properties:
+                    platform: {type: string}
+                    idToken: {type: string}
+                    code: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /contact/start:
+    post:
+      operationId: socialContactStart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  oneOf:
+                    - required: [kind, value]
+                    - required: [challenge, resend]
+                  properties:
+                    challenge: {type: string}
+                    resend: {type: boolean, enum: [true]}
+                    kind: {type: string}
+                    value: {type: string}
+                    locale: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /contact/verify:
+    post:
+      operationId: socialContactVerify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  required: [challenge, code]
+                  properties:
+                    challenge: {type: string}
+                    code: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /login:
+    post:
+      operationId: socialLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  properties:
+                    termsAcceptance: {type: object}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /registration/complete:
+    post:
+      operationId: socialRegistrationComplete
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  properties:
+                    termsAcceptance: {type: object}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /school:
+    post:
+      operationId: socialSchool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  required: [invitationId]
+                  properties:
+                    invitationId: {type: string}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /link:
+    post:
+      operationId: socialLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+                - type: object
+                  required: [confirm]
+                  properties:
+                    confirm: {type: boolean}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /unlink:
+    post:
+      operationId: socialUnlink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Provider'}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /resume:
+    post:
+      operationId: socialResume
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}
+  /cancel:
+    post:
+      operationId: socialCancel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Transaction'}
+      responses:
+        '200': {$ref: '#/components/responses/Progress'}
+        default: {$ref: '#/components/responses/Error'}

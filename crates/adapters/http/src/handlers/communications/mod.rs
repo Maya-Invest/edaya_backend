@@ -1,6 +1,7 @@
 //! Resolve communications paths once, after the router has authorized the session.
 mod announcements;
 mod conversation;
+pub use conversation::AuthorizedThread;
 mod settings;
 
 use edaya_school::{

@@ -430,6 +430,91 @@ fn analytics_refresh_tracks_delivery_updates_and_removals_without_resetting_disp
 }
 
 #[test]
+fn analytics_reads_at_the_school_only_while_an_import_is_running() {
+    use edaya_sqlite::{
+        InitialSchool, Sql,
+        partition::{SCHOOL_PROJECTIONS, WATCH},
+    };
+    let school = Key::School("eden".into());
+    let target = Key::SchoolAnalytics("eden".into());
+    let db = db(&school);
+    db.execute_batch(SCHOOL_PROJECTIONS).unwrap();
+    db.execute_batch(WATCH).unwrap();
+    let sql = Native(&db);
+    let fixtures: Vec<InitialSchool> =
+        serde_json::from_str(include_str!("../fixtures/schools.json")).unwrap();
+    fixtures[0].initialize(&sql).unwrap();
+    let source = Partition::open(&sql, &school).unwrap();
+    let before = source
+        .subscribe_school(&target, true, &json!(null), 100)
+        .unwrap()
+        .unwrap();
+    let versions = &before.payload["versions"];
+    sql.execute(
+        "INSERT INTO import_batches(id,doc) VALUES('a',json_object('state','running'))",
+        &[],
+    )
+    .unwrap();
+    source.imported().unwrap();
+    // The first commit still has to invalidate outstanding readers.
+    let dirty = source.changes(101).unwrap();
+    assert_eq!(dirty, [before.ticket]);
+    source.forget(&dirty[0]).unwrap();
+    for initial in [true, false] {
+        assert!(
+            source
+                .subscribe_school(&target, initial, versions, 102)
+                .unwrap()
+                .is_none()
+        );
+    }
+    assert!(
+        source
+            .subscribe_school(&Key::SchoolAnalytics("other".into()), false, versions, 102)
+            .is_err()
+    );
+    assert!(
+        source
+            .subscribe_school(
+                &Key::SchoolYear("eden".into(), "y1".into()),
+                true,
+                &json!(null),
+                103
+            )
+            .unwrap()
+            .is_some()
+    );
+    sql.execute(
+        "UPDATE students SET doc=json_set(doc,'$.lastName','Imported') WHERE id='s1'",
+        &[],
+    )
+    .unwrap();
+    source.imported().unwrap();
+    assert!(
+        source
+            .changes(104)
+            .unwrap()
+            .iter()
+            .all(|ticket| ticket.target != target)
+    );
+    sql.execute(
+        "UPDATE import_batches SET doc=json_object('state','completed')",
+        &[],
+    )
+    .unwrap();
+    let after = source
+        .subscribe_school(&target, false, versions, 105)
+        .unwrap()
+        .unwrap();
+    assert!(
+        after.payload["tables"]["students"]
+            .to_string()
+            .contains("Imported")
+    );
+    assert_eq!(after.ticket.target, target);
+}
+
+#[test]
 fn annual_roster_uses_the_grant_and_placement_visible_at_the_same_revision() {
     use edaya_school::domain::SchoolId;
     use edaya_sqlite::{InitialSchool, Sql, Store, partition::WATCH};
@@ -749,4 +834,109 @@ fn school_takeover_and_follow_up_refresh_only_the_current_year_discipline_state(
             .to_string()
             .contains("discipline")
     );
+}
+
+#[test]
+fn thread_schema_and_recovery_exclude_the_school_roster() {
+    let thread = Key::Conversation("s".into(), "one".into());
+    let inbox = Key::SchoolNotifications("s".into());
+    let conn = db(&inbox);
+    let driver = Native(&conn);
+    let source = Partition::open(&driver, &inbox).unwrap();
+    for id in ["one", "two"] {
+        let doc = json!({"id":id,"schoolId":"s","guardianId":"g","destination":"school","status":"resolved","updatedAt":"now","awaitingSince":"now"});
+        conn.execute(
+            "INSERT INTO conversations(doc,search) VALUES(?,'')",
+            [doc.to_string()],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO conversation_reads VALUES(?,'guardian','g',1)",
+            [id],
+        )
+        .unwrap();
+    }
+    let snapshot = source.school_snapshot(&thread, true).unwrap();
+    assert_eq!(snapshot["tables"].as_object().unwrap().len(), 3);
+    assert_eq!(
+        snapshot["tables"]["conversations"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(snapshot["tables"]["conversation_reads"][0][1], "one");
+    let local = db(&thread);
+    let driver = Native(&local);
+    let owner = Partition::open(&driver, &thread).unwrap();
+    let other = Key::Conversation("s".into(), "two".into());
+    let mut wrong = source.school_snapshot(&other, true).unwrap();
+    wrong["target"] = json!(thread);
+    local.execute_batch("BEGIN").unwrap();
+    assert!(owner.install_school(&wrong).is_err());
+    local.execute_batch("ROLLBACK").unwrap();
+    let mut extra = snapshot.clone();
+    extra["tables"]["students"] = json!([]);
+    assert!(owner.install_school(&extra).is_err());
+    owner.install_school(&snapshot).unwrap();
+    assert!(owner.install_school(&snapshot).is_err());
+    for table in [
+        "school",
+        "profiles",
+        "students",
+        "guardians",
+        "enrollments",
+        "subject_enrollments",
+        "teacher_assignments",
+        "message_deliveries",
+    ] {
+        assert!(
+            local.prepare(&format!("SELECT * FROM {table}")).is_err(),
+            "{table}"
+        );
+    }
+}
+
+#[test]
+fn revocation_drains_overlapping_thread_actions_and_expires_abandoned_permits() {
+    use edaya_sqlite::partition::Lease;
+    let school = Key::School("s".into());
+    let platform = Key::Platform;
+    let target = Key::SchoolNotifications("s".into());
+    let thread = Key::Conversation("s".into(), "one".into());
+    let conn = db(&target);
+    let driver = Native(&conn);
+    let inbox = Partition::open(&driver, &target).unwrap();
+    let lease = |key: &Key, scope: &str| {
+        let conn = db(key);
+        let ticket = Partition::open(&Native(&conn), key)
+            .unwrap()
+            .subscribe(&target, scope, "s", 0)
+            .unwrap();
+        assert!(
+            inbox
+                .install(
+                    &Lease {
+                        ticket: ticket.clone(),
+                        payload: json!(true)
+                    },
+                    0
+                )
+                .unwrap()
+        );
+        ticket
+    };
+    let reference = lease(&school, "school");
+    let policy = lease(&platform, "policy");
+    let start = |key: &Key, at| inbox.begin_thread(key, "request", &policy, &reference, at);
+    assert!(start(&Key::Conversation("other".into(), "one".into()), 1).is_err());
+    let a = start(&thread, 1).unwrap();
+    let b = start(&thread, 2).unwrap();
+    assert_ne!(a.scope, b.scope);
+    inbox.invalidate(&reference).unwrap();
+    let watermark = inbox.subscription_watermark().unwrap();
+    assert!(start(&thread, 3).is_err());
+    inbox.forget(&b).unwrap();
+    assert!(inbox.threads_pending(watermark, a.until - 1).unwrap());
+    assert!(!inbox.threads_pending(watermark, a.until).unwrap());
 }

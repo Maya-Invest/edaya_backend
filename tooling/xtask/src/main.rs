@@ -144,7 +144,7 @@ const USAGE: &str = "cargo xtask <command>
   seed local
   seed staging [verify|reset --confirm edaya-staging-rs]
   staging <config|accounts|check|prepare|dry-run|verify>
-  benchmark [--reuse-build|--staging]
+  benchmark [--reuse-build|--staging|--do-profile|--do-storage STUDENTS YEARS|--imports]
   smoke <staging|production>
   ci <stage>
   deploy <staging|production>";

@@ -170,6 +170,18 @@ impl<S: Store> Service<'_, S> {
             self.save("otp", text(&old["id"])?, &old, self.now + 600000)?;
         }
         let id = token(self.config.crypto)?;
+        if c.action == "social/contact/start" {
+            let key = sha(text(&b["transaction"])?);
+            let mut flow = self.flow(&key)?;
+            if flow["state"] != "contact_verification_required" {
+                return Err(REAUTH);
+            }
+            flow["challenge"] = json!(id);
+            flow["destination"] = json!({"kind":p["kind"],"value":p["value"]});
+            flow["challengeUntil"] = json!(self.now + 300000);
+            self.save_flow(&key, &flow)?;
+            p["social"] = json!(key);
+        }
         let code = crypto::code(self.config.crypto)?;
         let expiry = self.now + 300000;
         p["id"] = json!(id);
@@ -206,7 +218,9 @@ impl<S: Store> Service<'_, S> {
     pub(super) fn login(&self, c: &Call) -> Result<Output> {
         let b = &c.body;
         match c.action.as_str() {
-            "identifiers/start" | "otp/start" | "otp/resend" => return self.start(c),
+            "social/contact/start" | "identifiers/start" | "otp/start" | "otp/resend" => {
+                return self.start(c);
+            }
             "teacher-code" => {
                 let target = self.teacher(text(&b["code"])?)?;
                 if !c.teacher_eligible || target != b["checkedTarget"] {
@@ -226,6 +240,13 @@ impl<S: Store> Service<'_, S> {
             p["delivery"] = b["status"].clone();
             self.save("otp", id, &p, num(&p["expiresAt"])? + 600000)?;
             return self.status(&p);
+        }
+        if p["social"].is_string() {
+            if c.action != "social/contact/verify" || p["social"] != sha(text(&b["transaction"])?) {
+                return Err(INVALID);
+            }
+        } else if c.action == "social/contact/verify" {
+            return Err(INVALID);
         }
         let k = text(&p["kind"])?;
         let v = text(&p["value"])?;
@@ -276,6 +297,9 @@ impl<S: Store> Service<'_, S> {
             let mut used = p.clone();
             used["state"] = json!("completed");
             self.save("otp", id, &used, self.now + 300000)?;
+            if let Some(key) = p["social"].as_str() {
+                return self.verified_contact(key, &p);
+            }
             if !p["link"].is_null() {
                 let (mut a, _) = self.session(&c.credential, true)?;
                 if let Some(owner) = owner {

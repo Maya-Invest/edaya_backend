@@ -32,6 +32,8 @@ fn matches_key(key: &Key, cfg: &Config, lookup: &Lookup, value: Option<&Value>) 
                     | "identifier"
                     | "provider"
                     | "provider_link"
+                    | "external_v1"
+                    | "social_flow"
                     | "request"
                     | "pending"
                     | "claim"

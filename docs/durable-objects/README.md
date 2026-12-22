@@ -207,6 +207,8 @@ Run both [client integration suites](../../README.md#full-client-integration) un
 
 ### Load and cost validation
 
+Run the [offline usage and cost simulator](cost.md) with `node tooling/cloudflare/do-cost/run.mjs`. Its editable scenarios apply a local Worker profile to the load assumptions below.
+
 Use the earlier simulator inputs as a scenario, not a forecast. With 100 schools, 1,500 students per school, 1.2 accounts per student, 25% daily activity and 61 calls per active account, the scenario produces 2,745,000 requests per day. At eight active hours and a 26× peak, that is about 2,478 public requests/s. At 22 days the total is 60.39 million public requests per month.
 
 For a 10% busiest-school share, 95% current-year share and an illustrative 63 annual calls per 100 public requests, the busiest year sees about **148 direct requests/s** before synchronization, retries and background work. With 50 years, 5,000 possible year objects do little to diffuse today’s attendance spike. Repeat with 1,000 schools, one 10,000-student school, year rollover, synchronized attendance, report publication, a large announcement and a storm of session checks. Vary school concentration independently of aggregate load.

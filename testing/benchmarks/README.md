@@ -1,5 +1,7 @@
 # Rust API benchmarks
 
+For local receiver counts, SQLite rows and projected monthly charges, see the [Durable Object simulator](../../docs/durable-objects/cost.md). Its instrumented run is separate from latency benchmarking.
+
 Run `cargo xtask benchmark` after [installing the Worker tools](../../README.md#development). It starts a fresh loopback Worker on port 14982, signs in as the demo staff owner, teacher and guardian, and validates each response. Use `--reuse-build` after `cargo xtask build fixtures` to skip recompilation.
 
 The [workloads](workloads.json) cover session restoration, tokens, access, dashboards, directories, teaching and family views, and a teacher edit. The runner warms each operation and measures 100 samples by default. It tests mixed reads at 1, 10, 50 and 100 concurrent requests, then populates a larger student directory and measures list and search operations. Failures count against throughput and fail the command. Only successful requests contribute to latency percentiles.

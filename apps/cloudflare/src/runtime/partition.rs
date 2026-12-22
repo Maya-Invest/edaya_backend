@@ -36,6 +36,11 @@ pub(super) enum Command {
     Manifest,
     Resolve(annual::Selector),
     Execute(Value),
+    AuthorizeThread {
+        request: Value,
+        recover: bool,
+    },
+    FinishThread(edaya_sqlite::partition::Ticket),
     CommitTimetable(Value),
     ReserveSchedule {
         year: String,
@@ -142,6 +147,26 @@ pub(super) async fn fetch(
     if let Command::Prime(plan) = input.request {
         return onboarding::install(state, env, input.target, plan).await;
     }
+    if let Command::AuthorizeThread { request, recover } = input.request {
+        return conversation::authorize(
+            state,
+            env,
+            input.target,
+            serde_json::from_value(request)?,
+            recover,
+        )
+        .await;
+    }
+    if owner == Owner::SchoolNotifications
+        && let Command::Invalidate(ref ticket) | Command::Drain(ref ticket) = input.request
+    {
+        return conversation::invalidate(
+            state,
+            ticket.clone(),
+            matches!(input.request, Command::Drain(_)),
+        )
+        .await;
+    }
     if let Command::Execute(raw) = input.request {
         return annual::execute(state, env, input.target, serde_json::from_value(raw)?, None).await;
     }
@@ -176,7 +201,18 @@ pub(super) async fn fetch(
         wake_before(state, 1000).await?;
         let response = access::guarded(state, env, move |db| {
             let repo = Partition::open(&db, &key)?;
-            Ok(json!(repo.project_changes(&event)?))
+            let outcome = repo.project_changes(&event)?;
+            if outcome == Outcome::Applied && matches!(event.source, Key::Conversation(..)) {
+                for resource in repo.projected_notes(&event)? {
+                    let id = SchoolId::new(key.school().ok_or(Error::Forbidden)?)?;
+                    edaya_school::services::notifications::conversation_notice(
+                        &Store::open(&db, &id)?,
+                        now(),
+                        &resource,
+                    )?;
+                }
+            }
+            Ok(json!(outcome))
         })
         .await?;
         if response.status_code() == 200
@@ -251,9 +287,19 @@ pub(super) async fn fetch(
             | Command::WakeBilling
             | Command::Candidates
             | Command::Identity(_)
+            | Command::AuthorizeThread { .. }
             | Command::Execute(_)
             | Command::ReserveSchedule { .. }
             | Command::CommitTimetable(_) => Err(Error::Forbidden),
+            Command::FinishThread(ticket) => {
+                if owner != Owner::SchoolNotifications
+                    || !matches!(ticket.target, Key::Conversation(..))
+                {
+                    return Err(Error::Forbidden);
+                }
+                repo.forget(&ticket)?;
+                Ok(Value::Null)
+            }
             Command::Messaging(raw) => {
                 let operation: domain::notifications::messaging::Operation =
                     serde_json::from_value(raw).map_err(|_| Error::Storage)?;

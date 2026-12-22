@@ -1,5 +1,15 @@
 use super::*;
 
+// Only field and value participate in stored selection keys and approval digests.
+// The source column is used solely for diagnostics that require editing the file.
+#[derive(serde::Serialize)]
+struct Assertion {
+    #[serde(skip)]
+    source: String,
+    field: &'static str,
+    value: Value,
+}
+
 pub(in crate::services::imports) struct Facts<'a, R> {
     pub(super) repo: &'a R,
     pub(super) b: &'a Batch,
@@ -11,7 +21,7 @@ pub(super) fn normalized_key(field: &str, v: &Value) -> String {
     let s = text(v);
     match field {
         "id" => s.to_owned(),
-        "identifier" => s.trim().to_ascii_uppercase(),
+        "identifier" => identifier_key(s),
         _ => reference_text(s),
     }
 }
@@ -25,8 +35,8 @@ impl<'a, R: Imports> Facts<'a, R> {
             staged: HashMap::new(),
         }
     }
-    /// This cache is used only for projecting this export page. Preview and
-    /// execution still resolve references against the entire selected year.
+    /// Cache profiles and enrollments for an export page or a matched person
+    /// during execution. Reference lookups retain the selected year scope.
     pub(in crate::services::imports) fn for_export(
         repo: &'a R,
         b: &'a Batch,
@@ -46,7 +56,7 @@ impl<'a, R: Imports> Facts<'a, R> {
         }
         Ok(facts)
     }
-    fn cache(&mut self, key: &str, values: Vec<Value>) {
+    pub(super) fn cache(&mut self, key: &str, values: Vec<Value>) {
         self.records.insert(
             key.into(),
             values
@@ -120,7 +130,7 @@ impl<'a, R: Imports> Facts<'a, R> {
         a: &Actor,
         r: &mut Row,
         k: &str,
-        assertions: Vec<Value>,
+        assertions: &[Assertion],
         grade: &str,
     ) -> Check<String> {
         auth::read(a, k)?;
@@ -130,32 +140,42 @@ impl<'a, R: Imports> Facts<'a, R> {
             json!({"gradeLevelId":grade})
         };
         let field = json!([k, assertions, parent]).to_string();
-        if k == "subjects" && grade.is_empty() && !assertions.iter().any(|v| v["field"] == "id") {
-            return Err(Issue::error("IMPORT_REFERENCE_SCOPE_REQUIRED"));
+        let first = assertions.first().ok_or(Error::Storage)?;
+        if k == "subjects" && grade.is_empty() && !assertions.iter().any(|v| v.field == "id") {
+            return Err(
+                Issue::error("IMPORT_REFERENCE_SCOPE_REQUIRED").at(r.column_for(&first.source))
+            );
         }
         let mut found: Option<BTreeSet<String>> = None;
         for condition in assertions {
-            let key = text(&condition["field"]);
-            let matches = self.matching(k, key, &normalized_key(key, &condition["value"]))?;
+            let key = condition.field;
+            let matches = self.matching(k, key, &normalized_key(key, &condition.value))?;
             let matches = matches
                 .into_iter()
                 .filter(|id| grade.is_empty() || self.records[k][id]["gradeLevelId"] == grade)
                 .collect::<BTreeSet<_>>();
             if matches.is_empty() {
-                return Err(Issue::error("IMPORT_REFERENCE_UNRESOLVED").at(&field));
+                return Err(
+                    Issue::error("IMPORT_REFERENCE_UNRESOLVED").at(r.column_for(&condition.source))
+                );
             }
             if let Some(before) = found.as_mut() {
-                before.retain(|id| matches.contains(id))
+                before.retain(|id| matches.contains(id));
+                if before.is_empty() {
+                    return Err(Issue::error("IMPORT_REFERENCE_CONFLICTING")
+                        .at(r.column_for(&condition.source)));
+                }
             } else {
                 found = Some(matches)
             }
         }
-        let found = found.unwrap_or_default();
-        let id = if found.is_empty() {
-            return Err(Issue::error("IMPORT_REFERENCE_CONFLICTING").at(&field));
-        } else if let Some(selected) = r.reference_selections.as_ref().and_then(|m| m.get(&field)) {
+        let found = found.ok_or(Error::Storage)?;
+        let id = if let Some(selected) = r.reference_selections.as_ref().and_then(|m| m.get(&field))
+        {
             if !found.contains(selected) {
-                return Err(Issue::error("IMPORT_REFERENCE_UNRESOLVED").at(&field));
+                return Err(
+                    Issue::error("IMPORT_REFERENCE_UNRESOLVED").at(r.column_for(&first.source))
+                );
             }
             selected.clone()
         } else if found.len() > 1 {
@@ -196,11 +216,20 @@ impl<'a, R: Imports> Facts<'a, R> {
                 ("ShortName", "shortName"),
             ] {
                 let name = format!("{field}{suffix}");
-                if !blank(&v[&name]) {
-                    assertions.push(json!({"field":kind,"value":v[&name]}))
-                }
-                if !suffix.is_empty() {
-                    v.as_object_mut().ok_or(Error::Storage)?.remove(&name);
+                let value = if suffix.is_empty() {
+                    v[&name].clone()
+                } else {
+                    v.as_object_mut()
+                        .ok_or(Error::Storage)?
+                        .remove(&name)
+                        .unwrap_or_default()
+                };
+                if !blank(&value) {
+                    assertions.push(Assertion {
+                        source: name,
+                        field: kind,
+                        value,
+                    });
                 }
             }
             if assertions.is_empty() {
@@ -215,11 +244,12 @@ impl<'a, R: Imports> Facts<'a, R> {
                     grade = text(&group["gradeLevelId"]).into()
                 }
             }
-            let id = self.resolve(a, r, key, assertions, &grade)?;
+            let id = self.resolve(a, r, key, &assertions, &grade)?;
             if matches!(key, "academicDisciplines" | "placementStatuses")
                 && self.records[key][&id]["isActive"] == false
             {
-                return Err(Issue::error("IMPORT_INACTIVE_REFERENCE"));
+                return Err(Issue::error("IMPORT_INACTIVE_REFERENCE")
+                    .at(r.column_for(&assertions[0].source)));
             }
             v[field] = json!(id);
         }
@@ -248,17 +278,35 @@ impl<'a, R: Imports> Facts<'a, R> {
                         .map(str::trim)
                         .filter(|s| !s.is_empty())
                     {
-                        let id =
-                            self.resolve(a, r, key, vec![json!({"field":kind,"value":item})], "")?;
+                        let id = self.resolve(
+                            a,
+                            r,
+                            key,
+                            &[Assertion {
+                                source: field.to_owned(),
+                                field: kind,
+                                value: json!(item),
+                            }],
+                            "",
+                        )?;
                         if key == "academicDisciplines"
                             && self.records[key][&id]["isActive"] == false
                         {
-                            return Err(Issue::error("IMPORT_INACTIVE_REFERENCE"));
+                            return Err(
+                                Issue::error("IMPORT_INACTIVE_REFERENCE").at(r.column_for(field))
+                            );
                         }
                         ids.insert(id);
                     }
+                    if ids.is_empty() {
+                        return Err(
+                            Issue::error("IMPORT_REFERENCE_UNRESOLVED").at(r.column_for(field))
+                        );
+                    }
                     if combined.as_ref().is_some_and(|prev| prev != &ids) {
-                        return Err(Issue::error("IMPORT_REFERENCE_CONFLICTING"));
+                        return Err(
+                            Issue::error("IMPORT_REFERENCE_CONFLICTING").at(r.column_for(field))
+                        );
                     }
                     combined = Some(ids);
                 }

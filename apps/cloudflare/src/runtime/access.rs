@@ -109,8 +109,13 @@ pub(super) fn subscribe(
     let repo = Partition::open(db, source)?;
     let platform = edaya_sqlite::platform::PlatformStore::new(db);
     let (id, payload) = match (source, target, scope) {
-        (Key::School(id), _, "school") if target.school() == Some(id) => {
-            (id.as_str(), repo.snapshot_since(target, initial, versions)?)
+        (Key::School(_), _, "school") => {
+            return Ok(json!(repo.subscribe_school(
+                target,
+                initial,
+                versions,
+                now().timestamp_millis()
+            )?));
         }
         (Key::Platform, Key::Account(subject), "memberships") => {
             use edaya_platform::ports::tenants::Directory;
@@ -130,6 +135,19 @@ pub(super) fn subscribe(
 }
 
 pub(super) async fn get(state: &State, env: &Env, source: Key, scope: &str) -> Result<Lease> {
+    get_or_primary(state, env, source, scope)
+        .await?
+        .ok_or_else(dispatch::unavailable)
+}
+
+/// Only an analytics reader can receive a redirect. A redirect confers no
+/// access rights. The primary must authorize the original request itself.
+pub(super) async fn get_or_primary(
+    state: &State,
+    env: &Env,
+    source: Key,
+    scope: &str,
+) -> Result<Option<Lease>> {
     let target = partition::key(state).ok_or_else(dispatch::unavailable)?;
     let db = Driver(state.storage().sql());
     let repo = Partition::open(&db, &target).map_err(|_| dispatch::unavailable())?;
@@ -137,7 +155,7 @@ pub(super) async fn get(state: &State, env: &Env, source: Key, scope: &str) -> R
         .lease(&source, scope, now().timestamp_millis())
         .map_err(|_| dispatch::unavailable())?
     {
-        return Ok(lease);
+        return Ok(Some(lease));
     }
     // Invalidation can overtake a subscribe response. Only retry that
     // specific race. Never reuse the rejected snapshot or retry a write.
@@ -177,7 +195,12 @@ pub(super) async fn get(state: &State, env: &Env, source: Key, scope: &str) -> R
         if response.status_code() != 200 {
             return Err(dispatch::unavailable());
         }
-        let lease: Lease = response.json().await?;
+        let Some(lease) = response.json::<Option<Lease>>().await? else {
+            return match (&source, &target, scope) {
+                (Key::School(s), Key::SchoolAnalytics(t), "school") if s == t => Ok(None),
+                _ => Err(dispatch::unavailable()),
+            };
+        };
         if lease.ticket.source != source
             || lease.ticket.scope != scope
             || lease.ticket.target != target
@@ -224,7 +247,7 @@ pub(super) async fn get(state: &State, env: &Env, source: Key, scope: &str) -> R
         .await
         .map_err(|_| dispatch::unavailable())?;
         if let Some(current) = installed {
-            return Ok(current);
+            return Ok(Some(current));
         }
     }
     worker::console_error!("Lease invalidated during three consecutive refreshes");

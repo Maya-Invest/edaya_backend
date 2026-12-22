@@ -166,6 +166,33 @@ impl<D: Sql> Threads for Store<D> {
     }
 
     fn thread(&self, scope: &Scope<'_>, id: &str) -> Result<Option<Live>> {
+        if let Some(bound) = &self.1 {
+            if bound != id {
+                return Err(Error::Forbidden);
+            }
+            // Relationship facts come from the command-specific participant check.
+            // Unread state and the current version always come from the thread.
+            let rows: Vec<(Thread, u8)> = self.query(
+                "SELECT json_array(json(c.doc), EXISTS (
+                    SELECT 1 FROM conversation_notes m WHERE m.thread = c.id
+                      AND m.sequence > coalesce((SELECT through FROM conversation_reads
+                        WHERE thread = c.id AND kind = ?2 AND actor = ?3), 0)
+                      AND ((?2 = 'guardian') <> (m.author = 'guardian'))
+                 )) AS doc FROM conversations c WHERE c.id = ?1 AND c.school = ?4",
+                &[
+                    id,
+                    role(scope.profile),
+                    scope.profile.actor_id.as_str(),
+                    scope.profile.school_id.as_str(),
+                ],
+            )?;
+            return Ok(rows.into_iter().next().map(|(thread, unread)| Live {
+                thread,
+                family: false,
+                teaching: false,
+                unread: unread != 0,
+            }));
+        }
         Ok(self
             .visible_threads(scope, &Query::default(), Some(id))?
             .pop())
@@ -255,6 +282,11 @@ impl<D: Sql> Threads for Store<D> {
                     &format!("{} {}", m.body, m.author_name).to_lowercase(),
                 ],
             )?;
+            // The partitioned note itself is the durable notification intent.
+            // School resolves recipients when it applies that note exactly once.
+            if self.1.is_some() {
+                return Ok(());
+            }
             self.0.execute(
                 "INSERT INTO command_outbox(scope, event, resource) VALUES(?, 'conversation.message', ?)",
                 &[&scope, &format!("{}:{}", m.conversation_id, m.sequence)],

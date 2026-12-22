@@ -1,5 +1,6 @@
 mod batches;
 mod changes;
+mod execution;
 mod review;
 use super::*;
 
@@ -310,4 +311,61 @@ fn import_staged_family_and_receipt() {
     assert_eq!(d["counts"]["paymentsPosted"], 1);
     let retry = post(&mut db, "imports/retry", id).unwrap();
     assert_eq!(retry["counts"], d["counts"], "{retry}");
+}
+
+// Native timing only. Keep performance measurements out of shared behavioral snapshots.
+#[cfg(all(feature = "local-fixtures", not(target_arch = "wasm32")))]
+#[test]
+#[ignore = "opt-in bulk registration benchmark"]
+fn benchmark_student_import_execution() {
+    use std::time::Instant;
+    for n in [100, 1_000, 5_000, 10_000] {
+        let mut db = curriculum_school();
+        let input = Value::Array(
+            (0..n)
+                .map(|i| json!([format!("BENCH-{i}"), "Test", format!("Student {i}")]))
+                .collect(),
+        );
+        let start = Instant::now();
+        let batch = create(&mut db);
+        upload(
+            &mut db,
+            &batch,
+            "students",
+            &["identifier", "first_name", "last_name"],
+            input,
+        );
+        let uploaded = Instant::now();
+        let detail = preview(&mut db, &batch);
+        assert_eq!(detail["counts"], json!({"pending":n}));
+        confirm(&mut db, &detail).unwrap();
+        drop(detail);
+        let approved = Instant::now();
+        for _ in 0..=n {
+            assert!(step(&mut db).unwrap());
+        }
+        assert!(!step(&mut db).unwrap());
+        let finished = Instant::now();
+        let status = post(&mut db, "imports/status", batch).unwrap();
+        assert_eq!(status["batch"]["state"], "completed");
+        assert_eq!(
+            status["counts"],
+            json!({"created":n, "studentsRegistered":n})
+        );
+        let saved: i64 = db
+            .query_row(
+                "SELECT count(*) FROM students WHERE doc->>'$.identifier' LIKE 'BENCH-%'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(saved, n);
+        eprintln!(
+            "{n} students | submit {:?} | validate and confirm {:?} | execute {:?} | total {:?}",
+            uploaded - start,
+            approved - uploaded,
+            finished - approved,
+            finished - start
+        );
+    }
 }

@@ -92,7 +92,7 @@ pub(super) async fn handle(env: &Env, req: SchoolRequest) -> Result<Response> {
     headers.set("Vary", "Authorization")?;
     Ok(result.with_headers(headers))
 }
-pub(super) async fn advance(state: &State, env: &Env, id: &SchoolId) -> Result<bool> {
+pub(super) async fn advance(state: &State, env: &Env, id: &SchoolId) -> Result<()> {
     let result = flow::advance(
         async || {
             let school = id.clone();
@@ -139,9 +139,13 @@ pub(super) async fn advance(state: &State, env: &Env, id: &SchoolId) -> Result<b
             .await?;
             Ok(recovery.status_code() == 200)
         },
+        now,
     )
     .await?;
-    Ok(result != edaya_application::jobs::JobOutcome::Complete)
+    if let Some(delay) = result.delay_ms(now()) {
+        wake_before(state, delay).await?;
+    }
+    Ok(())
 }
 
 pub(super) async fn cleanup(state: &State, env: &Env, school: &SchoolId) -> Result<()> {

@@ -79,6 +79,30 @@ impl<D: Sql> Imports for Store<D> {
             &[id],
         )
     }
+    fn import_heads(&self, batch: &str) -> Result<Vec<Row>> {
+        self.query(include_str!("sql/heads.sql"), &[batch])
+    }
+    fn import_class_load(
+        &self,
+        batch: &str,
+        year: &YearId,
+        class: &str,
+    ) -> Result<Option<(u64, u64)>> {
+        Ok(self
+            .query(
+                include_str!("sql/class_load.sql"),
+                &[batch, year.as_str(), class],
+            )?
+            .pop())
+    }
+    fn import_people(
+        &self,
+        kind: ImportKind,
+        target: &str,
+        identifier: &str,
+    ) -> Result<Vec<Value>> {
+        records::matching_people(self, kind, target, identifier)
+    }
     fn import_row(&self, batch: &str, id: &str) -> Result<Option<Row>> {
         Ok(self
             .query(
@@ -90,11 +114,17 @@ impl<D: Sql> Imports for Store<D> {
     fn import_summaries(&self, batch: &str) -> Result<Vec<RowSummary>> {
         self.query(include_str!("sql/summaries.sql"), &[batch])
     }
-    fn import_row_count(&self, batch: &str) -> Result<usize> {
-        self.one(
-            "SELECT CAST(count(*) AS TEXT) AS doc FROM import_rows WHERE batch=?",
-            batch,
-        )
+    fn import_row_count(&self, batch: &str, revisions: &[&str]) -> Result<usize> {
+        if revisions.is_empty() {
+            return Ok(0);
+        }
+        self.query(
+            "SELECT CAST(count(*) AS TEXT) AS doc FROM import_rows
+             WHERE batch=?1 AND doc->>'$.source.revisionId' IN (SELECT value FROM json_each(?2))",
+            &[batch, &encode(&revisions)?],
+        )?
+        .pop()
+        .ok_or(Error::Storage)
     }
     fn import_file_rows(&self, batch: &str, file: &str) -> Result<Vec<Row>> {
         self.query(

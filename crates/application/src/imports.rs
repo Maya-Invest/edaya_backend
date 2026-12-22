@@ -62,6 +62,13 @@ pub async fn submit<H: ImportProcessing>(
 }
 
 use crate::jobs::JobOutcome;
+use edaya_kernel::Instant;
+
+// One step owns a transaction, including any indivisible relationship group.
+// Bound work even when the host clock doesn't advance between commits.
+const MAX_STEPS: usize = 100;
+const TURN_MS: i64 = 100;
+const RESUME_MS: i64 = 20;
 
 /// A failed write has already rolled back before the failure marker can run.
 pub enum Step<T> {
@@ -73,8 +80,10 @@ pub enum Step<T> {
 pub async fn advance<T, E>(
     mut step: impl AsyncFnMut() -> Result<Step<T>, E>,
     mut mark_failed: impl AsyncFnMut(T) -> Result<bool, E>,
+    now: impl Fn() -> Instant,
 ) -> Result<JobOutcome, E> {
-    for _ in 0..10 {
+    let start = now();
+    for _ in 0..MAX_STEPS {
         match step().await? {
             Step::Idle => return Ok(JobOutcome::Complete),
             Step::Applied => {}
@@ -85,8 +94,15 @@ pub async fn advance<T, E>(
             }
             Step::RolledBack(None) => return Ok(JobOutcome::Continue),
         }
+        // Yield only between transactions. A rollback without a durable
+        // failure marker above retains the normal one-second retry delay.
+        if (now() - start).num_milliseconds() >= TURN_MS {
+            break;
+        }
     }
-    Ok(JobOutcome::Continue)
+    Ok(JobOutcome::ResumeAt(
+        Instant::from_timestamp_millis(now().timestamp_millis() + RESUME_MS).unwrap_or_else(now),
+    ))
 }
 
 fn object_key(school: &SchoolId, batch: &str, revision: &str) -> String {

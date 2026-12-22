@@ -133,6 +133,39 @@ fn upload_and_review_students_in_batches() -> Result<()> {
         "{:?}",
         detail.counts
     );
+    // A worker advancing a nearly finished file should not scan its completed rows.
+    db.execute_batch("SAVEPOINT scheduling").unwrap();
+    db.execute("UPDATE import_rows SET doc=json_set(doc,'$.outcome','created') WHERE id <> (SELECT max(id) FROM import_rows)", []).unwrap();
+    let rows = repo.import_rows(&b.id)?;
+    let full_batch = cost.take("load all 256 rows").1;
+    let heads = repo.import_heads(&b.id)?;
+    let pending = cost.take("one pending row after 255 completed").1;
+    assert_eq!(heads.len(), 1);
+    assert_eq!(heads[0].id, rows.last().unwrap().id);
+    assert!(pending < 300 && pending < full_batch);
+    assert!(
+        repo.import_people(ImportKind::Students, "absent", "NEW-01")?
+            .is_empty()
+    );
+    assert!(cost.take("person recheck").1 < 150);
+    db.execute(
+        "UPDATE classes SET doc=json_set(doc,'$.capacity',10) WHERE id='b'",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE enrollments SET doc=json_set(doc,'$.status','closed') WHERE class='b'",
+        [],
+    )
+    .unwrap();
+    db.execute("UPDATE import_rows SET doc=json_set(doc,'$.proposed.classGroupId','b') WHERE doc->>'$.outcome'='pending'", []).unwrap();
+    assert_eq!(
+        repo.import_class_load(&b.id, &YearId::new("y")?, "b")?,
+        Some((10, 1))
+    );
+    assert!(cost.take("one requested seat").1 < 250);
+    db.execute_batch("ROLLBACK TO scheduling; RELEASE scheduling")
+        .unwrap();
     let (_, counts) = app::status(&repo, &actor, &b.id)?;
     assert_eq!(counts, detail.counts);
     assert!(cost.take("status").0 <= 6);

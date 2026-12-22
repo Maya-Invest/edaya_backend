@@ -9,10 +9,30 @@ use std::cell::OnceCell;
 
 pub struct Conversations<'a, R> {
     repo: &'a R,
-    actor: &'a Actor,
+    authority: Authority<'a>,
     scope: Scope<'a>,
     school: OnceCell<bool>,
 }
+enum Authority<'a> {
+    Session(&'a Actor),
+    Thread(&'a Permit),
+}
+
+/// A single operation's live relationship facts. Never persist these in the thread.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Permit {
+    profile: crate::domain::Profile,
+    now: Instant,
+    school: bool,
+    review: bool,
+    reply: bool,
+    family: bool,
+    teaching: bool,
+    available: bool,
+    author: Option<String>,
+    thread: Thread,
+}
+
 const UNAVAILABLE: &str = "School messaging is currently unavailable";
 fn id(value: &str) -> Result<()> {
     if value.trim().is_empty() || value.encode_utf16().count() > 200 {
@@ -32,11 +52,88 @@ impl<'a, R: Threads> Conversations<'a, R> {
                 .is_some_and(|m| m.account_kind == "human");
         Ok(Self {
             repo,
-            actor,
+            authority: Authority::Session(actor),
             scope: policy::scope(actor, human, now)?,
             school: OnceCell::new(),
         })
     }
+    /// Resolve contacts, active relationships and staff permissions at the inbox owner.
+    pub fn authorize_thread(&self, key: &str, command: Option<&mut Command>) -> Result<Permit> {
+        id(key)?;
+        let mut author = None;
+        let opening = if let Some(cmd) = command {
+            cmd.validate()?;
+            match cmd {
+                Command::Start(_) | Command::Teacher(_) => {
+                    let people = self.prepare(cmd)?;
+                    let subject = match cmd {
+                        Command::Start(q) => &q.subject,
+                        Command::Teacher(q) => &q.subject,
+                        _ => return Err(Error::Forbidden),
+                    };
+                    let mut thread = self.create(people, subject)?;
+                    thread.id = key.to_owned();
+                    author = Some(self.author()?);
+                    Some(thread)
+                }
+                Command::Reply(_) => {
+                    author = Some(self.author()?);
+                    None
+                }
+                Command::Resolve(_) => None,
+            }
+        } else {
+            None
+        };
+        let (thread, family, teaching) = match opening {
+            Some(t) => {
+                let teaching = t.teacher_id.is_some();
+                (t, true, teaching)
+            }
+            None => {
+                let row = self.find(key)?;
+                (row.thread, row.family, row.teaching)
+            }
+        };
+        let available = thread.destination != Destination::School
+            || self.scope.profile.kind != Kind::Guardian
+            || self.staff_available()?;
+        let mut profile = self.scope.profile.clone();
+        profile.grants.clear();
+        Ok(Permit {
+            profile,
+            now: self.scope.now,
+            school: self.scope.school,
+            review: self.scope.review,
+            reply: self.scope.reply,
+            family,
+            teaching,
+            available,
+            author,
+            thread,
+        })
+    }
+
+    pub fn resume(repo: &'a R, permit: &'a Permit) -> Result<Self> {
+        if permit.thread.id != repo.new_thread_id()
+            || permit.thread.school_id != permit.profile.school_id
+        {
+            return Err(Error::Forbidden);
+        }
+        Ok(Self {
+            repo,
+            authority: Authority::Thread(permit),
+            scope: Scope {
+                profile: &permit.profile,
+                now: permit.now,
+                school: permit.school,
+                review: permit.review,
+                reply: permit.reply,
+            },
+            school: OnceCell::from(permit.available),
+        })
+    }
+
     fn staff_available(&self) -> Result<bool> {
         if let Some(value) = self.school.get() {
             return Ok(*value);
@@ -111,10 +208,26 @@ impl<'a, R: Threads> Conversations<'a, R> {
     }
     fn find(&self, key: &str) -> Result<Live> {
         id(key)?;
-        let row = self
+        let mut row = self
             .repo
             .thread(&self.scope, key.trim())?
             .ok_or(Error::Forbidden)?;
+        if let Authority::Thread(permit) = self.authority {
+            // Concurrent replies may change version or unread state, never participants.
+            let t = &row.thread;
+            let bound = &permit.thread;
+            if t.id != bound.id
+                || t.destination != bound.destination
+                || t.guardian_id != bound.guardian_id
+                || t.teacher_id != bound.teacher_id
+                || t.student_id != bound.student_id
+                || t.assignment_ids != bound.assignment_ids
+            {
+                return Err(Error::Forbidden);
+            }
+            row.family = permit.family;
+            row.teaching = permit.teaching;
+        }
         policy::allowed(&self.scope, &row)?;
         Ok(row)
     }
@@ -185,7 +298,10 @@ impl<'a, R: Threads> Conversations<'a, R> {
         };
         id(student.as_str())?;
         let mut teachers: Vec<TeacherContact> = Vec::new();
-        let published = if self.actor.year().is_none() {
+        let Authority::Session(actor) = self.authority else {
+            return Err(Error::Forbidden);
+        };
+        let published = if actor.year().is_none() {
             self.repo
                 .school_years()?
                 .into_iter()
@@ -196,7 +312,7 @@ impl<'a, R: Threads> Conversations<'a, R> {
         };
         for a in self.repo.teaching_contacts(
             student,
-            self.actor.year().or(published.as_ref()),
+            actor.year().or(published.as_ref()),
             None,
             None,
             self.scope.now,
@@ -257,6 +373,9 @@ impl<'a, R: Threads> Conversations<'a, R> {
         Ok(self.family(&q.student_id, &q.class_group_id)?.1)
     }
     fn author(&self) -> Result<String> {
+        if let Authority::Thread(permit) = self.authority {
+            return permit.author.clone().ok_or(Error::Forbidden);
+        }
         let p = self.scope.profile;
         let key = &p.actor_id;
         Ok(match p.kind {
@@ -387,11 +506,42 @@ impl<R: Threads> Conversations<'_, R> {
         let (mut row, text) = match &command {
             Command::Start(Start { subject, body, .. })
             | Command::Teacher(TeacherStart { subject, body, .. }) => {
-                let people = self.prepare(&command)?;
-                if let Some(saved) = self.replay(&command)? {
-                    return Ok(saved);
-                }
-                (self.create(people, subject)?, Some(body))
+                let thread = match self.authority {
+                    Authority::Session(_) => {
+                        let people = self.prepare(&command)?;
+                        if let Some(saved) = self.replay(&command)? {
+                            return Ok(saved);
+                        }
+                        self.create(people, subject)?
+                    }
+                    Authority::Thread(permit) => {
+                        if let Some(saved) = self.replay(&command)? {
+                            return Ok(saved);
+                        }
+                        let t = &permit.thread;
+                        if t.version != 0
+                            || self.repo.thread(&self.scope, &t.id)?.is_some()
+                            || !matches!(
+                                (&command, self.scope.profile.kind),
+                                (Command::Start(_), Kind::Guardian)
+                                    | (Command::Teacher(_), Kind::Teacher)
+                            )
+                        {
+                            return Err(Error::Forbidden);
+                        }
+                        policy::allowed(
+                            &self.scope,
+                            &Live {
+                                thread: t.clone(),
+                                family: permit.family,
+                                teaching: permit.teaching,
+                                unread: false,
+                            },
+                        )?;
+                        t.clone()
+                    }
+                };
+                (thread, Some(body))
             }
             Command::Reply(Reply { change, .. }) | Command::Resolve(change) => {
                 let live = self.find(&change.conversation_id)?;

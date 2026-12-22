@@ -243,6 +243,8 @@ fn main() {
                 "diagnostic_jobs job_projections membership_index language_outbox initial_language changed_language membership_language",
             ),
             "Identifier" | "DeliveryLimiter" => {}
+            // Only the thread, its journal and the durable projection outbox.
+            "Conversation" => add("school", "command_receipts command_audit"),
             _ => {
                 // Local authorization inputs and versioned reference rows. This
                 // includes the tables needed by the shared eligibility views.
@@ -267,12 +269,12 @@ fn main() {
                         "school",
                         "dashboard_incidents dashboard_discipline dashboard_photo_queue",
                     ),
-                    "Conversation" | "SchoolAnalytics" => {}
+                    "SchoolAnalytics" => {}
                     _ => panic!("Unknown owner {owner}"),
                 }
                 if matches!(
                     owner,
-                    "SchoolFinance" | "SchoolNotifications" | "Conversation" | "SchoolYear"
+                    "SchoolFinance" | "SchoolNotifications" | "SchoolYear"
                 ) {
                     add(
                         "school",

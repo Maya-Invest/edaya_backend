@@ -36,7 +36,7 @@ fn run(
 ) -> Result<()> {
     let session = grant_session(repo, b, at)?;
     let a = &session.actor;
-    let mut facts = Facts::new(repo, b);
+    let mut facts = Facts::for_execution(repo, b, group)?;
     let mut prepared = Vec::new();
     for r in group.iter() {
         if r.outcome.done() {
@@ -125,7 +125,7 @@ fn run(
 pub struct Attempt {
     batch: String,
     revision: u32,
-    operations: Vec<String>,
+    operations: Vec<(String, String)>,
     issue: Issue,
 }
 pub fn failed(repo: &impl Imports, attempt: Attempt, at: Instant) -> Result<()> {
@@ -135,13 +135,53 @@ pub fn failed(repo: &impl Imports, attempt: Attempt, at: Instant) -> Result<()> 
     if b.revision != attempt.revision || b.state != State::Running {
         return Ok(());
     }
-    let mut rows = repo.import_rows(&b.id)?;
-    rows.retain(|r| r.outcome == Outcome::Pending && attempt.operations.contains(&r.operation_id));
-    for row in &mut rows {
-        row.block(attempt.issue.clone())
+    let mut rows = Vec::new();
+    for (id, operation) in attempt.operations {
+        if let Some(mut row) = repo.import_row(&b.id, &id)?
+            && row.outcome == Outcome::Pending
+            && row.operation_id == operation
+        {
+            row.block(attempt.issue.clone());
+            rows.push(row);
+        }
     }
     repo.save_rows(&rows, at)
 }
+
+// Keep a complete guardian replacement atomic, even when some members already
+// have receipts. All other work units consist of a single row.
+fn members(repo: &impl Imports, first: Row) -> Result<Vec<Row>> {
+    let Some(collection) = &first.collection else {
+        return Ok(vec![first]);
+    };
+    let mut rows = Vec::with_capacity(collection.member_ids.len());
+    for id in &collection.member_ids {
+        rows.push(
+            repo.import_row(&first.batch_id, id)?
+                .ok_or(Error::Storage)?,
+        );
+    }
+    Ok(rows)
+}
+
+fn over_capacity(repo: &impl Imports, b: &Batch, r: &Row) -> Result<bool> {
+    if r.kind != Students {
+        return Ok(false);
+    }
+    let Some(class) = r.proposed.as_ref().and_then(|v| v["classGroupId"].as_str()) else {
+        return Ok(false);
+    };
+    if r.current
+        .as_ref()
+        .is_some_and(|v| v["classGroupId"] == class || r.effective_mode == Mode::S)
+    {
+        return Ok(false);
+    }
+    Ok(repo
+        .import_class_load(&b.id, &b.academic_year_id, class)?
+        .is_some_and(|(limit, requested)| requested > limit))
+}
+
 pub fn advance(
     repo: &impl Imports,
     issuer: &Issuer<'_>,
@@ -151,68 +191,70 @@ pub fn advance(
     let Some(mut b) = repo.import_running()? else {
         return Ok(false);
     };
-    let mut rows = repo.import_rows(&b.id)?;
-    rows.sort_by_key(|r| r.kind.template().rank);
-    let before: HashMap<_, _> = rows.iter().map(|r| (r.id.clone(), r.outcome)).collect();
-    let mut facts = Facts::new(repo, &b);
-    preview::capacity(&mut facts, &mut rows)?;
-    let mut changed = vec![];
-    for r in &mut rows {
-        if r.outcome == Outcome::Pending
-            && r.dependencies
-                .iter()
-                .any(|id| before.get(id).is_none_or(|s| s.stopped()))
-        {
-            r.block(Issue::error("IMPORT_DEPENDENCY_BLOCKED"))
-        }
-        if r.outcome != before[&r.id] {
-            changed.push(r.clone())
-        }
-    }
-    if !changed.is_empty() {
-        repo.save_rows(&changed, at)?;
-        return Ok(true);
-    }
-    let pending = rows.iter().filter(|r| r.outcome == Outcome::Pending);
-    if pending.clone().next().is_none() {
+    let Some(mut first) = repo.import_heads(&b.id)?.into_iter().min_by(|a, b| {
+        a.kind
+            .template()
+            .rank
+            .cmp(&b.kind.template().rank)
+            .then(a.id.cmp(&b.id))
+    }) else {
         b.state = State::Completed;
         b.work_id = None;
         b.updated_at = at;
         repo.save_batch(&b)?;
         return Ok(true);
-    }
-    for r in pending {
-        let group: Vec<_> = if let Some(c) = &r.collection {
-            rows.iter()
-                .filter(|m| c.member_ids.contains(&m.id))
-                .collect()
-        } else {
-            vec![r]
-        };
-        if group.iter().any(|g| {
-            g.dependencies
-                .iter()
-                .any(|id| before.get(id).is_none_or(|s| !s.done()))
-        }) {
-            continue;
-        }
-        let mut group = group.into_iter().cloned().collect::<Vec<_>>();
-        if let Err(e) = run(repo, &b, &mut group, issuer, at) {
-            if e != Error::Storage {
-                mark(Attempt {
-                    batch: b.id,
-                    revision: b.revision,
-                    operations: group.iter().map(|r| r.operation_id.clone()).collect(),
-                    issue: Issue::from(e.clone()),
-                });
+    };
+    // Dependencies normally precede their consumers by template rank. Follow
+    // any remaining pending predecessor without materializing unrelated rows.
+    let mut visited = HashSet::new();
+    let mut group = 'work: loop {
+        if over_capacity(repo, &b, &first)? {
+            // The roster changed after approval. Recheck the whole cohort so
+            // everyone competing for the remaining seats is blocked together.
+            let mut rows = repo.import_rows(&b.id)?;
+            rows.retain(|r| r.outcome == Outcome::Pending && r.kind == Students);
+            preview::capacity(&mut Facts::new(repo, &b), &mut rows)?;
+            rows.retain(|r| r.outcome == Outcome::Blocked);
+            if rows.is_empty() {
+                return Err(Error::Storage);
             }
-            return Err(e);
+            repo.save_rows(&rows, at)?;
+            return Ok(true);
         }
-        return Ok(true);
+        visited.insert(first.id.clone());
+        let mut group = members(repo, first)?;
+        for id in group.iter().flat_map(|r| &r.dependencies) {
+            match repo.import_row(&b.id, id)? {
+                Some(dep) if dep.outcome.done() => continue,
+                Some(dep) if dep.outcome == Outcome::Pending && !visited.contains(id) => {
+                    first = dep;
+                    continue 'work;
+                }
+                _ => {
+                    group.retain(|r| r.outcome == Outcome::Pending);
+                    for row in &mut group {
+                        row.block(Issue::error("IMPORT_DEPENDENCY_BLOCKED"));
+                    }
+                    repo.save_rows(&group, at)?;
+                    return Ok(true);
+                }
+            }
+        }
+        break group;
+    };
+    if let Err(e) = run(repo, &b, &mut group, issuer, at) {
+        if e != Error::Storage {
+            mark(Attempt {
+                batch: b.id,
+                revision: b.revision,
+                operations: group
+                    .iter()
+                    .map(|r| (r.id.clone(), r.operation_id.clone()))
+                    .collect(),
+                issue: Issue::from(e.clone()),
+            });
+        }
+        return Err(e);
     }
-    for row in rows.iter_mut().filter(|r| r.outcome == Outcome::Pending) {
-        row.block(Issue::error("IMPORT_DEPENDENCY_BLOCKED"))
-    }
-    repo.save_rows(&rows, at)?;
     Ok(true)
 }

@@ -267,6 +267,38 @@ fn a_committed_language_change_preserves_success_and_wakes_recovery_on_publicati
 }
 
 #[edaya_foundation::scenario]
+fn slow_confirmation_rearms_work_even_if_the_recovery_alarm_already_fired() -> Result<()> {
+    use edaya_application::school::{Action, Effect, Operation};
+    let confirm = Operation {
+        action: Action::Import,
+        public: true,
+        query: false,
+    };
+    for mail in [false, true] {
+        // Model a confirmation taking longer than the initial recovery alarm.
+        let mut pending = confirm.recovery_ms(mail);
+        assert_eq!(pending.take(), Some(200));
+        block_on(confirm.after_commit(mail, async |effect| -> Result<()> {
+            if effect == Effect::WakeImport {
+                pending = Some(1);
+            } else {
+                assert!(pending.is_some(), "must rearm before other network effects");
+            }
+            Ok(())
+        }))?;
+        assert_eq!(pending, Some(1));
+    }
+    let upload = Operation {
+        public: false,
+        ..confirm
+    };
+    block_on(upload.after_commit(true, async |_| -> Result<()> {
+        panic!("upload authorization must not start a batch")
+    }))?;
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
 fn school_publication_intent_depends_on_the_completed_operation() -> Result<()> {
     use edaya_application::school::{Action, Effect, Operation};
     for (action, query, mail, expected) in [

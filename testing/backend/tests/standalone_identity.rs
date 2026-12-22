@@ -587,3 +587,259 @@ fn private_session_introspection_binds_the_session_id_to_the_active_subject() {
     .unwrap();
     assert_eq!(fault(check(&a)).1, "reauthentication_required");
 }
+
+#[edaya_foundation::scenario]
+fn social_verification_is_purpose_bound_and_registration_requires_an_invitation() {
+    let db = Database::open_in_memory().unwrap();
+    let (cfg, store) = setup(&db);
+    let svc = Service {
+        config: &cfg,
+        store: &store,
+        now: 1000,
+    };
+    for (kind, value) in [
+        ("phone", "+2250100000012"),
+        ("email", "guardian@example.org"),
+    ] {
+        let start = svc
+            .run(&call("social-begin", json!({"provider":"apple"}), ""))
+            .unwrap();
+        let tx = &start.body["transaction"];
+        let proof = call(
+            "social-proof",
+            json!({"transaction":tx,"provider":"apple","nonce":start.body["nonce"],"subject":kind}),
+            "",
+        );
+        assert_eq!(
+            svc.run(&proof).unwrap().body["state"],
+            "contact_verification_required"
+        );
+        assert!(svc.run(&proof).is_err());
+        let otp = svc
+            .run(&call(
+                "social/contact/start",
+                json!({"transaction":tx,"kind":kind,"value":value}),
+                "",
+            ))
+            .unwrap();
+        let payload = json!({"transaction":tx,"challenge":otp.body["challenge"],"code":otp.delivery.unwrap()["code"]});
+        assert!(svc.run(&call("otp/verify", payload.clone(), "")).is_err());
+        let verified = svc
+            .run(&call("social/contact/verify", payload, ""))
+            .unwrap();
+        assert_eq!(verified.body["state"], "registration_required");
+        assert!(verified.credential.is_none());
+        assert!(
+            svc.run(&call("social-login", json!({"transaction":tx}), ""))
+                .is_err()
+        );
+        assert_eq!(
+            store.get("identifier", &format!("{kind}:{value}")).unwrap(),
+            None
+        );
+        let result = svc
+            .run(&call(
+                "social-login",
+                json!({"transaction":tx,"eligible":true}),
+                "",
+            ))
+            .unwrap();
+        let session = result.credential.unwrap();
+        let link = call(
+            "social-link",
+            json!({"transaction":tx,"confirm":true}),
+            &session,
+        );
+        assert!(svc.run(&link).is_err());
+        let selection = json!({"transaction":tx,"invitationId":"first"});
+        svc.run(&call("social-select-school", selection.clone(), &session))
+            .unwrap();
+        let resumed = svc
+            .run(&call("social-context", json!({"transaction":tx}), &session))
+            .unwrap();
+        assert_eq!(resumed.body["selected"], "first");
+        assert!(
+            svc.run(&call(
+                "social-select-school",
+                json!({"transaction":tx,"invitationId":"second"}),
+                &session
+            ))
+            .is_err()
+        );
+        for _ in 0..2 {
+            svc.run(&call("social-school", selection.clone(), &session))
+                .unwrap();
+        }
+        svc.run(&link).unwrap();
+    }
+}
+
+#[edaya_foundation::scenario]
+fn social_link_is_unique_and_revocation_invalidates_sessions() {
+    let db = Database::open_in_memory().unwrap();
+    let (cfg, store) = setup(&db);
+    let svc = Service {
+        config: &cfg,
+        store: &store,
+        now: 1000,
+    };
+    let a = login(&svc, "one@example.org");
+    let other = login(&svc, "two@example.org").credential.unwrap();
+    let session = a.credential.unwrap();
+    let begin = |credential: &str| {
+        let start = svc
+            .run(&call(
+                "social-begin",
+                json!({"provider":"google","link":!credential.is_empty()}),
+                credential,
+            ))
+            .unwrap();
+        let tx = start.body["transaction"].clone();
+        let proof = call(
+            "social-proof",
+            json!({"transaction":tx,"provider":"google","nonce":start.body["nonce"],"subject":"123"}),
+            credential,
+        );
+        (tx, svc.run(&proof))
+    };
+    let (tx, result) = begin(&session);
+    assert_eq!(result.unwrap().body["state"], "identity_link_required");
+    assert!(
+        svc.run(&call(
+            "social-link",
+            json!({"transaction":tx,"confirm":true}),
+            &other
+        ))
+        .is_err()
+    );
+    svc.run(&call(
+        "social-link",
+        json!({"transaction":tx,"confirm":true}),
+        &session,
+    ))
+    .unwrap();
+    assert!(begin(&other).1.is_err());
+    assert!(
+        svc.run(&call("social-list", json!({}), &session))
+            .unwrap()
+            .body["google"]
+            .is_object()
+    );
+    assert_eq!(
+        svc.run(&call("social-list", json!({}), "expired"))
+            .unwrap()
+            .body,
+        json!({})
+    );
+    let (tx, result) = begin("");
+    assert_eq!(result.unwrap().body["state"], "linked_login");
+    let social = svc
+        .run(&call(
+            "social-login",
+            json!({"transaction":tx,"accountId":a.body["account"]["id"]}),
+            "",
+        ))
+        .unwrap();
+    assert_eq!(a.body["account"]["id"], social.body["account"]["id"]);
+    svc.run(&call(
+        "social-unlink",
+        json!({"provider":"google"}),
+        &session,
+    ))
+    .unwrap();
+    assert!(
+        svc.run(&call("session", json!({}), &social.credential.unwrap()))
+            .is_err()
+    );
+    assert_eq!(
+        begin("").1.unwrap().body["state"],
+        "contact_verification_required"
+    );
+}
+
+#[edaya_foundation::scenario]
+fn social_contact_recovery_rotates_the_resumable_factor_and_expires() {
+    let db = Database::open_in_memory().unwrap();
+    let (config, store) = setup(&db);
+    let mut svc = Service {
+        config: &config,
+        store: &store,
+        now: 1_700_000_000_000,
+    };
+    let email = "guardian@example.org";
+    let first = login(&svc, email);
+    let id = first.body["account"]["id"].as_str().unwrap();
+    let secret = config.seal("totp", "JBSWY3DPEHPK3PXP").unwrap();
+    store
+        .put(
+            "security",
+            id,
+            &json!({"secret":secret,"recoveryHashes":[crypto::sha("one-time-recovery")]}),
+            0,
+        )
+        .unwrap();
+    svc.now += 61_000;
+    let start = svc
+        .run(&call("social-begin", json!({"provider":"google"}), ""))
+        .unwrap();
+    let tx = &start.body["transaction"];
+    let context = call("social-context", json!({"transaction":tx}), "");
+    svc.run(&call("social-proof",json!({"provider":"google","nonce":start.body["nonce"],"transaction":tx,"subject":"social-account"}),"")).unwrap();
+    let start_contact = |value: &str| {
+        call(
+            "social/contact/start",
+            json!({"transaction":tx,"kind":"email","value":value}),
+            "",
+        )
+    };
+    let verify = |otp: Output| {
+        call(
+            "social/contact/verify",
+            json!({"transaction":tx,"challenge":otp.body["challenge"],"code":otp.delivery.unwrap()["code"]}),
+            "",
+        )
+    };
+    let wrong = svc.run(&start_contact("typo@example.org")).unwrap();
+    let right = svc.run(&start_contact(email)).unwrap();
+    assert!(svc.run(&verify(wrong)).is_err());
+    assert_eq!(
+        svc.run(&verify(right)).unwrap().body["state"],
+        "account_verified"
+    );
+    svc.now += 300_001;
+    assert_eq!(
+        svc.run(&context).unwrap().body["state"],
+        "contact_verification_required"
+    );
+    let fresh = svc.run(&start_contact(email)).unwrap();
+    svc.run(&verify(fresh)).unwrap();
+    let pending = svc
+        .run(&call(
+            "social-login",
+            json!({"transaction":tx,"accountId":id}),
+            "",
+        ))
+        .unwrap();
+    assert_eq!(pending.body["state"], "totp_required");
+    assert_eq!(pending.body["recoveryEligible"], true);
+    let replacement = svc
+        .run(&call(
+            "recovery",
+            json!({"challenge":pending.body["challenge"],"code":"one-time-recovery"}),
+            "",
+        ))
+        .unwrap();
+    assert_eq!(replacement.body["state"], "enrollment_required");
+    let flow = svc.run(&context).unwrap();
+    let factor = config
+        .open("social-factor", flow.body["factor"].as_str().unwrap())
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&factor).unwrap(),
+        replacement.body
+    );
+    svc.now += 300_001;
+    assert!(svc.run(&context).is_err());
+    svc.now += 300_001;
+    assert!(svc.run(&context).is_err());
+}

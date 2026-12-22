@@ -25,3 +25,25 @@ pub use resolution::{Resolution, candidates, resolve};
 pub(super) use review::capacity;
 use review::review;
 pub use validation::{confirm, validate};
+
+impl<'a, R: Imports> Facts<'a, R> {
+    /// A single person can only match the reviewed ID or the supplied identifier.
+    /// Keep the general reference lookup for other kinds and relationship groups.
+    pub(super) fn for_execution(repo: &'a R, b: &'a Batch, group: &[Row]) -> Result<Self> {
+        let [row] = group else {
+            return Ok(Self::new(repo, b));
+        };
+        if !row.kind.human() {
+            return Ok(Self::new(repo, b));
+        }
+        let identifier = identifier_key(&scalar(&row.values["identifier"]));
+        let people = repo.import_people(row.kind, &row.target_id, &identifier)?;
+        let mut facts = if people.is_empty() {
+            Self::new(repo, b)
+        } else {
+            Self::for_export(repo, b, row.kind, &people)?
+        };
+        facts.cache(row.kind.name(), people);
+        Ok(facts)
+    }
+}

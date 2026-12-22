@@ -1,6 +1,7 @@
 //! API benchmarks against an isolated Worker or a read-only staging fixture.
 use super::*;
 use std::io::Read;
+mod imports;
 
 const SCHOOL: &str = "sch-edaya-ci-cocody";
 const ROLES: [(&str, &str, &str); 3] = [
@@ -88,6 +89,11 @@ fn valid(name: &str, d: &V, body: &V) -> bool {
         "Child timetable" => d["studentId"] == "ci-s1" && count("events") == 5,
         "Teacher edit" => d["id"] == "ci-t1" && d["phone"] == body["phone"],
         "Register student" => d["id"].is_string(),
+        "Balance" => d["studentId"] == "ci-s1",
+        "Inbox" => d["items"].is_array(),
+        "Open thread" => d["id"].is_string(),
+        "Thread" => d["conversation"]["id"] == body["conversationId"],
+        "Attendance" => d["classGroupId"] == "ci-6b",
         _ => false,
     }
 }
@@ -107,6 +113,12 @@ fn sample(client: &ureq::Agent, store: &V, case: &V, i: usize) -> Result<(f64, u
     }
     if name == "Teacher edit" && i % 2 == 1 {
         body["phone"] = json!("0102030405");
+    }
+    if name == "Open thread" || name == "Attendance" {
+        body["requestId"] = json!(format!("profile-{name}-{i}"));
+    }
+    if name == "Attendance" {
+        body["occurrence"]["date"] = json!(format!("2026-10-{:02}", 5 + 7 * (i / 5) + i % 5));
     }
     let token = strval(&a[if auth { "renewal" } else { "accessToken" }])?;
     let mut req = client
@@ -222,11 +234,102 @@ pub(super) fn local_actors(client: &ureq::Agent, ready: &V) -> Result<V> {
     Ok(value)
 }
 
+// Run sequentially so the receiver counters include nested calls for one
+// workload at a time. Keep setup, first visits and warm samples separate.
+fn profile_objects(label: &str, students: Option<u64>) -> Result<()> {
+    let (mut bridge, ready) = worker::launch(label, 14982, true)?;
+    let client = agent();
+    let store = local_actors(&client, &ready)?;
+    let mut profile = json!({});
+    let mut counters = || bridge.send(&json!({"take":true}));
+    let setup = counters()?;
+    if students.is_some() {
+        profile["registration"] = setup["registration"].clone();
+        profile["limiter"] = setup["DeliveryLimiter"].clone();
+    }
+    let mut cases = array(&load("testing/benchmarks/workloads.json")?)?.to_vec();
+    cases.extend([
+        json!({"name":"Balance","role":"staff","path":"/core/queries/get-student-finance-summary",
+               "body":{"academicYearId":"2025-ci","studentId":"ci-s1"}}),
+        json!({"name":"Inbox","role":"guardian","path":"/core/queries/list-conversations","body":{}}),
+        json!({"name":"Attendance","role":"staff","path":"/core/commands/save-attendance-draft",
+               "body":{"expectedVersion":0,"occurrence":{"kind":"daily","classGroupId":"ci-6b"},
+                       "entries":[{"status":"absent","studentId":"ci-s7"}]}}),
+        json!({"name":"Open thread","role":"guardian","path":"/core/commands/start-conversation",
+               "body":{"destination":"teacher","studentId":"ci-s1","teacherId":"ci-t1",
+                       "subject":"School trip","body":"What time?"}}),
+        json!({"name":"Thread","role":"guardian","path":"/core/queries/get-conversation","body":{}}),
+    ]);
+    let mut thread = V::Null;
+    for case in &mut cases {
+        if case["name"] == "Thread" {
+            case["body"]["conversationId"] = thread.clone();
+        }
+        let name = strval(&case["name"])?;
+        if students.is_some()
+            && !matches!(
+                name,
+                "Students" | "Assignments" | "Balance" | "Inbox" | "Open thread" | "Thread"
+            )
+        {
+            continue;
+        }
+        let (_, _, result) = sample(&client, &store, case, 5)?;
+        if let Some(n) = students
+            && name == "Students"
+        {
+            ensure!(result["total"] == n, "Unexpected roster size");
+        }
+        if name == "Open thread" {
+            thread = result["id"].clone();
+        }
+        let first = counters()?;
+        if students.is_some() {
+            profile[name] = first;
+            if name == "Open thread" {
+                sample(&client, &store, case, 6)?;
+                profile["Second thread"] = counters()?;
+            } else if name == "Thread" {
+                sample(&client, &store, case, 6)?;
+                profile["Warm thread"] = counters()?;
+            }
+            continue;
+        }
+        let mut warm = vec![];
+        for index in 0..5 {
+            sample(&client, &store, case, index)?;
+            let row = counters()?;
+            ensure!(
+                row["Account"]["calls"].as_u64().is_some(),
+                "Missing Account calls for {name}"
+            );
+            warm.push(row);
+        }
+        profile[name] = json!({"first":first, "warm":warm});
+    }
+    save(format!(".local/bench/{label}.json"), &profile)
+}
+
 pub fn run_bench(args: &[&str]) -> Result<()> {
     let staging = match args {
+        ["--imports"] => return imports::run(),
+        ["--do-profile"] => return profile_objects("do-profile", None),
+        ["--do-storage", n, y] => {
+            let students: u64 = n.parse()?;
+            let years: u64 = y.parse()?;
+            ensure!(
+                (30..=10000).contains(&students) && (1..=10).contains(&years),
+                "Invalid storage cohort"
+            );
+            return profile_objects(&format!("do-storage-{students}-{years}"), Some(students));
+        }
         ["--staging"] => true,
         ["--reuse-build"] | [] => false,
-        _ => bail!("Expected --staging or --reuse-build"),
+        _ => {
+            bail!(
+                "Expected --staging, --do-profile, --do-storage STUDENTS YEARS, --imports or --reuse-build"
+            )
+        }
     };
     let n = if staging {
         10

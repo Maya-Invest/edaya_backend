@@ -385,6 +385,7 @@ fn import_failure_marker_runs_after_rollback_and_can_resume() {
             );
             Ok(true)
         },
+        now,
     ));
     assert_eq!(result, Ok(JobOutcome::Complete));
     assert_eq!(calls.get(), 2);
@@ -400,7 +401,7 @@ fn maintenance_arms_recovery_and_keeps_independent_work_running() {
             calls.push(task);
             match task {
                 ReclaimImports | PublishSchool => Err(Error::Storage),
-                _ => Ok(task == Imports),
+                _ => Ok(task == Billing),
             }
         },
         async |ms| {
@@ -600,8 +601,8 @@ fn a_retry_after_import_source_delete_failure_acknowledges_only_the_removed_revi
 }
 
 #[edaya_foundation::scenario]
-fn import_processing_yields_after_ten_commits_and_an_unknown_rollback_never_marks_a_row() {
-    let remaining = Cell::new(12);
+fn imports_yield_after_a_hundred_steps_even_if_the_clock_stands_still() {
+    let remaining = Cell::new(102);
     let drain = || {
         block_on(imports::advance(
             async || {
@@ -612,17 +613,46 @@ fn import_processing_yields_after_ten_commits_and_an_unknown_rollback_never_mark
                 Ok(imports::Step::Applied)
             },
             async |_: u32| panic!("no failed rows"),
+            now,
         ))
     };
-    assert_eq!(drain(), Ok(JobOutcome::Continue));
+    assert_eq!(drain().unwrap().delay_ms(now()), Some(20));
     assert_eq!(remaining.get(), 2);
     assert_eq!(drain(), Ok(JobOutcome::Complete));
     assert_eq!(remaining.get(), 0);
+}
+
+#[edaya_foundation::scenario]
+fn slow_imports_yield_between_commits_at_the_time_budget() {
+    let elapsed = Cell::new(0);
+    let clock =
+        || Instant::from_timestamp_millis(now().timestamp_millis() + elapsed.get()).unwrap();
+    let result = block_on(imports::advance(
+        async || {
+            elapsed.set(elapsed.get() + 25);
+            Ok::<_, Error>(imports::Step::Applied)
+        },
+        async |_: u32| panic!("no failed rows"),
+        clock,
+    ));
+    assert_eq!(elapsed.get(), 100);
+    assert_eq!(result.unwrap().delay_ms(clock()), Some(20));
+}
+
+#[edaya_foundation::scenario]
+fn import_recovery_keeps_backoff_and_never_marks_an_unknown_rollback() {
     let retry = block_on(imports::advance(
         async || Ok::<_, Error>(imports::Step::RolledBack(None)),
         async |_: u32| panic!("no attempt id"),
+        now,
     ));
-    assert_eq!(retry, Ok(JobOutcome::Continue));
+    assert_eq!(retry.unwrap().delay_ms(now()), Some(1000));
+    let unmarked = block_on(imports::advance(
+        async || Ok::<_, Error>(imports::Step::RolledBack(Some(1))),
+        async |_| Ok(false),
+        now,
+    ));
+    assert_eq!(unmarked.unwrap().delay_ms(now()), Some(1000));
 }
 
 #[edaya_foundation::scenario]

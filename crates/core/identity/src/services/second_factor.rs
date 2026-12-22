@@ -16,7 +16,19 @@ impl<S: Store> Service<'_, S> {
         p["attempts"] = json!(0);
         p["expiresAt"] = json!(self.now + 300000);
         self.save("pending", &sha(&key), &p, self.now + 300000)?;
-        Ok(Output::body(json!({"challenge":key,"state":state})))
+        let mut body = json!({"challenge":key,"state":state});
+        if let Some(flow_key) = p["socialFlow"].as_str() {
+            let mut t = self.flow(flow_key)?;
+            if t["state"] != "authenticating" || t["accountId"] != a["id"] {
+                return Err(REAUTH);
+            }
+            body["recoveryEligible"] =
+                json!(p["recoveryEligible"] == true && state == "totp_required");
+            t["factorUntil"] = p["expiresAt"].clone();
+            t["factor"] = json!(self.config.seal("social-factor", &body.to_string())?);
+            self.save_flow(flow_key, &t)?;
+        }
+        Ok(Output::body(body))
     }
     pub(super) fn primary(&self, a: &Value, mut p: Value, required: bool) -> Result<Output> {
         p["primaryAt"] = json!(self.now);

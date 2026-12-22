@@ -229,8 +229,54 @@ impl<D: Sql> Partition<'_, D> {
             &[&target.name()],
         )
     }
+    /// A running import can invalidate analytics faster than a snapshot crosses
+    /// the network. Decide whether to read at the school and register any
+    /// new subscription in the same source transaction.
+    pub fn subscribe_school(
+        &self,
+        dest: &Key,
+        initial: bool,
+        since: &Value,
+        at: i64,
+    ) -> Result<Option<Lease>> {
+        let Key::School(id) = self.key else {
+            return Err(Error::Forbidden);
+        };
+        self.key.check_peer(dest)?;
+        if dest.school() != Some(id.as_str()) {
+            return Err(Error::Forbidden);
+        }
+        if matches!(dest, Key::SchoolAnalytics(_))
+            && !self
+                .db
+                .documents(
+                    "SELECT '1' AS doc FROM import_batches WHERE doc->>'$.state'='running' LIMIT 1",
+                    &[],
+                )?
+                .is_empty()
+        {
+            return Ok(None);
+        }
+        let payload = self.snapshot_since(dest, initial, since)?;
+        let ticket = self.subscribe(dest, "school", id, at)?;
+        Ok(Some(Lease { ticket, payload }))
+    }
+
     pub fn snapshot_since(&self, dest: &Key, initial: bool, since: &Value) -> Result<Value> {
         self.key.check_peer(dest)?;
+        if let Key::Conversation(school, _) = dest {
+            if !initial
+                || !matches!(self.key, Key::School(s) | Key::SchoolNotifications(s) if s == school)
+            {
+                return Err(Error::Forbidden);
+            }
+            // Recover a pre-existing thread by id, without any school-wide versions or data.
+            let mut tables = serde_json::Map::new();
+            for t in TABLES.iter().filter(|t| t.authority == Owner::Conversation) {
+                tables.insert(t.name.into(), t.rows(self.db, dest, true)?);
+            }
+            return Ok(json!({"target":dest,"tables":tables}));
+        }
         if !matches!(self.key, Key::School(_)) || dest.school() != self.key.school() {
             return Err(Error::Forbidden);
         }
@@ -276,6 +322,33 @@ impl<D: Sql> Partition<'_, D> {
             || snapshot["target"] != json!(self.key)
         {
             return Err(Error::Forbidden);
+        }
+        if let Key::Conversation(school, id) = self.key {
+            if !self
+                .db
+                .documents("SELECT id AS doc FROM conversations LIMIT 1", &[])?
+                .is_empty()
+            {
+                return Err(Error::Forbidden);
+            }
+            let tables = snapshot["tables"].as_object().ok_or(Error::Storage)?;
+            if tables.len() != 3 {
+                return Err(Error::Forbidden);
+            }
+            for t in TABLES.iter().filter(|t| t.authority == Owner::Conversation) {
+                t.upsert(self.db, tables[t.name].as_array().ok_or(Error::Storage)?)?;
+            }
+            if !self
+                .db
+                .documents(
+                    "SELECT id AS doc FROM conversations WHERE id<>? OR school<>? LIMIT 1",
+                    &[id, school],
+                )?
+                .is_empty()
+            {
+                return Err(Error::Forbidden);
+            }
+            return Ok(());
         }
         let initial = !self.initialized()?;
         if snapshot["initial"] != initial {
@@ -498,6 +571,29 @@ impl<D: Sql> Partition<'_, D> {
         self.db.execute("DELETE FROM object_changes", &[])?;
         Ok(Some(id))
     }
+    /// Return notification keys only for inserted notes in this exact thread.
+    pub fn projected_notes(&self, event: &Event) -> Result<Vec<String>> {
+        let Key::Conversation(school, id) = &event.source else {
+            return Err(Error::Forbidden);
+        };
+        if self.key != &Key::School(school.clone()) || event.stream != ROWS {
+            return Err(Error::Forbidden);
+        }
+        let mut notes = Vec::new();
+        for row in event.payload.as_array().ok_or(Error::Forbidden)? {
+            if row[0] == "conversation_notes" && row[1].is_null() {
+                let note: edaya_school::domain::communications::conversation::Note =
+                    serde_json::from_str(row[2][0].as_str().ok_or(Error::Storage)?)
+                        .map_err(|_| Error::Storage)?;
+                if note.conversation_id != *id || note.school_id.as_str() != school {
+                    return Err(Error::Forbidden);
+                }
+                notes.push(format!("{id}:{}", note.sequence));
+            }
+        }
+        Ok(notes)
+    }
+
     pub fn project_changes(&self, event: &Event) -> Result<Outcome> {
         if event.stream != ROWS
             || !matches!(self.key, Key::School(_))

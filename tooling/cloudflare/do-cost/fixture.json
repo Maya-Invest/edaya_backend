@@ -1,0 +1,275 @@
+{
+  "bytes": {
+    "Account": 278528,
+    "Identifier": 208896,
+    "SchoolYear": 2600960,
+    "School": 3383296,
+    "SchoolNotifications": 1449984,
+    "SchoolFinance": 1613824,
+    "SchoolAnalytics": 2048000,
+    "Conversation": 249856,
+    "Platform": 704512
+  },
+  "operations": {
+    "Access token": {
+      "Account": [1, 5, 0],
+      "Identifier": [1, 4, 0]
+    },
+    "Assignments": {
+      "Account": [1, 6, 0],
+      "SchoolYear": [1, 176, 0]
+    },
+    "Attendance": {
+      "Account": [1, 6, 0],
+      "School": [1, 12, 12],
+      "SchoolNotifications": [1, 30, 0],
+      "SchoolYear": [1, 72, 23]
+    },
+    "Balance": {
+      "Account": [1, 6, 0],
+      "SchoolFinance": [1, 418, 0]
+    },
+    "Child timetable": {
+      "Account": [1, 6, 0],
+      "SchoolYear": [1, 165, 0]
+    },
+    "Children": {
+      "Account": [1, 6, 0],
+      "School": [1, 38, 0]
+    },
+    "Dashboard": {
+      "Account": [1, 6, 0],
+      "SchoolAnalytics": [1, 817, 0]
+    },
+    "Family home": {
+      "Account": [1, 6, 0],
+      "SchoolAnalytics": [1, 146, 0]
+    },
+    "Guardians": {
+      "Account": [1, 6, 0],
+      "School": [1, 479, 0]
+    },
+    "Inbox": {
+      "Account": [1, 6, 0],
+      "SchoolNotifications": [1, 19, 0]
+    },
+    "Open thread": {
+      "Account": [1, 6, 0],
+      "Conversation": [1, 32, 33],
+      "School": [2, 287, 85],
+      "SchoolNotifications": [4, 450, 192]
+    },
+    "Permissions": {
+      "Account": [1, 6, 0],
+      "School": [1, 17, 0]
+    },
+    "Profiles": {
+      "Account": [2, 16, 0],
+      "School": [2, 15, 0]
+    },
+    "Roster": {
+      "Account": [1, 6, 0],
+      "SchoolYear": [1, 79, 0]
+    },
+    "Session restore": {
+      "Account": [1, 5, 0],
+      "Identifier": [1, 4, 0]
+    },
+    "Shell counts": {
+      "Account": [1, 6, 0],
+      "SchoolAnalytics": [1, 84, 0]
+    },
+    "Staff context": {
+      "Account": [1, 6, 0],
+      "SchoolAnalytics": [1, 187, 0]
+    },
+    "Student search": {
+      "Account": [1, 6, 0],
+      "SchoolAnalytics": [1, 157, 0]
+    },
+    "Students": {
+      "Account": [1, 6, 0],
+      "SchoolAnalytics": [1, 1196, 0]
+    },
+    "Teacher edit": {
+      "Account": [1, 6, 0],
+      "School": [1, 97, 5]
+    },
+    "Teachers": {
+      "Account": [1, 6, 0],
+      "School": [1, 59, 0]
+    },
+    "Thread": {
+      "Account": [1, 6, 0],
+      "Conversation": [1, 8, 0],
+      "SchoolNotifications": [2, 38, 5]
+    },
+    "Timetable": {
+      "Account": [1, 6, 0],
+      "SchoolYear": [1, 176, 0]
+    }
+  },
+  "storage": {
+    "registration": {
+      "Account": {
+        "bytes": 8634368,
+        "instances": 31
+      },
+      "contact": {
+        "bytes": 6475776,
+        "instances": 31
+      },
+      "destination": {
+        "bytes": 6475776,
+        "instances": 31
+      },
+      "handle": {
+        "bytes": 6475776,
+        "instances": 31
+      },
+      "otp": {
+        "bytes": 6475776,
+        "instances": 31
+      },
+      "rate": {
+        "bytes": 6701056,
+        "instances": 32
+      }
+    },
+    "limiterBytes": 204800,
+    "cohorts": {
+      "30": {
+        "1": {
+          "bytes": {
+            "School": 3354624,
+            "SchoolYear": 2592768,
+            "SchoolFinance": 1613824,
+            "SchoolNotifications": 1421312,
+            "SchoolAnalytics": 2048000,
+            "Conversation": 249856
+          },
+          "opening": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 32, 33],
+            "School": [2, 268, 85],
+            "SchoolNotifications": [4, 371, 193]
+          },
+          "reading": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 8, 0],
+            "SchoolNotifications": [2, 38, 5]
+          }
+        },
+        "5": {
+          "bytes": {
+            "School": 4042752,
+            "SchoolYear": 2592768,
+            "SchoolFinance": 2301952,
+            "SchoolNotifications": 2109440,
+            "SchoolAnalytics": 2736128,
+            "Conversation": 249856
+          },
+          "opening": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 32, 33],
+            "School": [2, 276, 85],
+            "SchoolNotifications": [4, 370, 192]
+          },
+          "reading": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 8, 0],
+            "SchoolNotifications": [2, 38, 5]
+          }
+        }
+      },
+      "300": {
+        "1": {
+          "bytes": {
+            "School": 5083136,
+            "SchoolYear": 4317184,
+            "SchoolFinance": 3256320,
+            "SchoolNotifications": 3063808,
+            "SchoolAnalytics": 3690496,
+            "Conversation": 249856
+          },
+          "opening": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 32, 33],
+            "School": [2, 268, 85],
+            "SchoolNotifications": [4, 371, 192]
+          },
+          "reading": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 8, 0],
+            "SchoolNotifications": [2, 38, 5]
+          }
+        },
+        "5": {
+          "bytes": {
+            "School": 11190272,
+            "SchoolYear": 4321280,
+            "SchoolFinance": 9363456,
+            "SchoolNotifications": 9170944,
+            "SchoolAnalytics": 9797632,
+            "Conversation": 249856
+          },
+          "opening": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 32, 33],
+            "School": [2, 276, 85],
+            "SchoolNotifications": [4, 371, 192]
+          },
+          "reading": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 8, 0],
+            "SchoolNotifications": [2, 39, 5]
+          }
+        }
+      },
+      "1500": {
+        "1": {
+          "bytes": {
+            "School": 12767232,
+            "SchoolYear": 12001280,
+            "SchoolFinance": 10584064,
+            "SchoolNotifications": 10391552,
+            "SchoolAnalytics": 11018240,
+            "Conversation": 249856
+          },
+          "opening": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 32, 33],
+            "School": [2, 266, 85],
+            "SchoolNotifications": [4, 371, 192]
+          },
+          "reading": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 8, 0],
+            "SchoolNotifications": [2, 39, 5]
+          }
+        },
+        "5": {
+          "bytes": {
+            "School": 43180032,
+            "SchoolYear": 12009472,
+            "SchoolFinance": 40996864,
+            "SchoolNotifications": 40804352,
+            "SchoolAnalytics": 41431040,
+            "Conversation": 249856
+          },
+          "opening": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 32, 33],
+            "School": [2, 276, 85],
+            "SchoolNotifications": [4, 371, 192]
+          },
+          "reading": {
+            "Account": [1, 6, 0],
+            "Conversation": [1, 8, 0],
+            "SchoolNotifications": [2, 38, 5]
+          }
+        }
+      }
+    }
+  }
+}

@@ -33,6 +33,10 @@ if (manual) {
   hosts.add('10.0.2.2:' + port)
 }
 const cfg = parse(config ?? 'apps/cloudflare/wrangler.staging.jsonc')
+const storageCase = /^do-storage-(\d+)-(\d+)$/.exec(label)
+const profile = label === 'do-profile' || storageCase
+  ? (await import('./do-cost/profile.mjs')).profiler(build, cfg)
+  : null
 const deliveries = new Map(),
   invitations = new Map()
 let browser,
@@ -100,6 +104,7 @@ const options = () =>
         name: cfg.name,
         compatibilityDate: cfg.compatibility_date,
         modules: [
+          ...(profile ? [profile.module] : []),
           { type: 'ESModule', path: resolve(build, 'index.js') },
           { type: 'CompiledWasm', path: resolve(build, 'index_bg.wasm') },
         ],
@@ -115,10 +120,11 @@ const options = () =>
             },
           ]),
         ),
-        ...queueOptions(cfg),
+        // Profile HTTP work separately from asynchronous queue consumption.
+        ...(profile ? { queueProducers: queueOptions(cfg).queueProducers } : queueOptions(cfg)),
         r2Buckets: ['FILES'],
         bindings,
-        serviceBindings: { TEST_TRANSPORT: transport },
+        serviceBindings: { TEST_TRANSPORT: transport, ...profile?.services },
         outboundService: () => {
           throw Error('Blocked external request')
         },
@@ -131,6 +137,19 @@ let local = (await mf.ready).origin
 console.log(JSON.stringify({ local }))
 const { schools, platform, objects } = await receive()
 if (schools) {
+  if (storageCase) {
+    const { scaleRoster } = await import('./do-cost/roster.mjs')
+    scaleRoster(schools[0], Number(storageCase[1]), Number(storageCase[2]))
+    profile.finishRegistration()
+    const ns = await mf.getDurableObjectNamespace('DELIVERY_LIMITERS')
+    const target = { deliveryLimiter: ['email', 'primary'] }
+    const limiter = ns.get(ns.idFromName('v1/' + JSON.stringify(target)))
+    const reservation = await limiter.fetch('https://edaya.internal/partition', {
+      method: 'POST', body: JSON.stringify({ version: 1, target, request: { quota: 'storage-probe' } }),
+    })
+    if (reservation.status !== 200 || !Number.isFinite(await reservation.json()))
+      throw Error('Expected a local limiter reservation')
+  }
   bindings.EDAYA_FIXTURES = JSON.stringify(schools)
   bindings.EDAYA_PLATFORM_FIXTURES = JSON.stringify(platform)
   const seeded = options()
@@ -301,4 +320,10 @@ async function close() {
   process.exit()
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, close)
-lines.next().then(close)
+if (profile) {
+  for await (const line of lines) {
+    if (!JSON.parse(line).take) throw Error('Expected counter request')
+    console.log(JSON.stringify(profile.take()))
+  }
+  await close()
+} else lines.next().then(close)

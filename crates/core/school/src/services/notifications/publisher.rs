@@ -1,8 +1,21 @@
 use super::*;
 
 pub fn materialize(repo: &impl Notifications, now: Instant) -> Result<()> {
-    let mut events = repo.pending_notices()?;
-    if events.is_empty() {
+    publish(repo, now, None)
+}
+
+/// The deduplicated projection receipt is the outbox for partitioned threads.
+pub fn conversation_notice(repo: &impl Notifications, now: Instant, key: &str) -> Result<()> {
+    publish(repo, now, Some(key))
+}
+
+fn publish(repo: &impl Notifications, now: Instant, note: Option<&str>) -> Result<()> {
+    let mut events = if note.is_some() {
+        Vec::new()
+    } else {
+        repo.pending_notices()?
+    };
+    if note.is_none() && events.is_empty() {
         return Ok(());
     }
     let school = repo.school_info()?;
@@ -26,6 +39,13 @@ pub fn materialize(repo: &impl Notifications, now: Instant) -> Result<()> {
         locale: other,
         ..publisher
     };
+    if let Some(key) = note {
+        publisher.conversation(key)?;
+        if translated {
+            alternate.conversation(key)?;
+        }
+        return Ok(());
+    }
     while !events.is_empty() {
         for event in events {
             publisher.handle(&event.1, &event.2)?;
