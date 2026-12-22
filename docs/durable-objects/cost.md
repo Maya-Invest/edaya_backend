@@ -1,8 +1,10 @@
 # EDaya Durable Object cost simulator
 
+See the [cost-control proposal](cost-controls.md) for proposed release checks, large-inbox tests and a response plan for unexpected write volume.
+
 Open [dashboard.html](../../tooling/cloudflare/do-cost/dashboard.html) directly in a browser. It runs offline with a [local fixture profile](../../tooling/cloudflare/do-cost/fixture.json) for the [ten-class Worker](implementation.md). It reads no Cloudflare account, staging data or credentials.
 
-Drag the eight knobs vertically, press the arrow keys or enter exact values below them. Hold Shift while dragging for finer adjustments. Expand **More settings & API request mix** to change routing, storage, background work or the relative frequency of each operation.
+Drag a horizontal slider, use the arrow keys for small adjustments or enter an exact value above the track. Expand **More settings & API request mix** to change routing, storage, background work or the relative frequency of each operation.
 
 Expand any object class to see its storage and request limits, effective active time and operations by request count. The three class multipliers apply independently. **Requests ×** scales calls and their associated SQL work, **Storage ×** scales database size and **Active time ×** scales milliseconds per call. For example, `{"classes":{"SchoolYear":{"traffic":2,"size":1.5,"time":0.8}}}` models twice the calls, 50% larger databases and 20% shorter calls. Instance counts and public API traffic stay fixed. **Reset class** restores just that row. The monthly summary below the ten classes combines all changes.
 

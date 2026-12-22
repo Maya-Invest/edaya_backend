@@ -18,8 +18,8 @@ const preset = el('preset')
 for (const label of Object.keys(scenarios)) preset.add(new Option(label, label))
 let result
 const controls = new Map()
-function field(parent, key, [def, min, max, label], dial = false) {
-  const wrapper = document.createElement(dial ? 'div' : 'label')
+function field(parent, key, [def, min, max, label], primary = false) {
+  const wrapper = document.createElement(primary ? 'div' : 'label')
   const input = document.createElement('input')
   const integer = ['schools', 'students', 'years', 'days'].includes(key)
   Object.assign(input, { name: key, type: 'number', min, max, step: integer ? 1 : 'any', required: true })
@@ -28,66 +28,48 @@ function field(parent, key, [def, min, max, label], dial = false) {
     if (input.validity.valid) controls.get(key).sync?.()
     update()
   })
-  if (!dial) wrapper.append(label, input)
+  if (!primary) wrapper.append(label, input)
   parent.append(wrapper)
   const control = { input, wrapper }
   controls.set(key, control)
   return control
 }
 
-// Use log scales for wide ranges so small schools remain easy to select.
-function dial(key, title, step, logarithmic = false) {
+// Keep small values reachable on wide ranges. Keyboard steps and the
+// editable number field always use the metric's actual units.
+function slider(key, title, step, logarithmic = false) {
   const [, min, max, label] = fields[key]
-  const control = field(el('dials'), key, fields[key], true)
+  const control = field(el('sliders'), key, fields[key], true)
   const { wrapper, input } = control
-  wrapper.className = 'dial'
+  wrapper.className = 'slider'
   input.id = key
-  wrapper.innerHTML = `<label for="${key}">${title}</label>
-    <div class="knob" role="slider" tabindex="0" aria-label="${label}" aria-orientation="vertical"
-      aria-valuemin="${min}" aria-valuemax="${max}" title="Drag vertically or use the arrow keys">
-      <svg viewBox="0 0 90 90" aria-hidden="true">
-        <g fill="none" transform="rotate(135 45 45)">
-          <circle cx="45" cy="45" r="42" stroke="#879792" stroke-width="4" pathLength="100" stroke-dasharray=".4 2.1" stroke-dashoffset="0" style="clip-path:polygon(50% 50%,100% 50%,100% 100%,0 100%,0 0,50% 0)"/>
-          <circle cx="45" cy="45" r="36" stroke="#0c1917" stroke-width="4" pathLength="100" stroke-dasharray="75 100"/>
-          <circle class="arc" cx="45" cy="45" r="36" stroke="#ffb36d" stroke-width="4" pathLength="100" stroke-linecap="round"/>
-        </g>
-      </svg><span class="rotor"><i></i></span>
-    </div>`
-  wrapper.append(input)
-  const knob = wrapper.querySelector('.knob')
-  const arc = knob.querySelector('.arc')
+  const caption = document.createElement('label')
+  caption.htmlFor = key
+  caption.textContent = title
+  const range = document.createElement('input')
   const scale = n => logarithmic ? Math.log1p(n - min) : n - min
   const span = scale(max)
-  const position = n => Math.min(1, Math.max(0, scale(n) / span))
+  Object.assign(range, { type: 'range', min: 0, max: span, step: 'any' })
+  range.setAttribute('aria-label', label)
+  wrapper.append(caption, input, range)
   control.sync = () => {
     const n = input.valueAsNumber
-    const ratio = position(n)
-    knob.setAttribute('aria-valuenow', n)
-    knob.style.setProperty('--angle', (ratio * 270 - 135) + 'deg')
-    arc.setAttribute('stroke-dasharray', `${ratio * 75} 100`)
+    range.value = scale(n)
+    range.setAttribute('aria-valuetext', num(n))
+    range.style.setProperty('--fill', percent(scale(n) / span) + '%')
   }
   function set(value) {
-    const next = Math.max(min, Math.min(max, Math.round(value / step) * step))
-    input.value = Number(next.toFixed(5))
+    const next = Math.round(value / step) * step
+    input.value = Math.max(min, Math.min(max, Number(next.toFixed(5))))
     control.sync()
     update()
   }
-  let drag
-  knob.onpointerdown = event => {
-    if (event.button !== 0 || drag) return
-    knob.focus({ preventScroll: true })
-    knob.setPointerCapture(event.pointerId)
-    drag = { id: event.pointerId, y: event.clientY, ratio: position(input.valueAsNumber || min) }
+  range.oninput = () => {
+    const n = range.valueAsNumber
+    set(min + (logarithmic ? Math.expm1(n) : n))
   }
-  knob.onpointermove = event => {
-    if (!drag || event.pointerId !== drag.id) return
-    const delta = (drag.y - event.clientY) / (event.shiftKey ? 1400 : 210)
-    const scaled = Math.max(0, Math.min(1, drag.ratio + delta)) * span
-    set(min + (logarithmic ? Math.expm1(scaled) : scaled))
-  }
-  knob.onlostpointercapture = () => { drag = null }
-  knob.onkeydown = event => {
-    const n = input.valueAsNumber || min
+  range.onkeydown = event => {
+    const n = input.validity.valid ? input.valueAsNumber : min
     const keys = { ArrowUp: n + step, ArrowDown: n - step, ArrowRight: n + step, ArrowLeft: n - step,
       PageUp: n + 10 * step, PageDown: n - 10 * step, Home: min, End: max }
     if (Object.hasOwn(keys, event.key)) {
@@ -96,14 +78,14 @@ function dial(key, title, step, logarithmic = false) {
     }
   }
 }
-dial('schools', 'Schools', 1, true)
-dial('students', 'Students / school', 1, true)
-dial('active', 'Active users %', 1)
-dial('calls', 'Calls / user / day', 1, true)
-dial('days', 'Days / month', 1)
-dial('years', 'Years stored', 1, true)
-dial('peak', 'Peak load ×', 1, true)
-dial('ms', 'ms / DO call', 0.1, true)
+slider('schools', 'Schools', 1, true)
+slider('students', 'Students / school', 1, true)
+slider('active', 'Active users %', 1)
+slider('calls', 'Calls / user / day', 1, true)
+slider('days', 'Days / month', 1)
+slider('years', 'Years stored', 1, true)
+slider('peak', 'Peak load ×', 1, true)
+slider('ms', 'ms / DO call', 0.1, true)
 for (const [key, def] of entries(fields))
   if (!controls.has(key)) field(el('parameters'), key, def)
 for (const [key, value] of entries(weights)) field(el('mix'), key, [value, 0, 10000, key])
@@ -235,7 +217,7 @@ function load(label, config = scenarios[label]) {
 const sampleClasses = Object.keys(fixture.storage.cohorts[30][1].bytes)
 el('samples').innerHTML = table(['Students', 'Years', ...sampleClasses, 'Writes / thread'],
   entries(fixture.storage.cohorts).flatMap(([n, samples]) => entries(samples).map(([years, r]) =>
-    [n, years, ...sampleClasses.map(name => size(r.bytes[name] / 1e9)), num(r.threadWrites)])))
+    [n, years, ...sampleClasses.map(name => size(r.bytes[name] / 1e9)), num(r.opening.Conversation[2])])))
 el('compare').innerHTML = table(['Preset', 'API calls', 'DO requests', 'Storage', 'DO cost'],
   entries(scenarios).map(([name, params]) => {
     const r = simulate(fixture, params)

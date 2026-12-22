@@ -37,21 +37,22 @@ a{color:#075e51}
 .console select,.console button{background:#ffffff0b;border-color:#ffffff3b;color:white}
 .console select{color-scheme:dark}.console option{background:#20302d;color:white}
 .console button:hover{background:#ffffff1c}
-#dials{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:18px -10px}
-.dial{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
-.dial+.dial{border-left:1px solid #ffffff19}
-.dial label{font-size:13px;color:#e1ebe6;font-weight:500}
-.knob{width:90px;height:84px;position:relative;touch-action:none;user-select:none;cursor:ns-resize;border-radius:50%;margin:3px 0 0}
-.knob svg{display:block;width:100%;overflow:visible}
-.rotor{position:absolute;inset:15px auto auto 50%;margin-left:-30px;width:60px;height:60px;background:linear-gradient(170deg,#53615f,#2b3836 80%);border-radius:50%;border:1px solid #0b1312;box-shadow:0 3px 5px #0008,inset 0 1px 1px #ffffff70,inset 0 -2px 2px #0007}
-.rotor:before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #ffffff0e;background:linear-gradient(155deg,#485755,#2e3c3b)}
-.rotor i{display:block;position:absolute;inset:0;transform:rotate(var(--angle))}
-.rotor i:before{content:"";position:absolute;top:4px;left:calc(50% - 1.5px);width:3px;height:14px;border-radius:3px;background:var(--accent)}
-.knob:hover .rotor,.knob:focus-visible .rotor{filter:brightness(1.15)}
+#sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px clamp(24px,3vw,42px);margin:18px 0 12px}
+.slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px}
+.slider label{font-size:13px;font-weight:550;color:#e1ebe6}
+.slider input[type=range]{grid-column:1/-1;width:100%;min-width:0;height:30px;margin:0;padding:0;border:0;appearance:none;background:transparent;cursor:pointer;
+ --track:linear-gradient(to right,var(--accent) var(--fill),#53645f var(--fill));
+ --thumb:0 0 0 2px #263532,0 1px 5px #0008}
+.slider input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--track)}
+.slider input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:var(--track)}
+.slider input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-5.5px;border-radius:50%;background:var(--accent);box-shadow:var(--thumb)}
+.slider input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--accent);box-shadow:var(--thumb)}
+.slider input[type=range]:is(:hover,:focus-visible){--thumb:0 0 0 5px #ffb36d33,0 1px 5px #0008}
 input[type=number]{font-variant-numeric:tabular-nums;appearance:textfield;min-width:0;width:86px;text-align:right;padding:6px}
 input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
-.dial input{width:82%;max-width:108px;text-align:center;font-size:19px;font-weight:600;line-height:1.25;background:#0c17163d;color:#ffcb96;border:1px solid #ffffff14;padding:3px 0;border-radius:6px}
-.dial input:hover,.dial input:focus{border-color:#ffbf80}
+.slider input[type=number]{width:82px;font-size:16px;font-weight:600;line-height:1.25;background:#0c17164d;color:#ffcb96;border:1px solid #ffffff26;padding:4px 7px;border-radius:6px}
+.slider input[type=number]:is(:hover,:focus){border-color:#ffbf80}
+.slider input[type=number]:invalid,
 input:invalid{border-color:#ed7956}
 #more{border-top:1px solid #ffffff21;padding:12px 0 0}
 #more>summary{font-weight:500;color:#e4ede8}
@@ -109,11 +110,12 @@ tr:last-child td{border:0}
 .totalbox p:last-child{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff30}
 #summary>p{margin-top:15px;font-size:12px}
 @media(max-width:1060px){
- main{padding:20px 16px}.grid{gap:11px;padding:11px 13px}.dial label{font-size:12px}
+ main{padding:20px 16px}.grid{gap:11px;padding:11px 13px}
+ #sliders{column-gap:22px}.slider label{font-size:12px}.slider input[type=number]{width:74px}
  .settings{grid-template-columns:1fr 1fr}.bottom{gap:15px}
 }
 @media(max-width:900px){
- #dials{grid-template-columns:repeat(4,1fr);row-gap:20px}.dial:nth-child(5){border:0}
+ #sliders{column-gap:18px}.slider{min-height:66px}.slider label{line-height:1.25}
  .bottom{grid-template-columns:1fr}.labels{display:none}
  .grid{grid-template-columns:repeat(4,1fr);gap:12px 16px;padding:15px 18px}
  .grid .name{grid-column:1/3}.grid .price{grid-area:1/4/2/5}
@@ -122,17 +124,24 @@ tr:last-child td{border:0}
  .grid .metric{text-align:left}.metric:before{content:attr(data-label);display:block;color:var(--sub);font-weight:400;font-size:12px;margin-bottom:3px}
  .console small{display:none}.object:first-child{border:0}
 }
+@media(max-width:740px){
+ #sliders{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}
+ .slider input[type=range]{height:36px}
+}
 @media(max-width:620px){
  main{padding:16px 10px}h1{font-size:20px}.brand{gap:8px}.console{padding:14px 12px}
- .dial label{font-size:11px;line-height:14px;min-height:28px;display:flex;align-items:center;padding:0 4px}.knob{transform:scale(.84);margin:-4px 0}.dial input{font-size:16px}
+ .slider label{display:flex;align-items:center;min-height:30px}
  .settings,.capacity{grid-template-columns:1fr}.capacity{gap:14px}
  .grid{grid-template-columns:1fr 1fr;padding:14px}
  .grid .name{grid-area:1/1/2/3}.grid .instances{grid-area:2/1/3/2;text-align:left}
  .grid .price{grid-area:2/2/3/3}.grid .price:after{content:" / mo";font-weight:400;color:var(--sub)}
  .inspect,#summary{padding:15px 12px}.statline>div{width:44%}.statline{gap:10px 16px}
- .section-head{gap:4px}.scroll table{white-space:nowrap}#dials{row-gap:14px}
+ .section-head{gap:4px}.scroll table{white-space:nowrap}
 }
-@media(max-width:370px){#dials{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:370px){
+ .slider{grid-template-columns:1fr}.slider label{min-height:18px}
+ .slider input[type=number]{width:100%;text-align:left}
+}
 </style>
 <main>
 <header>
@@ -140,9 +149,9 @@ tr:last-child td{border:0}
  <div class="actions"><a class="link" href="#summary">Monthly summary ↓</a><button id="save">Export JSON</button></div>
 </header>
 <section class="console" aria-label="Simulation inputs">
- <div class="row"><div class="row"><h2>Workload</h2><small>Drag a dial up or down, or type a value.</small></div>
+ <div class="row"><div class="row"><h2>Workload</h2><small>Drag a slider or type an exact value.</small></div>
  <div class="actions"><select id="preset" aria-label="Load scenario"></select><button id="reset">Reset</button></div></div>
- <div id="dials"></div>
+ <div id="sliders"></div>
  <details id="more"><summary>More settings &amp; API request mix</summary>
  <div id="parameters" class="settings"></div>
  <details><summary>API request mix</summary><p>Relative weights divide your daily API call budget. Set a weight to zero to exclude that operation.</p>
