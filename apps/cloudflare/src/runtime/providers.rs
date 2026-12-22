@@ -67,7 +67,7 @@ async fn email(env: &Env, to: &str, title: &str, text: &str) -> Result<String> {
         .map(|s| s.message_id())
         .map_err(Into::into)
 }
-async fn post(url: &str, data: String, token: Option<&str>) -> Result<Value> {
+pub(super) async fn post(url: &str, data: String, token: Option<&str>) -> Result<Value> {
     let mut init = RequestInit::new();
     init.with_method(Method::Post)
         .with_redirect(worker::RequestRedirect::Manual)

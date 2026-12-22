@@ -182,6 +182,8 @@ try {
   const start={requestId:randomUUID(),destination:'teacher',studentId,teacherId:'teacher-id',subject:'School trip',body:'What time?'}
   const thread=await ok('commands/start-conversation',start,guardian)
   assert.equal((await ok('commands/start-conversation',start,guardian)).id,thread.id)
+  const changed=await send('commands/start-conversation',{...start,body:'Different body'},guardian)
+  assert.equal(changed.status,409,JSON.stringify(changed.data))
   const conversationId=thread.id
   const replies=await Promise.all(['Nine','Ten'].map(body=>send('commands/reply-conversation',{
     body,conversationId,expectedVersion:thread.version,requestId:randomUUID()
@@ -189,7 +191,33 @@ try {
   assert.deepEqual(replies.map(r=>r.status).sort(),[200,409],JSON.stringify(replies))
   const index=await ok('queries/list-conversations',{search:'trip'},guardian)
   assert.ok(JSON.stringify(index).includes(conversationId))
+  const inspectThread=()=>ok('queries/get-conversation',{conversationId},guardian)
+  const beforeRead=await inspectThread()
+  assert.equal(beforeRead.conversation.unread,true)
+  assert.deepEqual(beforeRead.messages.map(m=>m.sequence),[1,2])
   await ok('commands/mark-conversation-read',{conversationId,throughSequence:2},guardian)
+  await ok('commands/mark-conversation-read',{conversationId,throughSequence:1},guardian)
+  assert.equal((await inspectThread()).conversation.unread,false)
+  // The School projection materializes each note once, including after a
+  // repeated opening, a conflicting reply and two read-position changes.
+  {
+    const schools=await mf.getDurableObjectNamespace('SCHOOLS')
+    const school={school:'eden'}
+    const source=schools.get(schools.idFromName('v1/'+JSON.stringify(school)))
+    const request={subscribe:{target:{schoolAnalytics:'eden'},scope:'school',initial:true,versions:{}}}
+    const projection=await source.fetch('https://edaya.internal/partition',{
+      method:'POST',body:JSON.stringify({version:1,target:school,request})
+    })
+    assert.equal(projection.status,200)
+    const {payload}=await projection.json()
+    const notices=payload.tables.message_deliveries.map(row=>JSON.parse(row[1]))
+      .filter(row=>row.eventKey==='conversation.message')
+      .map(row=>[row.sourceKey,row.recipientId]).sort()
+    assert.deepEqual(notices,[
+      ['conversation.message:'+conversationId+':1','teacher-id'],
+      ['conversation.message:'+conversationId+':2','guardian-id']
+    ])
+  }
   const ledger='queries/get-student-finance-summary'
   const yearArgs={academicYearId:'y1',studentId}
   assert.equal((await ok(ledger,yearArgs)).available.amount,0)
@@ -217,6 +245,11 @@ try {
   await ok('commands/remove-teacher-assignment',{teacherAssignmentId:'lit-a'})
   const revoked=await send('queries/get-conversation',{conversationId},teacherHeaders)
   assert.equal(revoked.status,403,JSON.stringify(revoked.data))
+  const denied=await send('commands/reply-conversation',{
+    conversationId,expectedVersion:2,requestId:randomUUID(),body:'After removal'
+  },teacherHeaders)
+  assert.equal(denied.status,403,JSON.stringify(denied.data))
+  assert.equal((await inspectThread()).messages.length,2)
   const ns=await mf.getDurableObjectNamespace('PLATFORM')
   const platform=ns.get(ns.idFromName('v1/"platform"'))
   const suspend=async (active,revision)=>{

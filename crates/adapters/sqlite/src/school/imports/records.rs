@@ -88,6 +88,22 @@ pub(super) fn list(
     repo.query(&sql, &args)
 }
 
+pub(super) fn matching_people(
+    repo: &Store<impl Sql>,
+    kind: ImportKind,
+    target: &str,
+    identifier: &str,
+) -> Result<Vec<Value>> {
+    if !kind.human() {
+        return Err(Error::Storage);
+    }
+    let table = Source::for_key(kind.name())?.table;
+    repo.query(
+        &format!("SELECT doc FROM {table} WHERE id=?1 OR doc->>'$.identifier'=?2"),
+        &[target, identifier],
+    )
+}
+
 pub(super) fn people(
     repo: &Store<impl Sql>,
     key: &str,

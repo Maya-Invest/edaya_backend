@@ -257,6 +257,7 @@ impl Batch {
     pub fn invalidate(&mut self, now: Instant) {
         self.revision += 1;
         self.preview_digest = None;
+        self.work_id = None;
         self.approval = None;
         self.state = State::Draft;
         self.updated_at = now;

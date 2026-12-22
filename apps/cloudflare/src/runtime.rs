@@ -17,6 +17,7 @@ use worker::{
 mod access;
 mod accounts;
 mod annual;
+mod conversation;
 #[cfg(feature = "staging-seed")]
 mod demo;
 mod dispatch;

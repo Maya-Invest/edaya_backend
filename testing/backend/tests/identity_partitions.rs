@@ -169,3 +169,39 @@ fn raced_registration_uses_one_claim_and_one_live_session() {
             .is_none()
     );
 }
+
+#[test]
+fn provider_ownership_race_and_revocation_are_serialized() {
+    let mut h = Harness::new();
+    let mut prepare = |value: &str| {
+        let otp = h.run("otp/start", json!({"kind":"phone","value":value}), "");
+        let login = h.run(
+            "otp/verify",
+            json!({"challenge":otp.body["challenge"],"code":otp.delivery.unwrap()["code"]}),
+            "",
+        );
+        let session = login.credential.unwrap();
+        let start = h.run(
+            "social-begin",
+            json!({"provider":"apple","link":true}),
+            &session,
+        );
+        let tx = &start.body["transaction"];
+        h.run("social-proof",json!({"provider":"apple","nonce":start.body["nonce"],"transaction":tx,"subject":"same-subject"}),&session);
+        (session, json!({"transaction":tx,"confirm":true}))
+    };
+    let (a, first) = prepare("+2250100000012");
+    let (b, second) = prepare("+2250100000013");
+    let (ra, one) = h.plan("social-link", first, &a);
+    let (rb, two) = h.plan("social-link", second.clone(), &b);
+    assert!(ra.is_ok() && rb.is_ok());
+    assert!(h.apply(one));
+    assert!(!h.apply(two));
+    assert!(h.plan("social-link", second.clone(), &b).0.is_err());
+    let event = json!({"sub":"same-subject","event_time":1});
+    h.run("social-apple-event", event.clone(), "");
+    h.run("social-apple-event", event, "");
+    assert!(h.plan("session", json!({}), &a).0.is_err());
+    assert!(h.plan("session", json!({}), &b).0.is_ok());
+    assert!(h.plan("social-link", second, &b).0.is_err());
+}

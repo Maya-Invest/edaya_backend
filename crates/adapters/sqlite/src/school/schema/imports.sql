@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS import_rows(
  id TEXT PRIMARY KEY,batch TEXT NOT NULL REFERENCES import_batches(id),doc TEXT NOT NULL CHECK(json_valid(doc))
 );
 CREATE INDEX IF NOT EXISTS import_batch_rows ON import_rows(batch,id);
+CREATE INDEX IF NOT EXISTS import_pending_kind ON import_rows(batch,doc->>'$.type',id)
+ WHERE doc->>'$.outcome'='pending';
+CREATE INDEX IF NOT EXISTS import_pending_class ON import_rows(batch,doc->>'$.proposed.classGroupId',doc->>'$.targetId')
+ WHERE doc->>'$.outcome'='pending' AND doc->>'$.type'='students'
+ AND (doc->>'$.current' IS NULL OR (doc->>'$.effectiveMode'<>'S'
+ AND doc->>'$.current.classGroupId' IS NOT doc->>'$.proposed.classGroupId'));
 CREATE TABLE IF NOT EXISTS import_sources(
  kind TEXT NOT NULL,source TEXT NOT NULL,target TEXT NOT NULL,bound INTEGER NOT NULL,PRIMARY KEY(kind,source)
 );

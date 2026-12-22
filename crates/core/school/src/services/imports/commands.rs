@@ -70,21 +70,36 @@ pub fn submit(
     let mut b = authorize(repo, a, &q)?;
     let headers = Headers::parse(q.kind, &parsed.headers)?;
     let files = repo.import_files(&b.id)?;
-    if let Some(file) = files.iter().find(|f| {
+    // Only the latest revision of each file is live. Restoring earlier bytes
+    // is a new revision, while replaying the current upload is a no-op.
+    let mut seen_files = HashSet::new();
+    let current: Vec<_> = files
+        .iter()
+        .rev()
+        .filter(|f| seen_files.insert(&f.file_id))
+        .collect();
+    if let Some(file) = current.iter().copied().find(|f| {
         f.sha256 == sha && f.kind == q.kind && q.file_id.as_ref().is_none_or(|id| id == &f.file_id)
     }) {
         return Ok(file.clone());
     }
     let (file_id, revision) = if let Some(id) = q.file_id {
-        let prior = files
+        let prior = current
             .iter()
-            .rev()
             .find(|f| f.file_id == id && f.kind == q.kind)
             .ok_or(violation("IMPORT_FILE_REFERENCE_INVALID"))?;
         (id, prior.revision + 1)
     } else {
         (repo.import_id(), 1)
     };
+    let remaining: Vec<_> = current
+        .into_iter()
+        .filter(|f| f.file_id != file_id)
+        .map(|f| f.id.as_str())
+        .collect();
+    if repo.import_row_count(&b.id, &remaining)? + parsed.rows.len() > 10_000 {
+        return Err(violation("IMPORT_BATCH_ROW_LIMIT"));
+    }
     let file = FileRevision {
         storage_key: format!("schools/{}/imports/{}/{}", b.school_id, b.id, revision_id),
         id: revision_id,
@@ -104,9 +119,6 @@ pub fn submit(
     } else {
         repo.import_file_rows(&b.id, &file.file_id)?
     };
-    if repo.import_row_count(&b.id)? - old.len() + parsed.rows.len() > 10000 {
-        return Err(violation("IMPORT_BATCH_ROW_LIMIT"));
-    }
     let previous: HashMap<_, _> = old
         .iter()
         .filter(|r| r.source.file_id == file.file_id)
@@ -216,7 +228,11 @@ pub fn submit(
 }
 pub fn cancel(repo: &impl Imports, a: &Actor, id: &str, at: Instant) -> Result<Batch> {
     let mut b = batch(repo, a, id, true)?;
+    if matches!(b.state, State::Completed | State::Cancelled) {
+        return Ok(b);
+    }
     b.state = State::Cancelled;
+    b.work_id = None;
     b.updated_at = at;
     let mut rows = repo.import_rows(id)?;
     rows.retain(|r| matches!(r.outcome, Outcome::Pending | Outcome::Failed));

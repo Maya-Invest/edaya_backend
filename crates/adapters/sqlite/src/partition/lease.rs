@@ -39,6 +39,61 @@ impl<D: Sql> Partition<'_, D> {
             until,
         })
     }
+    /// A fresh scope per request prevents concurrent replies from replacing
+    /// each other's registration. Never extend either upstream lease.
+    pub fn begin_thread(
+        &self,
+        target: &Key,
+        request: &str,
+        policy: &Ticket,
+        school: &Ticket,
+        at: i64,
+    ) -> Result<Ticket> {
+        let Key::SchoolNotifications(id) = self.key else {
+            return Err(Error::Forbidden);
+        };
+        self.key.check_peer(target)?;
+        if !matches!(target, Key::Conversation(..))
+            || policy.source != Key::Platform
+            || school.source != Key::School(id.clone())
+            || policy.scope != "policy"
+            || school.scope != "school"
+        {
+            return Err(Error::Forbidden);
+        }
+        self.check(policy, at)?;
+        self.check(school, at)?;
+        let until = (at + 15_000).min(policy.until).min(school.until);
+        let scope = crate::generate_id();
+        let token = self.one("INSERT INTO object_subscriptions(target,scope,resource,until_ms) VALUES(?,?,?,?) RETURNING cast(token AS text) AS doc",
+            &[&target.name(), &scope, request, &until.to_string()])?.ok_or(Error::Storage)?;
+        Ok(Ticket {
+            source: self.key.clone(),
+            target: target.clone(),
+            scope,
+            token,
+            until,
+        })
+    }
+
+    /// Only actions registered before the upstream invalidation can depend on it.
+    pub fn threads_pending(&self, watermark: i64, at: i64) -> Result<bool> {
+        if !matches!(self.key, Key::SchoolNotifications(_)) {
+            return Err(Error::Forbidden);
+        }
+        self.db.execute(
+            "DELETE FROM object_subscriptions WHERE token<=? AND until_ms<=?",
+            &[&watermark.to_string(), &at.to_string()],
+        )?;
+        Ok(!self
+            .db
+            .documents(
+                "SELECT '1' AS doc FROM object_subscriptions WHERE token<=? LIMIT 1",
+                &[&watermark.to_string()],
+            )?
+            .is_empty())
+    }
+
     pub fn changes(&self, at: i64) -> Result<Vec<Ticket>> {
         self.db.execute(
             "DELETE FROM object_subscriptions WHERE dirty=1 AND until_ms<=?",

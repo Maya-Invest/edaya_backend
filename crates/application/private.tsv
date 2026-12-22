@@ -13,6 +13,7 @@ imports::submit	import-authorization import-parsed	Authorize before staging and 
 School documents and files::copy	file-copy file-reserve file-transfer	Authorize the key and reserve a distinct copy
 Cloudflare partition leases	partition.Invalidate partition.Drain partition.Subscribe partition.Fence partition.Release partition.Check	Revalidate the reader epoch before a write
 Cloudflare routing and timetable::generate	partition.Prime partition.Manifest partition.Resolve partition.Execute partition.CommitTimetable partition.ReserveSchedule	Check initialized owner and current scheduling revision
+Conversation and SchoolNotifications	partition.AuthorizeThread partition.FinishThread	Check the current participant and drain pending operations before acknowledging revocation
 Cloudflare projections	partition.Publish partition.Receive partition.View	Resume delivery using versioned streams
 access::discover and messaging::execute	partition.Candidates partition.Messaging partition.Preferences	Require live membership and verified contacts
 jobs::wake_billing and delivery quota	partition.WakeBilling partition.Quota	Acknowledge captured token and pace each provider attempt

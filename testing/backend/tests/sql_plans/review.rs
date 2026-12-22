@@ -43,6 +43,12 @@ pub(super) fn reviewed(path: &str, sql: &str, detail: &str) -> bool {
                 && sql.ends_with("FROM years y WHERE ?1='' OR y.id=?1 ORDER BY y.id")
                 && detail.contains("sqlite_autoindex_years_1")
         }
+        // Recovery runs once in an empty Conversation database. The source
+        // seeks one unique id. Reject any other row before committing it.
+        "partition/reference.rs" => {
+            source == "conversations"
+                && sql == "SELECT id AS doc FROM conversations WHERE id<>? OR school<>? LIMIT 1"
+        }
         "partition/selector.rs" => {
             source == "years"
                 && sql.ends_with("SELECT id FROM years ORDER BY rowid LIMIT 1) LIMIT 1")
@@ -70,6 +76,13 @@ pub(super) fn reviewed(path: &str, sql: &str, detail: &str) -> bool {
             _ => false,
         },
         "school/academics/teaching.rs" => source == "o" && !sql.contains(" WHERE "),
+        // At most one queue head per distinct file kind in the selected batch.
+        "school/imports/batches.rs" => {
+            source == "f"
+                && sql.contains(
+                    "SELECT DISTINCT doc->>'$.type' AS kind FROM import_files WHERE batch=?1",
+                )
+        }
         "school/communications/announcements.rs" => match source {
             "membership" | "profiles" | "r" | "a" => true,
             "teachers" | "students" | "staff_members" | "guardians" => {

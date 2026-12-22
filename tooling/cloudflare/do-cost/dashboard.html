@@ -1,0 +1,682 @@
+<!doctype html>
+<!-- Edit dashboard.html.in and dashboard.mjs, then rebuild with run.mjs --html dashboard.html. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDaya · Durable Objects</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182423;--sub:#586762;--line:#dfe4df;--teal:#087c6b;--blue:#506bd0;--accent:#ffb36d;--alarm:#b53116}
+body{margin:0;background:#f5f6f3;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1290px;padding:25px 32px 46px}
+h1,h2,h3,p{margin:0}
+h1{font-size:23px;font-weight:650;letter-spacing:-.8px}
+h2{font-size:20px;letter-spacing:-.55px;font-weight:650}
+h3{font-size:15px}
+small,p{font-size:13px;color:var(--sub)}
+.row,header,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand span{color:#aab3ae;font-weight:400}
+.mark{background:#143c36;padding:6px;display:grid;grid-template-columns:repeat(2,9px);gap:3px;border-radius:8px}
+.mark i{height:9px;background:#e6fff0;border-radius:2px}.mark i:nth-child(2){background:var(--accent);border-radius:50%}
+button,select,input,.link{font:inherit;color:inherit;border-radius:7px;border:1px solid #cbd3cd;padding:7px 11px;background:white}
+button,.link,select,summary{cursor:pointer;font-size:13px;font-weight:550}
+button:active,.link:active{transform:scale(.97)}
+button:hover,.link:hover{background:#edf3ee}
+a{color:#075e51}
+.link{text-decoration:none}
+:focus-visible{outline:3px solid #519cff;outline-offset:3px}
+.actions{gap:8px}
+#save{background:#15483f;color:white;border-color:#15483f}
+#save:hover{background:#0c6252}
+#save:disabled{opacity:.55}
+.console{border-radius:16px;color:#fcfdfb;padding:18px 22px 12px;background:linear-gradient(125deg,#243432,#172422);box-shadow:0 3px 7px #16201d12}
+.console h2{font-size:16px;letter-spacing:-.25px}
+.console small,.console p{color:#c1d1ca}
+.console select,.console button{background:#ffffff0b;border-color:#ffffff3b;color:white}
+.console select{color-scheme:dark}.console option{background:#20302d;color:white}
+.console button:hover{background:#ffffff1c}
+#dials{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:18px -10px}
+.dial{text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.dial+.dial{border-left:1px solid #ffffff19}
+.dial label{font-size:13px;color:#e1ebe6;font-weight:500}
+.knob{width:90px;height:84px;position:relative;touch-action:none;user-select:none;cursor:ns-resize;border-radius:50%;margin:3px 0 0}
+.knob svg{display:block;width:100%;overflow:visible}
+.rotor{position:absolute;inset:15px auto auto 50%;margin-left:-30px;width:60px;height:60px;background:linear-gradient(170deg,#53615f,#2b3836 80%);border-radius:50%;border:1px solid #0b1312;box-shadow:0 3px 5px #0008,inset 0 1px 1px #ffffff70,inset 0 -2px 2px #0007}
+.rotor:before{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #ffffff0e;background:linear-gradient(155deg,#485755,#2e3c3b)}
+.rotor i{display:block;position:absolute;inset:0;transform:rotate(var(--angle))}
+.rotor i:before{content:"";position:absolute;top:4px;left:calc(50% - 1.5px);width:3px;height:14px;border-radius:3px;background:var(--accent)}
+.knob:hover .rotor,.knob:focus-visible .rotor{filter:brightness(1.15)}
+input[type=number]{font-variant-numeric:tabular-nums;appearance:textfield;min-width:0;width:86px;text-align:right;padding:6px}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
+.dial input{width:82%;max-width:108px;text-align:center;font-size:19px;font-weight:600;line-height:1.25;background:#0c17163d;color:#ffcb96;border:1px solid #ffffff14;padding:3px 0;border-radius:6px}
+.dial input:hover,.dial input:focus{border-color:#ffbf80}
+input:invalid{border-color:#ed7956}
+#more{border-top:1px solid #ffffff21;padding:12px 0 0}
+#more>summary{font-weight:500;color:#e4ede8}
+.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 28px;margin:15px 0}
+.settings label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.console .settings input{background:#111e1d;border-color:#ffffff33}
+#error:not(:empty){padding:10px;margin-top:12px;background:#fff3e8;color:var(--alarm);border-radius:8px}
+.section-head{margin:24px 0 12px}
+#status{font-size:13px;color:var(--sub)}
+.box{background:#fff;border-radius:13px;overflow:hidden;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:minmax(185px,1.65fr) .78fr 1.35fr 1fr 1.35fr 1fr .79fr;align-items:center;gap:20px;padding:12px 20px;text-align:right}
+.grid>:first-child{text-align:left}
+.labels{background:#edf0ec;font-size:12px;font-weight:550;color:#46534f}
+.labels i{display:inline-block;border-radius:2px;width:8px;height:8px;margin-right:5px}
+.store{background:var(--blue)}.load{background:var(--teal)}
+.object{border-top:1px solid #e6eae6}
+summary.grid{list-style:none;font-size:14px;font-weight:450;line-height:1.35}
+summary.grid::-webkit-details-marker{display:none}
+summary.grid:hover,.object[open] summary.grid{background:#f4f8f6}
+summary.grid:focus-visible{outline-offset:-3px}
+.name{display:flex;align-items:center;gap:11px;font-size:14px;font-weight:600}
+.name:before{content:"";border:solid #72827d;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(-45deg);margin-left:2px}
+.object[open] .name:before{transform:rotate(45deg)}
+.bar{height:5px;background:#e9eeeb;display:block;border-radius:5px;margin-top:5px;overflow:hidden}
+.bar i{display:block;border-radius:inherit;height:100%}
+summary.grid .price{font-weight:650}
+.high{color:var(--alarm)!important;font-weight:650!important}
+.summary-note{padding:13px 20px;border-top:1px solid var(--line);font-size:12px}
+.inspect{padding:18px 24px 22px;background:#f8faf8;border-top:1px solid var(--line)}
+.inspect .settings{margin:0 0 16px}
+.inspect input{width:72px}
+.inspect p{margin:5px 0}
+.capacity{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:16px 0}
+.capacity .bar{height:7px}
+.statline{display:flex;flex-wrap:wrap;gap:16px 30px;margin:14px 0}
+.statline strong{display:block;font-size:18px;font-weight:600}
+.inspect summary{color:var(--teal)}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--sub);font-weight:550}
+th:first-child,td:first-child{text-align:left}
+td:last-child{font-weight:600}
+tr:last-child td{border:0}
+.scroll{overflow-x:auto}
+#extras{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
+#extras details[open]{width:100%}
+#extras summary{color:#226957}
+#extras table{margin:10px 0;background:white}
+#summary{padding:22px 24px;margin-top:24px;scroll-margin:18px}
+#summary .statline{padding:16px 0;border-block:1px solid var(--line);justify-content:space-between}
+.bottom{display:grid;grid-template-columns:1.7fr 1fr;gap:32px;align-items:center}
+.totalbox{padding:20px;border-radius:10px;color:#f4fffb;background:#143831}
+#total{font-size:clamp(32px,3.4vw,48px);font-weight:600;letter-spacing:-1.5px;line-height:1.4;overflow-wrap:anywhere}
+.totalbox p{color:#d2e5de}
+.totalbox p:last-child{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff30}
+#summary>p{margin-top:15px;font-size:12px}
+@media(max-width:1060px){
+ main{padding:20px 16px}.grid{gap:11px;padding:11px 13px}.dial label{font-size:12px}
+ .settings{grid-template-columns:1fr 1fr}.bottom{gap:15px}
+}
+@media(max-width:900px){
+ #dials{grid-template-columns:repeat(4,1fr);row-gap:20px}.dial:nth-child(5){border:0}
+ .bottom{grid-template-columns:1fr}.labels{display:none}
+ .grid{grid-template-columns:repeat(4,1fr);gap:12px 16px;padding:15px 18px}
+ .grid .name{grid-column:1/3}.grid .price{grid-area:1/4/2/5}
+ .grid .instances{grid-area:1/3/2/4}
+ .grid .instances:after{content:" objects";color:var(--sub);font-size:12px}
+ .grid .metric{text-align:left}.metric:before{content:attr(data-label);display:block;color:var(--sub);font-weight:400;font-size:12px;margin-bottom:3px}
+ .console small{display:none}.object:first-child{border:0}
+}
+@media(max-width:620px){
+ main{padding:16px 10px}h1{font-size:20px}.brand{gap:8px}.console{padding:14px 12px}
+ .dial label{font-size:11px;line-height:14px;min-height:28px;display:flex;align-items:center;padding:0 4px}.knob{transform:scale(.84);margin:-4px 0}.dial input{font-size:16px}
+ .settings,.capacity{grid-template-columns:1fr}.capacity{gap:14px}
+ .grid{grid-template-columns:1fr 1fr;padding:14px}
+ .grid .name{grid-area:1/1/2/3}.grid .instances{grid-area:2/1/3/2;text-align:left}
+ .grid .price{grid-area:2/2/3/3}.grid .price:after{content:" / mo";font-weight:400;color:var(--sub)}
+ .inspect,#summary{padding:15px 12px}.statline>div{width:44%}.statline{gap:10px 16px}
+ .section-head{gap:4px}.scroll table{white-space:nowrap}#dials{row-gap:14px}
+}
+@media(max-width:370px){#dials{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main>
+<header>
+ <h1 class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>EDaya <span>/</span> Durable Objects</h1>
+ <div class="actions"><a class="link" href="#summary">Monthly summary ↓</a><button id="save">Export JSON</button></div>
+</header>
+<section class="console" aria-label="Simulation inputs">
+ <div class="row"><div class="row"><h2>Workload</h2><small>Drag a dial up or down, or type a value.</small></div>
+ <div class="actions"><select id="preset" aria-label="Load scenario"></select><button id="reset">Reset</button></div></div>
+ <div id="dials"></div>
+ <details id="more"><summary>More settings &amp; API request mix</summary>
+ <div id="parameters" class="settings"></div>
+ <details><summary>API request mix</summary><p>Relative weights divide your daily API call budget. Set a weight to zero to exclude that operation.</p>
+ <div id="mix" class="settings"></div></details>
+ </details>
+</section>
+<div id="error" role="alert"></div>
+<section>
+ <div class="row section-head"><h2>Usage by object class</h2><div id="status"></div></div>
+ <div class="box">
+ <div class="grid labels"><span>Class</span><span>Instances</span><span><i class="store"></i>Storage</span><span>Per instance</span><span><i class="load"></i>Requests / mo</span><span>Peak req/s¹</span><span>Cost / mo</span></div>
+ <div id="objects"></div>
+ <p class="summary-note">¹ Peak demand on the busiest instance. Bars show each class’s share of total storage or requests. Expand a class for limits, SQLite activity and tuning.</p>
+ </div>
+ <div id="extras">
+ <details><summary>Compare scenarios</summary><div id="compare" class="scroll"></div></details>
+ <details><summary>All workloads</summary><div id="workloads" class="scroll"></div></details>
+ <details><summary>SQLite measurements</summary>
+ <p>Local Miniflare samples with seven subjects per class and the same students enrolled each year. Each size is for one database. Writes are for the Conversation object on a new thread.</p>
+ <div id="samples" class="scroll"></div>
+ <p>Sizes include indexes. Conversation stores one thread. SchoolNotifications holds a shared roster and inbox. The demo’s grades, payments and other activity history stayed fixed. Adjust Storage × in each row to allow for additional retained data. The model interpolates between samples, uses the 30-student sizes for smaller schools and extrapolates above 1,500 students or five years.</p>
+ </details>
+ </div>
+</section>
+<section class="box" id="summary">
+ <div class="row"><h2>Monthly summary</h2><small>Workers Paid · Estimated USD</small></div>
+ <div class="statline" id="stats"></div>
+ <div class="bottom"><div class="scroll" id="bill"></div>
+ <div class="totalbox"><b>Durable Object charges</b><div id="total" aria-live="polite"></div><p id="unit"></p><p id="plan"></p></div></div>
+ <p><strong id="savings"></strong></p>
+ <p id="detail"></p>
+ <p id="basis"></p>
+ <p>Based on six synthetic rosters and 23 local operations. Traffic, duration, retention and background work are assumptions. The model applies shared allowances once and allocates each charge by usage. Worker execution, Queues, R2, providers and taxes are excluded. <a href="https://developers.cloudflare.com/durable-objects/platform/pricing/">Pricing</a> · <a href="https://developers.cloudflare.com/durable-objects/platform/limits/">Limits</a></p>
+</section>
+</main>
+<script type="module">
+// Workers Paid, SQLite. https://developers.cloudflare.com/durable-objects/platform/pricing/
+// [monthly allowance, billable unit, USD per unit]
+export const prices = {
+  requests: [1e6, 1e6, 0.15],
+  duration: [400000, 1e6, 12.50],
+  reads: [25e9, 1e6, 0.001],
+  writes: [50e6, 1e6, 1],
+  storage: [5, 1, 0.20],
+}
+export const plan = 5
+export const limits = { rps: 1000, gb: 10 }
+
+export function bill(usage) {
+  const lines = {}
+  let mills = 0
+  for (const [key, [included, unit, rate]] of Object.entries(prices)) {
+    const used = usage[key]
+    if (!(Number.isFinite(used) && used >= 0)) throw Error('Invalid usage for ' + key)
+    // Remove arithmetic noise at exact boundaries before rounding overage up.
+    const excess = Math.max(0, Number(used.toPrecision(15)) - included)
+    const units = Math.ceil(excess / unit)
+    const cost = units * Math.round(rate * 1000)
+    lines[key] = { used, included, excess, units, usd: cost / 1000 }
+    mills += cost
+  }
+  return { lines, usd: mills / 1000, withPlan: mills / 1000 + plan }
+}
+
+// [default, min, max, label]. Percentages are entered as 0–100.
+export const fields = {
+  schools: [100, 1, 100000, 'Schools'],
+  students: [1500, 1, 100000, 'Students per school'],
+  accounts: [1.2, 0, 10, 'Accounts per student'],
+  active: [25, 0, 100, 'Daily active accounts (%)'],
+  calls: [61, 0, 10000, 'API calls per active day'],
+  days: [22, 0, 31, 'Active days per month'],
+  hours: [8, 0.1, 24, 'Active hours per day'],
+  peak: [26, 1, 1000, 'Peak multiplier'],
+  share: [10, 0, 100, 'Busiest school share (%)'],
+  current: [95, 0, 100, 'Current year share (%)'],
+  years: [5, 1, 100, 'Years retained'],
+  identifiers: [5, 0, 10000, 'Retained Identifier DBs per account'],
+  threads: [0.1, 0, 100, 'Existing threads per student'],
+  storageFactor: [1, 0, 100, 'Storage multiplier'],
+  ms: [10, 0, 60000, 'Effective active ms per call'],
+  reads: [1, 0, 1000, 'Read multiplier'],
+  writes: [1, 0, 1000, 'Write multiplier'],
+  retries: [0, 0, 100, 'Extra DO attempts (%)'],
+  deliveries: [0.2, 0, 1000, 'Deliveries per active day'],
+  refreshes: [12, 0, 10000, 'Refreshes per school day'],
+  refreshWrites: [100, 0, 1e7, 'Writes per refresh'],
+  alarms: [2, 0, 10000, 'Alarms per school day'],
+}
+export const defaults = Object.fromEntries(Object.entries(fields).map(([k, [v]]) => [k, v]))
+// Relative frequency, normalized to the requested daily API volume.
+export const weights = {
+  'Session restore': 1, 'Access token': 1, Profiles: 1, Permissions: 1,
+  'Shell counts': 2, 'Staff context': 1, Dashboard: 1, Students: 1,
+  'Student search': 0.5, Teachers: 0.5, Guardians: 0.5, Children: 2,
+  'Family home': 6, 'Teacher edit': 0.05, Balance: 1, Inbox: 2,
+  'Open thread': 0.02, Thread: 1,
+  Assignments: 4, Roster: 6, Timetable: 7, 'Child timetable': 20.43, Attendance: 1,
+}
+export const scenarios = {
+  Baseline: {},
+  '1,000 schools': { schools: 1000 },
+  'One large school': { schools: 1, students: 10000, share: 100 },
+  'Year rollover': { current: 50, years: 6, refreshes: 200, refreshWrites: 5000 },
+  'Attendance rush': { peak: 80, mix: { Attendance: 25 } },
+  'Report publication': { calls: 90, reads: 5, refreshes: 100, refreshWrites: 5000, mix: { Dashboard: 20 } },
+  Announcement: { deliveries: 4, retries: 10, mix: { Inbox: 15, 'Open thread': 0.2 } },
+  'Session surge': { calls: 150, mix: { 'Session restore': 90, 'Access token': 45 } },
+}
+
+function inputs(overrides, definitions) {
+  const result = {}
+  for (const key of Object.keys(overrides)) {
+    if (!Object.hasOwn(definitions, key)) throw Error('Unknown input ' + key)
+  }
+  for (const [key, [def, min, max, label]] of Object.entries(definitions)) {
+    const n = Object.hasOwn(overrides, key) ? overrides[key] : def
+    if (!Number.isFinite(n) || n < min || n > max ||
+        (['schools', 'students', 'days', 'years'].includes(key) && !Number.isInteger(n)))
+      throw Error(`${label} must be between ${min} and ${max}.`)
+    result[key] = n
+  }
+  return result
+}
+
+export const tuning = {
+  traffic: [1, 0, 100, 'Requests ×'],
+  size: [1, 0, 100, 'Storage ×'],
+  time: [1, 0, 100, 'Active time ×'],
+}
+
+// Measured roster sizes and new-thread initialization. Interpolate between
+// samples, hold the smallest school constant, extend the last slope for stress tests.
+function rosterProfile({ cohorts }, students, years) {
+  const [lo, hi] = students <= 300 ? [30, 300] : [300, 1500]
+  const x = (Math.max(30, students) - lo) / (hi - lo)
+  const y = (years - 1) / 4
+  const lerp = (a, b, t) => a + (b - a) * t
+  function estimate(metric) {
+    const at = n => lerp(metric(cohorts[n][1]), metric(cohorts[n][5]), y)
+    return Math.round(lerp(at(lo), at(hi), x))
+  }
+  const bytes = Object.fromEntries(Object.keys(cohorts[30][1].bytes)
+    .map(name => [name, estimate(sample => sample.bytes[name])]))
+  const sampled = Object.hasOwn(cohorts, students) && Object.hasOwn(cohorts[students], years)
+  const outside = students < 30 || students > 1500 || years > 5
+  function counters(key) {
+    const sample = cohorts[30][1][key]
+    if (!sample) return null
+    return Object.fromEntries(Object.keys(sample).map(name => [name,
+      [0, 1, 2].map(i => Math.max(0, estimate(s => s[key][name][i])))]))
+  }
+  const opening = counters('opening'), reading = counters('reading')
+  return { bytes, opening, reading,
+    threadWrites: opening?.Conversation[2] ?? estimate(s => s.threadWrites),
+    threadReads: opening?.Conversation[1] ?? estimate(s => s.threadReads),
+    schoolReads: opening?.School[1] ?? estimate(s => s.schoolReads),
+    basis: sampled ? 'Measured roster' : outside ? 'Outside measured range' : 'Interpolated roster' }
+}
+
+export function simulate(fixture, { mix = {}, classes = {}, ...overrides } = {}) {
+  if (!mix || typeof mix !== 'object' || Array.isArray(mix)) throw Error('Expected an operation mix object')
+  if (!classes || typeof classes !== 'object' || Array.isArray(classes)) throw Error('Expected class settings')
+  const p = inputs(overrides, fields)
+  const frequency = inputs(mix, Object.fromEntries(Object.entries(weights)
+    .map(([k, v]) => [k, [v, 0, 10000, k]])))
+  const totalWeight = Object.values(frequency).reduce((a, b) => a + b, 0)
+  if (!totalWeight) throw Error('Give at least one operation a positive weight.')
+  const students = p.schools * p.students
+  const accounts = students * p.accounts
+  const dau = accounts * p.active / 100
+  const activeDays = dau * p.days
+  const api = activeDays * p.calls
+  const peakFactor = p.days ? p.peak / (p.days * p.hours * 3600) : 0
+  const share = Math.max(1 / p.schools, p.share / 100)
+  const yearShare = p.years === 1 ? 1 : Math.max(p.current / 100, (1 - p.current / 100) / (p.years - 1))
+  const opened = api * frequency['Open thread'] / totalWeight
+  const threads = students * p.threads + opened / 2
+  const byClass = {}
+  const settings = {}
+  const roster = rosterProfile(fixture.storage, p.students, p.years)
+  const sizing = { ...fixture.bytes, ...roster.bytes }
+  // Platform history and the limiter's retained reservation volume remain estimates.
+  sizing.Platform += Math.max(0, students - 30) * 200
+  sizing.DeliveryLimiter = Math.max(fixture.storage.limiterBytes, 1e6)
+  function owner(name, objects, hotShare) {
+    const options = Object.hasOwn(classes, name) ? classes[name] : {}
+    if (!options || typeof options !== 'object' || Array.isArray(options)) throw Error('Invalid settings for ' + name)
+    const scale = settings[name] = inputs(options, tuning)
+    const gb = sizing[name] * p.storageFactor * scale.size / 1e9
+    byClass[name] = { objects, hotShare, gb, storage: gb * objects, sources: {}, ms: p.ms * scale.time,
+      requests: 0, duration: 0, reads: 0, writes: 0, peakRps: 0 }
+  }
+  owner('Account', accounts, 1 / Math.max(1, dau))
+  owner('Identifier', accounts * p.identifiers, 1 / Math.max(1, dau))
+  owner('Platform', 1, 1)
+  owner('School', p.schools, share)
+  owner('SchoolYear', p.schools * p.years, share * yearShare)
+  owner('SchoolFinance', p.schools, share)
+  owner('SchoolNotifications', p.schools, share)
+  owner('SchoolAnalytics', p.schools, share)
+  owner('Conversation', threads, Math.min(1, share / Math.max(1, threads / p.schools)))
+  owner('DeliveryLimiter', 1, 1)
+  for (const key of Object.keys(classes))
+    if (!Object.hasOwn(byClass, key)) throw Error('Unknown class ' + key)
+
+  const workloads = {}
+  function add(label, volume, receivers, scheduled = false) {
+    const row = { volume, requests: 0, reads: 0, writes: 0 }
+    for (const [name, [calls, reads, writes]] of Object.entries(receivers)) {
+      const target = byClass[name]
+      const multiplier = (1 + p.retries / 100) * settings[name].traffic
+      const attempts = volume * multiplier
+      const usage = { requests: calls * attempts, reads: reads * attempts * p.reads,
+        writes: writes * attempts * p.writes }
+      for (const [key, value] of Object.entries(usage)) {
+        target[key] += value
+        row[key] += value
+      }
+      target.sources[label] = usage
+      target.peakRps += scheduled ? calls * multiplier
+        : usage.requests * peakFactor * target.hotShare
+    }
+    workloads[label] = row
+  }
+  for (const [name, weight] of Object.entries(frequency)) {
+    const receivers = fixture.operations[name]
+    // The archived calibration scaled just three counters. Keep its original
+    // calculation so the same inputs reproduce the previous estimate exactly.
+    let measured = receivers
+    if (name === 'Thread') measured = roster.reading ?? receivers
+    if (name === 'Open thread') measured = roster.opening ?? {
+      ...receivers,
+      Conversation: [receivers.Conversation[0], roster.threadReads, roster.threadWrites],
+      School: [receivers.School[0], roster.schoolReads, receivers.School[2]],
+    }
+    add(name, api * weight / totalWeight, measured)
+  }
+
+  // Additional estimated work outside the captured HTTP sample.
+  add('Dispatch', activeDays * p.deliveries, {
+    SchoolNotifications: [2, 20, 8], DeliveryLimiter: [1, 2, 2],
+  })
+  add('Refresh', p.schools * p.days * p.refreshes, {
+    School: [1, p.refreshWrites, 2], Platform: [1, 10, 4], SchoolYear: [1, 10, p.refreshWrites],
+  })
+  add('Alarm', p.schools * p.days * p.alarms, { SchoolNotifications: [1, 10, 1] })
+  add('Maintenance', 30 * 24 * 12, { Account: [1, 5, 0], Platform: [2, 10, 0] }, true)
+
+  const usage = { requests: 0, duration: 0, reads: 0, writes: 0, storage: 0 }
+  const warnings = []
+  for (const [name, row] of Object.entries(byClass)) {
+    // Effective time excludes overlap on the same instance.
+    row.duration = row.requests * row.ms / 1000 * 0.128
+    for (const key of Object.keys(usage)) usage[key] += row[key]
+    if (row.peakRps >= limits.rps) warnings.push(name + ' reaches the soft request limit.')
+    if (row.objects && row.gb >= limits.gb) warnings.push(name + ' reaches the SQLite size limit.')
+  }
+  const cost = bill(usage)
+  // Attribute each metered charge by share of usage, after pooling allowances.
+  for (const row of Object.values(byClass)) {
+    row.allocatedUsd = Object.entries(cost.lines).reduce((sum, [key, line]) =>
+      sum + (line.used ? line.usd * row[key] / line.used : 0), 0)
+  }
+  return { inputs: { ...p, mix: frequency, classes: settings }, students, accounts, dau, api, peakRps: api * peakFactor,
+    usage, cost, perSchool: cost.usd / p.schools, perActiveDay: activeDays ? cost.usd / activeDays : null,
+    byClass, workloads, warnings, roster }
+}
+
+// Compare whole bills. Allowances and rounding apply once per scenario.
+export function comparison(replicated, result) {
+  const previous = simulate(replicated, result.inputs)
+  const previousUsd = previous.cost.usd
+  const savingsUsd = Number((previousUsd - result.cost.usd).toFixed(3))
+  return { previousUsd, savingsUsd, savingsPercent: previousUsd ? 100 * savingsUsd / previousUsd : null,
+    previousUsage: previous.usage, previousThreadBytes: previous.roster.bytes.Conversation,
+    previousThreadWrites: previous.roster.threadWrites }
+}
+
+const { fixture, replicated, start, scenario } = {"fixture":{"bytes":{"Account":278528,"Identifier":208896,"SchoolYear":2600960,"School":3383296,"SchoolNotifications":1449984,"SchoolFinance":1613824,"SchoolAnalytics":2048000,"Conversation":249856,"Platform":704512},"operations":{"Access token":{"Account":[1,5,0],"Identifier":[1,4,0]},"Assignments":{"Account":[1,6,0],"SchoolYear":[1,176,0]},"Attendance":{"Account":[1,6,0],"School":[1,12,12],"SchoolNotifications":[1,30,0],"SchoolYear":[1,72,23]},"Balance":{"Account":[1,6,0],"SchoolFinance":[1,418,0]},"Child timetable":{"Account":[1,6,0],"SchoolYear":[1,165,0]},"Children":{"Account":[1,6,0],"School":[1,38,0]},"Dashboard":{"Account":[1,6,0],"SchoolAnalytics":[1,817,0]},"Family home":{"Account":[1,6,0],"SchoolAnalytics":[1,146,0]},"Guardians":{"Account":[1,6,0],"School":[1,479,0]},"Inbox":{"Account":[1,6,0],"SchoolNotifications":[1,19,0]},"Open thread":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,287,85],"SchoolNotifications":[4,450,192]},"Permissions":{"Account":[1,6,0],"School":[1,17,0]},"Profiles":{"Account":[2,16,0],"School":[2,15,0]},"Roster":{"Account":[1,6,0],"SchoolYear":[1,79,0]},"Session restore":{"Account":[1,5,0],"Identifier":[1,4,0]},"Shell counts":{"Account":[1,6,0],"SchoolAnalytics":[1,84,0]},"Staff context":{"Account":[1,6,0],"SchoolAnalytics":[1,187,0]},"Student search":{"Account":[1,6,0],"SchoolAnalytics":[1,157,0]},"Students":{"Account":[1,6,0],"SchoolAnalytics":[1,1196,0]},"Teacher edit":{"Account":[1,6,0],"School":[1,97,5]},"Teachers":{"Account":[1,6,0],"School":[1,59,0]},"Thread":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,38,5]},"Timetable":{"Account":[1,6,0],"SchoolYear":[1,176,0]}},"storage":{"registration":{"Account":{"bytes":8634368,"instances":31},"contact":{"bytes":6475776,"instances":31},"destination":{"bytes":6475776,"instances":31},"handle":{"bytes":6475776,"instances":31},"otp":{"bytes":6475776,"instances":31},"rate":{"bytes":6701056,"instances":32}},"limiterBytes":204800,"cohorts":{"30":{"1":{"bytes":{"School":3354624,"SchoolYear":2592768,"SchoolFinance":1613824,"SchoolNotifications":1421312,"SchoolAnalytics":2048000,"Conversation":249856},"opening":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,268,85],"SchoolNotifications":[4,371,193]},"reading":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,38,5]}},"5":{"bytes":{"School":4042752,"SchoolYear":2592768,"SchoolFinance":2301952,"SchoolNotifications":2109440,"SchoolAnalytics":2736128,"Conversation":249856},"opening":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,276,85],"SchoolNotifications":[4,370,192]},"reading":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,38,5]}}},"300":{"1":{"bytes":{"School":5083136,"SchoolYear":4317184,"SchoolFinance":3256320,"SchoolNotifications":3063808,"SchoolAnalytics":3690496,"Conversation":249856},"opening":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,268,85],"SchoolNotifications":[4,371,192]},"reading":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,38,5]}},"5":{"bytes":{"School":11190272,"SchoolYear":4321280,"SchoolFinance":9363456,"SchoolNotifications":9170944,"SchoolAnalytics":9797632,"Conversation":249856},"opening":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,276,85],"SchoolNotifications":[4,371,192]},"reading":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,39,5]}}},"1500":{"1":{"bytes":{"School":12767232,"SchoolYear":12001280,"SchoolFinance":10584064,"SchoolNotifications":10391552,"SchoolAnalytics":11018240,"Conversation":249856},"opening":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,266,85],"SchoolNotifications":[4,371,192]},"reading":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,39,5]}},"5":{"bytes":{"School":43180032,"SchoolYear":12009472,"SchoolFinance":40996864,"SchoolNotifications":40804352,"SchoolAnalytics":41431040,"Conversation":249856},"opening":{"Account":[1,6,0],"Conversation":[1,32,33],"School":[2,276,85],"SchoolNotifications":[4,371,192]},"reading":{"Account":[1,6,0],"Conversation":[1,8,0],"SchoolNotifications":[2,38,5]}}}}}},"replicated":{"bytes":{"Account":278528,"Identifier":208896,"SchoolYear":2600960,"School":3383296,"SchoolNotifications":1441792,"SchoolFinance":1613824,"SchoolAnalytics":2048000,"Conversation":1392640,"Platform":704512},"operations":{"Access token":{"Account":[1,5,0],"Identifier":[1,4,0]},"Assignments":{"Account":[1,6,0],"SchoolYear":[1,176,0]},"Attendance":{"Account":[1,6,0],"School":[1,12,12],"SchoolNotifications":[1,30,0],"SchoolYear":[1,72,23]},"Balance":{"Account":[1,6,0],"SchoolFinance":[1,418,0]},"Child timetable":{"Account":[1,6,0],"SchoolYear":[1,166,0]},"Children":{"Account":[1,6,0],"School":[1,39,0]},"Dashboard":{"Account":[1,6,0],"SchoolAnalytics":[1,817,0]},"Family home":{"Account":[1,6,0],"SchoolAnalytics":[1,147,0]},"Guardians":{"Account":[1,6,0],"School":[1,479,0]},"Inbox":{"Account":[1,6,0],"SchoolNotifications":[1,20,0]},"Open thread":{"Account":[1,6,0],"Conversation":[1,2677,2780],"Platform":[1,10,4],"School":[3,892,83],"SchoolNotifications":[2,299,187]},"Permissions":{"Account":[1,6,0],"School":[1,17,0]},"Profiles":{"Account":[2,16,0],"School":[2,15,0]},"Roster":{"Account":[1,6,0],"SchoolYear":[1,79,0]},"Session restore":{"Account":[1,5,0],"Identifier":[1,4,0]},"Shell counts":{"Account":[1,6,0],"SchoolAnalytics":[1,84,0]},"Staff context":{"Account":[1,6,0],"SchoolAnalytics":[1,187,0]},"Student search":{"Account":[1,6,0],"SchoolAnalytics":[1,157,0]},"Students":{"Account":[1,6,0],"SchoolAnalytics":[1,1196,0]},"Teacher edit":{"Account":[1,6,0],"School":[1,97,5]},"Teachers":{"Account":[1,6,0],"School":[1,59,0]},"Thread":{"Account":[1,6,0],"Conversation":[1,36,0]},"Timetable":{"Account":[1,6,0],"SchoolYear":[1,176,0]}},"storage":{"registration":{"Account":{"bytes":8634368,"instances":31},"contact":{"bytes":6475776,"instances":31},"destination":{"bytes":6475776,"instances":31},"handle":{"bytes":6475776,"instances":31},"otp":{"bytes":6475776,"instances":31},"rate":{"bytes":6701056,"instances":32}},"limiterBytes":204800,"cohorts":{"30":{"1":{"bytes":{"School":3354624,"SchoolYear":2592768,"SchoolFinance":1613824,"SchoolNotifications":1421312,"SchoolAnalytics":2048000,"Conversation":1392640},"threadReads":2677,"threadWrites":2780,"schoolReads":854},"5":{"bytes":{"School":4038656,"SchoolYear":2592768,"SchoolFinance":2297856,"SchoolNotifications":2105344,"SchoolAnalytics":2732032,"Conversation":2076672},"threadReads":7625,"threadWrites":8060,"schoolReads":2090}},"300":{"1":{"bytes":{"School":5087232,"SchoolYear":4321280,"SchoolFinance":3260416,"SchoolNotifications":3067904,"SchoolAnalytics":3694592,"Conversation":3039232},"threadReads":15925,"threadWrites":16838,"schoolReads":4166},"5":{"bytes":{"School":11202560,"SchoolYear":4325376,"SchoolFinance":9375744,"SchoolNotifications":9183232,"SchoolAnalytics":9809920,"Conversation":9154560},"threadReads":56585,"threadWrites":58910,"schoolReads":14330}},"1500":{"1":{"bytes":{"School":12763136,"SchoolYear":11997184,"SchoolFinance":10579968,"SchoolNotifications":10387456,"SchoolAnalytics":11014144,"Conversation":10358784},"threadReads":74805,"threadWrites":79318,"schoolReads":18886},"5":{"bytes":{"School":43163648,"SchoolYear":12009472,"SchoolFinance":40980480,"SchoolNotifications":40787968,"SchoolAnalytics":41414656,"Conversation":40759296},"threadReads":274185,"threadWrites":284910,"schoolReads":68730}}}}},"start":{"schools":100,"students":1500,"accounts":1.2,"active":25,"calls":61,"days":22,"hours":8,"peak":26,"share":10,"current":95,"years":5,"identifiers":5,"threads":0.1,"storageFactor":1,"ms":10,"reads":1,"writes":1,"retries":0,"deliveries":0.2,"refreshes":12,"refreshWrites":100,"alarms":2,"mix":{"Session restore":1,"Access token":1,"Profiles":1,"Permissions":1,"Shell counts":2,"Staff context":1,"Dashboard":1,"Students":1,"Student search":0.5,"Teachers":0.5,"Guardians":0.5,"Children":2,"Family home":6,"Teacher edit":0.05,"Balance":1,"Inbox":2,"Open thread":0.02,"Thread":1,"Assignments":4,"Roster":6,"Timetable":7,"Child timetable":20.43,"Attendance":1},"classes":{"Account":{"traffic":1,"size":1,"time":1},"Identifier":{"traffic":1,"size":1,"time":1},"Platform":{"traffic":1,"size":1,"time":1},"School":{"traffic":1,"size":1,"time":1},"SchoolYear":{"traffic":1,"size":1,"time":1},"SchoolFinance":{"traffic":1,"size":1,"time":1},"SchoolNotifications":{"traffic":1,"size":1,"time":1},"SchoolAnalytics":{"traffic":1,"size":1,"time":1},"Conversation":{"traffic":1,"size":1,"time":1},"DeliveryLimiter":{"traffic":1,"size":1,"time":1}}},"scenario":"Baseline"}
+// Bundled with the model and fixture in dashboard.html for direct file:// use.
+const el = id => document.getElementById(id)
+const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const num = numbers.format, short = compact.format, money = dollars.format
+const size = gb => gb >= 1 ? short(gb) + ' GB' : gb >= 0.001 ? short(gb * 1000) + ' MB' : short(gb * 1e6) + ' KB'
+const percent = fraction => Math.min(100, fraction * 100)
+const bar = (color, fraction) => `<span class="bar"><i class="${color}" style="width:${percent(fraction)}%"></i></span>`
+const stats = pairs => pairs.map(([key, value]) => `<div><small>${key}</small><strong>${value}</strong></div>`).join('')
+const table = (columns, rows) => {
+  const cells = (tag, row) => '<tr>' + row.map(v => `<${tag}>${v}</${tag}>`).join('') + '</tr>'
+  return '<table><thead>' + cells('th', columns) + '</thead><tbody>' + rows.map(r => cells('td', r)).join('') + '</tbody></table>'
+}
+const entries = Object.entries
+const names = Object.keys(start.classes)
+const preset = el('preset')
+for (const label of Object.keys(scenarios)) preset.add(new Option(label, label))
+let result
+const controls = new Map()
+function field(parent, key, [def, min, max, label], dial = false) {
+  const wrapper = document.createElement(dial ? 'div' : 'label')
+  const input = document.createElement('input')
+  const integer = ['schools', 'students', 'years', 'days'].includes(key)
+  Object.assign(input, { name: key, type: 'number', min, max, step: integer ? 1 : 'any', required: true })
+  input.setAttribute('aria-label', label + (key.includes('.') ? ' · ' + key.split('.')[0] : ''))
+  input.addEventListener('input', () => {
+    if (input.validity.valid) controls.get(key).sync?.()
+    update()
+  })
+  if (!dial) wrapper.append(label, input)
+  parent.append(wrapper)
+  const control = { input, wrapper }
+  controls.set(key, control)
+  return control
+}
+
+// Use log scales for wide ranges so small schools remain easy to select.
+function dial(key, title, step, logarithmic = false) {
+  const [, min, max, label] = fields[key]
+  const control = field(el('dials'), key, fields[key], true)
+  const { wrapper, input } = control
+  wrapper.className = 'dial'
+  input.id = key
+  wrapper.innerHTML = `<label for="${key}">${title}</label>
+    <div class="knob" role="slider" tabindex="0" aria-label="${label}" aria-orientation="vertical"
+      aria-valuemin="${min}" aria-valuemax="${max}" title="Drag vertically or use the arrow keys">
+      <svg viewBox="0 0 90 90" aria-hidden="true">
+        <g fill="none" transform="rotate(135 45 45)">
+          <circle cx="45" cy="45" r="42" stroke="#879792" stroke-width="4" pathLength="100" stroke-dasharray=".4 2.1" stroke-dashoffset="0" style="clip-path:polygon(50% 50%,100% 50%,100% 100%,0 100%,0 0,50% 0)"/>
+          <circle cx="45" cy="45" r="36" stroke="#0c1917" stroke-width="4" pathLength="100" stroke-dasharray="75 100"/>
+          <circle class="arc" cx="45" cy="45" r="36" stroke="#ffb36d" stroke-width="4" pathLength="100" stroke-linecap="round"/>
+        </g>
+      </svg><span class="rotor"><i></i></span>
+    </div>`
+  wrapper.append(input)
+  const knob = wrapper.querySelector('.knob')
+  const arc = knob.querySelector('.arc')
+  const scale = n => logarithmic ? Math.log1p(n - min) : n - min
+  const span = scale(max)
+  const position = n => Math.min(1, Math.max(0, scale(n) / span))
+  control.sync = () => {
+    const n = input.valueAsNumber
+    const ratio = position(n)
+    knob.setAttribute('aria-valuenow', n)
+    knob.style.setProperty('--angle', (ratio * 270 - 135) + 'deg')
+    arc.setAttribute('stroke-dasharray', `${ratio * 75} 100`)
+  }
+  function set(value) {
+    const next = Math.max(min, Math.min(max, Math.round(value / step) * step))
+    input.value = Number(next.toFixed(5))
+    control.sync()
+    update()
+  }
+  let drag
+  knob.onpointerdown = event => {
+    if (event.button !== 0 || drag) return
+    knob.focus({ preventScroll: true })
+    knob.setPointerCapture(event.pointerId)
+    drag = { id: event.pointerId, y: event.clientY, ratio: position(input.valueAsNumber || min) }
+  }
+  knob.onpointermove = event => {
+    if (!drag || event.pointerId !== drag.id) return
+    const delta = (drag.y - event.clientY) / (event.shiftKey ? 1400 : 210)
+    const scaled = Math.max(0, Math.min(1, drag.ratio + delta)) * span
+    set(min + (logarithmic ? Math.expm1(scaled) : scaled))
+  }
+  knob.onlostpointercapture = () => { drag = null }
+  knob.onkeydown = event => {
+    const n = input.valueAsNumber || min
+    const keys = { ArrowUp: n + step, ArrowDown: n - step, ArrowRight: n + step, ArrowLeft: n - step,
+      PageUp: n + 10 * step, PageDown: n - 10 * step, Home: min, End: max }
+    if (Object.hasOwn(keys, event.key)) {
+      event.preventDefault()
+      set(keys[event.key])
+    }
+  }
+}
+dial('schools', 'Schools', 1, true)
+dial('students', 'Students / school', 1, true)
+dial('active', 'Active users %', 1)
+dial('calls', 'Calls / user / day', 1, true)
+dial('days', 'Days / month', 1)
+dial('years', 'Years stored', 1, true)
+dial('peak', 'Peak load ×', 1, true)
+dial('ms', 'ms / DO call', 0.1, true)
+for (const [key, def] of entries(fields))
+  if (!controls.has(key)) field(el('parameters'), key, def)
+for (const [key, value] of entries(weights)) field(el('mix'), key, [value, 0, 10000, key])
+
+const ownership = {
+  Account: 'One database per account for sessions, access checks and preferences.',
+  Identifier: '31 local email registrations used 156 databases for contacts, destinations, session handles, verification codes and rate limits. Retained counts can grow with repeated sign-ins.',
+  Platform: 'Shared directory, policy and invitation recovery.',
+  School: 'One per school for rosters, permissions, enrollment and cross-year copies.',
+  SchoolYear: 'One per school and year for attendance, timetables and grades.',
+  SchoolFinance: 'One ledger per school across all retained years.',
+  SchoolNotifications: 'One per school for inboxes, delivery claims and alarms.',
+  SchoolAnalytics: 'One per school for dashboards, family views and directory queries.',
+  Conversation: 'Each thread stores its messages, participants and read positions. SchoolNotifications checks access for each action. Instance count is the monthly average of existing threads plus half of new openings.',
+  DeliveryLimiter: 'One provider quota scope for this simulation. Its counters are estimated.',
+}
+const views = {}
+for (const name of names) {
+  const obj = document.createElement('details')
+  obj.className = 'object'
+  obj.id = name
+  obj.innerHTML = `<summary class="grid"><span class="name">${name}</span>
+    <span class="instances"></span><span class="metric" data-label="Storage"></span>
+    <span class="metric" data-label="Per instance"></span><span class="metric" data-label="Requests / mo"></span>
+    <span class="metric" data-label="Peak req/s¹"></span><span class="price"></span></summary>
+    <div class="inspect">
+      <div class="row"><h3>${name}</h3><button>Reset class</button></div><p>${ownership[name]}</p>
+      <div class="capacity"></div><div class="statline"></div>
+      <div class="settings"></div>
+      <h3>Requests handled this month</h3><div class="scroll"></div>
+    </div>`
+  el('objects').append(obj)
+  const part = selector => obj.querySelector(selector)
+  for (const [key, def] of entries(tuning)) field(part('.settings'), name + '.' + key, def)
+  part('button').onclick = () => {
+    for (const key in tuning) controls.get(name + '.' + key).input.value = 1
+    update()
+  }
+  views[name] = { obj, cells: part('summary').children, capacity: part('.capacity'),
+    stats: part('.statline'), sources: part('.scroll') }
+  obj.ontoggle = () => { if (obj.open && result) inspect(name) }
+}
+
+function inspect(name) {
+  const view = views[name]
+  const r = result.byClass[name]
+  const gauge = (label, display, fraction, color) => `<div><small>${label}</small>
+    <div class="row ${fraction >= 1 ? 'high' : ''}"><b>${display}</b><span>${num(fraction * 100)}%</span></div>
+    ${bar(color, fraction)}</div>`
+  view.capacity.innerHTML = gauge('SQLite per instance', size(r.gb) + ' / ' + limits.gb + ' GB', r.gb / limits.gb, 'store') +
+    gauge('Busiest instance · soft limit', num(r.peakRps) + ' / ' + num(limits.rps) + ' req/s', r.peakRps / limits.rps, 'load')
+  view.stats.innerHTML = stats([
+    ['Rows read', short(r.reads)], ['Rows written', short(r.writes)],
+    ['Active time / call', num(r.ms) + ' ms'], ['Duration', short(r.duration) + ' GB-s'],
+    ['Requests / instance / mo', r.objects ? short(r.requests / r.objects) : '—'],
+  ])
+  view.sources.innerHTML = table(['Source', 'Requests', 'Rows read', 'Rows written'],
+    entries(r.sources).sort((a, b) => b[1].requests - a[1].requests).map(([label, row]) =>
+      [label, num(row.requests), num(row.reads), num(row.writes)]))
+}
+function renderClasses() {
+  const { usage, byClass, warnings } = result
+  const status = el('status')
+  status.classList.toggle('high', !!warnings.length)
+  status.textContent = warnings.length ? warnings.join(' ') : '10 classes · Expand any row to inspect'
+  for (const [name, r] of entries(byClass)) {
+    const { cells, obj } = views[name]
+    cells[1].textContent = num(Math.round(r.objects))
+    cells[2].innerHTML = size(r.storage) + bar('store', r.storage / (usage.storage || 1))
+    cells[3].textContent = r.objects ? size(r.gb) : '—'
+    cells[3].classList.toggle('high', !!r.objects && r.gb >= limits.gb)
+    cells[4].innerHTML = short(r.requests) + bar('load', r.requests / (usage.requests || 1))
+    cells[5].textContent = num(r.peakRps)
+    cells[5].classList.toggle('high', r.peakRps >= limits.rps)
+    cells[6].textContent = money(r.allocatedUsd)
+    if (obj.open) inspect(name)
+  }
+}
+function renderSummary() {
+  const { cost, dau, api, usage, workloads, perSchool, roster } = result
+  const labels = ['DO requests', 'Duration (GB-s)', 'Rows read', 'Rows written', 'Storage (GB-month)']
+  el('stats').innerHTML = stats([
+    ['Students', short(result.students)], ['Daily active accounts', short(dau)], ['Public API calls', short(api)],
+    ['DO requests', short(usage.requests)], ['SQLite storage', size(usage.storage)], ['Peak API req/s', num(result.peakRps)],
+  ])
+  el('bill').innerHTML = table(['Meter', 'Usage', 'Included', 'Excess', 'Cost'], Object.values(cost.lines)
+    .map((line, i) => [labels[i], num(line.used), num(line.included), num(line.excess), money(line.usd)]))
+  el('total').textContent = money(cost.usd)
+  el('unit').textContent = money(perSchool) + ' per school'
+  el('plan').textContent = money(cost.withPlan) + ' with the shared $5 plan'
+  const sorted = entries(workloads).sort((a, b) => b[1].writes - a[1].writes)
+  const [top, row] = sorted[0]
+  el('detail').textContent = usage.writes ? `${top} accounts for ${(100 * row.writes / usage.writes).toFixed(1)}% of writes.` : ''
+  el('basis').textContent = `${roster.basis} · ${num(workloads['Open thread'].volume)} modeled thread openings. Before multipliers, a new Conversation uses ${size(roster.bytes.Conversation / 1e9)} and ${num(roster.threadWrites)} writes. Existing threads use the same starting size. Adjust Conversation storage for longer histories.`
+  const { previousUsd, savingsUsd, savingsPercent } = result.comparison
+  const change = savingsUsd >= 0 ? 'savings' : 'increase'
+  el('savings').textContent = `With school-wide replication ${money(previousUsd)}/mo · Estimated ${change} ${money(Math.abs(savingsUsd))}/mo` +
+    (savingsPercent == null ? '' : ` (${Math.abs(savingsPercent).toFixed(1)}%)`)
+  el('workloads').innerHTML = table(['Workload', 'Events', 'DO requests', 'Reads', 'Writes'],
+    sorted.map(([label, r]) => [label, short(r.volume), short(r.requests), short(r.reads), short(r.writes)]))
+}
+function update() {
+  const collect = (defs, prefix = '') => Object.fromEntries(Object.keys(defs)
+    .map(k => [k, controls.get(prefix + k).input.valueAsNumber]))
+  try {
+    const classes = Object.fromEntries(names.map(name => [name, collect(tuning, name + '.')]))
+    result = simulate(fixture, { ...collect(fields), mix: collect(weights), classes })
+    result.comparison = comparison(replicated, result)
+    el('error').textContent = ''
+    el('save').disabled = false
+  } catch (err) {
+    el('error').textContent = err.message + ' Showing last valid estimate.'
+    el('save').disabled = true
+    return
+  }
+  renderClasses()
+  renderSummary()
+}
+function load(label, config = scenarios[label]) {
+  preset.value = label
+  const params = simulate(fixture, config).inputs
+  for (const [key, control] of controls) {
+    const [name, prop] = key.split('.')
+    control.input.value = prop ? params.classes[name][prop] : params[key] ?? params.mix[key]
+    control.sync?.()
+  }
+  update()
+}
+const sampleClasses = Object.keys(fixture.storage.cohorts[30][1].bytes)
+el('samples').innerHTML = table(['Students', 'Years', ...sampleClasses, 'Writes / thread'],
+  entries(fixture.storage.cohorts).flatMap(([n, samples]) => entries(samples).map(([years, r]) =>
+    [n, years, ...sampleClasses.map(name => size(r.bytes[name] / 1e9)), num(r.threadWrites)])))
+el('compare').innerHTML = table(['Preset', 'API calls', 'DO requests', 'Storage', 'DO cost'],
+  entries(scenarios).map(([name, params]) => {
+    const r = simulate(fixture, params)
+    return [`<button>${name}</button>`, short(r.api), short(r.usage.requests), size(r.usage.storage), money(r.cost.usd)]
+  }))
+el('compare').onclick = event => { if (event.target.matches('button')) load(event.target.textContent) }
+preset.onchange = () => load(preset.value)
+el('reset').onclick = () => load(preset.value)
+el('save').onclick = () => {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' }))
+  a.download = 'edaya-do-estimate.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+load(scenario, start)
+
+</script>
+</html>

@@ -5,9 +5,12 @@ pub struct Store<D>(pub(crate) D, pub(crate) Option<String>);
 impl<D: Sql> Store<D> {
     /// The owner has already bound the id to this opening command. Replies
     /// and notes continue to generate distinct random identifiers.
-    pub fn for_thread(mut self, thread: &str) -> Self {
-        self.1 = Some(thread.to_owned());
-        self
+    pub fn for_thread(db: D, key: &crate::partition::Key) -> Result<Self> {
+        let crate::partition::Key::Conversation(_, thread) = key else {
+            return Err(Error::Forbidden);
+        };
+        crate::partition::Partition::open(&db, key)?;
+        Ok(Self(db, Some(thread.clone())))
     }
     pub fn open(db: D, school: &SchoolId) -> Result<Self> {
         let store = Self(db, None);

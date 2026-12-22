@@ -1,5 +1,6 @@
 use super::*;
 use crate::domain::imports::ImportKind::*;
+use std::collections::BTreeSet;
 pub fn template(a: &Actor, k: ImportKind) -> Result<Table> {
     auth::write(a, k)?;
     Ok(Table {
@@ -131,8 +132,70 @@ pub fn export(
         next,
     ))
 }
-fn correction(row: &Row, file: &FileRevision) -> Value {
-    let mut v = row.values.clone();
+// An ambiguous reference (and older unresolved references) carries a
+// serialized resolution key. Keep that key in the API, not in the workbook.
+fn reference_columns(kind: ImportKind, column: &str) -> String {
+    let columns = &kind.template().columns;
+    if let Ok(parts) = serde_json::from_str::<Value>(column)
+        && let Some(assertions) = parts[1].as_array()
+    {
+        let mut names = vec![];
+        for assertion in assertions {
+            let suffix = match text(&assertion["field"]) {
+                "id" => "_id",
+                "identifier" => "_identifier",
+                "name" => "_name",
+                "shortName" => "_short_name",
+                _ => continue,
+            };
+            for c in columns {
+                let key = c.key.strip_suffix('s').unwrap_or(&c.key);
+                if let Some(prefix) = key.strip_suffix(suffix)
+                    && label_key(prefix).is_some_and(|kind| parts[0] == kind)
+                {
+                    names.push(c.key.as_str());
+                }
+            }
+        }
+        return names.join(" / ");
+    }
+    column.to_owned()
+}
+
+fn report_issue(kind: ImportKind, aliases: &HashMap<String, &str>, issue: &Issue) -> String {
+    let mut s = issue.code.clone();
+    if let Some(column) = &issue.column {
+        let name = if issue.code.starts_with("IMPORT_REFERENCE_") && column.starts_with('[') {
+            reference_columns(kind, column)
+        } else {
+            aliases.get(column).copied().unwrap_or(column).to_owned()
+        };
+        if !name.is_empty() {
+            s.push(':');
+            s.push_str(&name);
+        }
+    }
+    if let Some(columns) = &issue.replacement_columns {
+        s.push_str(" → ");
+        s.push_str(&columns.join(" / "));
+    } else {
+        let hint = match issue.code.as_str() {
+            "IMPORT_REFERENCE_UNRESOLVED" => "Vérifiez la référence / Check the reference",
+            "IMPORT_REFERENCE_AMBIGUOUS" => "Choisissez dans l’aperçu / Select in preview",
+            "IMPORT_REFERENCE_CONFLICTING" => "Utilisez une seule référence / Use one reference",
+            "IMPORT_DATE_FORMAT" | "IMPORT_DATE_INVALID" => "AAAA-MM-JJ / YYYY-MM-DD",
+            "IMPORT_BOOLEAN_INVALID" => "true / false",
+            "IMPORT_ENROLLMENT_DATE_REQUIRED" => "enrollment_effective_date",
+            _ => return s,
+        };
+        s.push_str(" → ");
+        s.push_str(hint);
+    }
+    s
+}
+
+fn correction(row: Row, file: &FileRevision, aliases: &HashMap<String, &str>) -> Value {
+    let mut v = row.values;
     for issue in &row.issues {
         if issue.code == "IMPORT_COLUMN_UNSUPPORTED"
             && let Some(key) = &issue.column
@@ -147,18 +210,7 @@ fn correction(row: &Row, file: &FileRevision) -> Value {
     v["_issues"] = json!(
         row.issues
             .iter()
-            .map(|issue| {
-                let mut s = issue.code.clone();
-                if let Some(c) = &issue.column {
-                    s.push(':');
-                    s.push_str(c)
-                }
-                if let Some(c) = &issue.replacement_columns {
-                    s.push_str(" → ");
-                    s.push_str(&c.join(" / "))
-                }
-                s
-            })
+            .map(|issue| report_issue(row.kind, aliases, issue))
             .collect::<Vec<_>>()
             .join("; ")
     );
@@ -211,6 +263,23 @@ pub fn report(repo: &impl Imports, a: &Actor, batch: &str, id: &str) -> Result<T
         .rev()
         .find(|f| f.file_id == id)
         .ok_or(violation("IMPORT_FILE_REFERENCE_INVALID"))?;
+    let mut lines: Vec<_> = d
+        .rows
+        .into_iter()
+        .filter(|r| r.source.revision_id == file.id)
+        .collect();
+    lines.sort_unstable_by_key(|r| r.source.row);
+    // Diagnostics use uploaded aliases but corrections use template keys.
+    // Each revision has a single header row, so build the mapping once.
+    let mut aliases = HashMap::new();
+    if let Some(row) = lines.first() {
+        for c in &file.kind.template().columns {
+            let name = row.column_for(&c.key);
+            if name != c.key {
+                aliases.insert(name.to_owned(), c.key.as_str());
+            }
+        }
+    }
     let mut headers: Vec<_> = [
         "row_id",
         "target_id",
@@ -224,19 +293,31 @@ pub fn report(repo: &impl Imports, a: &Actor, batch: &str, id: &str) -> Result<T
     .into_iter()
     .map(String::from)
     .collect();
-    let mut values = vec![];
-    for row in d.rows.iter().filter(|r| r.source.revision_id == file.id) {
-        let v = correction(row, file);
+    let mut keys = BTreeSet::new();
+    let mut values = Vec::with_capacity(lines.len());
+    for row in lines {
+        let v = correction(row, file, &aliases);
         for key in v.as_object().ok_or(Error::Storage)?.keys() {
-            if !headers.contains(key) {
-                headers.push(key.clone())
+            if !keys.contains(key) {
+                keys.insert(key.clone());
             }
         }
         values.push(v);
     }
+    // Preserve the control columns, then list supplied fields alphabetically.
+    // Absent business fields must stay omitted to avoid clearing them on overwrite.
+    for header in &headers {
+        keys.remove(header);
+    }
+    headers.extend(keys);
     let rows = values
-        .iter()
-        .map(|v| headers.iter().map(|key| v[key].clone()).collect())
+        .into_iter()
+        .map(|mut v| {
+            headers
+                .iter()
+                .map(|key| v.get_mut(key).map(Value::take).unwrap_or_default())
+                .collect()
+        })
         .collect();
     Ok(Table { headers, rows })
 }

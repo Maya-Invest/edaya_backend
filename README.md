@@ -129,6 +129,8 @@ Account projects language changes and revocation events to Platform with a retry
 
 [The Rust import adapter](crates/adapters/formats/src/tabular/mod.rs) reads and writes CSV and spreadsheets. The school owns validation, revisions, resolutions and the durable import job. Spreadsheet parsing and document rendering run outside its transaction.
 
+See the [school import guide](docs/imports.md) for a sample file, the correction workflow and local performance checks.
+
 ### Worker settings
 
 [The example configuration](apps/cloudflare/wrangler.example.jsonc) has placeholder origins and a private bucket. The [staging configuration](apps/cloudflare/wrangler.staging.jsonc) is standalone. Supply credentials separately.
@@ -147,3 +149,5 @@ Account projects language changes and revocation events to Platform with a retry
 Browser requests use credentialed fetch. The API appends the unpadded base64url encoding of the trusted browser origin to the session cookie name. Each app requires a fresh sign-in after moving from the shared cookie. Ordinary sign-out ends only that session. Sign-out-all revokes every session for the account, including other apps and devices. Native bearer credentials and API-origin provisioning are unchanged.
 
 The Worker expects all ten SQLite-backed namespaces listed in the [Wrangler configuration](apps/cloudflare/wrangler.example.jsonc). Use fresh namespaces for this cutover. From `apps/cloudflare` the normal build command is `worker-build --release --no-opt . --locked`. The local test feature enables synthetic data and local delivery capture for isolated client tests. Never deploy a fixture build.
+
+See [Guardian social authentication](docs/social-auth.md) for the optional provider configuration and additive API.

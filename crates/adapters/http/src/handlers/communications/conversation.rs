@@ -37,11 +37,75 @@ pub(super) fn handle(
         Recipients => render(service.recipients(body(input)?)?),
         Guardians => Ok(json!({"guardians":service.guardians(body(input)?)?})),
         List => render(service.list(body(input)?)?),
-        Detail => render(service.get(body(input)?)?),
-        MarkRead => render(service.mark(body(input)?)?),
-        Start => render(service.execute(Command::Start(body(input)?))?),
-        StartTeacher => render(service.execute(Command::Teacher(body(input)?))?),
-        Reply => render(service.execute(Command::Reply(body(input)?))?),
-        Resolve => render(service.execute(Command::Resolve(body(input)?))?),
+        action => apply(&service, operation(action, input)?),
+    }
+}
+
+use edaya_school::{
+    domain::{
+        Error,
+        communications::conversation::{DetailQuery, Read},
+    },
+    services::communications::conversation::Permit,
+};
+
+#[derive(serde::Serialize, serde::Deserialize)]
+enum Operation {
+    Detail(DetailQuery),
+    Mark(Read),
+    Change(Command),
+}
+
+fn operation(action: Action, input: Value) -> Result<Operation> {
+    use Action::*;
+    Ok(match action {
+        Detail => Operation::Detail(body(input)?),
+        MarkRead => Operation::Mark(body(input)?),
+        Start => Operation::Change(Command::Start(body(input)?)),
+        StartTeacher => Operation::Change(Command::Teacher(body(input)?)),
+        Reply => Operation::Change(Command::Reply(body(input)?)),
+        Resolve => Operation::Change(Command::Resolve(body(input)?)),
+        _ => return Err(Error::Forbidden),
+    })
+}
+
+fn apply<R: Threads>(service: &Conversations<'_, R>, op: Operation) -> Result<Value> {
+    match op {
+        Operation::Detail(q) => render(service.get(q)?),
+        Operation::Mark(q) => render(service.mark(q)?),
+        Operation::Change(cmd) => render(service.execute(cmd)?),
+    }
+}
+
+/// Private transport only. The operation travels with its verified actor and thread.
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct AuthorizedThread {
+    permit: Permit,
+    operation: Operation,
+}
+
+impl AuthorizedThread {
+    pub fn prepare(
+        repo: &impl crate::SchoolStore,
+        mut req: crate::SchoolRequest,
+        id: &str,
+        now: Instant,
+    ) -> Result<Self> {
+        let Some(super::Route::Conversation(action)) = super::route(&req.method, &req.path) else {
+            return Err(Error::Forbidden);
+        };
+        let session = req.scope(now)?.authorize(repo)?;
+        let service = Conversations::open(repo, &session.actor, now)?;
+        let mut operation = operation(action, std::mem::take(&mut req.body))?;
+        let command = match &mut operation {
+            Operation::Change(cmd) => Some(cmd),
+            _ => None,
+        };
+        let permit = service.authorize_thread(id, command)?;
+        Ok(Self { permit, operation })
+    }
+
+    pub fn execute(self, repo: &impl Threads) -> Result<Value> {
+        apply(&Conversations::resume(repo, &self.permit)?, self.operation)
     }
 }

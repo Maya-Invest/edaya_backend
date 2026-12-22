@@ -176,7 +176,7 @@ pub(super) fn collect(src: &Inventory, school: &Plans, platform: &Plans, identit
                         &["feedback_rounds", "report_modules"][..]
                     }
                     "school/access/permissions.rs" => ACCESS,
-                    "school/onboarding/links.rs" => PEOPLE,
+                    "school/onboarding/links.rs" | "school/imports/records.rs" => PEOPLE,
                     "school/people/intake.rs" if sql.starts_with("UPDATE") => &PEOPLE[..2],
                     "school/people/intake.rs" if sql.contains("$.identifier") => PEOPLE,
                     "school/people/intake.rs" => LABELS,

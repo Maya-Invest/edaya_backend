@@ -750,3 +750,108 @@ fn school_takeover_and_follow_up_refresh_only_the_current_year_discipline_state(
             .contains("discipline")
     );
 }
+
+#[test]
+fn thread_schema_and_recovery_exclude_the_school_roster() {
+    let thread = Key::Conversation("s".into(), "one".into());
+    let inbox = Key::SchoolNotifications("s".into());
+    let conn = db(&inbox);
+    let driver = Native(&conn);
+    let source = Partition::open(&driver, &inbox).unwrap();
+    for id in ["one", "two"] {
+        let doc = json!({"id":id,"schoolId":"s","guardianId":"g","destination":"school","status":"resolved","updatedAt":"now","awaitingSince":"now"});
+        conn.execute(
+            "INSERT INTO conversations(doc,search) VALUES(?,'')",
+            [doc.to_string()],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO conversation_reads VALUES(?,'guardian','g',1)",
+            [id],
+        )
+        .unwrap();
+    }
+    let snapshot = source.school_snapshot(&thread, true).unwrap();
+    assert_eq!(snapshot["tables"].as_object().unwrap().len(), 3);
+    assert_eq!(
+        snapshot["tables"]["conversations"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(snapshot["tables"]["conversation_reads"][0][1], "one");
+    let local = db(&thread);
+    let driver = Native(&local);
+    let owner = Partition::open(&driver, &thread).unwrap();
+    let other = Key::Conversation("s".into(), "two".into());
+    let mut wrong = source.school_snapshot(&other, true).unwrap();
+    wrong["target"] = json!(thread);
+    local.execute_batch("BEGIN").unwrap();
+    assert!(owner.install_school(&wrong).is_err());
+    local.execute_batch("ROLLBACK").unwrap();
+    let mut extra = snapshot.clone();
+    extra["tables"]["students"] = json!([]);
+    assert!(owner.install_school(&extra).is_err());
+    owner.install_school(&snapshot).unwrap();
+    assert!(owner.install_school(&snapshot).is_err());
+    for table in [
+        "school",
+        "profiles",
+        "students",
+        "guardians",
+        "enrollments",
+        "subject_enrollments",
+        "teacher_assignments",
+        "message_deliveries",
+    ] {
+        assert!(
+            local.prepare(&format!("SELECT * FROM {table}")).is_err(),
+            "{table}"
+        );
+    }
+}
+
+#[test]
+fn revocation_drains_overlapping_thread_actions_and_expires_abandoned_permits() {
+    use edaya_sqlite::partition::Lease;
+    let school = Key::School("s".into());
+    let platform = Key::Platform;
+    let target = Key::SchoolNotifications("s".into());
+    let thread = Key::Conversation("s".into(), "one".into());
+    let conn = db(&target);
+    let driver = Native(&conn);
+    let inbox = Partition::open(&driver, &target).unwrap();
+    let lease = |key: &Key, scope: &str| {
+        let conn = db(key);
+        let ticket = Partition::open(&Native(&conn), key)
+            .unwrap()
+            .subscribe(&target, scope, "s", 0)
+            .unwrap();
+        assert!(
+            inbox
+                .install(
+                    &Lease {
+                        ticket: ticket.clone(),
+                        payload: json!(true)
+                    },
+                    0
+                )
+                .unwrap()
+        );
+        ticket
+    };
+    let reference = lease(&school, "school");
+    let policy = lease(&platform, "policy");
+    let start = |key: &Key, at| inbox.begin_thread(key, "request", &policy, &reference, at);
+    assert!(start(&Key::Conversation("other".into(), "one".into()), 1).is_err());
+    let a = start(&thread, 1).unwrap();
+    let b = start(&thread, 2).unwrap();
+    assert_ne!(a.scope, b.scope);
+    inbox.invalidate(&reference).unwrap();
+    let watermark = inbox.subscription_watermark().unwrap();
+    assert!(start(&thread, 3).is_err());
+    inbox.forget(&b).unwrap();
+    assert!(inbox.threads_pending(watermark, a.until - 1).unwrap());
+    assert!(!inbox.threads_pending(watermark, a.until).unwrap());
+}

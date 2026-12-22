@@ -12,6 +12,7 @@ mod shared;
 pub use context::SchoolStore;
 pub use handlers::{
     access::quick_code,
+    communications::AuthorizedThread,
     documents::files,
     imports,
     notifications::messaging,

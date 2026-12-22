@@ -16,6 +16,11 @@ pub fn reference_text(s: &str) -> String {
         .nfc()
         .collect()
 }
+// Use the same compatibility normalization as people::identifier when matching
+// business identifiers. Opaque target and source IDs must remain exact.
+pub(crate) fn identifier_key(s: &str) -> String {
+    s.nfkc().collect::<String>().trim().to_ascii_uppercase()
+}
 fn header(s: &str) -> String {
     s.trim()
         .nfd()
@@ -192,37 +197,79 @@ fn number(s: &str) -> Result<Value> {
         json!(n)
     })
 }
-pub fn normalized(k: ImportKind, values: &Value, at: Instant) -> Result<Value> {
+impl Row {
+    // Keep diagnostics tied to the submitted header, including localized aliases.
+    // If a required field was omitted, suggest the canonical template column.
+    pub(crate) fn column_for<'a>(&'a self, field: &'a str) -> &'a str {
+        let Some(col) = self
+            .kind
+            .template()
+            .columns
+            .iter()
+            .find(|col| col.field.as_deref() == Some(field) || col.key == field)
+        else {
+            return field;
+        };
+        if self.raw.get(&col.key).is_some() {
+            return &col.key;
+        }
+        self.raw
+            .as_object()
+            .and_then(|cells| {
+                cells.keys().find(|name| {
+                    let key = header(name);
+                    key == col.key
+                        || col.field.as_ref().is_some_and(|f| header(f) == key)
+                        || col.aliases.iter().any(|alias| header(alias) == key)
+                })
+            })
+            .map_or(&col.key, String::as_str)
+    }
+}
+
+fn normalize_cell(field: &str, kind: &str, cell: &Value, at: Instant) -> Result<Value> {
+    if blank(cell) {
+        return Ok(Value::Null);
+    }
+    let raw = scalar(cell);
+    let s = raw.trim();
+    Ok(match kind {
+        "text" => json!(normalize_string(field, &raw)),
+        "date" => {
+            let d = import_date(s)?;
+            if field == "birthDate" && d > at.date_naive().to_string() {
+                return Err(violation("IMPORT_BIRTH_DATE_FUTURE"));
+            }
+            json!(d)
+        }
+        "boolean" => match s.to_lowercase().as_str() {
+            "true" | "1" | "oui" => json!(true),
+            "false" | "0" | "non" => json!(false),
+            _ => return Err(violation("IMPORT_BOOLEAN_INVALID")),
+        },
+        "number" => number(s)?,
+        _ => serde_json::from_str(s).map_err(|_| violation("IMPORT_JSON_INVALID"))?,
+    })
+}
+
+pub(crate) fn normalize_cells(
+    k: ImportKind,
+    values: &Value,
+    at: Instant,
+) -> std::result::Result<Value, (Error, &'static str)> {
     let mut data = json!({});
     for col in &k.template().columns {
         let (Some(field), Some(cell)) = (&col.field, values.get(&col.key)) else {
             continue;
         };
-        let raw = scalar(cell);
-        let s = raw.trim();
-        data[field] = if blank(cell) {
-            Value::Null
-        } else {
-            match col.kind.as_str() {
-                "text" => json!(normalize_string(field, &raw)),
-                "date" => {
-                    let d = import_date(s)?;
-                    if field == "birthDate" && d > at.date_naive().to_string() {
-                        return Err(violation("IMPORT_BIRTH_DATE_FUTURE"));
-                    }
-                    json!(d)
-                }
-                "boolean" => match s.to_lowercase().as_str() {
-                    "true" | "1" | "oui" => json!(true),
-                    "false" | "0" | "non" => json!(false),
-                    _ => return Err(violation("IMPORT_BOOLEAN_INVALID")),
-                },
-                "number" => number(s)?,
-                _ => serde_json::from_str(s).map_err(|_| violation("IMPORT_JSON_INVALID"))?,
-            }
-        }
+        data[field] =
+            normalize_cell(field, &col.kind, cell, at).map_err(|e| (e, field.as_str()))?;
     }
     Ok(data)
+}
+
+pub fn normalized(k: ImportKind, values: &Value, at: Instant) -> Result<Value> {
+    normalize_cells(k, values, at).map_err(|(err, _)| err)
 }
 pub fn merge(k: ImportKind, mut existing: Value, incoming: &Value, mode: Mode) -> Result<Value> {
     if mode == Mode::S {
@@ -230,10 +277,10 @@ pub fn merge(k: ImportKind, mut existing: Value, incoming: &Value, mode: Mode) -
     }
     for (key, cell) in incoming.as_object().ok_or(Error::Storage)? {
         if blank(cell) {
-            if mode == Mode::M {
+            if mode == Mode::M || (k.human() && key == "identifier") {
                 continue;
             }
-            if matches!(key.as_str(), "identifier" | "shortName")
+            if key == "shortName"
                 || !k
                     .template()
                     .columns

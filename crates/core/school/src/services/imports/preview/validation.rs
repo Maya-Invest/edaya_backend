@@ -29,16 +29,17 @@ pub fn validate(
     at: Instant,
 ) -> Result<Detail> {
     let mut b = batch(repo, a, id, true)?;
+    // Retry invalidates the approval. Never detach an in-flight worker from it.
+    b.mutable()?;
     if retry {
         b.invalidate(at)
-    } else {
-        b.mutable()?
     }
     let rows = review(repo, a, &b, at)?;
     let proposed: Vec<_> = rows.iter().filter(|r| r.proposed.is_some()).collect();
     repo.reserve_identities(&proposed)?;
     b.revision += 1;
     b.state = State::Validated;
+    b.work_id = None;
     b.approval = None;
     b.updated_at = at;
     b.preview_digest =

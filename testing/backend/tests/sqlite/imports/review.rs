@@ -234,3 +234,158 @@ fn obsolete_columns_offer_safe_migrations_without_silently_rebinding_people() {
         Err(Error::Conflict("IMPORT_NO_READY_ROWS", _))
     ));
 }
+
+#[edaya_foundation::scenario]
+fn validation_points_to_the_supplied_header_not_the_internal_reference_key() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "students",
+        &[
+            "first_name",
+            "last_name",
+            "class_name",
+            "Date naissance",
+            "is_repeating",
+        ],
+        json!([
+            ["Aya", "One", "Classe inconnue", "", ""],
+            ["Ami", "Two", "", "2012-02-30", ""],
+            ["Ian", "Three", "", "", "sometimes"],
+            ["", "Four", "", "", ""],
+            ["Sia", "", "", "", ""]
+        ]),
+    );
+    upload(
+        &mut db,
+        &id,
+        "guardians",
+        &["last_name", "student_ids"],
+        json!([["Kone", "s1;unknown"]]),
+    );
+    upload(
+        &mut db,
+        &id,
+        "classes",
+        &["name", "grade_id", "Capacité"],
+        json!([["New", "g0", "twenty"]]),
+    );
+    let d = preview(&mut db, &id);
+    assert_eq!(d["counts"], json!({"blocked":7}));
+    let mut by_column = json!({});
+    for row in d["rows"].as_array().unwrap() {
+        let issue = &row["issues"][0];
+        by_column[issue["column"].as_str().unwrap()] = issue["code"].clone();
+    }
+    assert_eq!(
+        by_column,
+        json!({
+            "first_name":"IMPORT_VALUE_INVALID",
+            "last_name":"IMPORT_VALUE_INVALID",
+            "class_name":"IMPORT_REFERENCE_UNRESOLVED",
+            "Date naissance":"IMPORT_DATE_INVALID",
+            "is_repeating":"IMPORT_BOOLEAN_INVALID",
+            "student_ids":"IMPORT_REFERENCE_UNRESOLVED",
+            "Capacité":"IMPORT_NUMBER_INVALID"
+        })
+    );
+}
+
+#[edaya_foundation::scenario]
+fn conflicting_references_name_the_column_and_ambiguous_ones_keep_the_resolution_key() {
+    let mut db = curriculum_school();
+    db.execute_batch(
+        "INSERT INTO classes(label_key,id_key,doc)
+        SELECT 'second','second',json_set(doc,'$.id','second','$.capacity',10,'$.shortName','West')
+        FROM classes WHERE id='a';
+        UPDATE classes SET doc=json_set(doc,'$.shortName','East') WHERE id='a'",
+    )
+    .unwrap();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "students",
+        &[
+            "first_name",
+            "last_name",
+            "class_id",
+            "class_name",
+            "class_short_name",
+        ],
+        json!([
+            ["A", "One", "a", "", "West"],
+            ["B", "Two", "", "Class A", ""]
+        ]),
+    );
+    let d = preview(&mut db, &id);
+    assert_eq!(d["counts"], json!({"blocked":2}), "{d}");
+    let row = |n| {
+        d["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["source"]["row"] == n)
+            .unwrap()
+    };
+    assert_eq!(row(2)["issues"][0]["code"], "IMPORT_REFERENCE_CONFLICTING");
+    assert_eq!(row(2)["issues"][0]["column"], "class_short_name");
+    let key = r#"["classGroups",[{"field":"name","value":"Class A"}],{}]"#;
+    assert_eq!(row(3)["issues"][0]["code"], "IMPORT_REFERENCE_AMBIGUOUS");
+    assert_eq!(row(3)["issues"][0]["column"], key);
+    let mut query = json!({"batchId":id["batchId"],"rowId":row(3)["id"],"field":key});
+    let choices = post(&mut db, "imports/candidates", query.clone()).unwrap();
+    assert_eq!(choices["candidates"].as_array().unwrap().len(), 2);
+    query["revision"] = choices["revision"].clone();
+    query["targetId"] = json!("second");
+    let resolved = post(&mut db, "imports/resolve", query).unwrap();
+    assert_eq!(
+        resolved["counts"],
+        json!({"pending":1,"blocked":1}),
+        "{resolved}"
+    );
+    assert_eq!(apply_batch(&mut db, &id, 1)["studentsEnrolled"], 1);
+}
+
+#[edaya_foundation::scenario]
+fn distinct_people_may_omit_ids_but_shared_sources_and_equivalent_identifiers_conflict() {
+    let mut db = curriculum_school();
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "students",
+        &[
+            "source_id",
+            "target_id",
+            "first_name",
+            "last_name",
+            "identifier",
+        ],
+        json!([
+            ["", "", "Aya", "Kone", ""],
+            ["", "", "Aya", "Kone", null],
+            ["", "", "Ron", "A", "Ａ１"],
+            ["", "", "Ian", "B", "a1"],
+            ["repeat", "s1", "One", "Test", ""],
+            ["repeat", "s2", "Two", "Test", ""]
+        ]),
+    );
+    let d = preview(&mut db, &id);
+    assert_eq!(d["counts"], json!({"pending":2,"blocked":4}), "{d}");
+    for r in d["rows"].as_array().unwrap() {
+        let n = r["source"]["row"].as_u64().unwrap();
+        if n < 4 {
+            assert_eq!(r["outcome"], "pending");
+        } else {
+            assert_eq!(r["issues"][0]["code"], "IMPORT_DUPLICATE_TARGET");
+            assert_eq!(
+                r["issues"][0]["column"],
+                if n < 6 { "identifier" } else { "source_id" }
+            );
+        }
+    }
+    assert_eq!(apply_batch(&mut db, &id, 2)["created"], 2);
+}

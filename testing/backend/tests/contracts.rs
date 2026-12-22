@@ -108,6 +108,9 @@ fn partitioned_contracts() {
         // The fixture describes an already-running owner, including
         // prior command decisions. These are not School reference data.
         for table in ["command_receipts", "command_audit", "command_outbox"] {
+            if matches!(key, Key::Conversation(..)) && table == "command_outbox" {
+                continue;
+            }
             let mut statement = tx.prepare(&format!("SELECT * FROM {table}")).unwrap();
             let n = statement.column_count();
             let fields = vec!["?"; n].join(",");
@@ -120,8 +123,15 @@ fn partitioned_contracts() {
             }
         }
         receiver.start_changes().unwrap();
-        let repo = Store::open(Native(&partition), &req.school).unwrap();
-        let result = edaya_http::with_delivery(&repo, req, now, Some(SECRET), methods);
+        let result = if let Key::Conversation(_, id) = &key {
+            let inbox = Store::open(&source, &req.school).unwrap();
+            let thread = Store::for_thread(&db, &key).unwrap();
+            edaya_http::AuthorizedThread::prepare(&inbox, req, id, now)
+                .and_then(|action| action.execute(&thread))
+        } else {
+            let repo = Store::open(Native(&partition), &req.school).unwrap();
+            edaya_http::with_delivery(&repo, req, now, Some(SECRET), methods)
+        };
         if result.is_ok() {
             let t = now.timestamp_millis();
             receiver.publish_changes(t).unwrap();

@@ -8,6 +8,7 @@ use edaya_identity::{
 use edaya_school::ports::onboarding::Vault;
 use edaya_sqlite::identity::IdentityStore;
 mod coordinator;
+mod social;
 pub(super) use coordinator::reserve_contact;
 pub(super) mod owner;
 use serde_json::json;
@@ -338,6 +339,9 @@ async fn json_body(req: &mut Request) -> Answer<Value> {
 async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Answer<Output> {
     let path = req.path();
     let action = path.strip_prefix("/auth/edaya/").unwrap_or_default();
+    if action.starts_with("social/") {
+        return social::handle(env, req, allowed, cookie).await;
+    }
     let claim = matches!(
         path.as_str(),
         "/public/invitation-claims/verify" | "/public/invitation-claims/complete"
@@ -488,6 +492,9 @@ pub(super) async fn http(
     req: Request,
     trusted_origin: Option<&str>,
 ) -> Result<Response> {
+    if req.path() == "/auth/edaya/social/callback/apple" {
+        return social::callback(env, req).await;
+    }
     let native = header(&req, "X-EDaya-Client").as_deref() == Some("native");
     let api = env.var("EDAYA_PUBLIC_ORIGIN")?.to_string();
     let secure = api.starts_with("https://");
@@ -495,6 +502,17 @@ pub(super) async fn http(
     let mut res = match public(env, req, trusted_origin.is_some(), &name).await {
         Ok(mut out) => {
             let mut cookie = None;
+            if let Some(binding) = out
+                .body
+                .as_object_mut()
+                .and_then(|v| v.remove("_binding"))
+                .and_then(|v| v.as_str().map(str::to_owned))
+            {
+                cookie = Some(format!(
+                    "{name}_flow={binding}; Path=/; HttpOnly; SameSite=Lax; Max-Age=900{}",
+                    if secure { "; Secure" } else { "" }
+                ));
+            }
             if let Some(key) = out.credential {
                 let age = if key.is_empty() { 0 } else { 604800 };
                 if native && age > 0 {

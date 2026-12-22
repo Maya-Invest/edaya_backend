@@ -24,7 +24,7 @@ pub(super) fn accepts(method: &str, path: &str) -> bool {
 pub(super) fn selector(req: &SchoolRequest) -> Selector {
     Selector::from_request(&req.path, &req.body, req.year.as_ref().map(|y| y.as_str()))
 }
-fn direct(req: &SchoolRequest) -> Option<Key> {
+pub(super) fn direct(req: &SchoolRequest) -> Option<Key> {
     let school = req.school.as_str().to_owned();
     let route = routes::resolve(&req.method, &req.path)?;
     Some(match route.owner {
@@ -157,6 +157,12 @@ pub(super) async fn execute(
     {
         return reply(Err(Error::Forbidden));
     }
+    if matches!(target, Key::Conversation(..)) {
+        if commit.is_some() {
+            return reply(Err(Error::Forbidden));
+        }
+        return conversation::execute(state, env, target, req).await;
+    }
     let policy = access::get(state, env, Key::Platform, "policy").await?;
     req.policy = Some(serde_json::from_value(policy.payload)?);
     let reference = access::get(state, env, Key::School(school.to_owned()), "school").await?;
@@ -210,11 +216,6 @@ pub(super) async fn execute(
             return Ok(None);
         }
         let repo = Store::open(db, &req.school)?;
-        let repo = if let Key::Conversation(_, id) = &target {
-            repo.for_thread(id)
-        } else {
-            repo
-        };
         if write {
             Partition::open(&guard, &target)?.start_changes()?;
         }
@@ -237,13 +238,7 @@ pub(super) async fn execute(
         return Ok(Response::empty()?.with_status(421));
     }
     if write && result.is_ok() {
-        partition::flush(state, env).await?;
-        let db = Driver(state.storage().sql());
-        let key = partition::key(state).ok_or_else(dispatch::unavailable)?;
-        if Partition::open(&db, &key)
-            .and_then(|p| p.pending_changes())
-            .map_err(|_| dispatch::unavailable())?
-        {
+        if !published(state, env).await? {
             return reply(Err(Error::Storage));
         }
     }
@@ -251,4 +246,14 @@ pub(super) async fn execute(
         dispatch::after_commit(env, state, Some(&school_id)).await;
     }
     reply(result.and_then(|v| v.ok_or(Error::Forbidden)))
+}
+
+pub(super) async fn published(state: &State, env: &Env) -> Result<bool> {
+    partition::flush(state, env).await?;
+    let db = Driver(state.storage().sql());
+    let key = partition::key(state).ok_or_else(dispatch::unavailable)?;
+    Partition::open(&db, &key)
+        .and_then(|p| p.pending_changes())
+        .map(|pending| !pending)
+        .map_err(|_| dispatch::unavailable())
 }

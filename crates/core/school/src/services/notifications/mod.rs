@@ -24,4 +24,4 @@ mod surveys;
 
 use publisher::{Audience, Publisher, Vars};
 
-pub use publisher::materialize;
+pub use publisher::{conversation_notice, materialize};

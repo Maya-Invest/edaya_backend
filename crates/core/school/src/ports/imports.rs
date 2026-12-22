@@ -31,13 +31,27 @@ pub trait Imports: Profiles + Curriculum + StaffWrites + TeachingWrites {
     fn import_history(&self, before: Option<&str>, limit: u32) -> Result<Vec<Batch>>;
     fn import_running(&self) -> Result<Option<Batch>>;
     fn save_batch(&self, b: &Batch) -> Result<()>;
+    /// All file revisions in ascending revision order.
     fn import_files(&self, id: &str) -> Result<Vec<FileRevision>>;
     fn import_file_kinds(&self, id: &str) -> Result<Vec<ImportKind>>;
     fn insert_file(&self, file: &FileRevision) -> Result<()>;
     fn import_rows(&self, id: &str) -> Result<Vec<Row>>;
+    /// First pending row per kind, ordered within each kind by row ID.
+    fn import_heads(&self, batch: &str) -> Result<Vec<Row>>;
+    /// Capacity and distinct seats occupied or requested by this batch.
+    fn import_class_load(
+        &self,
+        batch: &str,
+        year: &YearId,
+        class: &str,
+    ) -> Result<Option<(u64, u64)>>;
+    /// Recheck a human target by reviewed ID and canonical identifier.
+    fn import_people(&self, kind: ImportKind, target: &str, identifier: &str)
+    -> Result<Vec<Value>>;
     fn import_row(&self, batch: &str, id: &str) -> Result<Option<Row>>;
     fn import_summaries(&self, batch: &str) -> Result<Vec<RowSummary>>;
-    fn import_row_count(&self, batch: &str) -> Result<usize>;
+    /// Count rows belonging to the specified active file revisions.
+    fn import_row_count(&self, batch: &str, revisions: &[&str]) -> Result<usize>;
     fn import_file_rows(&self, batch: &str, file: &str) -> Result<Vec<Row>>;
     fn save_rows(&self, rows: &[Row], at: Instant) -> Result<()>;
     fn import_progress(&self, id: &str) -> Result<(u32, Option<String>)>;

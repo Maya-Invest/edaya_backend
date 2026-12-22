@@ -12,7 +12,7 @@ pub enum State {
     AwaitingGuardian,
     Resolved,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Thread {
     pub id: String,
@@ -150,7 +150,7 @@ pub struct Reply {
     pub change: Change,
     pub body: String,
 }
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize)]
 pub enum Command {
     Start(Start),
     Teacher(TeacherStart),
@@ -232,7 +232,7 @@ pub struct Query {
     pub offset: u32,
     pub limit: Option<u32>,
 }
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DetailQuery {
     pub conversation_id: String,
