@@ -21,6 +21,7 @@ jobs:
         stage: ${{ fromJSON(inputs.source_ref != github.sha && '["quality"]' || '["quality-native","quality-wasm"]') }}
     timeout-minutes: 60
     env:
+      EDAYA_RELEASE_PHASE: ${{ github.event.inputs.phase || 'paused' }}
       CI_TARGET: ${{ inputs.target }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
@@ -43,6 +44,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/actionlint.tar.gz
           key: actionlint-1.7.12-linux-amd64
+      - name: Check release boundaries
+        if: matrix.stage == 'quality-native'
+        run: bun test tooling/cloudflare/release.test.mjs
       - name: Lint workflows
         if: matrix.stage != 'quality-wasm'
         run: |

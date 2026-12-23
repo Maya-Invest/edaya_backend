@@ -15,13 +15,16 @@ permissions:
 jobs:
   deployment:
     if: >-
-      inputs.source_ref == github.sha &&
+      github.repository == 'Maya-Invest/edaya_backend' &&
+      github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true' &&
+      github.run_attempt == '1' && inputs.source_ref == github.sha &&
       ((inputs.target == 'staging' && github.ref == 'refs/heads/staging') ||
        (inputs.target == 'production' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: ${{ inputs.target }}
     env:
+      EDAYA_RELEASE_PHASE: ${{ github.event.inputs.phase || 'paused' }}
       CI_TARGET: ${{ inputs.target }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
