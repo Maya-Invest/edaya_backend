@@ -176,7 +176,7 @@ try {
   const guardian={'X-Actor-Kind':'guardian','X-Actor-Id':'guardian-id'}
   // Before enrollment only the Teacher belongs to class A. Hold the dispatch
   // receipt on its way to School so every inbox read overlaps that write.
-  if (process.argv[3] !== '--archived-before-inbox') {
+  {
     const receiptInFlight=Promise.withResolvers()
     const release=Promise.withResolvers()
     const deliveries=[]
