@@ -426,6 +426,15 @@ pub fn parity() -> Result<()> {
         "reference":REV, "behavior":behavior,
         "referenceConfig":archived_config, "fixtureConfig":candidate_config
     });
+    // Provider and failure-injection scenarios evolved after REV. Run each
+    // revision's own Node suites with its own fixture configuration. The
+    // shared behavior inventory and HTTP probes still use today's harness
+    // on both builds, with only the two declared callback differences.
+    let dependencies = Path::new(TOOLS).join("node_modules").canonicalize()?;
+    std::os::unix::fs::symlink(
+        dependencies,
+        archive.path().join(TOOLS).join("node_modules"),
+    )?;
     for (label, path) in [
         ("before", reference.path()),
         ("after", Path::new(".local/worker")),
@@ -433,13 +442,15 @@ pub fn parity() -> Result<()> {
         let module = path.to_str().context("Invalid build path")?;
         for suite in ["partition", "annual", "dispatch"] {
             let script = format!("{TOOLS}/{suite}-test.mjs");
-            let mut args = vec!["node", &script, module];
-            match (label, suite) {
-                ("before", "annual") => args.push("--archived-before-inbox"),
-                ("before", "dispatch") => args.push("--archived-invitation-hint"),
-                _ => {}
+            if label == "before" {
+                execute(
+                    Command::new("node")
+                        .current_dir(archive.path())
+                        .arg(&script),
+                )?;
+            } else {
+                run(&["node", &script, module])?;
             }
-            run(&args)?;
         }
         let client = agent();
         let (_bridge, ready) = worker::launch_with(label, 14982, true, module, CONFIG)?;

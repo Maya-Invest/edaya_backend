@@ -44,8 +44,7 @@ const transport = async (request) => {
   if (path === '/invite') {
     const link = new URL(item.invitePath, bindings.WEBAPP_ORIGIN)
     assert.equal(link.origin, 'https://staging.app.edayaplus.com')
-    // Only xtask's frozen reference comparison expects the historical selector.
-    assert.equal(link.search, process.argv[3] === '--archived-invitation-hint' ? '?b=1' : '')
+    assert.equal(link.search, '')
     if (item.actorKind) {
       assert.equal(link.pathname, '/invite/' + item.actorKind + '/' + item.token)
       assert.equal(link.hash, '')
