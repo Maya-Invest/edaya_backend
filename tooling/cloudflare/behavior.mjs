@@ -14,7 +14,7 @@ const cfg = JSON.parse(readFileSync('apps/cloudflare/wrangler.staging.jsonc'))
 const build = process.argv[2]
 const origin = 'http://127.0.0.1:9999'
 const bindings = {
-  ...cfg.vars,
+  ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false',
   EDAYA_PUBLIC_ORIGIN: origin,
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' })
     .privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64url'),

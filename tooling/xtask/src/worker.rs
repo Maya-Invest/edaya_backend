@@ -181,6 +181,7 @@ pub(super) fn launch_with(
         "fixture-admin@edaya.test"
     };
     let overrides = json!({
+        "PAUSE_API":"false", "PAUSE_JOBS":"false", "PAUSE_SCHEDULER":"false",
         "EDAYA_PUBLIC_ORIGIN": origin,
         "API_ORIGIN": origin,
         "EDAYA_ISSUER": origin,

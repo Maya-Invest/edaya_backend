@@ -12,12 +12,11 @@ const { config, wasm, bindings, staging, terms } = JSON.parse(
 const deliveries = new Map()
 async function outboundService(request) {
   const url = new URL(request.url)
-  if (staging && url.hostname === 'edayaplus.com')
+  if (url.hostname === 'edayaplus.com')
     return new Response(terms[url.pathname === '/en/terms/' ? 'en' : 'fr'], {
       headers: { 'content-type': 'text/html' },
     })
   if (
-    staging &&
     url.hostname === 'graph.facebook.com' &&
     url.pathname.endsWith('/0000/messages')
   ) {

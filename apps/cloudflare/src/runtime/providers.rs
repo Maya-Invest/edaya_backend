@@ -126,6 +126,9 @@ async fn whatsapp(
     Ok(field(&result["messages"][0]["id"])?.into())
 }
 pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
+    if b["channel"] == "sms" {
+        return Err(error());
+    }
     let method = match b["kind"].as_str() {
         Some("email") => "email",
         Some("phone") => "whatsapp",
@@ -170,6 +173,9 @@ pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
     Ok("accepted")
 }
 pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
+    if m["contactChannel"] == "phone" && m["phoneMethod"] != "whatsapp" {
+        return Err(error());
+    }
     let token = field(&m["token"])?;
     // The same suffix follows /invite/ in email and the approved WhatsApp base.
     // Administrative tokens stay in the fragment so only the client receives them.
@@ -179,9 +185,9 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
         } else {
             "school-creation"
         };
-        format!("{role}/link?b=1#token={token}")
+        format!("{role}/link#token={token}")
     } else {
-        format!("{}/{token}?b=1", field(&m["actorKind"])?)
+        format!("{}/{token}", field(&m["actorKind"])?)
     };
     #[cfg(feature = "local-fixtures")]
     if env.service("TEST_TRANSPORT").is_ok() {
@@ -216,9 +222,6 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
         let actor = field(&m["actorKind"])?;
         let to = field(&m["destination"])?;
         if m["contactChannel"] == "phone" {
-            if m["phoneMethod"] != "whatsapp" {
-                return Err(error());
-            }
             let cfg = templates(env, "WHATSAPP_INVITATION_TEMPLATES")?;
             let workspace = match (actor == "guardian", en) {
                 (true, true) => "Family",
@@ -313,6 +316,9 @@ async fn push(env: &Env, v: &Send) -> Result<String> {
     Ok(field(&sent["name"])?.into())
 }
 pub(super) async fn deliver(env: &Env, v: &Send) -> Result<Acknowledgment> {
+    if v.method == "sms" {
+        return Ok(Acknowledgment::Rejected);
+    }
     #[cfg(feature = "local-fixtures")]
     if env.service("TEST_TRANSPORT").is_ok() {
         fixture(env, "deliver", &json!(v)).await?;

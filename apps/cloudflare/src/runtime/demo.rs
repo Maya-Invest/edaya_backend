@@ -7,12 +7,13 @@ use edaya_identity::services::crypto::sha;
 use edaya_sqlite::demo::{Action, IDS, Plan};
 use serde_json::json;
 
-const ORIGIN: &str = "https://staging.api-rs.edayaplus.com";
+const ORIGIN: &str = "https://staging.api.edayaplus.com";
 const RECIPE: &str = "bea72260b8ec9b9c6409d324bc0ea28ce977984c9f714a650874b53691b401b4";
 const ROLES: [&str; 3] = ["staff", "teacher", "guardian"];
 
 fn allowed(env: &Env, req: &Request) -> bool {
-    req.method() == Method::Post
+    !paused(env, "PAUSE_API")
+        && req.method() == Method::Post
         && req
             .url()
             .is_ok_and(|url| url.as_str() == "https://edaya.internal/demo")

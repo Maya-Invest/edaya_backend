@@ -9,7 +9,7 @@ const ROLES: [(&str, &str, &str); 3] = [
     ("teacher", "ci-t1", "a.toure@ecole-ci.edaya.dev"),
     ("guardian", "ci-g1", "m.kone@mail.ci"),
 ];
-const STAGING: &str = "https://staging.api-rs.edayaplus.com";
+const STAGING: &str = "https://staging.api.edayaplus.com";
 
 fn local_base(base: &str) -> bool {
     matches!(base, "http://127.0.0.1:14982" | "http://127.0.0.1:14989")

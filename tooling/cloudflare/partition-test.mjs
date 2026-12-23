@@ -28,7 +28,7 @@ const options = (flags) =>
     workers: [{
       name: cfg.name,
       compatibilityDate: cfg.compatibility_date,
-      bindings: { ...cfg.vars, ...flags },
+      bindings: { ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', ...flags },
       modules: [
         { type: 'ESModule', path: resolve(build, 'index.js') },
         { type: 'CompiledWasm', path: resolve(build, 'index_bg.wasm') },
