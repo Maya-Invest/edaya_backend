@@ -9,7 +9,6 @@ pub mod crypto;
 mod login;
 mod private;
 mod second_factor;
-pub mod snapshot;
 mod social;
 mod types;
 
@@ -230,9 +229,9 @@ impl<S: Store> Service<'_, S> {
 }
 
 /// The outer result is the transaction decision. An invalid proof still
-/// commits attempt counters. A failed snapshot import must be atomic.
-pub fn transaction_outcome<T>(result: Result<T>, importing: bool) -> Result<Result<T>> {
-    if matches!(result, Err(STORAGE)) || (importing && result.is_err()) {
+/// commits attempt counters. Storage errors roll back the transaction.
+pub fn transaction_outcome<T>(result: Result<T>) -> Result<Result<T>> {
+    if matches!(result, Err(STORAGE)) {
         return Err(STORAGE);
     }
     Ok(result)

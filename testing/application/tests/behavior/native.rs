@@ -266,7 +266,7 @@ impl Driver for Sqlite {
                 store: &store,
                 now,
             };
-            transaction_outcome(service.run(input), false).map_err(|_| Error::Storage)
+            transaction_outcome(service.run(input)).map_err(|_| Error::Storage)
         })
         .expect("native account transaction")
         .map_err(|e| e.1.to_owned())

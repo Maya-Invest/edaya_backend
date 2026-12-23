@@ -47,8 +47,6 @@ fn matches_key(key: &Key, cfg: &Config, lookup: &Lookup, value: Option<&Value>) 
                     | "cooldown"
                     | "otp"
                     | "revoke"
-                    | "progress"
-                    | "snapshot"
             ) && *key == identifier(cfg, kind, row)
         }
         _ => false,

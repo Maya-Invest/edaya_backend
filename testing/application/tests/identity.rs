@@ -8,11 +8,11 @@ use edaya_sqlite::identity::{IdentityStore, SCHEMA};
 use serde_json::{Value, json};
 
 #[edaya_foundation::scenario]
-fn denials_commit_but_failed_imports_and_storage_errors_rollback() {
+fn denials_commit_but_storage_errors_rollback() {
     let mut db = Database::open_in_memory().unwrap();
     db.execute_batch(SCHEMA).unwrap();
     let config = config();
-    let mut run = |action: &str, body: Value, importing: bool, abort: bool| -> Result<Output> {
+    let mut run = |action: &str, body: Value, abort: bool| -> Result<Output> {
         transaction(&mut db, |tx| {
             let service = Service {
                 config: &config,
@@ -25,7 +25,7 @@ fn denials_commit_but_failed_imports_and_storage_errors_rollback() {
                 ip: "local".into(),
                 ..Default::default()
             });
-            transaction_outcome(if abort { Err(STORAGE) } else { outcome }, importing)
+            transaction_outcome(if abort { Err(STORAGE) } else { outcome })
                 .map_err(|_| edaya_school::domain::Error::Storage)
         })
         .map_err(|_| STORAGE)?
@@ -34,27 +34,18 @@ fn denials_commit_but_failed_imports_and_storage_errors_rollback() {
         "otp/start",
         json!({"kind":"email","value":"owner@example.test","requestId":"test"}),
         false,
-        false,
     )
     .unwrap();
     let wrong = json!({"challenge":first.body["challenge"],"code":"wrong"});
-    for (importing, abort) in [(true, false), (false, true)] {
-        assert_eq!(
-            run("otp/verify", wrong.clone(), importing, abort).err(),
-            Some(STORAGE)
-        );
-    }
+    assert_eq!(run("otp/verify", wrong.clone(), true).err(), Some(STORAGE));
     for _ in 0..4 {
         assert_eq!(
-            run("otp/verify", wrong.clone(), false, false)
-                .err()
-                .unwrap()
-                .1,
+            run("otp/verify", wrong.clone(), false).err().unwrap().1,
             "invalid_code"
         );
     }
     assert_eq!(
-        run("otp/verify", wrong, false, false).err().unwrap().1,
+        run("otp/verify", wrong, false).err().unwrap().1,
         "attempts_exhausted"
     );
 }
@@ -91,8 +82,7 @@ impl AccountAccess for Account {
                 store: &IdentityStore(tx),
                 now: 1000,
             };
-            transaction_outcome(service.run(call), false)
-                .map_err(|_| edaya_school::domain::Error::Storage)
+            transaction_outcome(service.run(call)).map_err(|_| edaya_school::domain::Error::Storage)
         })
         .map_err(|_| STORAGE)?
     }

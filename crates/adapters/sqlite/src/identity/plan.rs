@@ -46,7 +46,6 @@ pub fn identifier(cfg: &Config, kind: &str, key: &str) -> Key {
         "identifier" | "provider" => "contact",
         "latest" | "cooldown" => "destination",
         "quick_active" | "quick_latest" => "quick_slot",
-        "snapshot" | "progress" => "import",
         other => other,
     };
     Key::Identifier(domain.to_owned(), cfg.digest(&format!("v1/{domain}/{key}")))
@@ -164,8 +163,7 @@ impl<'a> Plan<'a> {
             "sid" => return self.session_owner.borrow().clone().ok_or(STORAGE),
             "identifier" | "provider" | "provider_link" | "external_v1" | "social_flow"
             | "request" | "pending" | "claim" | "quick" | "quick_active" | "quick_latest"
-            | "quick_digest" | "rate" | "latest" | "cooldown" | "otp" | "revoke" | "progress"
-            | "snapshot" => {
+            | "quick_digest" | "rate" | "latest" | "cooldown" | "otp" | "revoke" => {
                 return Ok(identifier(self.cfg, kind, key));
             }
             _ => return Err(STORAGE),
