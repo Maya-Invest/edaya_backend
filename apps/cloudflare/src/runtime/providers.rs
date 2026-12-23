@@ -5,6 +5,7 @@ use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
 };
 use domain::notifications::dispatch::{Acknowledgment, Send};
+use edaya_sqlite::partition::whatsapp::Source;
 use ring::signature::{RSA_PKCS1_SHA256, RsaKeyPair};
 use serde_json::json;
 
@@ -24,6 +25,13 @@ pub(super) fn failure(error: worker::Error) -> Acknowledgment {
 }
 fn field(v: &Value) -> Result<&str> {
     v.as_str().filter(|v| !v.is_empty()).ok_or_else(error)
+}
+pub(super) fn whatsapp_available(env: &Env) -> bool {
+    #[cfg(feature = "local-fixtures")]
+    if env.service("TEST_TRANSPORT").is_ok() {
+        return true;
+    }
+    whatsapp::configured_for_sending(env)
 }
 pub(super) fn available(env: &Env) -> bool {
     #[cfg(feature = "local-fixtures")]
@@ -90,7 +98,7 @@ pub(super) async fn post(url: &str, data: String, token: Option<&str>) -> Result
     }
     response.json().await
 }
-fn templates(env: &Env, key: &str) -> Result<Value> {
+pub(super) fn templates(env: &Env, key: &str) -> Result<Value> {
     Ok(serde_json::from_str(&env.var(key)?.to_string())?)
 }
 async fn whatsapp(
@@ -99,8 +107,11 @@ async fn whatsapp(
     template: &Value,
     params: Vec<String>,
     button: Option<&str>,
-    reference: &str,
+    source: Source,
 ) -> Result<String> {
+    if !whatsapp::configured_for_sending(env) {
+        return Err(error());
+    }
     let version = env.var("WHATSAPP_API_VERSION")?.to_string();
     let number = env.var("WHATSAPP_PHONE_NUMBER_ID")?.to_string();
     if !number.bytes().all(|b| b.is_ascii_digit())
@@ -116,6 +127,7 @@ async fn whatsapp(
     if let Some(value) = button {
         components.push(json!({"type":"button","sub_type":"url","index":"0","parameters":[{"type":"text","text":value}]}))
     }
+    let reference = whatsapp::prepare(env, to, source).await?;
     let msg = json!({"messaging_product":"whatsapp","type":"template","to":to.trim_start_matches('+'),"biz_opaque_callback_data":reference,"template":{"name":field(&template["name"])?,"language":{"code":field(&template["language"])?},"components":components}});
     let result = post(
         &format!("https://graph.facebook.com/{version}/{number}/messages"),
@@ -123,7 +135,7 @@ async fn whatsapp(
         Some(&env.secret("WHATSAPP_ACCESS_TOKEN")?.to_string()),
     )
     .await?;
-    Ok(field(&result["messages"][0]["id"])?.into())
+    whatsapp::accept(env, reference, field(&result["messages"][0]["id"])?.into()).await
 }
 pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
     if b["channel"] == "sms" {
@@ -164,7 +176,7 @@ pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
             &cfg[if en { "en" } else { "fr" }],
             vec![code.into()],
             Some(code),
-            field(&b["challenge"])?,
+            Source::Identity(field(&b["challenge"])?.into()),
         )
         .await?;
     } else {
@@ -239,7 +251,7 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
                     workspace.into(),
                 ],
                 Some(&link),
-                field(&m["invitationId"])?,
+                Source::Invitation(field(&m["invitationId"])?.into()),
             )
             .await?;
             return Ok(());
@@ -347,7 +359,19 @@ pub(super) async fn deliver(env: &Env, v: &Send) -> Result<Acknowledgment> {
                 .iter()
                 .map(|k| content.parameters.get(field(k)?).cloned().ok_or_else(error))
                 .collect::<Result<Vec<_>>>()?;
-            whatsapp(env, &v.destination, template, values, None, &v.attempt_id).await?
+            whatsapp(
+                env,
+                &v.destination,
+                template,
+                values,
+                None,
+                Source::School {
+                    school: v.school_id.clone(),
+                    delivery: v.delivery_id.clone(),
+                    attempt: v.attempt_id.clone(),
+                },
+            )
+            .await?
         }
         _ => return Ok(Acknowledgment::Rejected),
     };
@@ -359,7 +383,7 @@ pub(super) fn preview(env: &Env, context: Option<&Value>) -> Result<Value> {
     let ready = |channel: &str| match channel {
         "email" => env.send_email("EMAIL").is_ok(),
         "push" => env.secret("FCM_SERVICE_ACCOUNT_JSON").is_ok(),
-        "whatsapp" => env.secret("WHATSAPP_ACCESS_TOKEN").is_ok(),
+        "whatsapp" => whatsapp_available(env),
         _ => false,
     };
     let Some(ctx) = context else {

@@ -156,10 +156,15 @@ pub(super) async fn deliver(
     edaya_application::delivery::deliver(&dispatch::Provider(env, Some(school)), send).await
 }
 pub(super) fn methods(env: &Env) -> domain::communications::DeliveryMethods {
-    let configured: domain::communications::DeliveryMethods = var(env, "EDAYA_PHONE_METHODS")
+    let mut configured: domain::communications::DeliveryMethods = var(env, "EDAYA_PHONE_METHODS")
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
+    if !providers::whatsapp_available(env) {
+        use domain::communications::Method;
+        configured.business.retain(|m| *m != Method::Whatsapp);
+        configured.invitation.retain(|m| *m != Method::Whatsapp);
+    }
     edaya_application::delivery::methods(configured, providers::available(env))
 }
 pub(super) fn has_adapter(env: &Env, req: &SchoolRequest) -> bool {
@@ -201,7 +206,13 @@ pub(super) async fn inspect(env: &Env, mut req: SchoolRequest) -> Result<Respons
     )
     .await
     {
-        Ok(value) => reply(Ok(value)),
+        Ok(mut value) => {
+            if !query {
+                value["availability"]["whatsappVariants"] =
+                    Value::Array(whatsapp::availability(env).await?);
+            }
+            reply(Ok(value))
+        }
         Err(e) => respond(Err(e)),
     }
 }
