@@ -10,6 +10,7 @@ pub const KEYS: [&str; 8] = [
     "EDAYA_INVITATION_SECRET",
     "EDAYA_SIGNING_KEY",
 ];
+pub const SOCIAL: [&str; 2] = ["EDAYA_SOCIAL_CLIENTS", "EDAYA_APPLE_CLIENT_SECRETS"];
 const TARGET: &str = "edaya-staging-rs";
 const ADMIN: &str = "PLATFORM_BOOTSTRAP_EMAILS";
 const FCM: &str = "FCM_SERVICE_ACCOUNT_JSON";
@@ -29,11 +30,49 @@ pub fn signing_key() -> Result<String> {
         .map_err(|_| anyhow::anyhow!("Generate signing key"))?;
     Ok(URL_SAFE_NO_PAD.encode(key.as_ref()))
 }
-pub fn validate(vars: &V, values: &V) -> Result<()> {
+fn validate(vars: &V, values: &V) -> Result<()> {
+    validate_release(vars, values, &[])
+}
+
+pub fn validate_release(vars: &V, values: &V, social: &[&str]) -> Result<()> {
     ensure!(
-        values.as_object().is_some_and(|o| o.len() == KEYS.len()),
+        values
+            .as_object()
+            .is_some_and(|o| o.len() == KEYS.len() + social.len()),
         "Wrong secret set"
     );
+    if !social.is_empty() {
+        let clients: V = serde_json::from_str(strval(&values["EDAYA_SOCIAL_CLIENTS"])?)?;
+        let apps = clients
+            .as_object()
+            .filter(|apps| !apps.is_empty())
+            .context("Missing social clients")?;
+        let apple = if social.contains(&"EDAYA_APPLE_CLIENT_SECRETS") {
+            Some(serde_json::from_str::<V>(strval(
+                &values["EDAYA_APPLE_CLIENT_SECRETS"],
+            )?)?)
+        } else {
+            None
+        };
+        for app in apps.values() {
+            ensure!(app.is_object(), "Invalid social client");
+            for provider in ["google", "apple"] {
+                if app[provider]["enabled"] == true {
+                    for field in ["clientId", "iosClientId"] {
+                        let id = strval(&app[provider][field])?;
+                        ensure!(!id.trim().is_empty(), "Missing social client ID");
+                        if provider == "apple" {
+                            let keys = apple.as_ref().context("Missing Apple secrets")?;
+                            ensure!(
+                                !strval(&keys[id])?.trim().is_empty(),
+                                "Missing Apple secret"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
     for k in KEYS {
         ensure!(!strval(&values[k])?.trim().is_empty(), "Missing {k}")
     }
@@ -255,6 +294,20 @@ mod tests {
         assert!(validate(&vars, &values).is_err());
         values["EDAYA_SIGNING_KEY"] = json!(signing_key()?);
         validate(&vars, &values)?;
+        let mut enabled = values.clone();
+        assert!(validate_release(&vars, &enabled, &SOCIAL).is_err());
+        enabled["EDAYA_SOCIAL_CLIENTS"] = json!("{}");
+        assert!(validate_release(&vars, &enabled, &SOCIAL[..1]).is_err());
+        enabled["EDAYA_SOCIAL_CLIENTS"] = json!(
+            json!({"guardian":{
+                "apple":{"enabled":true,"clientId":"web","iosClientId":"ios"}
+            }})
+            .to_string()
+        );
+        assert!(validate_release(&vars, &enabled, &SOCIAL[..1]).is_err());
+        enabled["EDAYA_APPLE_CLIENT_SECRETS"] = json!(r#"{"web":"test","ios":"test"}"#);
+        validate_release(&vars, &enabled, &SOCIAL)?;
+        assert!(validate(&vars, &enabled).is_err());
         assert!(validate(&json!({"ACCOUNT_SECURITY_KEY_VERSION":"v2"}), &values).is_err());
         for name in KEYS {
             let mut missing = values.clone();

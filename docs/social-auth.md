@@ -7,7 +7,7 @@ provider list. Existing OTP login stays available.
 
 ## Per-environment configuration
 
-Set the Worker variable `EDAYA_SOCIAL_CLIENTS` to a JSON **string** with this shape.
+Set the Worker **secret** `EDAYA_SOCIAL_CLIENTS` to a JSON **string** with this shape.
 Use separate staging and production clients. Enable one provider at a time after
 testing the registered credentials. An application key controls discovery and
 client configuration. Existing permissions and MFA govern access.
@@ -47,6 +47,28 @@ client configuration. Existing permissions and MFA govern access.
 - Preserve ACCOUNT_SECURITY_KEYS versions needed to decrypt stored refresh
   credentials. Apple unlink revokes the refresh token first. If Apple is
   unavailable the operation fails and can be retried.
+
+## Before a cutover upload
+
+Inspect each existing Worker's bindings and provider discovery with the
+identity owner. If `EDAYA_SOCIAL_CLIENTS` is a plain variable, preserve its
+exact reviewed JSON privately and migrate it to a secret of the same name
+under separate change approval **before the first paused upload**. Confirm
+the secret listing and compare discovery, app IDs, origins and callback
+registrations with the prior configuration. Stop on any discrepancy. A
+release replaces plain variables. Never use `--keep-vars` to retain old
+issuer, origin or admission settings.
+
+In the [release inventory](cutover.md#reconcile-a-real-inventory) set
+`credentials.EDAYA_SOCIAL_CLIENTS` to the environment name when required.
+Set `credentials.EDAYA_APPLE_CLIENT_SECRETS` likewise when using Apple.
+Record `"disabled"` for each deliberately absent binding only after checking
+that no enabled provider needs it. Preserve credentials needed for unlink
+or revocation. Existing uploads compare both choices with Wrangler's secret
+list. For fresh production include each required JSON string inside the
+private `EDAYA_WORKER_SECRETS.secrets` map. Keep values out of inventories,
+public Worker configuration, logs and artifacts. Verify provider discovery
+and sign-in again during the API-only phase.
 
 ## Flow
 

@@ -147,6 +147,7 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
     for k in seed::KEYS.into_iter().chain([
         "EDAYA_PLATFORM_BOOTSTRAP",
         "EDAYA_APPLE_CLIENT_SECRETS",
+        "EDAYA_SOCIAL_CLIENTS",
         "EDAYA_JWKS",
     ]) {
         ensure!(vars.get(k).is_none(), "Private value in public config")
@@ -371,8 +372,15 @@ fn package(target: &str, cfg: &V, out: &Path) -> Result<()> {
 }
 // A missing signing key on an existing Worker is an incident. Do not rotate
 // or recreate any private input as a side effect of upgrading a package.
-fn existing_secrets(secrets: &V) -> Result<()> {
+fn existing_secrets(secrets: &V, social: &[&str]) -> Result<()> {
     let names = array(secrets)?;
+    for name in seed::SOCIAL {
+        let present = names.iter().any(|s| s["name"] == name);
+        ensure!(
+            present == social.contains(&name),
+            "Unexpected secret state for {name}"
+        );
+    }
     for name in seed::KEYS {
         if name != "PLATFORM_BOOTSTRAP_EMAILS" {
             ensure!(
@@ -405,24 +413,24 @@ pub fn deploy(target: &str) -> Result<()> {
         "Wrong branch"
     );
     let commit = output(&["git", "rev-parse", "HEAD"])?;
+    let phase = phase()?;
     ensure!(
-        env::var("EDAYA_RELEASE_APPROVAL")? == format!("{target}:{}:{commit}", phase()?),
+        env::var("EDAYA_RELEASE_APPROVAL")? == format!("{target}:{phase}:{commit}"),
         "Missing release approval for this target, phase and commit"
     );
     seed::credentials()?;
     let cfg = config(target)?;
     let vars = &cfg["vars"];
     let mut cmd = command();
-    cmd.args([
-        "--message",
-        &format!("EDaya Rust {}", output(&["git", "rev-parse", "HEAD"])?),
-    ]);
+    cmd.args(["--message", &format!("EDaya Rust {commit} {phase}")]);
     let tmp = tempfile::tempdir()?;
-    provision::deployment(
+    let social = provision::deployment(
         target,
         &cfg,
         &manifest,
         env::var("EDAYA_WORKER_SECRETS").is_ok_and(|data| !data.is_empty()),
+        &commit,
+        &phase,
     )?;
     let provision = if let Ok(data) = env::var("EDAYA_WORKER_SECRETS")
         && !data.is_empty()
@@ -430,19 +438,19 @@ pub fn deploy(target: &str) -> Result<()> {
         let mut input: V = serde_json::from_str(&data).context("Invalid provisioning input")?;
         ensure!(
             target == "production"
-                && phase()? == "paused"
+                && phase == "paused"
                 && input["environment"] == target
                 && input["worker"] == cfg["name"],
             "Only initial, isolated production provisioning is supported"
         );
         let private = input["secrets"].take();
-        seed::validate(vars, &private)?;
+        seed::validate_release(vars, &private, &social)?;
         Some(private)
     } else {
         let secrets: V = serde_json::from_str(&output(&[
             WRANGLER, "secret", "list", "--format", "json", "--config", CONFIG,
         ])?)?;
-        existing_secrets(&secrets)?;
+        existing_secrets(&secrets, &social)?;
         None
     };
     if let Some(private) = provision {
@@ -457,7 +465,7 @@ pub fn deploy(target: &str) -> Result<()> {
     }
     execute(&mut cmd)?;
     drop(tmp);
-    if phase()? == "paused" {
+    if phase == "paused" {
         println!(
             "Paused upload only. Verify the deployed version and route separately before opening."
         );
@@ -515,9 +523,20 @@ mod tests {
     #[test]
     fn missing_keys_never_trigger_rotation() -> Result<()> {
         let all = seed::KEYS.map(|name| json!({"name":name}));
-        existing_secrets(&json!(all))?;
-        assert!(existing_secrets(&json!(&all[..all.len() - 1])).is_err());
+        existing_secrets(&json!(all), &[])?;
+        assert!(existing_secrets(&json!(&all[..all.len() - 1]), &[]).is_err());
         Ok(())
+    }
+    #[test]
+    fn existing_social_secrets_must_match_the_reviewed_inventory() -> Result<()> {
+        let mut listed = seed::KEYS.map(|name| json!({"name":name})).to_vec();
+        assert!(existing_secrets(&json!(listed), &seed::SOCIAL).is_err());
+        listed.push(json!({"name":"EDAYA_SOCIAL_CLIENTS","type":"secret_text"}));
+        assert!(existing_secrets(&json!(listed), &[]).is_err());
+        existing_secrets(&json!(listed), &seed::SOCIAL[..1])?;
+        assert!(existing_secrets(&json!(listed), &seed::SOCIAL).is_err());
+        listed.push(json!({"name":"EDAYA_APPLE_CLIENT_SECRETS","type":"secret_text"}));
+        existing_secrets(&json!(listed), &seed::SOCIAL)
     }
     #[test]
     fn isolates_seed_and_fixture_code() -> Result<()> {
@@ -618,6 +637,7 @@ mod topology_tests {
                 "ALLOW_PUBLIC_ACCOUNT_REGISTRATION",
                 "EDAYA_ORIGINS",
                 "EDAYA_AUDIENCE",
+                "EDAYA_SOCIAL_CLIENTS",
                 "EDAYA_ISSUER",
                 "WEBAPP_ORIGIN",
                 "EDAYA_PHONE_METHODS",

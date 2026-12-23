@@ -52,7 +52,9 @@ verify that a complete repeat creates nothing.
    missing staging namespace or absent key stops the procedure.
 2. Record the redacted observations using the fixture field names. Set each
    `verified` value only from independent evidence and mark each credential's
-   environment. A resource is either the exact owned descriptor or the literal
+   environment. Follow the [social binding checks](social-auth.md#before-a-cutover-upload)
+   for both conditional credentials, including explicit disabled states.
+   A resource is either the exact owned descriptor or the literal
    `"absent"` after verified absence. Omission, uncertain ownership or an
    existing Worker missing a dependency fails reconciliation. Keep IDs and
    credentials out of the report. Run the same dry run on this input.
@@ -109,6 +111,37 @@ and `manifest` equal to the SHA-256 hex of the exact qualified
 change. A run attempt is part of the manifest. Keep first-provisioning
 secrets unset on all subsequent uploads. An ambiguous initial upload requires
 fresh ownership evidence before retry.
+
+### Prior phase evidence
+
+A `paused` upload, including an emergency pause, needs no predecessor.
+Before either opening step, have the environment reviewer match the currently
+serving Worker version and prior deployment receipt to the new source commit,
+confirm the canonical domain points only to this Worker and check that legacy
+processing remains silent. Record the version, route observation, UTC time
+and probe results in the protected release record. For `api`, complete step 3
+below and include this `predecessor` object in `EDAYA_RELEASE_INVENTORY`
+using the actual environment, Worker, origin and full commit.
+
+```json
+{
+  "predecessor": {
+    "environment": "staging",
+    "worker": "edaya-staging-rs",
+    "sourceCommit": "<full source commit>",
+    "canonicalOrigin": "https://staging.api.edayaplus.com",
+    "phase": "paused",
+    "verified": true
+  }
+}
+```
+
+For `active`, repeat the review against the serving API-only deployment,
+set the prior phase to `api` and add `"authenticated": true` inside
+`predecessor` only after step 4's fresh sign-in, grant and denial checks
+pass. Public discovery and a 401 alone are insufficient. The deploy gate
+checks this attestation before uploading. The reviewer must establish the
+live facts and refresh them after any change. On uncertainty, stay paused.
 
 ## Switch and recover
 

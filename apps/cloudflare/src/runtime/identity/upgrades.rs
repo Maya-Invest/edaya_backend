@@ -14,17 +14,11 @@ pub(super) fn minimum(env: &Env, req: &Request) -> Option<i32> {
     if req.method() != Method::Get || req.path() != "/auth/edaya/methods" {
         return None;
     }
-    let app = header(req, "X-Edaya-App")?;
-    let platform = header(req, "X-Edaya-Platform")?;
-    let build = header(req, "X-Edaya-Build")?;
-    if !matches!(app.as_str(), "guardian" | "teacher")
-        || !matches!(platform.as_str(), "ios" | "android")
-        || build.starts_with('0')
-        || !build.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    let build = build.parse::<i32>().ok()?;
+    let edaya_http::MobileBuild {
+        app,
+        platform,
+        build,
+    } = edaya_http::mobile_build(|key| header(req, key))?;
     let raw = env.secret("EDAYA_MOBILE_UPGRADES").ok()?.to_string();
     let policy: Value = serde_json::from_str(&raw).ok()?;
     let rule: Rule = serde_json::from_value(policy.get(&app)?.get(&platform)?.clone()).ok()?;
