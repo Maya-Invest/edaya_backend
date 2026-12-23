@@ -97,15 +97,7 @@ pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response>
     let key = (id.clone(), selector(&request));
     // A list without a year or an annual resource can span several years.
     // Preserve the domain's single ordering, filtering and page boundaries.
-    if key.1 == Selector::Default
-        && (request.method == "GET"
-            || request.path.starts_with("/core/queries/")
-            || (request.path.starts_with("/core/entities/")
-                && matches!(
-                    request.path.rsplit('/').next(),
-                    Some("list" | "one" | "count")
-                )))
-    {
+    if key.1 == Selector::Default && request.operation().query {
         return internal(
             env.durable_object("SCHOOLS")?
                 .get_by_name(&Key::School(id).name())?,
