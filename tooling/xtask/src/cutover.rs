@@ -357,9 +357,16 @@ pub fn parity() -> Result<()> {
             .arg("-C")
             .arg(archive.path()),
     )?;
+    // Both builds run with the same candidate fixture bindings. Pin each
+    // manifest independently since the archived one has a live route, old
+    // identity origins, SMS settings and no maintenance window.
+    let archived_config = digest(archive.path().join(CONFIG))?;
+    let candidate_config = digest(CONFIG)?;
     ensure!(
-        digest(archive.path().join(CONFIG))? == digest(CONFIG)?,
-        "Fixture configuration changed"
+        archived_config == "502fec497c0407694608e91230b5ea3567304e36e19ba4cd7822f9115b4bb39e"
+            && candidate_config
+                == "b0b1a293a2a53cd316e0c8668c15b0e4a956fddc52ca3cb462921dd1b62f3bc9",
+        "Review fixture configuration changes before comparing Workers"
     );
     execute(
         Command::new("worker-build")
@@ -389,14 +396,22 @@ pub fn parity() -> Result<()> {
         ("reference", reference.path()),
         ("miniflare", Path::new(".local/worker")),
     ])?;
-    let mut report = json!({"reference":REV,"behavior":behavior});
+    let mut report = json!({
+        "reference":REV, "behavior":behavior,
+        "referenceConfig":archived_config, "fixtureConfig":candidate_config
+    });
     for (label, path) in [
         ("before", reference.path()),
         ("after", Path::new(".local/worker")),
     ] {
         let module = path.to_str().context("Invalid build path")?;
         for suite in ["partition", "annual", "dispatch"] {
-            run(&["node", &format!("{TOOLS}/{suite}-test.mjs"), module])?;
+            let script = format!("{TOOLS}/{suite}-test.mjs");
+            let mut args = vec!["node", &script, module];
+            if suite == "dispatch" && label == "before" {
+                args.push("--archived-invitation-hint");
+            }
+            run(&args)?;
         }
         let client = agent();
         let (_bridge, ready) = worker::launch_with(label, 14982, true, module, CONFIG)?;

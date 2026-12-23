@@ -57,7 +57,7 @@ const observe = `
   export const SchoolYear = count('SchoolYear')
 `
 const bindings = {
-  ...cfg.vars, EDAYA_PUBLIC_ORIGIN: origin,
+  ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' })
     .privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64url'),
   ACCOUNT_SECURITY_KEYS: JSON.stringify({v1: randomBytes(32).toString('base64')}),
@@ -236,8 +236,15 @@ try {
   assert.equal((await ok(ledger,yearArgs)).available.amount,0)
   const payment={...yearArgs,id:'cash',amount:300,method:'cash',paymentDate:'2026-11-01T10:30:00.000Z',reference:'RC001'}
   const receipt=await ok('commands/record-payment',payment)
+  // The first reply is unavailable to the retrying caller during maintenance.
+  bindings.PAUSE_API='true'
+  await mf.setOptions(options())
+  assert.equal((await send('commands/record-payment',payment)).status,503)
+  bindings.PAUSE_API='false'
+  await mf.setOptions(options())
   assert.deepEqual(await ok('commands/record-payment',payment),receipt)
   assert.equal((await ok(ledger,yearArgs)).available.amount,300)
+  console.log('One payment and identical receipt after maintenance and replay')
   const overview='queries/get-school-overview'
   const overviewArgs={academicYearId:'y1',schoolId:'eden',referenceDate:'2026-09-02'}
   await ok(overview,overviewArgs)
