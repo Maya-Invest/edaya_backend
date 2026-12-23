@@ -1,8 +1,10 @@
 use super::*;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-pub const KEYS: [&str; 8] = [
+pub const KEYS: [&str; 10] = [
     "BETTER_AUTH_SECRET",
     "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_APP_SECRET",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
     "ACCOUNT_SECURITY_KEYS",
     "FCM_SERVICE_ACCOUNT_JSON",
     "PLATFORM_BOOTSTRAP_EMAILS",

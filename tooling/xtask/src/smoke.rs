@@ -587,6 +587,9 @@ fn smoke(target: &str, config: &V) -> Result<()> {
         ))
     }
     bindings["WHATSAPP_PHONE_NUMBER_ID"] = json!("0000");
+    bindings["WHATSAPP_BUSINESS_ACCOUNT_ID"] = json!("1111");
+    bindings["WHATSAPP_APP_SECRET"] = json!(secret());
+    bindings["WHATSAPP_WEBHOOK_VERIFY_TOKEN"] = json!("synthetic-token");
     bindings["WHATSAPP_ACCESS_TOKEN"] = json!("synthetic-only");
     bindings["PLATFORM_BOOTSTRAP_EMAILS"] = json!(email);
     let mut bridge = Bridge::start("release")?;
@@ -640,7 +643,30 @@ fn smoke(target: &str, config: &V) -> Result<()> {
                 && preflight.header("access-control-allow-origin") == Some(&s.web),
             "Invalid preflight"
         );
-        if config["vars"]["PAUSE_API"] == "true" {
+        let paused = config["vars"]["PAUSE_API"] == "true";
+        let callback = format!("{}/auth/edaya/whatsapp/webhook", s.base);
+        let challenge = response(
+            s.client
+                .get(&callback)
+                .query("hub.mode", "subscribe")
+                .query("hub.verify_token", "synthetic-token")
+                .query("hub.challenge", "12345")
+                .call(),
+        )?;
+        ensure!(
+            if paused {
+                challenge.status() == 503
+            } else {
+                challenge.status() == 200 && challenge.into_string()? == "12345"
+            },
+            "Wrong webhook challenge or maintenance behavior"
+        );
+        let unsigned = response(s.client.post(&callback).send_json(json!({})))?;
+        ensure!(
+            unsigned.status() == if paused { 503 } else { 403 },
+            "Unsigned webhook admitted"
+        );
+        if paused {
             s.auth("session", empty.clone(), &none, 503)?;
             s.auth("otp/start", empty.clone(), &none, 503)?;
             s.http("/core/authorization/profiles", V::Null, V::Null, 503)?;
@@ -660,6 +686,24 @@ fn smoke(target: &str, config: &V) -> Result<()> {
         s.http("/core/authorization/profiles", V::Null, V::Null, 401)?;
         s.auth("testing/otp", empty.clone(), &none, 404)?;
         s.http("/demo", json!({"action":"seed"}), V::Null, 404)?;
+    }
+    if staging {
+        let discovery = s.http(
+            "/auth/edaya/social/providers?application=guardian",
+            V::Null,
+            V::Null,
+            200,
+        )?;
+        ensure!(
+            discovery.data["providers"] == json!([]),
+            "Unexpected staging social providers"
+        );
+        s.auth(
+            "session",
+            empty.clone(),
+            &json!({"origin":"https://staging.app.spark.edayaplus.com"}),
+            403,
+        )?;
     }
     s.auth("inspect", json!({"email":email}), &none, 404)?;
     s.auth("maintenance", empty.clone(), &none, 404)?;

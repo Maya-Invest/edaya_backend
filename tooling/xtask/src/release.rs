@@ -166,7 +166,7 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
         "https://app.edayaplus.com"
     };
     let origins = if staging {
-        "https://staging.app.edayaplus.com,https://staging.admin.edayaplus.com,https://staging.admin-dart.edayaplus.com,https://staging.app.spark.edayaplus.com,https://staging.staff.edayaplus.com,https://staging.guardian.edayaplus.com"
+        "https://staging.app.edayaplus.com,https://staging.admin.edayaplus.com,https://staging.admin-dart.edayaplus.com,https://staging.staff.edayaplus.com,https://staging.guardian.edayaplus.com"
     } else {
         "https://app.edayaplus.com,https://admin.edayaplus.com,https://admin-dart.edayaplus.com"
     };
@@ -180,6 +180,7 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
     let methods: V = serde_json::from_str(strval(&vars["EDAYA_PHONE_METHODS"])?)?;
     ensure!(
         vars["EDAYA_ORIGINS"] == origins
+            && vars["TRUSTED_ORIGINS"] == origins
             && vars["WEBAPP_ORIGIN"] == web
             && vars["PHONE_AUTH_MODE"] == "whatsapp_first"
             && vars["DISABLED_MESSAGING_ADAPTERS"] == "sms"
@@ -632,6 +633,9 @@ mod topology_tests {
                 "PAUSE_API",
                 "PAUSE_SCHEDULER",
                 "PAUSE_JOBS",
+                "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+                "WHATSAPP_APP_SECRET",
+                "TRUSTED_ORIGINS",
                 "WHATSAPP_PHONE_NUMBER_ID",
                 "WHATSAPP_BUSINESS_ACCOUNT_ID",
                 "ALLOW_PUBLIC_ACCOUNT_REGISTRATION",

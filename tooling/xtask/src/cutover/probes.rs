@@ -35,7 +35,10 @@ impl Probes<'_> {
     ) -> Result<(V, Option<String>)> {
         let res = response(result).with_context(|| format!("Probe {key}"))?;
         let status = res.status();
-        ensure!(status < 500, "Unexpected HTTP {status} for {key}");
+        ensure!(
+            status < 500 || (status == 503 && CALLBACKS.contains(&key)),
+            "Unexpected HTTP {status} for {key}"
+        );
         let tag = res.header("etag").map(String::from);
         let mut headers = json!({});
         for header in [

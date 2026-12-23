@@ -47,6 +47,11 @@ fn fresh_production_can_resume_after_creating_just_the_bucket() {
         ("/resources/WORKER", json!("sensitive")),
         ("/credentials/EDAYA_SIGNING_KEY", json!("staging")),
         ("/credentials/WHATSAPP_ACCESS_TOKEN", Value::Null),
+        (
+            "/credentials/WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+            json!("staging"),
+        ),
+        ("/credentials/WHATSAPP_APP_SECRET", Value::Null),
         ("/verified/privateStorage", json!(false)),
     ] {
         let mut bad = fresh.clone();
@@ -64,6 +69,11 @@ fn staging_is_retain_only_including_retired_namespaces() {
     let retained = preview("staging", &observed).unwrap();
     assert_eq!(retained["create"], json!([]));
     assert_eq!(retained["after"], observed);
+    for key in ["WHATSAPP_WEBHOOK_VERIFY_TOKEN", "WHATSAPP_APP_SECRET"] {
+        let mut missing = observed.clone();
+        missing["credentials"].as_object_mut().unwrap().remove(key);
+        assert!(preview("staging", &missing).is_none(), "{key}");
+    }
     observed["resources"]["WORKER"]["namespaces"]
         .as_array_mut()
         .unwrap()
@@ -91,6 +101,10 @@ fn activation_is_explicit_and_has_no_route_side_effect() {
         } else {
             let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_eq!(plan["routeChange"], false);
+            assert_eq!(
+                plan["whatsappWebhook"],
+                "https://api.edayaplus.com/auth/edaya/whatsapp/webhook"
+            );
             assert_eq!(plan["publicOrigin"], "https://api.edayaplus.com");
             assert_eq!(
                 plan["paused"],
@@ -118,4 +132,26 @@ fn social_bindings_require_explicit_environment_or_disabled() {
     }
     inventory["credentials"]["EDAYA_SOCIAL_CLIENTS"] = json!("disabled");
     assert!(preview("production", &inventory).is_none());
+}
+
+#[test]
+fn staging_keeps_spark_and_social_offline() {
+    let mut inventory: Value = serde_json::from_str(include_str!(
+        "../../../testing/backend/fixtures/provision-staging.json"
+    ))
+    .unwrap();
+    inventory["credentials"]["EDAYA_SOCIAL_CLIENTS"] = json!("staging");
+    assert!(preview("staging", &inventory).is_none());
+    let output = Command::new(env!("CARGO_BIN_EXE_xtask"))
+        .args(["plan", "staging"])
+        .output()
+        .unwrap();
+    let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        plan["whatsappWebhook"],
+        "https://staging.api.edayaplus.com/auth/edaya/whatsapp/webhook"
+    );
+    let origins = plan["browserOrigins"].as_array().unwrap();
+    assert!(!origins.contains(&json!("https://staging.app.spark.edayaplus.com")));
+    assert!(origins.contains(&json!("https://staging.guardian.edayaplus.com")));
 }

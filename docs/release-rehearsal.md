@@ -36,7 +36,9 @@ cannot prove provider receipt or authorize a route transfer.
 - **Staging.** Retain `edaya-staging-rs`, signing and encryption keys, Rust
   namespaces, queues and shared files. Record account, school, enrollment
   and file checks for after sign-in. Verify the owner of each alternative
-  route and compatibility of Spark and provider callbacks before scheduling.
+  route. Keep Spark offline pending separate qualification. Verify no
+  remaining callers, reconcile outstanding legacy receipts and confirm
+  [WhatsApp callback ownership](cutover.md#whatsapp-callback) before scheduling.
 - **Production.** Require a separately approved candidate after a complete
   successful staging day. Confirm no business records, files, pending work
   or external obligations require preservation. Stop if that changed. Confirm
@@ -46,8 +48,10 @@ cannot prove provider receipt or authorize a route transfer.
   and `admin` under edayaplus.com. Keep Flutter Staff at `staging.staff`
   and Flutter Admin at `staging.admin-dart`. Confirm each publisher, DNS
   record, certificate, redirect, allowed origin and cookie boundary before
-  any asset release. Resolve competing Admin scripts first. Verify Google
-  registrations and the canonical Apple callback in each plan. Test both
+  any asset release. Resolve competing Admin scripts first. On staging
+  require empty social discovery, fresh email and WhatsApp OTP sign-in
+  and rejected SMS. Verify provider registrations separately before enabling
+  any social sign-in in production. Test both
   association files on the actual app landing host with the installed
   identifiers, team and release fingerprints. Check old and fresh invitation
   paths and fragments. Never log tokens or forward credentials across origins.

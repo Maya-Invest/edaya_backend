@@ -20,6 +20,8 @@
     "EDAYA_APPLE_CLIENT_SECRETS": "disabled",
     "BETTER_AUTH_SECRET": "production",
     "WHATSAPP_ACCESS_TOKEN": "production",
+    "WHATSAPP_APP_SECRET": "production",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "production",
     "ACCOUNT_SECURITY_KEYS": "production",
     "FCM_SERVICE_ACCOUNT_JSON": "production",
     "EDAYA_FILE_SECRET": "production",

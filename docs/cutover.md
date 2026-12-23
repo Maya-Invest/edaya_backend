@@ -2,7 +2,7 @@
 
 **Hold live changes.** These offline checks exercise synthetic resources.
 The [dependency inventory](api-inventory.md) lists unverified consumers,
-Spark integration and WhatsApp webhook ownership. Resolve every critical
+the offline Spark dependency and WhatsApp webhook ownership. Resolve every critical
 dependency before switching. Never import accounts, objects or pending work
 from a different store.
 
@@ -71,12 +71,45 @@ verify that a complete repeat creates nothing.
    permitted missing resource is WORKER for fresh production. A repeat on an
    existing Worker must list no creates. Inspect real bindings and versions
    again after the upload, including the main queue's DLQ assignment.
-5. Verify [social clients](social-auth.md), signing certificates and return
-   URLs with the identity owner. Verify sender authorization, recipient
+5. For staging, verify [OTP-only sign-in](social-auth.md) and confirm Spark
+   callers are quiescent. The release removes the Spark browser origin.
+   Keep the Spark Workers and storage intact. Production needs its own
+   identity and dependency review. Verify sender authorization, recipient
    restrictions, push projects, provider quotas and callback destinations.
-   The unresolved WhatsApp webhook and Spark paths require working destinations
-   before switching. Disabled SMS needs no provider. Capture real controlled
-   receipt and retry evidence during the approved hosted checks.
+   Keep SMS disabled. Capture controlled receipts and retries in the approved
+   hosted checks.
+
+### WhatsApp callback
+
+Retain the canonical path `/auth/edaya/whatsapp/webhook` on each API.
+The plan prints the full URL. Confirm the provider app, business account,
+phone number, template languages, subscription fields and destination with
+the messaging owner. Check whether another environment shares the app.
+A shared callback must account for all recipients before a route change.
+Do not change a shared subscription as part of a staging rehearsal.
+
+Keep `WHATSAPP_APP_SECRET`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` and
+`WHATSAPP_ACCESS_TOKEN` in the target Worker's secret store. Check the
+existing bindings privately. Never log query strings, signatures, bodies,
+phone numbers or OTPs. The frozen inventory records what the old Worker
+returned. The candidate refuses unconfigured callbacks with HTTP 503.
+
+Before closing legacy admission, stop new sends and reconcile receipts for
+every outstanding legacy attempt. Stop if an effect or retry is uncertain.
+Preserve provider retries through the pause. After approved reopening,
+verify the challenge and signed message and template events. Check duplicate
+and out-of-order receipts against one controlled send. Match the provider
+message and recipient, confirm a single effect, and independently confirm
+receipt on the device. A callback cannot establish identity or start a session.
+The existing WhatsApp DeliveryLimiter stores attempt references,
+provider message IDs and keyed recipient digests. It matches receipts for
+30 days and prunes old rows incrementally on new sends. The window is
+not a deletion deadline. Reconcile in-flight sends before any app-secret
+rotation, as changing the key changes matching digests. Review template
+changes by business account, name and language. Keep provider acceptance,
+device delivery and a user's inbox read as separate observations.
+Do not replay a legacy send through Rust. Pause and reconcile on Rust after
+a possible Rust write or external effect.
 
 ## Private inputs
 

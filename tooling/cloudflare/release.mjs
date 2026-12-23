@@ -10,6 +10,7 @@ const { config, wasm, bindings, staging, terms } = JSON.parse(
   (await lines.next()).value,
 )
 const deliveries = new Map()
+let sequence = 0
 async function outboundService(request) {
   const url = new URL(request.url)
   if (url.hostname === 'edayaplus.com')
@@ -25,7 +26,7 @@ async function outboundService(request) {
       body.to,
       body.template.components.map((c) => c.parameters[0].text),
     )
-    return Response.json({ messages: [{ id: 'synthetic-1' }] })
+    return Response.json({ messages: [{ id: 'synthetic-' + ++sequence }] })
   }
   throw Error('External requests disabled')
 }
