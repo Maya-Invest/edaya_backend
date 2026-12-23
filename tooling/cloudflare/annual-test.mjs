@@ -176,7 +176,7 @@ try {
   const guardian={'X-Actor-Kind':'guardian','X-Actor-Id':'guardian-id'}
   // Before enrollment only the Teacher belongs to class A. Hold the dispatch
   // receipt on its way to School so every inbox read overlaps that write.
-  {
+  if (process.argv[3] !== '--archived-before-inbox') {
     const receiptInFlight=Promise.withResolvers()
     const release=Promise.withResolvers()
     const deliveries=[]
@@ -198,16 +198,23 @@ try {
     const announcementId='teacher-notice'
     await ok('commands/create-announcement',{id:announcementId,schoolId:'eden',title:'Trip',content:'Meet at nine'})
     await ok('commands/add-target',{announcementId,id:'class-a',targetKind:'class_group',targetId:'a'})
-    await ok('commands/publish-announcement',{announcementId})
-    await Promise.race([
-      receiptInFlight.promise,
-      new Promise((_,reject)=>setTimeout(()=>reject(Error('No dispatch receipt')),10000).unref())
-    ])
     const inbox='entities/message-deliveries/'
     const read=action=>ok(inbox+action,{announcementId},teacherHeaders)
-    const reads=await Promise.all(Array.from({length:4},()=>
-      Promise.all([read('list'),read('one'),read('count')])
-    )).finally(release.resolve)
+    let timer,reads
+    try {
+      const deadline=new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Timed out waiting for dispatch or concurrent inbox reads')),10000)
+      })
+      await Promise.race([ok('commands/publish-announcement',{announcementId}),deadline])
+      await Promise.race([receiptInFlight.promise,deadline])
+      const concurrent=Promise.all(Array.from({length:4},()=>
+        Promise.all([read('list'),read('one'),read('count')])
+      ))
+      reads=await Promise.race([concurrent,deadline])
+    } finally {
+      clearTimeout(timer)
+      release.resolve()
+    }
     const id=reads[0][1].id
     for (const [list,one,count] of reads) {
       assert.deepEqual(list.map(row=>row.id),[id])
