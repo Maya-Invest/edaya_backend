@@ -20,7 +20,7 @@ pub use handlers::{
     platform::{self, support},
     timetable::generation as timetable_generation,
 };
-pub use request::SchoolRequest;
+pub use request::{MobileBuild, SchoolRequest, mobile_build};
 pub use response::response;
 pub use router::{dispatch, with_delivery};
 pub use security::{bearer, invitation};

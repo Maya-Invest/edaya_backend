@@ -16,6 +16,8 @@
     "operator": true
   },
   "credentials": {
+    "EDAYA_SOCIAL_CLIENTS": "disabled",
+    "EDAYA_APPLE_CLIENT_SECRETS": "disabled",
     "BETTER_AUTH_SECRET": "staging",
     "WHATSAPP_ACCESS_TOKEN": "staging",
     "ACCOUNT_SECURITY_KEYS": "staging",

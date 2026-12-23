@@ -104,3 +104,59 @@ pub(crate) fn uuid_format(id: &str) -> bool {
             }
         })
 }
+
+/// Untrusted metadata used only to report a replacement build.
+pub struct MobileBuild {
+    pub app: String,
+    pub platform: String,
+    pub build: i32,
+}
+
+pub fn mobile_build(header: impl Fn(&str) -> Option<String>) -> Option<MobileBuild> {
+    let app = header("X-Edaya-App")?;
+    let platform = header("X-Edaya-Platform")?;
+    let build = header("X-Edaya-Build")?;
+    if !matches!(app.as_str(), "guardian" | "teacher")
+        || !matches!(platform.as_str(), "ios" | "android")
+        || build.starts_with('0')
+        || !build.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let build = build.parse::<i32>().ok()?;
+    Some(MobileBuild {
+        app,
+        platform,
+        build,
+    })
+}
+
+#[cfg(test)]
+mod mobile_tests {
+    use super::*;
+
+    #[test]
+    fn mobile_discovery_requires_a_complete_native_build_report() {
+        let report = |app: &str, platform: &str, build: &str| {
+            mobile_build(|key| match key {
+                "X-Edaya-App" => Some(app.to_owned()),
+                "X-Edaya-Platform" => Some(platform.to_owned()),
+                "X-Edaya-Build" if !build.is_empty() => Some(build.to_owned()),
+                _ => None,
+            })
+        };
+        for app in ["guardian", "teacher"] {
+            for platform in ["android", "ios"] {
+                let parsed = report(app, platform, "2147483647").unwrap();
+                assert_eq!(parsed.app, app);
+                assert_eq!(parsed.platform, platform);
+                assert_eq!(parsed.build, i32::MAX);
+            }
+        }
+        for bad in ["", "0", "01", "+1", "-1", "1.0", "1,2", "2147483648"] {
+            assert!(report("guardian", "ios", bad).is_none());
+        }
+        assert!(report("admin", "ios", "1").is_none());
+        assert!(report("teacher", "web", "1").is_none());
+    }
+}

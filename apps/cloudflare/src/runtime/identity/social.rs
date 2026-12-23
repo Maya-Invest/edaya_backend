@@ -15,9 +15,12 @@ fn reply_json(body: Value) -> Answer<Output> {
     })
 }
 fn clients(env: &Env, app: &str) -> Answer<Value> {
-    let value: Value =
-        serde_json::from_str(&var(env, "EDAYA_SOCIAL_CLIENTS").map_err(|_| MISSING)?)
-            .map_err(|_| STORAGE)?;
+    let value: Value = serde_json::from_str(
+        &env.secret("EDAYA_SOCIAL_CLIENTS")
+            .map_err(|_| MISSING)?
+            .to_string(),
+    )
+    .map_err(|_| STORAGE)?;
     if !value[app].is_object() {
         return Err(MISSING);
     }

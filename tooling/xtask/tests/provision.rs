@@ -99,3 +99,23 @@ fn activation_is_explicit_and_has_no_route_side_effect() {
         }
     }
 }
+
+#[test]
+fn social_bindings_require_explicit_environment_or_disabled() {
+    let mut inventory: Value = serde_json::from_str(include_str!(
+        "../../../testing/backend/fixtures/provision-production.json"
+    ))
+    .unwrap();
+    for name in ["EDAYA_SOCIAL_CLIENTS", "EDAYA_APPLE_CLIENT_SECRETS"] {
+        for invalid in [Value::Null, json!("staging"), json!("sensitive")] {
+            inventory["credentials"][name] = invalid;
+            assert!(preview("production", &inventory).is_none());
+        }
+        inventory["credentials"][name] = json!("production");
+        let after = &preview("production", &inventory).unwrap()["after"];
+        assert_eq!(after["credentials"][name], "production");
+        assert_eq!(preview("production", after).unwrap()["create"], json!([]));
+    }
+    inventory["credentials"]["EDAYA_SOCIAL_CLIENTS"] = json!("disabled");
+    assert!(preview("production", &inventory).is_none());
+}

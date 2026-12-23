@@ -53,7 +53,7 @@ pub fn plan(target: &str) -> Result<()> {
         "order":ORDER, "policy":if target=="staging" {"retain"} else {"create only verified absent resources"},
         "bindings":cfg["durable_objects"]["bindings"], "queues":cfg["queues"], "schedule":cfg["triggers"],
         "paused":{"api":vars["PAUSE_API"],"jobs":vars["PAUSE_JOBS"],"scheduler":vars["PAUSE_SCHEDULER"]},
-        "credentialNames":seed::KEYS, "requiredChecks":CHECKS,
+        "credentialNames":seed::KEYS, "conditionalCredentials":seed::SOCIAL, "requiredChecks":CHECKS,
         "bootstrap":"One private PLATFORM_BOOTSTRAP_EMAILS address on an empty directory only. Remove after verified sign-in.",
         "providers":{"browser":cfg["browser"]["binding"], "email":cfg["send_email"][0]["name"],
             "whatsapp":["otp","invitation","business"],"businessTemplates":events,"push":"FCM","sms":false},
@@ -109,6 +109,19 @@ fn reconcile(target: &str, cfg: &V, inventory: &V) -> Result<V> {
         );
         credentials[name] = json!(target);
     }
+    for name in seed::SOCIAL {
+        let state = &inventory["credentials"][name];
+        ensure!(
+            state == "disabled" || state == target,
+            "Missing or wrong environment for {name}"
+        );
+        credentials[name] = state.clone();
+    }
+    ensure!(
+        credentials["EDAYA_APPLE_CLIENT_SECRETS"] == "disabled"
+            || credentials["EDAYA_SOCIAL_CLIENTS"] == target,
+        "Apple sign-in requires social clients"
+    );
     let verified = CHECKS
         .into_iter()
         .map(|key| (key.to_string(), json!(true)))
@@ -130,9 +143,41 @@ pub fn preview(target: &str, path: &str) -> Result<()> {
     Ok(())
 }
 
+// This is the environment reviewer's attestation about the current live
+// deployment. The new package's phase alone cannot establish its predecessor.
+fn transition(target: &str, cfg: &V, commit: &str, phase: &str, prior: &V) -> Result<()> {
+    let expected = match phase {
+        "paused" => return Ok(()),
+        "api" => "paused",
+        "active" => "api",
+        _ => bail!("Unknown release phase"),
+    };
+    ensure!(
+        prior["environment"] == target
+            && prior["worker"] == cfg["name"]
+            && prior["sourceCommit"] == commit
+            && prior["phase"] == expected
+            && prior["canonicalOrigin"] == cfg["vars"]["EDAYA_PUBLIC_ORIGIN"]
+            && prior["verified"] == true,
+        "Missing verified {expected} deployment on the canonical route for this revision"
+    );
+    ensure!(
+        phase != "active" || prior["authenticated"] == true,
+        "Missing authenticated API verification"
+    );
+    Ok(())
+}
+
 // Bind a reviewed (non-fixture) ownership inventory to this exact upload.
 // A new Worker may be absent only after the private bucket and queues exist.
-pub fn deployment(target: &str, cfg: &V, manifest: &str, initial: bool) -> Result<()> {
+pub fn deployment(
+    target: &str,
+    cfg: &V,
+    manifest: &str,
+    initial: bool,
+    commit: &str,
+    phase: &str,
+) -> Result<Vec<&'static str>> {
     let inventory: V = serde_json::from_str(&env::var("EDAYA_RELEASE_INVENTORY")?)?;
     ensure!(
         inventory["fixture"] == false
@@ -140,6 +185,7 @@ pub fn deployment(target: &str, cfg: &V, manifest: &str, initial: bool) -> Resul
             && inventory["accountHash"] == hash(env::var("CLOUDFLARE_ACCOUNT_ID")?),
         "Unverified release inventory"
     );
+    transition(target, cfg, commit, phase, &inventory["predecessor"])?;
     let result = reconcile(target, cfg, &inventory)?;
     let required = if initial {
         json!(["WORKER"])
@@ -150,5 +196,50 @@ pub fn deployment(target: &str, cfg: &V, manifest: &str, initial: bool) -> Resul
         result["create"] == required,
         "Resource setup incomplete or unsafe credential overwrite"
     );
-    Ok(())
+    Ok(seed::SOCIAL
+        .into_iter()
+        .filter(|name| inventory["credentials"][*name] == target)
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opening_requires_the_verified_previous_phase_on_this_route_and_revision() -> Result<()> {
+        let cfg: V = serde_json::from_str(include_str!(
+            "../../../apps/cloudflare/wrangler.staging.jsonc"
+        ))?;
+        let check = |phase, evidence: &V| transition("staging", &cfg, "candidate", phase, evidence);
+        check("paused", &V::Null)?;
+        let mut evidence = json!({
+            "environment":"staging","worker":"edaya-staging-rs","sourceCommit":"candidate",
+            "phase":"paused","canonicalOrigin":"https://staging.api.edayaplus.com",
+            "verified":true
+        });
+        check("api", &evidence)?;
+        assert!(check("active", &evidence).is_err());
+        evidence["phase"] = json!("api");
+        assert!(check("active", &evidence).is_err());
+        evidence["authenticated"] = json!(true);
+        check("active", &evidence)?;
+        for phase in ["api", "active"] {
+            assert!(check(phase, &V::Null).is_err());
+            evidence["phase"] = json!(if phase == "api" { "paused" } else { "api" });
+            for (field, wrong) in [
+                ("environment", json!("production")),
+                ("worker", json!("legacy")),
+                ("sourceCommit", json!("previous")),
+                ("verified", json!(false)),
+                ("canonicalOrigin", json!("https://api.edayaplus.com")),
+                ("phase", json!("active")),
+            ] {
+                let mut other = evidence.clone();
+                other[field] = wrong;
+                assert!(check(phase, &other).is_err(), "{field}");
+            }
+        }
+        Ok(())
+    }
 }
