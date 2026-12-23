@@ -115,11 +115,6 @@
     "ureq",
     "uuid"
   ],
-  "edaya-staging-accounts": [
-    "edaya-crypto",
-    "edaya-identity",
-    "serde_json"
-  ],
   "edaya-kernel": [
     "chrono",
     "serde"
