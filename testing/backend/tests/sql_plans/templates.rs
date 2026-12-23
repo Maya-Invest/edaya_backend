@@ -83,8 +83,10 @@ pub(super) fn collect(src: &Inventory, school: &Plans, platform: &Plans, identit
             if !statement(sql) || generated(path, sql) {
                 continue;
             }
-            if matches!(path, "partition/quota.rs" | "partition/whatsapp.rs")
-                || (path == "runtime/partition.rs" && sql.contains("system_settings"))
+            if matches!(
+                path.as_str(),
+                "partition/quota.rs" | "partition/whatsapp.rs"
+            ) || (path == "runtime/partition.rs" && sql.contains("system_settings"))
                 || path == "runtime/access.rs" && sql.contains("membership_index")
             {
                 platform.add(path, sql);
