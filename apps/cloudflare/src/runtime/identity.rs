@@ -9,6 +9,7 @@ use edaya_school::ports::onboarding::Vault;
 use edaya_sqlite::identity::IdentityStore;
 mod coordinator;
 mod social;
+mod upgrades;
 pub(super) use coordinator::reserve_contact;
 pub(super) mod owner;
 use serde_json::json;
@@ -493,6 +494,7 @@ pub(super) async fn http(
         return social::callback(env, req).await;
     }
     let native = header(&req, "X-EDaya-Client").as_deref() == Some("native");
+    let upgrade = native.then(|| upgrades::minimum(env, &req)).flatten();
     let api = env.var("EDAYA_PUBLIC_ORIGIN")?.to_string();
     let secure = api.starts_with("https://");
     let name = cookie_name(secure, trusted_origin.filter(|&origin| origin != api));
@@ -531,6 +533,12 @@ pub(super) async fn http(
                 .with_status(edaya_http::identity_status(status))
         }
     };
+    if res.status_code() == 200
+        && let Some(minimum) = upgrade
+    {
+        res.headers_mut()
+            .set("X-Edaya-Upgrade-Minimum", &minimum.to_string())?;
+    }
     res.headers_mut().set("Cache-Control", "no-store")?;
     Ok(res)
 }
