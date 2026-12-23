@@ -251,6 +251,10 @@ pub(super) async fn prepare(env: &Env, to: &str, mut source: Source) -> Result<S
     Ok(reference)
 }
 
+pub(super) async fn reject(env: &Env, reference: String) -> Result<()> {
+    persist(env, Command::Reject(reference)).await.map(|_| ())
+}
+
 pub(super) async fn accept(env: &Env, reference: String, id: String) -> Result<String> {
     // Retry only the local commit. Once Graph accepts a request, failure
     // means an uncertain send, never a reason to send another message.

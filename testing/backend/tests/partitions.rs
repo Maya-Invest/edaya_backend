@@ -972,11 +972,27 @@ fn whatsapp_provider_history_survives_quota_cleanup_and_ignores_foreign_receipts
     let read = Inspect("ref".into());
     let day = 86_400;
     repo.whatsapp(Prepare(send), 0).unwrap();
+    repo.whatsapp(apply(receipt("mid", "another", "read", day)), 1)
+        .unwrap();
+    assert!(repo.whatsapp(read.clone(), 1).unwrap()["provisional"].is_null());
     let delivered = receipt("mid", "digest", "delivered", day);
     assert_eq!(
         repo.whatsapp(apply(delivered.clone()), 1).unwrap()["retry"],
         true
     );
+    let early = repo.whatsapp(read.clone(), 1).unwrap();
+    assert_eq!(early["status"], "sending");
+    assert!(early["id"].is_null());
+    assert_eq!(early["provisional"]["id"], "mid");
+    repo.whatsapp(apply(receipt("mid", "digest", "sent", day + 1)), 1)
+        .unwrap();
+    assert_eq!(
+        repo.whatsapp(read.clone(), 1).unwrap()["provisional"]["status"],
+        "delivered"
+    );
+    repo.whatsapp(apply(receipt("foreign", "digest", "read", day + 1)), 1)
+        .unwrap();
+    assert_eq!(repo.whatsapp(read.clone(), 1).unwrap()["ambiguous"], true);
     let pending = Update::Status {
         id: "mid".into(),
         recipient: "digest".into(),
@@ -994,7 +1010,8 @@ fn whatsapp_provider_history_survives_quota_cleanup_and_ignores_foreign_receipts
         scope: scope.clone(),
         updates: vec![pending, review],
     };
-    assert_eq!(repo.whatsapp(batch, 1).unwrap()["retry"], true);
+    assert_eq!(repo.whatsapp(batch.clone(), 1).unwrap()["retry"], true);
+    assert_eq!(repo.whatsapp(batch, 61).unwrap()["retry"], false);
     assert_eq!(
         repo.whatsapp(Reviews("a".into()), 1).unwrap()[0]["status"],
         "approved"
@@ -1007,6 +1024,9 @@ fn whatsapp_provider_history_survives_quota_cleanup_and_ignores_foreign_receipts
         1,
     )
     .unwrap();
+    let accepted = repo.whatsapp(read.clone(), 1).unwrap();
+    assert!(accepted["provisional"].is_null());
+    assert!(accepted["ambiguous"].is_null());
     repo.slot("a", day * 2 * 1000, 10).unwrap();
     for unmatched in [
         receipt("foreign", "digest", "read", day),
@@ -1053,4 +1073,57 @@ fn whatsapp_provider_history_survives_quota_cleanup_and_ignores_foreign_receipts
         "delivered"
     );
     assert!(repo.whatsapp(read, day * 31).unwrap().is_null());
+}
+
+#[test]
+fn whatsapp_rejections_and_duplicate_pending_ids_never_bind_a_receipt() {
+    use edaya_sqlite::partition::whatsapp::{Attempt, Command::*, Scope, Source, Update};
+    let key = Key::DeliveryLimiter("whatsapp".into(), "primary".into());
+    let db = db(&key);
+    let driver = Native(&db);
+    let repo = Partition::open(&driver, &key).unwrap();
+    let scope = Scope {
+        account: "a".into(),
+        number: "b".into(),
+    };
+    let apply = |reference: Option<&str>| Apply {
+        scope: scope.clone(),
+        updates: vec![Update::Status {
+            id: "mid".into(),
+            recipient: "digest".into(),
+            reference: reference.map(String::from),
+            status: "read".into(),
+            timestamp: 1,
+        }],
+    };
+    let inspect = |r: &str| repo.whatsapp(Inspect(r.into()), 1).unwrap();
+    for reference in ["first", "second"] {
+        repo.whatsapp(
+            Prepare(Attempt {
+                scope: scope.clone(),
+                reference: reference.into(),
+                recipient: "digest".into(),
+                source: Source::Invitation("id".into()),
+            }),
+            0,
+        )
+        .unwrap();
+        assert_eq!(
+            repo.whatsapp(apply(Some(reference)), 1).unwrap()["retry"],
+            true
+        );
+    }
+    for reference in ["first", "second"] {
+        let attempt = inspect(reference);
+        assert_eq!(attempt["ambiguous"], true);
+        assert!(attempt["id"].is_null());
+        repo.whatsapp(Reject(reference.into()), 1).unwrap();
+        assert_eq!(inspect(reference)["status"], "rejected");
+        assert!(inspect(reference)["provisional"].is_null());
+        assert_eq!(
+            repo.whatsapp(apply(Some(reference)), 1).unwrap()["retry"],
+            false
+        );
+    }
+    assert_eq!(repo.whatsapp(apply(None), 1).unwrap()["retry"], false);
 }

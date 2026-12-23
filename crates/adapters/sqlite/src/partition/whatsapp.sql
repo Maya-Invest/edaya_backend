@@ -15,3 +15,5 @@ CREATE TABLE IF NOT EXISTS whatsapp_reviews (
 );
 CREATE INDEX IF NOT EXISTS whatsapp_pending ON whatsapp_attempts(doc->>'$.recipient',created)
     WHERE message IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_provisional ON whatsapp_attempts(doc->>'$.provisional.id')
+    WHERE message IS NULL;
