@@ -434,8 +434,10 @@ pub fn parity() -> Result<()> {
         for suite in ["partition", "annual", "dispatch"] {
             let script = format!("{TOOLS}/{suite}-test.mjs");
             let mut args = vec!["node", &script, module];
-            if suite == "dispatch" && label == "before" {
-                args.push("--archived-invitation-hint");
+            match (label, suite) {
+                ("before", "annual") => args.push("--archived-before-inbox"),
+                ("before", "dispatch") => args.push("--archived-invitation-hint"),
+                _ => {}
             }
             run(&args)?;
         }

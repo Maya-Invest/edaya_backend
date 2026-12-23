@@ -69,7 +69,11 @@ impl SchoolRequest {
         Operation {
             action,
             public: path.starts_with("/core/") && path != "/core/authorization/profiles",
-            query: self.method == "GET" || path.starts_with("/core/queries/"),
+            query: self.method == "GET"
+                || path.starts_with("/core/queries/")
+                || (self.method == "POST"
+                    && path.starts_with("/core/entities/")
+                    && matches!(path.rsplit('/').next(), Some("list" | "one" | "count"))),
         }
     }
     pub(crate) fn scope(
