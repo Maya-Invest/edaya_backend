@@ -6,6 +6,9 @@ Spark integration and WhatsApp webhook ownership. Resolve every critical
 dependency before switching. Never import accounts, objects or pending work
 from a different store.
 
+Before withdrawing a temporary host, follow the [mobile transition checks](mobile-upgrades.md).
+Keep each minimum disabled until the release owner verifies availability for that audience.
+
 ## Compare the plans
 
 Run each pair separately. No credentials are required.

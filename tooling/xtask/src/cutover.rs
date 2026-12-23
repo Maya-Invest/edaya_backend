@@ -226,6 +226,7 @@ fn http(reference: bool, output: &Path) -> Result<()> {
         build("fixtures")?;
         run(&["node", "tooling/cloudflare/partition-test.mjs"])?;
         run(&["node", "tooling/cloudflare/annual-test.mjs"])?;
+        run(&["node", "tooling/cloudflare/mobile-upgrade-test.mjs"])?;
         behavior::candidate()?;
     }
     let client = agent();
