@@ -1,13 +1,8 @@
 use super::*;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-pub const KEYS: [&str; 13] = [
-    "R2_ACCESS_KEY_ID",
-    "R2_SECRET_ACCESS_KEY",
-    "AFRICAS_TALKING_API_KEY",
+pub const KEYS: [&str; 8] = [
     "BETTER_AUTH_SECRET",
     "WHATSAPP_ACCESS_TOKEN",
-    "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
-    "WHATSAPP_APP_SECRET",
     "ACCOUNT_SECURITY_KEYS",
     "FCM_SERVICE_ACCOUNT_JSON",
     "PLATFORM_BOOTSTRAP_EMAILS",
@@ -74,48 +69,22 @@ pub fn validate(vars: &V, values: &V) -> Result<()> {
         "Invalid FCM account"
     );
     ensure!(
-        strval(&values[ADMIN])?.split(',').all(|v| v.contains('@')),
+        regex::Regex::new(r"^[^@,\s]+@[^@,\s]+\.[^@,\s]+$")?.is_match(strval(&values[ADMIN])?),
         "Invalid operator emails"
     );
     Ok(())
 }
 fn inputs(vars: &V) -> Result<V> {
-    let path =
-        |name: &str, file: &str| env::var(name).unwrap_or_else(|_| format!("{DIR}/inputs/{file}"));
-    let mut cfg = load(path("EDAYA_STAGING_CONFIG", "config.staging.jsonc"))?;
-    let o = cfg.as_object_mut().context("Invalid staging settings")?;
-    let sms = o.remove("sms_routes").context("Missing SMS routes")?;
-    let admin = o.remove(ADMIN).context("Missing bootstrap emails")?;
-    o.insert("SMS_ROUTES".into(), json!(sms.to_string()));
-    o.insert("API_ORIGIN".into(), vars["EDAYA_PUBLIC_ORIGIN"].clone());
+    let path = env::var("EDAYA_STAGING_SECRETS")
+        .unwrap_or_else(|_| format!("{DIR}/inputs/secrets.staging.json"));
+    let mut input = load(path)?;
     ensure!(
-        o.iter().all(|(k, v)| vars.get(k) == Some(v)),
-        "Staging settings drift"
+        input["environment"] == "staging" && input["worker"] == TARGET,
+        "Wrong staging input"
     );
-    let data = load(path("EDAYA_STAGING_SECRETS", "secrets.staging.json"))?;
-    let mut out = json!({});
-    for k in &KEYS[..8] {
-        out[*k] = data[*k].clone()
-    }
-    out[ADMIN] = admin;
-    out[FCM] = if let Ok(p) = env::var("EDAYA_FCM_FILE") {
-        json!(fs::read_to_string(p)?.trim())
-    } else if data[FCM].is_string() {
-        data[FCM].clone()
-    } else {
-        let raw = fs::read_to_string(format!("{DIR}/inputs/.env"))?;
-        let v = raw
-            .lines()
-            .find_map(|s| s.strip_prefix("FCM_SERVICE_ACCOUNT_JSON="))
-            .context("Missing FCM")?
-            .trim();
-        if v.starts_with('"') {
-            serde_json::from_str(v)?
-        } else {
-            json!(v.trim_matches('\''))
-        }
-    };
-    Ok(out)
+    let values = input["secrets"].take();
+    validate(vars, &values)?;
+    Ok(values)
 }
 fn provision(vars: &V, prepare: bool) -> Result<()> {
     let p = Path::new(DIR).join("secrets.json");
@@ -142,12 +111,7 @@ fn provision(vars: &V, prepare: bool) -> Result<()> {
             )
         }
     } else {
-        let mut data = inputs(vars)?;
-        for k in &KEYS[10..12] {
-            data[*k] = json!(secret());
-        }
-        data["EDAYA_SIGNING_KEY"] = json!(signing_key()?);
-        validate(vars, &data)?;
+        let data = inputs(vars)?;
         if prepare {
             ensure!(!Path::new(".local").is_symlink(), "Unsafe output path");
             fs::DirBuilder::new()
@@ -230,7 +194,7 @@ pub fn remote(args: &[&str]) -> Result<()> {
         if code == "demo_account_missing" {
             for role in ["staff", "teacher", "guardian"] {
                 if result["message"] == format!("Register and verify the {role} email first") {
-                    bail!("Register and verify the {role} email first on Staging (Rust)")
+                    bail!("Register and verify the {role} email first on staging")
                 }
             }
         }
@@ -279,6 +243,7 @@ mod tests {
     use super::*;
     #[test]
     fn validates_provisioning_without_revealing_values() -> Result<()> {
+        assert!(!KEYS.contains(&"AFRICAS_TALKING_API_KEY"));
         let mut values = json!({});
         for name in KEYS {
             values[name] = json!(secret());

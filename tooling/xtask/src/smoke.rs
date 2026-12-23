@@ -1,25 +1,7 @@
 use super::*;
-use ring::{aead, hmac};
+use ring::hmac;
 use worker::Bridge;
 
-fn seal(key: &[u8], purpose: &str, text: &str) -> Result<String> {
-    let nonce = random::<12>();
-    let k = aead::UnboundKey::new(&aead::AES_256_GCM, key)
-        .map_err(|_| anyhow::anyhow!("Invalid key"))?;
-    let mut bytes = text.as_bytes().to_vec();
-    aead::LessSafeKey::new(k)
-        .seal_in_place_append_tag(
-            aead::Nonce::assume_unique_for_key(nonce),
-            aead::Aad::from(format!("edaya:{purpose}:v1").as_bytes()),
-            &mut bytes,
-        )
-        .map_err(|_| anyhow::anyhow!("Sealing failed"))?;
-    Ok(format!(
-        "v1.{}.{}",
-        URL_SAFE_NO_PAD.encode(nonce),
-        URL_SAFE_NO_PAD.encode(bytes)
-    ))
-}
 fn totp(secret: &str) -> Result<String> {
     let key = data_encoding::BASE32_NOPAD.decode(secret.as_bytes())?;
     let step = std::time::SystemTime::now()
@@ -166,6 +148,15 @@ impl Suite {
                 200,
             )?
             .data;
+        let payload = strval(&data["accessToken"])?
+            .split('.')
+            .nth(1)
+            .context("Malformed access token")?;
+        let claims: V = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(payload)?)?;
+        ensure!(
+            claims["iss"] == self.origin && claims["aud"] == self.origin,
+            "Wrong issuer or audience"
+        );
         let mut auth = bearer(&data["accessToken"]);
         auth.as_object_mut().unwrap().remove("x-edaya-client");
         Ok(auth)
@@ -562,9 +553,9 @@ pub fn run_smoke(target: &str) -> Result<()> {
     release::verify(target)?;
     let config = load(".release/wrangler.json")?;
     smoke(target, &config)?;
-    // Rehearse opening the very same production package on loopback. Keep
+    // Rehearse opening the very same package on loopback. Keep
     // the packaged flags, manifest and deployed settings untouched.
-    if target == "production" && config["vars"]["PAUSE_API"] == "true" {
+    if config["vars"]["PAUSE_API"] == "true" {
         let mut opened = config.clone();
         opened["vars"]["PAUSE_API"] = json!("false");
         smoke(target, &opened)?;
@@ -595,34 +586,9 @@ fn smoke(target: &str, config: &V) -> Result<()> {
             r#"<html lang="{lang}"><main class="legal"><h1>Terms</h1><h2>Section</h2><p>Example agreement</p></main></html>"#
         ))
     }
-    let row = json!({"account":{"id":"synthetic-operator","name":"Synthetic","status":"active","securityVersion":7,"createdAt":1700000000000_i64,
- "identifiers":[{"id":"email-id","kind":"email","value":email,"verifiedAt":1700000000000_i64,"messagingPrimary":true,"recoveryEligible":true}]},
- "terms":[],"providers":[{"provider":"email","subject":"sample","kind":"email","value":email}],"language":{"locale":"en","version":1},
- "security":{"secret":seal(&key,"totp","JBSWY3DPEHPK3PXP")?,"lastStep":0,"recoveryHashes":[]}});
-    let disabled = json!({
-        "account": {
-            "id": "inactive", "name": "Inactive", "status": "disabled",
-            "securityVersion": 1, "createdAt": 1200, "identifiers": [],
-        },
-        "terms": [], "providers": [],
-    });
-    let purpose = "migration/edaya-staging-rs/1";
-    let last = seal(
-        &key,
-        purpose,
-        &json!({"target":"edaya-staging-rs","rows":[disabled]}).to_string(),
-    )?;
-    let first = seal(
-        &key,
-        purpose,
-        &json!({"target":"edaya-staging-rs","rows":[row],"next":hash(&last)}).to_string(),
-    )?;
-    if staging {
-        bindings["WHATSAPP_PHONE_NUMBER_ID"] = json!("0000");
-        bindings["WHATSAPP_ACCESS_TOKEN"] = json!("synthetic-only");
-        bindings["PLATFORM_BOOTSTRAP_EMAILS"] = json!(email);
-        bindings["EDAYA_ACCOUNT_IMPORT"] = json!(hash(&first));
-    }
+    bindings["WHATSAPP_PHONE_NUMBER_ID"] = json!("0000");
+    bindings["WHATSAPP_ACCESS_TOKEN"] = json!("synthetic-only");
+    bindings["PLATFORM_BOOTSTRAP_EMAILS"] = json!(email);
     let mut bridge = Bridge::start("release")?;
     let wasm = fs::read_dir(".release/modules")?
         .filter_map(|e| e.ok())
@@ -650,7 +616,7 @@ fn smoke(target: &str, config: &V) -> Result<()> {
         s.http("/reference", V::Null, V::Null, 200)?.data["service"] == "EDaya API",
         "Unexpected API"
     );
-    if !staging {
+    {
         let methods = s.auth("methods", V::Null, &none, 200)?.data;
         ensure!(
             array(&methods["methods"])?
@@ -679,31 +645,16 @@ fn smoke(target: &str, config: &V) -> Result<()> {
             s.auth("otp/start", empty.clone(), &none, 503)?;
             s.http("/core/authorization/profiles", V::Null, V::Null, 503)?;
             s.http("/core/commands/register-student", empty, V::Null, 503)?;
-            println!("Paused production discovery and admission checks passed");
+            println!("Paused {target} discovery and admission checks passed");
             return Ok(());
         }
-        s.auth(
-            "session",
-            empty.clone(),
-            &json!({"origin":"https://staging.app.edayaplus.com"}),
-            403,
-        )?;
+        for origin in strval(&config["vars"]["EDAYA_ORIGINS"])?.split(',') {
+            s.http("/reference", V::Null, json!({"origin":origin}), 200)?;
+        }
         s.http("/core/authorization/profiles", V::Null, V::Null, 401)?;
-        s.auth("testing/otp", empty, &none, 404)?;
-        println!("Production smoke passed");
-        return Ok(());
+        s.auth("testing/otp", empty.clone(), &none, 404)?;
+        s.http("/demo", json!({"action":"seed"}), V::Null, 404)?;
     }
-    let path = |text: &str| format!("rust/v2/migration/{}.sealed", hash(text));
-    s.rpc("put", &path(&first), json!(first))?;
-    s.rpc("put", "legacy/unchanged", json!("other staging worker"))?;
-    s.identity("maintenance", empty.clone())?;
-    s.auth("session", empty.clone(), &none, 503)?;
-    s.rpc("put", &path(&last), json!(last))?;
-    s.identity("maintenance", empty.clone())?;
-    for text in [&first, &last] {
-        s.rpc("delete", &path(text), V::Null)?;
-    }
-    s.identity("maintenance", empty.clone())?;
     s.auth("inspect", json!({"email":email}), &none, 404)?;
     s.auth("maintenance", empty.clone(), &none, 404)?;
     s.auth(
@@ -726,7 +677,11 @@ fn smoke(target: &str, config: &V) -> Result<()> {
     let mut phone = json!({"kind":"phone","value":"+2250100000012","requestId":uuid::Uuid::new_v4().to_string()});
     s.auth("otp/start", phone.clone(), &none, 400)?;
     phone["termsAcceptance"] = terms.clone();
+    let mut sms = phone.clone();
+    sms["channel"] = json!("sms");
+    s.auth("otp/start", sms, &none, 400)?;
     let started = s.auth("otp/start", phone, &none, 200)?.data;
+    ensure!(started["actions"]["sms"] == false, "SMS offered");
     let code = s.phone("2250100000012")?;
     let user = s.auth(
         "otp/verify",
@@ -738,6 +693,12 @@ fn smoke(target: &str, config: &V) -> Result<()> {
         user.data["state"] == "complete" && user.data["user"]["phone"] == "+2250100000012",
         "Phone verification failed"
     );
+    if !staging {
+        s.access(&user.cookie())?;
+        println!("Production open sign-in and SMS refusal passed");
+        return Ok(());
+    }
+    s.rpc("put", "legacy/unchanged", json!("other staging worker"))?;
     let admin_origin = "https://staging.admin.edayaplus.com";
     let mut admin_browser = user.cookie();
     admin_browser["origin"] = json!(admin_origin);
@@ -760,23 +721,40 @@ fn smoke(target: &str, config: &V) -> Result<()> {
             == "pending",
         "OTP status mismatch"
     );
-    let mfa = s
+    let offer = s
         .auth("otp/verify", proof.clone(), &admin_browser, 200)?
         .data;
-    ensure!(mfa["state"] == "totp_required", "Authenticator required");
-    s.auth("otp/verify", proof, &none, 400)?;
-    admin_browser["x-edaya-client"] = json!("native");
-    let login = s.auth(
-        "totp/verify",
-        json!({"challenge":mfa["challenge"],"code":totp("JBSWY3DPEHPK3PXP")?}),
+    ensure!(
+        offer["state"] == "registration_required",
+        "Expected first registration"
+    );
+    s.auth("otp/verify", proof.clone(), &none, 400)?;
+    let enrolled = s.auth(
+        "registration/complete",
+        json!({"challenge":proof["challenge"],"proof":offer["proof"],"termsAcceptance":terms}),
         &admin_browser,
         200,
     )?;
     ensure!(
-        login.data["account"]["id"] == "synthetic-operator"
-            && login.data["account"]["securityVersion"] == 7
+        enrolled.data["user"]["emailVerified"] == true,
+        "Unverified operator"
+    );
+    let mut admin_browser = enrolled.cookie();
+    admin_browser["origin"] = json!(admin_origin);
+    let mfa = s
+        .auth("totp/enroll", empty.clone(), &admin_browser, 200)?
+        .data;
+    admin_browser["x-edaya-client"] = json!("native");
+    let login = s.auth(
+        "totp/confirm",
+        json!({"challenge":mfa["challenge"],"code":totp(strval(&mfa["secret"])?)?}),
+        &admin_browser,
+        200,
+    )?;
+    ensure!(
+        login.data["account"]["id"] == enrolled.data["account"]["id"]
             && login.data["account"].get("security").is_none(),
-        "Incorrect restored account"
+        "Incorrect account after enrollment"
     );
     ensure!(
         login.cookie.starts_with("__Host-edaya_session_")
@@ -815,8 +793,14 @@ fn smoke(target: &str, config: &V) -> Result<()> {
     ensure!(
         s.auth("session", empty.clone(), &cookie, 200)?.data["user"]["email"] == email
             && s.auth("security", empty.clone(), &renewal, 200)?.data["totpEnabled"] == true,
-        "Imported session"
+        "Enrolled session"
     );
+    s.auth(
+        "notification-language/select",
+        json!({"locale":"en"}),
+        &renewal,
+        200,
+    )?;
     ensure!(
         s.auth("notification-language", empty.clone(), &renewal, 200)?
             .data["locale"]
@@ -831,7 +815,7 @@ fn smoke(target: &str, config: &V) -> Result<()> {
     )?;
     s.auth(
         "access-token",
-        json!({"resource":"https://staging.api.edayaplus.com"}),
+        json!({"resource":"https://staging.api-rs.edayaplus.com"}),
         &renewal,
         400,
     )?;
@@ -856,12 +840,14 @@ fn smoke(target: &str, config: &V) -> Result<()> {
         "Unexpected profiles"
     );
     let issue = json!({"requestId":uuid::Uuid::new_v4().to_string(),"email":"owner@example.test","locale":"en"});
-    s.http(
-        "/core/platform/creation-invitations/issue",
-        issue.clone(),
-        admin.clone(),
-        200,
-    )?;
+    let issue_response = s
+        .http(
+            "/core/platform/creation-invitations/issue",
+            issue.clone(),
+            admin.clone(),
+            200,
+        )?
+        .data;
     let mail = s.rpc(
         "PLATFORM",
         r#"v1/"platform""#,
@@ -904,6 +890,30 @@ fn smoke(target: &str, config: &V) -> Result<()> {
                 .data["user"]["email"]
                 == issue["email"],
         "Wrong invitation owner"
+    );
+    let mut school = load("testing/application/fixtures/provision.json")?;
+    school["creationInvitationId"] = issue_response["id"].clone();
+    let owner = s.access(&bearer(&accepted["token"]))?;
+    for replay in [false, true] {
+        let response = s.http(
+            "/core/onboarding/provision",
+            school.clone(),
+            owner.clone(),
+            200,
+        )?;
+        ensure!(
+            response.data["yearId"].is_string()
+                && response.data["replayed"].as_bool().unwrap_or(false) == replay,
+            "School registration replay mismatch"
+        );
+    }
+    ensure!(
+        !array(
+            &s.http("/core/authorization/profiles", V::Null, owner, 200)?
+                .data["profiles"]
+        )?
+        .is_empty(),
+        "Missing owner profile"
     );
     s.auth("sign-out-all", empty.clone(), &cookie, 200)?;
     s.auth("session", empty.clone(), &renewal, 401)?;

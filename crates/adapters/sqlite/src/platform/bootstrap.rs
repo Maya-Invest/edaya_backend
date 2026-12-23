@@ -16,20 +16,23 @@ pub fn bootstrap(db: &impl Sql, configured: Option<&str>, now: Instant) -> Resul
             &[&encode(&SystemSettings::initial(now))?],
         )?;
     }
-    if let Some(raw) = configured
-        && db
-            .documents("SELECT '1' AS doc FROM operators LIMIT 1", &[])?
-            .is_empty()
-    {
+    if let Some(raw) = configured {
         bootstrap_verified(db, raw, now)?;
     }
     Ok(())
 }
 
 pub fn bootstrap_verified(db: &impl Sql, raw: &str, now: Instant) -> Result<()> {
+    // Both the private subject binding and a verified sign-in may initialize
+    // exactly one empty directory. Inactive rows also close this path.
+    if !db
+        .documents("SELECT '1' AS doc FROM operators LIMIT 1", &[])?
+        .is_empty()
+    {
+        return Ok(());
+    }
     let first: FirstOperator = serde_json::from_str(raw).map_err(|_| Error::Storage)?;
     let operator = first.activate(ActorId::new(&uuid::Uuid::new_v4().to_string())?, now)?;
-    if !db.documents("SELECT '1' AS doc FROM operators WHERE subject=? OR lower(json_extract(doc,'$.email'))=? LIMIT 1",&[operator.subject_id.as_str(),&operator.email])?.is_empty(){return Ok(())}
     db.execute(
         "INSERT INTO operators(doc) VALUES(?)",
         &[&encode(&operator)?],

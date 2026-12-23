@@ -371,9 +371,6 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
                 .var("PHONE_AUTH_MODE")
                 .is_ok_and(|s| s.to_string() == "whatsapp_first"),
             registration: enabled(env, "ALLOW_PUBLIC_ACCOUNT_REGISTRATION"),
-            #[cfg(feature = "local-fixtures")]
-            sms: env.service("TEST_TRANSPORT").is_ok(),
-            #[cfg(not(feature = "local-fixtures"))]
             sms: false,
         };
         return flow::methods(options, async || {

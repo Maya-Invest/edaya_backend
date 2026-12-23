@@ -1,7 +1,6 @@
 //! A command runs in one transaction. The host commits failed proof counters
 //! before submitting any outbound delivery.
 use crate::{domain::*, ports::Store};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod claims;
@@ -95,6 +94,11 @@ impl<S: Store> Service<'_, S> {
             return Err(REAUTH);
         }
         let s = self.store.get("session", &sha(credential))?.ok_or(REAUTH)?;
+        // Pre-cutover sessions have no issuer. Only a fresh sign-in can bind
+        // this account to the canonical API, including native renewals.
+        if s["issuer"] != self.config.origin {
+            return Err(REAUTH);
+        }
         let a = self.active(text(&s["accountId"])?).map_err(|_| REAUTH)?;
         session::validate(&s, &a, self.now, recent)?;
         Ok((a, s))
@@ -127,7 +131,7 @@ impl<S: Store> Service<'_, S> {
         let digest = sha(&credential);
         let sid = token(self.config.crypto)?;
         let expiry = self.now + 7 * 86400000;
-        let s = json!({"accountId":id,"id":sid,"version":a["securityVersion"],"method":p["method"],"primaryAt":p["primaryAt"],"secondAt":second.then_some(self.now),"teacherScope":p["teacherScope"],"expiresAt":expiry});
+        let s = json!({"issuer":self.config.origin,"accountId":id,"id":sid,"version":a["securityVersion"],"method":p["method"],"primaryAt":p["primaryAt"],"secondAt":second.then_some(self.now),"teacherScope":p["teacherScope"],"expiresAt":expiry});
         if p["terms"].is_object() {
             self.save(
                 "terms",
