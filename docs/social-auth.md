@@ -79,22 +79,11 @@ and unlink/relink. Check that invitation conflicts grant no school access.
 Monitor error codes without recording tokens or contact values. Roll back by
 disabling the provider in the environment configuration, preserving links.
 
-## Isolated Guardian staging build
+## Guardian staging build
 
-The standard mobile release targets the existing API. For the Rust social
-sign-in pilot, run these commands in `edaya_mobile/apps/guardian`. The
-dedicated build ignores saved API overrides and invitation backend switches.
-Use Rust staging invitations with this build.
-
-```sh
-flutter test --dart-define-from-file=tool/social-staging.json test/social_staging_test.dart
-flutter build apk --debug --dart-define-from-file=tool/social-staging.json
-flutter build ios --simulator --debug --dart-define-from-file=tool/social-staging.json
-flutter build web -t tool/main_web.dart --dart-define-from-file=tool/social-staging.json
-```
-
-Set the Worker public origin to `https://staging.api-rs.edayaplus.com`.
-Register `https://staging.api-rs.edayaplus.com/auth/edaya/social/callback/apple`
+Use the staging Guardian client in `edaya_frontend/apps/guardian`. Verify
+canonical API discovery, invitation landing and a fresh session. Register
+`https://staging.api.edayaplus.com/auth/edaya/social/callback/apple`
 for Apple and use the Guardian web origin for Google and Worker browser
 discovery. Use a signed device build with the Apple entitlement and Google
 URL scheme for the final native check. Keep each provider disabled until
@@ -117,7 +106,7 @@ The saved selection is retried by ID, including when the invitation has
 left the pending list. The school verifies the original accepting account.
 Cancelling a pending provider link leaves successful school acceptance intact.
 
-In `edaya_mobile/packages/edaya_shared`, run
+In `edaya_frontend/packages/edaya_shared`, run
 `flutter test test/social_methods_test.dart` for cancellation, retry, OTP
 correction, school confirmation and profile recovery. The social transaction
 lasts 15 minutes. OTP, verified contact and MFA proofs expire after five

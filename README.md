@@ -42,12 +42,12 @@ Request an email code in the app. The ready message gives the private `otp` mail
 
 ## Full client integration
 
-After each client's normal dependency and generated API setup, run its repository command. The runners default to a sibling `edaya_backend_rust`. Set `EDAYA_RUST_ROOT` to its absolute path to use another checkout. The client and Worker must agree on the schema fingerprint. Both runners build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1` after a matching fixture build to reuse it across client runs.
+After each client's normal dependency and generated API setup, run its repository command. Set `EDAYA_RUST_ROOT` to the absolute path of the tested Rust checkout. The client and Worker must agree on the schema fingerprint. Both runners build the fixture Worker by default. Set `EDAYA_RUST_REUSE_BUILD=1` after a matching fixture build to reuse it across client runs.
 
 | Repository | All suites | One suite | Client benchmark |
 | --- | --- | --- | --- |
-| `edaya_frontend` | `bun run repo test rust` | `bun run repo test rust --suite availability` | `bun run repo test rust-benchmark` |
-| `edaya_mobile` | `dart run edaya_repo:repo test rust` | `dart run edaya_repo:repo test rust api` | `dart run edaya_repo:repo test rust-benchmark` |
+| `edaya_frontend_legacy` | `bun run repo test rust` | `bun run repo test rust --suite availability` | `bun run repo test rust-benchmark` |
+| `edaya_frontend` | `dart run edaya_repo:repo test rust` | `dart run edaya_repo:repo test rust api` | `dart run edaya_repo:repo test rust-benchmark` |
 
 For custom clients, `cargo xtask serve --label client --port 14986` starts an empty loopback Worker. Add `--demo` for synthetic accounts and school history. Use `--reuse-build` only after building the same revision. The ready JSON contains `url`, `directory`, `schemaFingerprint`, `otp`, `clock` and `policy`. Stop the process to close the Worker. For local PDF rendering install Chromium via `tooling/cloudflare/node_modules/.bin/playwright install chromium`.
 
@@ -115,7 +115,12 @@ The [template catalog](data/catalogs/document-templates.json) is pinned with the
 
 ### Delivery and synchronization
 
-Rust invitation links carry `b=1`. Email profile links use `/invite/{role}/{token}?b=1` and WhatsApp buttons append `{role}/{token}?b=1` to the approved base. School creation and ownership links use `/link?b=1#token=…`, keeping the token in the fragment. The marker selects the issuing API within the client environment. It grants no access.
+Invitation links open the environment's Staff website. Email profile links use
+`/invite/{role}/{token}` and WhatsApp buttons append `{role}/{token}` to the approved
+`/account_linking/` base. School creation and ownership links use
+`/invite/{school-creation|school-ownership}/link#token=…`. The fragment keeps
+the credential out of the web request. The client environment selects the API.
+See [provisioning and recovery](docs/cutover.md) for the canonical hosts.
 
 School producers persist delivery requests with domain writes. SchoolNotifications claims school jobs. Platform tracks creation, ownership and profile invitations. After commit, the owning Durable Object publishes due jobs to Cloudflare Queues. Each message contains an opaque ticket and, for school deliveries, a school ID. Contact details, message text and invitation tokens stay out of the queue. Alarms publish future work, recover lost tickets and continue large batches. Cron still handles maintenance and invitation recovery.
 
@@ -142,7 +147,7 @@ See the [school import guide](docs/imports.md) for a sample file, the correction
 | `EDAYA_SIGNING_KEY` | Private P-256 PKCS#8 key in unpadded base64url. Keep the key stable across restarts and releases within an environment. |
 | `EDAYA_INVITATION_SECRET`, `EDAYA_FILE_SECRET` | Separate private keys shared only by the relevant services. Keep them out of source control. |
 | `REQUIRE_PRIVILEGED_TOTP` | Set to `true` to require an authenticator for privileged accounts. |
-| `EDAYA_PHONE_METHODS` | A JSON string listing `business` and `invitation` arrays of supported `sms` and `whatsapp` methods. Lists default to empty. Configure only routes supported by the private providers and issuer. |
+| `EDAYA_PHONE_METHODS` | A JSON string listing `business` and `invitation` arrays of enabled `whatsapp` methods. SMS is unavailable. Lists default to empty. Configure only routes supported by the private providers and issuer. |
 | `EDAYA_DELIVERY_DETAIL_DAYS` | Optional positive number of days to retain detailed delivery trails. School alarms prune eligible detail while keeping summaries. |
 | `EDAYA_EMAIL_PER_SECOND`, `EDAYA_WHATSAPP_PER_SECOND`, `EDAYA_PUSH_PER_SECOND` | Queued sends per second across schools. Initial settings are 10, 10 and 50 respectively. Tune them to the provider quotas. |
 

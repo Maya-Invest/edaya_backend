@@ -645,6 +645,12 @@ fn smoke(target: &str, config: &V) -> Result<()> {
             s.auth("otp/start", empty.clone(), &none, 503)?;
             s.http("/core/authorization/profiles", V::Null, V::Null, 503)?;
             s.http("/core/commands/register-student", empty, V::Null, 503)?;
+            if staging {
+                ensure!(
+                    s.rpc("demo", "", json!({"action":"reset"}))?["status"] == 403,
+                    "Paused seed binding admitted maintenance"
+                );
+            }
             println!("Paused {target} discovery and admission checks passed");
             return Ok(());
         }
