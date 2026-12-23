@@ -11,7 +11,7 @@ cargo test --workspace --locked
 cargo xtask verify
 ```
 
-The [Rust CLI](tooling/xtask/src/main.rs), native tests and Worker share one [Cargo workspace](Cargo.toml) and lockfile. Install the Wasm target with `rustup target add wasm32-unknown-unknown` and run `cargo xtask check` for formatting, contract checks, native and Wasm Clippy, all test features and the synthetic account export check. The [test guide](contracts/README.md) describes coverage and fixture maintenance.
+The [Rust CLI](tooling/xtask/src/main.rs), native tests and Worker share one [Cargo workspace](Cargo.toml) and lockfile. Install the Wasm target with `rustup target add wasm32-unknown-unknown` and run `cargo xtask check` for formatting, contract checks, native and Wasm Clippy and all test features. The [test guide](contracts/README.md) describes coverage and fixture maintenance.
 
 To check the [90% line coverage gate](contracts/README.md#native-line-coverage), install `rustup component add llvm-tools-preview` once and run `cargo xtask coverage`. Open `.local/coverage/index.html` for individual lines and the separate contribution of shared scenarios.
 
@@ -70,7 +70,7 @@ The default Cargo members run on the host. Build the Worker from `apps/cloudflar
 | [Native driver](crates/adapters/sqlite-native) and [Durable Object driver](crates/adapters/sqlite-do) | Execute SQL through rusqlite and Cloudflare storage respectively |
 | [Cloudflare app](apps/cloudflare) | Own the Worker configuration, [entrypoints](apps/cloudflare/src/runtime.rs), [routing](apps/cloudflare/src/runtime/routing.rs) and [private protocol](apps/cloudflare/src/runtime/partition.rs) for the ten Durable Object classes |
 | [Contracts](contracts) and [catalogs](data/catalogs) | Publish the API schema and version shared dictionaries, permissions and templates |
-| [Tooling](tooling) | Run [developer commands](tooling/xtask), [account export validation](tooling/staging-accounts), local Workers and release checks through [Cloudflare tools](tooling/cloudflare) |
+| [Tooling](tooling) | Run [developer commands](tooling/xtask), local Workers and release checks through [Cloudflare tools](tooling/cloudflare) |
 | [Backend tests](testing/backend) and [benchmarks](testing/benchmarks) | Keep synthetic fixtures, database integration tests and API workloads outside the deployable app |
 
 Each [core crate](crates/core/README.md) has three modules. The domain defines rules and types. Ports describe storage and gateway operations. Services coordinate a use case with the ports supplied by the caller. School has [17 groups](crates/core/README.md#school-groups) and Platform has [eight](crates/core/README.md#platform-groups). The [application layer](crates/application/README.md) coordinates the three independent cores. The Worker supplies Cloudflare implementations of its ports. A [native test host](testing/application) drives shared workflows directly with SQLite.

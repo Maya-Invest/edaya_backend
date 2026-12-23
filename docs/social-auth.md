@@ -79,11 +79,6 @@ and unlink/relink. Check that invitation conflicts grant no school access.
 Monitor error codes without recording tokens or contact values. Roll back by
 disabling the provider in the environment configuration, preserving links.
 
-For source migration reviews, run [the aggregate audit](../tooling/staging-accounts/audit-social-links.sql)
-on a read-only staging connection before exporting. It reports preserved
-rows and conflicting ownership per provider group. The import intentionally
-activates zero legacy links because the export has no trusted issuer field.
-
 ## Isolated Guardian staging build
 
 The standard mobile release targets the existing API. For the Rust social

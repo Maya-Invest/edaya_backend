@@ -55,7 +55,3 @@ The schemas install indexes with `CREATE INDEX IF NOT EXISTS`. A populated objec
 | Identity with session history | 428 | 432 | +5% |
 
 The platform fixture is especially index-heavy. Removing timestamp and ID from the four audit filter indexes increased the combined cost of four populated 25-row page reads from about 1,140 to 113,470 instructions. Recheck this tradeoff with representative production distributions before rollout. Local instruction and storage measurements do not predict production latency or billing.
-
-## PostgreSQL staging export
-
-The [read-only exporter](../tooling/staging-accounts/export-accounts.sql) groups each independent collection by account before joining. When modifying it, compare the original and candidate output under the same snapshot, including revoked identifiers, multiple children, absent collections, disabled accounts and the final count. On a disposable PostgreSQL 18 database with 8,192 synthetic accounts the output was byte-identical. `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` reported 78,678 shared-buffer hits before and 708 after for the account query. The original query specified order for accounts and identifiers only. Provider and terms arrays still have no SQL ordering guarantee.
