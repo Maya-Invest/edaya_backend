@@ -15,8 +15,7 @@ const MIGRATION: &str = ".ci-evidence/migration.json";
 pub fn check() -> Result<()> {
     quality_native()?;
     quality_wasm()?;
-    run(&["cargo", "test", "--workspace", "--locked", "--all-features"])?;
-    seed::accounts()
+    run(&["cargo", "test", "--workspace", "--locked", "--all-features"])
 }
 
 fn quality_native() -> Result<()> {
@@ -122,7 +121,6 @@ fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
             smoke::run_smoke(target)?
         }
         "integration-seed-native" => {
-            seed::accounts()?;
             for (feature, test) in [
                 (
                     "staging-seed",

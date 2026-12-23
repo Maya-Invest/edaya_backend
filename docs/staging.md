@@ -14,10 +14,9 @@ Use the Rust, Wasm and Bun tools in [the README](../README.md). The release and 
 | --- | --- |
 | `cargo xtask build staging` | Compile the Worker, package the upload under `.release/` and check its bytes with Wrangler |
 | `cargo xtask staging dry-run` | Package the staging Worker with Wrangler and run sign-in, seeding, verification and reset tests on loopback |
-| `cargo xtask staging accounts` | Round-trip synthetic accounts with a throwaway key |
 | `cargo xtask staging prepare` | Validate the original staging settings and create the ignored provisioning file once |
 | `cargo xtask staging check` | Check the private inputs and release configuration without printing values |
-| `cargo xtask staging verify` | Run the private checks, contract and dependency checks, formatting, native tests, synthetic copy and packaged smoke test |
+| `cargo xtask staging verify` | Run the private checks, contract and dependency checks, formatting, native tests and packaged smoke test |
 
 The packaged module is `.release/modules/index.js` plus the Wasm file it imports. Wrangler can leave earlier content-addressed files in the output directory. The test loads only the referenced module. It uses local R2, synthetic identity keys, fixture legal pages and intercepted WhatsApp requests. No production client settings or remote services change during verification.
 
@@ -27,7 +26,7 @@ The Worker has no dependency on another API Worker, PostgreSQL or D1. Rust handl
 
 - The staging API origin, issuer and audience are the new domain. Browser origins, the current Staff web address and provider template URLs are retained. Existing web and mobile builds continue to target the current API until their environment points to the Rust address. Test invitation links with a frontend configured for the Rust API.
 - [Account, Identifier and the eight other classes](durable-objects/implementation.md) start in fresh SQLite namespaces. The verified bootstrap email list is copied privately. A disabled operator is never re-enabled by bootstrap.
-- The R2 adapter restricts physical keys to `rust/v2/uploads/`, `rust/v2/schools/`, `rust/v2/imports/` and `rust/v2/documents/`. The importer has a separate read path under `rust/v2/migration/`. This is application-level separation inside the staging bucket. The R2 binding itself has bucket-wide access.
+- The R2 adapter restricts physical keys to `rust/v2/uploads/`, `rust/v2/schools/`, `rust/v2/imports/` and `rust/v2/documents/`. This is application-level separation inside the staging bucket. The R2 binding itself has bucket-wide access.
 - The five-minute schedule handles identity maintenance, queued invitations and ownership recovery. The Worker keeps its staging queues. Delivery requires an active ticket in a new outbox.
 - Email uses the native binding. Phone verification uses WhatsApp. SMS stays disabled. Push uses the staging Firebase service account. PDF generation uses [Browser Run Quick Actions](https://developers.cloudflare.com/changelog/post/2026-05-28-use-browser-run-quick-actions-directly-from-workers/).
 
@@ -39,7 +38,7 @@ For one-time preparation, supply `EDAYA_STAGING_CONFIG` and `EDAYA_STAGING_SECRE
 
 These commands affect the live Rust staging Worker. For an offline exercise, run `cargo xtask staging dry-run`. The regular production build omits both the seed feature and the named entrypoint. There is no public seed route.
 
-1. Publish this revision using `apps/cloudflare/wrangler.staging.jsonc`. If planning an initial identity copy, complete it **before** registering any demo users. The importer requires an empty account store.
+1. Publish this revision using `apps/cloudflare/wrangler.staging.jsonc`.
 2. Choose three distinct test accounts with mailboxes you control. Complete normal email registration for each on **Staging (Rust)**. These can also be existing active accounts. Seeding grants the staff account ownership of both demo schools. The other two accounts receive a teacher profile and a guardian profile at Cocody.
 3. Save the mapping in the ignored file `.local/staging/demo.json`. Replace all three examples with the actual registered addresses. Keep the file private.
 
@@ -84,29 +83,9 @@ Reset preserves registered accounts, other schools, operator settings and platfo
 | `demo_portrait_missing` | Run the seed command again to restore sample portraits. |
 | `demo_unmanaged_school` or `demo_school_in_use` | Stop and inspect the conflicting tenant, reservation, transfer, integration or support grant. Never mark a real school as a demo. |
 
-## One-time identity copy
+## Account continuity
 
-The following procedure is for a future cutover. The local check uses synthetic accounts only. A real export reads personal data. Use a read-only staging database connection with an explicitly verified target. Before accepting sign-ins on the new Worker, finish the initial copy so existing account IDs take precedence.
-
-Run `cargo xtask staging accounts` for a synthetic snapshot round trip.
-
-The [read-only SQL](../tooling/staging-accounts/export-accounts.sql) captures accounts, active identifiers, verification and recovery flags, provider links, language settings, terms records and encrypted MFA data in a repeatable-read transaction. It excludes expired and active sessions, OTPs, authentication challenges, teacher codes, device tokens, signing keys, school data and memberships. Disabled and pending accounts retain their status. Account changes after the snapshot do not synchronize. Existing users must sign in again. MFA seeds and recovery hashes are copied, so a recovery code consumed on one version can remain valid on the other until rotated.
-
-For a later authorized export, use a staging-only libpq service profile. The command below requires an unused output directory. The final row count is mandatory. A partial stream fails validation.
-
-```sh
-set -o pipefail
-umask 077
-export EDAYA_STAGING_SECRETS="$PWD/.local/staging/secrets.json"
-PGSERVICE=edaya_staging_readonly psql -XqAt -v ON_ERROR_STOP=1 -f tooling/staging-accounts/export-accounts.sql |
-  cargo run --quiet --locked -p edaya-staging-accounts -- --seal .local/staging/initial-copy
-```
-
-The Rust tool verifies identifiers and key versions, decrypts existing MFA envelopes for validation, seals batches of up to 100 accounts and checks the encrypted round trip. It prints the count and root SHA-256. Each batch is limited to 4 MiB and identifies the next batch by digest. Keep the terminal output with the release record. The export process holds the input in memory on the operator machine.
-
-1. During an authorized release, place only the sealed files under `edaya-staging/rust/v2/migration/` using their exact filenames. Provision the private inputs and set `EDAYA_ACCOUNT_IMPORT` to the printed root digest on the Rust Worker before serving traffic. The checked-in configuration has no import pin.
-2. The scheduled event reads one encrypted batch per run. It verifies the pin, authenticated encryption and target before committing rows and the next digest together. Sign-in is unavailable during the copy. An interrupted batch is retried from its last committed digest. Changing or removing the pin mid-copy blocks progress. An unrelated nonempty store is rejected. No public import route exists.
-3. After the final batch, repeat runs with the same pin are harmless. Confirm fresh sign-in, MFA, expected IDs, the operator list and an empty school list. Remove the pin and the temporary sealed objects after verification. Keep the current API online while validating the new one.
+Preserve Rust staging accounts, school data and files in place. Require a fresh sign-in after the issuer changes. Never import legacy accounts, sessions, files or queued work. Production uses separate empty stores and its own private bootstrap.
 
 ## Verification limits
 

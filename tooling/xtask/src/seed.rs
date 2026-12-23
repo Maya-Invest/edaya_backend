@@ -164,18 +164,6 @@ fn provision(vars: &V, prepare: bool) -> Result<()> {
     }
     Ok(())
 }
-pub fn accounts() -> Result<()> {
-    run(&[
-        "cargo",
-        "run",
-        "--locked",
-        "-q",
-        "-p",
-        "edaya-staging-accounts",
-        "--",
-        "--dry-run",
-    ])
-}
 pub fn recipe() -> Result<String> {
     let content = fs::read_to_string("testing/backend/fixtures/staging.json")?;
     ensure!(
@@ -265,7 +253,6 @@ pub fn staging(mode: &str) -> Result<()> {
     match mode {
         "config" => Ok(()),
         "check" | "prepare" => provision(&cfg["vars"], mode == "prepare"),
-        "accounts" => accounts(),
         "dry-run" => {
             build("staging")?;
             smoke::run_smoke("staging")
@@ -282,7 +269,6 @@ pub fn staging(mode: &str) -> Result<()> {
                 "--features",
                 "staging-seed",
             ])?;
-            accounts()?;
             staging("dry-run")
         }
         _ => bail!("Unknown staging action"),
