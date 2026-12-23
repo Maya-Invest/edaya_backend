@@ -5,6 +5,15 @@ The Worker dispatches these routes directly under `/auth/edaya/social`. No new
 Durable Object namespace is needed. Missing configuration returns an empty
 provider list. Existing OTP login stays available.
 
+## Staging cutover
+
+Keep Google and Apple off. The staging inventory must mark both conditional
+secrets disabled and the Worker must have neither binding. After admission
+opens, check that `GET /auth/edaya/social/providers?application=guardian`
+returns an empty provider list. Use controlled accounts for fresh email and
+WhatsApp OTP sign-in and verify SMS remains unavailable. Qualify any future
+change separately before changing the staging release check.
+
 ## Per-environment configuration
 
 Set the Worker **secret** `EDAYA_SOCIAL_CLIENTS` to a JSON **string** with this shape.

@@ -111,8 +111,8 @@ Start production with API, scheduler and jobs paused and no demo access.
    revocation. Names alone cannot prove validity or isolation. At baseline
    Rust uses temporary origins. Align public origin, issuer, audience,
    discovery, browser allowlists and [Apple return URL](social-auth.md)
-   `/auth/edaya/social/callback/apple` with each canonical API. Verify Google
-   and Apple registrations, invitation fragments and fresh sign-in. Staging
+   `/auth/edaya/social/callback/apple` where enabled. Keep both providers
+   disabled on staging. Verify OTP, invitation fragments and fresh sign-in. Staging
    Rust omits staging.staff and staging.guardian from allowed origins. Verify
    intended clients and remove unowned origins before enabling access.
 2. **Spark and messaging owners · unresolved (CF, Source).** Spark staging's
@@ -120,9 +120,12 @@ Start production with API, scheduler and jobs paused and no demo access.
    canonical staging. Legacy staging and Spark bind EDAYA_SPARK_RESOLVE_SECRET.
    Rust staging lacks that binding. The [operation review](durable-objects/operations.csv)
    records 404 for POST `/internal/edaya-spark/resolve-guardian` and GET/POST
-   `/auth/edaya/whatsapp/webhook`. Confirm active callers, provider callback
-   registrations and a working destination before switching. Contract entries
-   alone do not prove service. Retain shared Cloudflare Email, WhatsApp and
+   `/auth/edaya/whatsapp/webhook` on the historical baseline. The staging
+   owner confirmed Spark is unused. Keep it offline until separately
+   qualified. Verify callers have stopped before transfer. Do not add the
+   resolver secret, migrate Spark or delete its resources. The candidate
+   implements the [canonical WhatsApp callback](cutover.md#whatsapp-callback).
+   Confirm provider registration and reconcile legacy attempts before switching. Retain shared Cloudflare Email, WhatsApp and
    Firebase push services. Verify environment-specific credentials, approved
    templates, senders, quotas and controlled receipt. Legacy production lacks a
    listed FCM service account. Rust production's business phone list was empty

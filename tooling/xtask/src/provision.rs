@@ -60,9 +60,10 @@ pub fn plan(target: &str) -> Result<()> {
         "publicOrigin":api,"issuer":vars["EDAYA_ISSUER"],"audience":vars["EDAYA_AUDIENCE"],
         "browserOrigins":strval(&vars["EDAYA_ORIGINS"])?.split(',').collect::<Vec<_>>(),
         "invitationLanding":format!("{web}/invite/"), "whatsappLanding":format!("{web}/account_linking/"),
+        "whatsappWebhook":format!("{api}/auth/edaya/whatsapp/webhook"),
         "appleReturn":format!("{api}/auth/edaya/social/callback/apple"),
         "routeChange":false,
-        "holds":["verify canonical and alternate routes","confirm Google and Apple clients","confirm Spark callers and WhatsApp webhook destination","verify provider receipt and recipient controls","obtain separate live approval"]
+        "holds":["verify canonical and alternate routes",if target=="staging" {"keep social sign-in disabled and Spark offline"} else {"verify social binding states and Spark callers"},"verify WhatsApp webhook registration","verify provider receipt and recipient controls","obtain separate live approval"]
     });
     println!("{}", serde_json::to_string_pretty(&desired)?);
     Ok(())
@@ -114,6 +115,10 @@ fn reconcile(target: &str, cfg: &V, inventory: &V) -> Result<V> {
         ensure!(
             state == "disabled" || state == target,
             "Missing or wrong environment for {name}"
+        );
+        ensure!(
+            target != "staging" || state == "disabled",
+            "Staging cutover requires OTP only"
         );
         credentials[name] = state.clone();
     }

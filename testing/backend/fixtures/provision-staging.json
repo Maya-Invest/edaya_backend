@@ -20,6 +20,8 @@
     "EDAYA_APPLE_CLIENT_SECRETS": "disabled",
     "BETTER_AUTH_SECRET": "staging",
     "WHATSAPP_ACCESS_TOKEN": "staging",
+    "WHATSAPP_APP_SECRET": "staging",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "staging",
     "ACCOUNT_SECURITY_KEYS": "staging",
     "FCM_SERVICE_ACCOUNT_JSON": "staging",
     "EDAYA_FILE_SECRET": "staging",
