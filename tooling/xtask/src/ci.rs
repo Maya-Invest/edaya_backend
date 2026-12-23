@@ -276,7 +276,7 @@ pub fn stage(name: &str) -> Result<()> {
         }
         "finalize" => save(QUALIFIED, &qualification(&target)?),
         "migration" => {
-            let mut receipt = migration(&target)?;
+            let receipt = migration(&target)?;
             run(&[
                 "cargo",
                 "test",
