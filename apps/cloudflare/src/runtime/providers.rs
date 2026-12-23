@@ -13,6 +13,9 @@ fn error() -> worker::Error {
     worker::Error::RustError("Delivery unavailable".into())
 }
 pub(super) fn failure(error: worker::Error) -> Acknowledgment {
+    disposition(&error)
+}
+fn disposition(error: &worker::Error) -> Acknowledgment {
     use worker::Error::*;
     match error {
         RateLimitExceeded(_) | Json((_, 429)) => Acknowledgment::Retry,
@@ -127,14 +130,31 @@ async fn whatsapp(
     if let Some(value) = button {
         components.push(json!({"type":"button","sub_type":"url","index":"0","parameters":[{"type":"text","text":value}]}))
     }
+    let name = field(&template["name"])?;
+    let language = field(&template["language"])?;
+    let access_token = env.secret("WHATSAPP_ACCESS_TOKEN")?.to_string();
     let reference = whatsapp::prepare(env, to, source).await?;
-    let msg = json!({"messaging_product":"whatsapp","type":"template","to":to.trim_start_matches('+'),"biz_opaque_callback_data":reference,"template":{"name":field(&template["name"])?,"language":{"code":field(&template["language"])?},"components":components}});
-    let result = post(
+    let msg = json!({"messaging_product":"whatsapp","type":"template","to":to.trim_start_matches('+'),"biz_opaque_callback_data":reference,"template":{"name":name,"language":{"code":language},"components":components}});
+    let result = match post(
         &format!("https://graph.facebook.com/{version}/{number}/messages"),
         msg.to_string(),
-        Some(&env.secret("WHATSAPP_ACCESS_TOKEN")?.to_string()),
+        Some(&access_token),
     )
-    .await?;
+    .await
+    {
+        Ok(result) => result,
+        Err(err) => {
+            // A timeout may hide an accepted send. Close only attempts
+            // that the provider definitively refused or rate limited.
+            if matches!(
+                disposition(&err),
+                Acknowledgment::Rejected | Acknowledgment::Retry
+            ) {
+                whatsapp::reject(env, reference).await?;
+            }
+            return Err(err);
+        }
+    };
     whatsapp::accept(env, reference, field(&result["messages"][0]["id"])?.into()).await
 }
 pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {

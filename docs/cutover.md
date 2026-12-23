@@ -108,6 +108,16 @@ not a deletion deadline. Reconcile in-flight sends before any app-secret
 rotation, as changing the key changes matching digests. Review template
 changes by business account, name and language. Keep provider acceptance,
 device delivery and a user's inbox read as separate observations.
+
+If the provider accepted a send but the local acknowledgement is uncertain,
+stop and reconcile without sending again. A signed receipt with the matching
+reference, account, number and recipient can leave provisional evidence on
+the private attempt. Conflicting IDs are ambiguous. Neither provisional nor
+ambiguous evidence proves acceptance. Compare the original provider ID
+privately. Retry the local acknowledgement only with authoritative evidence,
+then verify the signed receipt retry. Without a reference, recipient matching
+requests a retry for at most the first minute of an unconfirmed send and
+can never establish delivery. Definite rejections end that waiting period.
 Do not replay a legacy send through Rust. Pause and reconcile on Rust after
 a possible Rust write or external effect.
 
