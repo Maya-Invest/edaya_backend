@@ -679,3 +679,62 @@ fn unsupported_import_is_rejected_before_parsing_or_storing_bytes() {
     ));
     assert_eq!(*host.events.borrow(), ["authorize"]);
 }
+
+#[edaya_foundation::scenario]
+fn enabled_channels_deliver_once_and_disabled_sms_never_reaches_a_provider() {
+    use edaya_school::domain::notifications::dispatch::Send;
+
+    #[derive(Default)]
+    struct Capture {
+        attempts: RefCell<Vec<String>>,
+        receipts: RefCell<Vec<String>>,
+    }
+    impl DeliveryQuota for Capture {
+        async fn reserve(&self, method: &str, _: Option<&str>) -> bool {
+            matches!(method, "email" | "whatsapp" | "push")
+        }
+    }
+    impl delivery::DeliveryProvider for Capture {
+        type Error = Error;
+        async fn send(&self, item: &Send) -> Acknowledgment {
+            self.attempts.borrow_mut().push(item.method.clone());
+            Acknowledgment::Accepted {
+                provider_message_id: item.attempt_id.clone(),
+            }
+        }
+        async fn finish(&self, id: String, _: String, outcome: Acknowledgment) -> Result<()> {
+            assert!(matches!(
+                outcome,
+                Acknowledgment::Accepted { .. } | Acknowledgment::Rejected
+            ));
+            self.receipts.borrow_mut().push(id);
+            Ok(())
+        }
+    }
+    let provider = Capture::default();
+    for method in ["email", "whatsapp", "push", "sms"] {
+        let item = Send {
+            delivery_id: method.into(),
+            attempt_id: format!("attempt-{method}"),
+            idempotency_key: format!("delivery-{method}"),
+            school_id: SchoolId::new("eden").unwrap(),
+            method: method.into(),
+            provider: (method == "push").then(|| "fcm".into()),
+            event: "announcement.published".into(),
+            destination: "fixture".into(),
+            route: None,
+            content: serde_json::from_value(json!({"title":"Meeting","body":"Thursday"})).unwrap(),
+        };
+        let outcome = block_on(delivery::deliver(&provider, Some(item))).unwrap();
+        assert_eq!(outcome, if method == "sms" { "rejected" } else { "sent" });
+    }
+    assert_eq!(
+        block_on(delivery::deliver(&provider, None)).unwrap(),
+        "stale"
+    );
+    assert_eq!(*provider.attempts.borrow(), ["email", "whatsapp", "push"]);
+    assert_eq!(
+        *provider.receipts.borrow(),
+        ["email", "whatsapp", "push", "sms"]
+    );
+}
