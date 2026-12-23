@@ -67,6 +67,8 @@ const options = (overrides) =>
             reference: message.biz_opaque_callback_data,
             to: message.to,
           })
+          if (message.to === '2250700000127')
+            return Response.json({ error: { code: 100 } }, { status: 400 })
           return Response.json({
             messages: [
               { id: sent.length <= 2 ? 'wamid.1' : 'wamid.' + sent.length },
@@ -415,6 +417,29 @@ try {
     ]),
   )
   assert.equal((await inspect()).status, 'read')
+  const inspectUncertain = () => provider({ inspect: sent[1].reference })
+  assert.equal((await inspectUncertain()).provisional, undefined)
+  const unbound = {
+    ...update,
+    id: 'wamid.unbound',
+    recipient_id: sent[1].to,
+    biz_opaque_callback_data: sent[1].reference,
+  }
+  await post(
+    503,
+    envelope([messages([{ ...unbound, biz_opaque_callback_data: undefined }])]),
+  )
+  assert.equal((await inspectUncertain()).provisional, undefined)
+  await post(503, envelope([messages([unbound])]))
+  await mf.setOptions(options())
+  const unresolved = await inspectUncertain()
+  assert.equal(unresolved.status, 'sending')
+  assert.equal(unresolved.id, null)
+  assert.equal(unresolved.provisional?.id, 'wamid.unbound')
+  assert.equal(unresolved.provisional.status, 'delivered')
+  assert.equal(unresolved.recipient, undefined)
+  assert.equal((await auth('otp/start', next)).delivery, 'uncertain')
+  assert.equal(sent.length, 2)
   await post(403, body, '')
   await post(403, body, 'sha256=xx')
   await post(403, body + ' ', sign(body))
@@ -449,6 +474,19 @@ try {
   const history = await provider({ inspect: notice.reference })
   assert.equal(history.source.school.school, 'eden')
   assert.equal(history.status, 'delivered')
+  await auth('otp/start', {
+    ...next,
+    value: '+2250700000127',
+    requestId: randomUUID(),
+  })
+  assert.equal(sent.length, 5)
+  const rejected = await provider({ inspect: sent[4].reference })
+  assert.equal(rejected.status, 'rejected')
+  await notify({
+    id: 'wamid.rejected',
+    recipient_id: sent[4].to,
+    biz_opaque_callback_data: undefined,
+  })
   const checkPhone = async (expected) => {
     const response = await mf.dispatchFetch(
       'http://127.0.0.1/auth/edaya/methods',

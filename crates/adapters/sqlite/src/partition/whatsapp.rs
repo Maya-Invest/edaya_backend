@@ -38,6 +38,17 @@ struct Record {
     status: String,
     id: Option<String>,
     timestamp: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    provisional: Option<Provisional>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    ambiguous: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Provisional {
+    id: String,
+    status: String,
+    timestamp: i64,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -61,6 +72,7 @@ pub enum Update {
 #[serde(rename_all = "camelCase")]
 pub enum Command {
     Prepare(Attempt),
+    Reject(String),
     Accept { reference: String, id: String },
     Apply { scope: Scope, updates: Vec<Update> },
     Inspect(String),
@@ -98,6 +110,8 @@ impl<D: Sql> Partition<'_, D> {
                     status: "sending".into(),
                     id: None,
                     timestamp: None,
+                    provisional: None,
+                    ambiguous: false,
                 };
                 self.db.execute(
                     "INSERT INTO whatsapp_attempts(reference,created,doc) VALUES(?,?,?)",
@@ -108,6 +122,14 @@ impl<D: Sql> Partition<'_, D> {
                     ],
                 )?;
             }
+            Command::Reject(reference) => {
+                self.db.execute(
+                    "UPDATE whatsapp_attempts SET doc=json_set(
+                    json_remove(doc,'$.provisional','$.ambiguous'),'$.status','rejected')
+                    WHERE reference=? AND message IS NULL",
+                    &[&reference],
+                )?;
+            }
             Command::Accept { reference, id } => {
                 if !valid(&id) {
                     return Err(Error::Storage);
@@ -116,11 +138,20 @@ impl<D: Sql> Partition<'_, D> {
                 // cannot change the id or reset a receipt already applied.
                 self.one::<i64>(
                     "UPDATE whatsapp_attempts SET doc=CASE WHEN message IS NULL
-                      THEN json_set(doc,'$.id',?1,'$.status','accepted') ELSE doc END
-                     WHERE reference=?2 AND (message IS NULL OR message=?1) RETURNING '1' AS doc",
+                      THEN json_set(json_remove(doc,'$.provisional','$.ambiguous'),
+                         '$.id',?1,'$.status','accepted') ELSE doc END
+                     WHERE reference=?2 AND (doc->>'$.status'='sending' OR message=?1) RETURNING '1' AS doc",
                     &[&id, &reference],
                 )?
                 .ok_or(Error::Storage)?;
+                // A conflicting echo on a different attempt is never evidence
+                // for that attempt once Graph has assigned this ID.
+                self.db.execute(
+                    "UPDATE whatsapp_attempts SET doc=json_set(
+                    json_remove(doc,'$.provisional'),'$.ambiguous',json('true'))
+                    WHERE message IS NULL AND doc->>'$.provisional.id'=?",
+                    &[&id],
+                )?;
             }
             Command::Reviews(account) => {
                 return Ok(self.one("SELECT json_group_array(json_object('name',name,'language',language,'status',status,'timestamp',updated)) AS doc
@@ -173,8 +204,14 @@ impl<D: Sql> Partition<'_, D> {
                                 .one::<i64>(
                                     "SELECT '1' AS doc FROM whatsapp_attempts
                              WHERE message IS NULL AND doc->>'$.recipient'=? AND created>=?
+                             AND doc->>'$.status'='sending'
                              AND doc->>'$.scope.account'=? AND doc->>'$.scope.number'=? LIMIT 1",
-                                    &[&recipient, &cutoff, &scope.account, &scope.number],
+                                    &[
+                                        &recipient,
+                                        &(now - 60).to_string(),
+                                        &scope.account,
+                                        &scope.number,
+                                    ],
                                 )?
                                 .is_some()
                         {
@@ -186,7 +223,17 @@ impl<D: Sql> Partition<'_, D> {
                         continue;
                     }
                     let Some(bound) = &record.id else {
-                        retry = true;
+                        if record.status == "sending" && reference.is_some() {
+                            self.provisional(
+                                record,
+                                Provisional {
+                                    id,
+                                    status,
+                                    timestamp,
+                                },
+                            )?;
+                            retry = true;
+                        }
                         continue;
                     };
                     if bound != &id {
@@ -230,5 +277,53 @@ impl<D: Sql> Partition<'_, D> {
             }
         }
         Ok(Value::Null)
+    }
+
+    // Evidence for private inspection only. Only Graph's response may bind
+    // the attempt and allow propagation on a subsequent signed retry.
+    fn provisional(&self, mut record: Record, receipt: Provisional) -> Result<()> {
+        if record.ambiguous
+            || self
+                .one::<i64>(
+                    "SELECT '1' AS doc FROM whatsapp_attempts WHERE message=?",
+                    &[&receipt.id],
+                )?
+                .is_some()
+        {
+            return Ok(());
+        }
+        let reference = &record.attempt.reference;
+        let conflict = self
+            .one::<i64>(
+                "UPDATE whatsapp_attempts SET doc=json_set(doc,'$.ambiguous',json('true'))
+             WHERE message IS NULL AND doc->>'$.provisional.id'=? AND reference<>?
+             RETURNING '1' AS doc",
+                &[&receipt.id, reference],
+            )?
+            .is_some();
+        if conflict
+            || record
+                .provisional
+                .as_ref()
+                .is_some_and(|p| p.id != receipt.id)
+        {
+            record.ambiguous = true;
+        } else if advances_receipt(
+            &receipt.status,
+            receipt.timestamp,
+            record
+                .provisional
+                .as_ref()
+                .map(|p| (p.status.as_str(), p.timestamp)),
+        ) {
+            record.provisional = Some(receipt);
+        } else {
+            return Ok(());
+        }
+        self.db.execute(
+            "UPDATE whatsapp_attempts SET doc=? WHERE reference=?",
+            &[&encode(&record)?, reference],
+        )?;
+        Ok(())
     }
 }
