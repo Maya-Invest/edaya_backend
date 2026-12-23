@@ -55,9 +55,8 @@ jobs:
         env:
           RELEASE_MODE: ${{ inputs.release_mode }}
         run: |
-          # Manual releases can roll back to a previous commit on the release branch.
-          if [[ "$RELEASE_MODE" == true ]] && ! git merge-base --is-ancestor HEAD "$GITHUB_SHA"; then
-            echo "::error::The release revision must belong to the selected release branch."
+          if [[ "$RELEASE_MODE" == true ]] && [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" || "$GITHUB_REPOSITORY" != Maya-Invest/edaya_backend ]]; then
+            echo "::error::The release revision must match the selected canonical workflow SHA."
             exit 1
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

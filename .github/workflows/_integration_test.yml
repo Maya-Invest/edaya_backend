@@ -20,6 +20,7 @@ jobs:
       matrix:
         group: [services, adapters-http, seed-native]
     env:
+      EDAYA_RELEASE_PHASE: ${{ github.event.inputs.phase || 'paused' }}
       CI_TARGET: ${{ inputs.target }}
       WRANGLER_SEND_METRICS: 'false'
     steps:

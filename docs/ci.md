@@ -10,10 +10,24 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 | Push to `dev` or another non-release branch | Run workspace Clippy, WebAssembly Clippy and unit tests in parallel. |
 | PR into `staging` or `main` | Run quality, units, the target build, three integration groups and full validation. |
 | Manual `pr_validation` | Select staging or production and optionally a source revision. Stops after full validation. |
-| Push to `staging` | Qualify the commit, check migrations and release `edaya-staging-rs`. |
-| Push to `main` | Qualify the commit, check migrations and release `edaya-production-rs-v2`. |
-| Manual `deploy` | Run from the destination branch. Only the exact workflow revision of the destination branch can enter the deployment job. |
+| Push to `staging` | Qualify the commit and check migrations without releasing `edaya-staging-rs`. |
+| Push to `main` | Qualify the commit and check migrations without releasing `edaya-production-rs-v2`. |
+| Manual `deploy` | Qualify the destination branch SHA. Leave `publish` off for a dry run. |
 | Manual `staging maintenance` | Preview or perform a guarded reset or recovery of the two Rust demo schools. |
+
+Before promoting through `dev`, `staging` and `main`, verify the workflows
+on the destination and obtain approval **before** any push or merge that
+still triggers an older publisher. Block old runs and retire pending approvals.
+Run `bun test tooling/cloudflare/release.test.mjs` to check the workflow gates.
+
+For each phase start a new `deploy` dispatch on the protected branch of
+`Maya-Invest/edaya_backend`. Select `paused` (default), then separately
+`api` and `active` according to the [switch checks](cutover.md#switch-and-recover).
+The event fixes `EDAYA_RELEASE_PHASE` through qualification and upload.
+Only check `publish` after authorization. Require environment reviewers,
+inspect the qualified artifact and migration evidence and set the matching
+[environment secrets](cutover.md#private-inputs) before approving the job.
+Keep credentials environment-scoped. Reruns can validate only.
 
 Use `qualification / Full validation` as the required check on release PRs.
 Newer development pushes and PR runs cancel superseded checks. Deployments are
@@ -89,7 +103,7 @@ The optional [full client suites](../README.md#full-client-integration) run inde
 ## Configure GitHub
 
 Create the two environments under **Settings → Environments**. Restrict each
-to the corresponding release branch and set any required reviewers. Verify
+to the corresponding release branch and require independent reviewers. Verify
 the selected Cloudflare account, custom domain, bucket and provider settings
 before the first push to a release branch.
 
@@ -129,8 +143,8 @@ The API and active phases probe discovery, browser access, JWKS and
 unauthenticated admission (401) on the canonical host. Qualification binds
 the selected phase and exact configuration to the manifest.
 
-For an incomplete attempt, rerun **all jobs** so all evidence belongs to the
-same attempt. A failed live check can follow a successful upload. Inspect the
+For incomplete validation, rerun **all jobs** for consistent evidence.
+For publication or live maintenance, start a fresh, separately approved dispatch. A failed live check can follow a successful upload. Inspect the
 active version before retrying. A code rollback does not roll back stored data.
 
 Maintenance defaults to a dry run without credentials. For a live operation,

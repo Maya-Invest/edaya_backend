@@ -19,6 +19,8 @@ jobs:
   qualification:
     name: Full validation
     runs-on: ubuntu-24.04
+    env:
+      EDAYA_RELEASE_PHASE: ${{ github.event.inputs.phase || 'paused' }}
     steps:
       - name: Require every task to succeed
         env:
