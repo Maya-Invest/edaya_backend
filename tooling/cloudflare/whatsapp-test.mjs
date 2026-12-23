@@ -297,7 +297,11 @@ async function sendQueuedMessages() {
   return [invite, await waitForSend(3)]
 }
 try {
-  const review = (language, event, time) =>
+  // Meta matches the exact approved spelling for each language.
+  const announcementEn = 'annoucement_published'
+  const announcementFr = 'announcement_publised'
+  const feedbackFr = 'family_feedback_published_1'
+  const review = (name, language, event, time) =>
     post(
       200,
       JSON.stringify({
@@ -310,7 +314,7 @@ try {
               {
                 field: 'message_template_status_update',
                 value: {
-                  message_template_name: 'announcement_published',
+                  message_template_name: name,
                   message_template_language: language,
                   event,
                 },
@@ -320,13 +324,24 @@ try {
         ],
       }),
     )
-  await review('en', 'APPROVED', 1000)
-  await review('fr', 'REJECTED', 1100)
-  await review('en', 'PAUSED', 1200)
-  await review('en', 'APPROVED', 1000)
+  await review(announcementEn, 'en', 'APPROVED', 1000)
+  await review(announcementFr, 'fr', 'REJECTED', 1100)
+  await review(announcementEn, 'en', 'PAUSED', 1200)
+  await review(announcementEn, 'en', 'APPROVED', 1000)
+  await review(feedbackFr, 'fr', 'APPROVED', 1300)
+  await review('family_feedback_published', 'en', 'PENDING', 1300)
+  await review('announcement_published', 'fr', 'APPROVED', 1400)
+  await review(feedbackFr, 'en', 'REJECTED', 1400)
   const reviews = await provider({ reviews: '102' })
-  assert.equal(reviews.find((r) => r.language === 'en').status, 'paused')
-  assert.equal(reviews.find((r) => r.language === 'fr').status, 'rejected')
+  assert.deepEqual(
+    reviews.map((r) => [r.name, r.language, r.status]).sort(),
+    [
+      [announcementEn, 'en', 'paused'],
+      [announcementFr, 'fr', 'rejected'],
+      [feedbackFr, 'fr', 'approved'],
+      ['family_feedback_published', 'en', 'pending'],
+    ].sort(),
+  )
   const login = await mf.dispatchFetch(
     'http://127.0.0.1/auth/edaya/otp/start',
     {
