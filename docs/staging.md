@@ -1,10 +1,15 @@
 # EDaya Rust staging
 
-This release targets `edaya-staging-rs` at `https://staging.api-rs.edayaplus.com`. The existing API remains at `https://staging.api.edayaplus.com`. The [Wrangler file](../apps/cloudflare/wrangler.staging.jsonc) declares a separate custom domain, ten SQLite-backed Durable Object classes, the existing private R2 bucket `edaya-staging`, Cloudflare Email and Browser Run.
+The [staging configuration](../apps/cloudflare/wrangler.staging.jsonc) targets
+`edaya-staging-rs` at `https://staging.api.edayaplus.com`. The initial package
+pauses API, scheduler and jobs. [Provisioning and recovery](cutover.md)
+covers the separate approved domain transfer and reopening steps.
 
-The `v2` migration creates ten fresh namespaces. Existing accounts, sessions, schools and outstanding jobs stay in the old stores. The original `School`, `Platform` and `Identity` classes have no active bindings. Their retained exports reject requests and ignore alarms. Users must register again or use newly seeded accounts. Deployment does not seed or reset data.
-
-CI keeps the existing Worker secrets and adds a missing signing key as described in the [release guide](ci.md#configure-github). The local provisioning commands below require a complete private file. An older file with twelve keys is insufficient for full provisioning.
+Keep the shared bucket `edaya-staging`, both queues and the existing v2
+namespaces. The original unbound `School`, `Platform` and `Identity` classes
+continue to reject requests and ignore alarms. Users sign in again on their
+existing accounts. Preserve signing and encryption keys. Missing credentials
+block deployment.
 
 ## Run locally
 
@@ -14,7 +19,7 @@ Use the Rust, Wasm and Bun tools in [the README](../README.md). The release and 
 | --- | --- |
 | `cargo xtask build staging` | Compile the Worker, package the upload under `.release/` and check its bytes with Wrangler |
 | `cargo xtask staging dry-run` | Package the staging Worker with Wrangler and run sign-in, seeding, verification and reset tests on loopback |
-| `cargo xtask staging prepare` | Validate the original staging settings and create the ignored provisioning file once |
+| `cargo xtask staging prepare` | Validate a private staging credential envelope and create the ignored provisioning file once |
 | `cargo xtask staging check` | Check the private inputs and release configuration without printing values |
 | `cargo xtask staging verify` | Run the private checks, contract and dependency checks, formatting, native tests and packaged smoke test |
 
@@ -24,22 +29,25 @@ The packaged module is `.release/modules/index.js` plus the Wasm file it imports
 
 The Worker has no dependency on another API Worker, PostgreSQL or D1. Rust handles public requests and data operations. [The staging entrypoint](../apps/cloudflare/staging/index.js) also forwards private demo commands to the Platform object. The `staging-seed` feature includes only the synthetic history loader and the private seed handlers. The `local-fixtures` feature enables test providers and OTP capture. Keep it disabled for release.
 
-- The staging API origin, issuer and audience are the new domain. Browser origins, the current Staff web address and provider template URLs are retained. Existing web and mobile builds continue to target the current API until their environment points to the Rust address. Test invitation links with a frontend configured for the Rust API.
-- [Account, Identifier and the eight other classes](durable-objects/implementation.md) start in fresh SQLite namespaces. The verified bootstrap email list is copied privately. A disabled operator is never re-enabled by bootstrap.
+- The public origin, issuer and audience use canonical staging. Staff and Admin web clients use separate origins and cookies. Invitation links land on `staging.app.edayaplus.com`.
+- Existing operators and revocations survive repeated setup. No demo accounts or schools are created by deployment.
 - The R2 adapter restricts physical keys to `rust/v2/uploads/`, `rust/v2/schools/`, `rust/v2/imports/` and `rust/v2/documents/`. This is application-level separation inside the staging bucket. The R2 binding itself has bucket-wide access.
-- The five-minute schedule handles identity maintenance, queued invitations and ownership recovery. The Worker keeps its staging queues. Delivery requires an active ticket in a new outbox.
+- The five-minute schedule handles identity maintenance, queued invitations and ownership recovery. The Worker keeps its staging queues. Delivery requires an active ticket in the durable outbox.
 - Email uses the native binding. Phone verification uses WhatsApp. SMS stays disabled. Push uses the staging Firebase service account. PDF generation uses [Browser Run Quick Actions](https://developers.cloudflare.com/changelog/post/2026-05-28-use-browser-run-quick-actions-directly-from-workers/).
 
-The private provisioning input is `.local/staging/secrets.json`, mode 0600. Keep it out of Git, Worker bundles, logs and shared artifacts. It contains the eight approved staging credentials, the confirmed staging FCM service account, the operator email list and independent file, invitation and ES256 signing secrets. Preserve these generated secrets across releases to keep outstanding links valid. The deployment token and the two unrelated integration secrets are excluded.
-
-For one-time preparation, supply `EDAYA_STAGING_CONFIG` and `EDAYA_STAGING_SECRETS` or put `config.staging.jsonc` and `secrets.staging.json` under `.local/staging/inputs/`. Supply the FCM service account via `EDAYA_FCM_FILE` or the `FCM_SERVICE_ACCOUNT_JSON` field in the secrets input or that directory's `.env`. After preparation the check reads the private file locally. Re-running preparation checks for drift and preserves existing signing keys. Only the deployment process needs this file. The project’s pinned Wrangler accepts it via `--secrets-file`.
+For a private offline credential check, supply `EDAYA_STAGING_SECRETS` or
+`.local/staging/inputs/secrets.staging.json` in the [credential envelope](cutover.md#private-inputs)
+format. Preparation writes an ignored mode 0600 file at `.local/staging/secrets.json`
+once. Repeating it rejects drift. This command never creates replacement keys.
+Existing deployments reuse their bound secrets. Never upload the local file
+over an existing Worker.
 
 ## Staging demo schools
 
 These commands affect the live Rust staging Worker. For an offline exercise, run `cargo xtask staging dry-run`. The regular production build omits both the seed feature and the named entrypoint. There is no public seed route.
 
-1. Publish this revision using `apps/cloudflare/wrangler.staging.jsonc`.
-2. Choose three distinct test accounts with mailboxes you control. Complete normal email registration for each on **Staging (Rust)**. These can also be existing active accounts. Seeding grants the staff account ownership of both demo schools. The other two accounts receive a teacher profile and a guardian profile at Cocody.
+1. After a separately approved staging rollout, verify the API is open. The private binding rejects seed and reset during the API pause.
+2. Choose three distinct test accounts with mailboxes you control. Complete normal email registration for each on **Staging**. These can also be existing active accounts. Seeding grants the staff account ownership of both demo schools. The other two accounts receive a teacher profile and a guardian profile at Cocody.
 3. Save the mapping in the ignored file `.local/staging/demo.json`. Replace all three examples with the actual registered addresses. Keep the file private.
 
 ```json
@@ -57,7 +65,7 @@ cargo xtask seed staging
 cargo xtask seed staging verify
 ```
 
-5. Select **Staging (Rust)** in each client and sign in again with the corresponding address. The apps use normal verification and MFA. The local demo addresses and test mailbox are never used for staging.
+5. Select **Staging** in each client and sign in again with the corresponding address. The apps use normal verification and MFA. The local demo addresses and test mailbox are never used for staging.
 
 The CLI uses [Wrangler's platform proxy](https://developers.cloudflare.com/workers/wrangler/api/) and a [named service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) to `edaya-staging-rs`. The CLI needs permission to use remote bindings. It accepts no alternative URL. A staging-only check pins the origin, issuer, audience, bucket name and SHA-256 of the contact-free dataset. The seed command reuses the standalone demo data in this repository. No TypeScript backend checkout or database is involved.
 

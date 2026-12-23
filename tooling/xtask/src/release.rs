@@ -183,6 +183,11 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
             && vars["PHONE_AUTH_MODE"] == "whatsapp_first"
             && vars["DISABLED_MESSAGING_ADAPTERS"] == "sms"
             && methods == json!({"business":["whatsapp"],"invitation":["whatsapp"]})
+            && vars["ALLOW_PUBLIC_ACCOUNT_REGISTRATION"] == "true"
+            && vars["ALLOW_PUBLIC_SCHOOL_REGISTRATION"] == "true"
+            && vars["ACCOUNT_INVITATIONS_ENABLED"] == "true"
+            && vars["ACCOUNT_SECURITY_KEY_VERSION"] == "v1"
+            && vars["SMS_TRANSPORT"] == "unimplemented"
             && vars["EMAIL_TRANSPORT"] == "cloudflare"
             && vars["EMAIL_FROM"] == "EDAYA <noreply@edayaplus.com>"
             && vars["REQUIRE_EMAIL_VERIFICATION"] == "true"
@@ -192,14 +197,25 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
             && vars["OTP_SMS_ENABLED"] == "false",
         "Worker policy mismatch"
     );
-    for key in ["WHATSAPP_AUTH_TEMPLATES", "WHATSAPP_BUSINESS_TEMPLATES"] {
-        let other: V = serde_json::from_str(if staging {
-            include_str!("../../../apps/cloudflare/wrangler.production.jsonc")
-        } else {
-            include_str!("../../../apps/cloudflare/wrangler.staging.jsonc")
-        })?;
+    for key in ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_BUSINESS_ACCOUNT_ID"] {
+        let value = strval(&vars[key])?;
         ensure!(
-            vars[key].is_string() && vars[key] == other["vars"][key],
+            !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()),
+            "Missing {key}"
+        );
+    }
+    let other: V = serde_json::from_str(if staging {
+        include_str!("../../../apps/cloudflare/wrangler.production.jsonc")
+    } else {
+        include_str!("../../../apps/cloudflare/wrangler.staging.jsonc")
+    })?;
+    for key in [
+        "WHATSAPP_AUTH_TEMPLATES",
+        "WHATSAPP_BUSINESS_TEMPLATES",
+        "WHATSAPP_API_VERSION",
+    ] {
+        ensure!(
+            !strval(&vars[key])?.is_empty() && vars[key] == other["vars"][key],
             "Inconsistent {key}"
         );
     }
@@ -223,6 +239,7 @@ fn modules(folder: &Path, target: &str) -> Result<[String; 2]> {
         "EDAYA_FIXTURES",
         "EDAYA_PLATFORM_FIXTURES",
         "TEST_TRANSPORT",
+        "EDAYA_TEST_OTP",
         "https://fixture.internal/",
         "edaya_backend/",
         "https://accounts.internal",
@@ -377,7 +394,7 @@ fn phase() -> Result<String> {
 }
 
 pub fn deploy(target: &str) -> Result<()> {
-    verify(target)?;
+    let manifest = verify(target)?;
     ensure!(
         env::var("GITHUB_REF")?
             == if target == "production" {
@@ -401,6 +418,12 @@ pub fn deploy(target: &str) -> Result<()> {
         &format!("EDaya Rust {}", output(&["git", "rev-parse", "HEAD"])?),
     ]);
     let tmp = tempfile::tempdir()?;
+    provision::deployment(
+        target,
+        &cfg,
+        &manifest,
+        env::var("EDAYA_WORKER_SECRETS").is_ok_and(|data| !data.is_empty()),
+    )?;
     let provision = if let Ok(data) = env::var("EDAYA_WORKER_SECRETS")
         && !data.is_empty()
     {
@@ -434,6 +457,12 @@ pub fn deploy(target: &str) -> Result<()> {
     }
     execute(&mut cmd)?;
     drop(tmp);
+    if phase()? == "paused" {
+        println!(
+            "Paused upload only. Verify the deployed version and route separately before opening."
+        );
+        return Ok(());
+    }
     let origin = strval(&vars["EDAYA_PUBLIC_ORIGIN"])?;
     let web = strval(&vars["WEBAPP_ORIGIN"])?;
     let a = agent();
@@ -459,14 +488,8 @@ pub fn deploy(target: &str) -> Result<()> {
                         })
                 })
         });
-        // The previous live version can answer all discovery requests too.
-        // Check admission before declaring a closed rollout (or reopening)
-        // successful. This unauthenticated read cannot modify business data.
-        let expected = if vars["PAUSE_API"] == "true" {
-            503
-        } else {
-            401
-        };
+        // The first paused upload cannot verify the still-legacy domain.
+        // An activated package must now admit unauthenticated requests.
         if ok
             && response(
                 a.get(&format!("{origin}/core/authorization/profiles"))
@@ -474,7 +497,7 @@ pub fn deploy(target: &str) -> Result<()> {
                     .call(),
             )
             .is_ok_and(|r| {
-                r.status() == expected && r.header("access-control-allow-origin") == Some(web)
+                r.status() == 401 && r.header("access-control-allow-origin") == Some(web)
             })
         {
             return Ok(());
@@ -590,6 +613,9 @@ mod topology_tests {
                 "PAUSE_API",
                 "PAUSE_SCHEDULER",
                 "PAUSE_JOBS",
+                "WHATSAPP_PHONE_NUMBER_ID",
+                "WHATSAPP_BUSINESS_ACCOUNT_ID",
+                "ALLOW_PUBLIC_ACCOUNT_REGISTRATION",
                 "EDAYA_ORIGINS",
                 "EDAYA_AUDIENCE",
                 "EDAYA_ISSUER",

@@ -1,6 +1,6 @@
 # Rust Worker CI and releases
 
-Review the [API dependency inventory](api-inventory.md) before preparing a release.
+Review the [API dependency inventory](api-inventory.md) and [cutover gates](cutover.md) before preparing a release.
 
 Each run checks out one immutable commit of this repository. No sibling checkout,
 PostgreSQL server, local credentials or live provider is needed for validation.
@@ -12,7 +12,7 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 | Manual `pr_validation` | Select staging or production and optionally a source revision. Stops after full validation. |
 | Push to `staging` | Qualify the commit, check migrations and release `edaya-staging-rs`. |
 | Push to `main` | Qualify the commit, check migrations and release `edaya-production-rs-v2`. |
-| Manual `deploy` | Run from the destination branch. An optional `source_ref` can select a previous revision of that branch that supports the current Cargo workflow. |
+| Manual `deploy` | Run from the destination branch. Only the exact workflow revision of the destination branch can enter the deployment job. |
 | Manual `staging maintenance` | Preview or perform a guarded reset or recovery of the two Rust demo schools. |
 
 Use `qualification / Full validation` as the required check on release PRs.
@@ -81,7 +81,7 @@ Local latency flags are for review and do not block CI.
   credentials. Staging includes the private seed lifecycle and authentication journeys.
   Production checks the release without fixture or demo handlers. A comparison
   of operation paths against the base revision is saved when available.
-* Seed and native checks synthetic account encryption, scoped demo reset and
+* Seed and native checks scoped demo reset and
   fixture-enabled identity tests. No fixture build enters the release artifact.
 
 The optional [full client suites](../README.md#full-client-integration) run independently.
@@ -93,33 +93,25 @@ to the corresponding release branch and set any required reviewers. Verify
 the selected Cloudflare account, custom domain, bucket and provider settings
 before the first push to a release branch.
 
-| Environment | Branch | Rust hostname | Existing R2 bucket |
+| Environment | Branch | Rust hostname | Required R2 bucket |
 | --- | --- | --- | --- |
-| `staging` | `staging` | `staging.api-rs.edayaplus.com` | `edaya-staging` |
-| `production` | `main` | `api-rs.edayaplus.com` | `edaya-production-rs-v2` |
+| `staging` | `staging` | `staging.api.edayaplus.com` | `edaya-staging` |
+| `production` | `main` | `api.edayaplus.com` | `edaya-production-rs-v2` |
 
-Both configurations keep the Rust Worker on a separate domain and use
-the Rust object-key prefixes. Review the [production configuration](../apps/cloudflare/wrangler.production.jsonc)
-before enabling production. This workflow never imports accounts or changes client defaults.
+The source and packaged configurations have no routes. Transfer the canonical
+domain separately with explicit approval. Both packages start fully paused.
 
 | Environment setting | Purpose |
 | --- | --- |
 | Variable `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account for that target. |
 | Secret `CLOUDFLARE_API_TOKEN` | Token scoped for the target Worker, custom domain and configured bindings. Staging maintenance also uses remote service bindings. |
-| Secret `EDAYA_WORKER_SECRETS` | Optional private JSON for initial provisioning or rotation. Use target-specific values with the exact keys validated by [the Rust CLI](../tooling/xtask/src/seed.rs). |
+| Secret `EDAYA_WORKER_SECRETS` | Initial production [credential envelope](cutover.md#private-inputs) only. |
+| Secrets `EDAYA_RELEASE_APPROVAL` and `EDAYA_RELEASE_INVENTORY` | Phase approval and reviewed inventory bound to the release manifest. |
 | Secret `EDAYA_STAGING_DEMO` | Staging only. The [demo account mapping](staging.md#staging-demo-schools) for maintenance. |
 
-For an existing Worker, leave `EDAYA_WORKER_SECRETS` unset to retain its
-Cloudflare secrets. The release checks required names before upload. On
-`edaya-staging-rs` only, if the sole missing key is `EDAYA_SIGNING_KEY`, CI
-generates a new private key on the runner and supplies just that key to
-Wrangler with the release. Subsequent deployments reuse the key in Cloudflare.
-Do not upload a legacy provisioning file over this configuration. For a new
-Worker, supply the private JSON in that environment. Wrangler provisions the
-secrets with the code. Remove the provisioning input after the first successful
-release unless it is deliberately managed in GitHub. Preserve signing and
-encryption keys across releases. The new `EDAYA_SIGNING_KEY` must decode to a
-P-256 PKCS#8 private key. Never reuse the staging file in production.
+For an existing Worker leave `EDAYA_WORKER_SECRETS` unset. CI validates
+bound names before upload. Missing keys require investigation and recovery
+of the originals. Remove first-provisioning inputs after the initial upload.
 
 ## Qualification and recovery
 
@@ -130,19 +122,12 @@ job restores that artifact, reopens populated SQLite schemas, verifies Wrangler
 can upload identical bytes, and records the Durable Object class migrations.
 Wrangler applies class migrations during deployment. SQLite schema changes
 apply on object initialization. The deployment job verifies the migration
-receipt and uploads the qualified modules without recompiling. It then checks
-the live API reference, authentication methods, public keys and browser origin.
-It also checks that an unauthenticated request to `/core/authorization/profiles`
-returns 503 during the API pause and 401 after reopening.
-
-The first production package has `PAUSE_API`, `PAUSE_SCHEDULER` and
-`PAUSE_JOBS` set to `true`. Only CORS preflight and the three public discovery
-GETs (`/reference`, `/auth/edaya/methods`, `/.well-known/jwks.json`) remain
-available. Production smoke tests exercise the packaged state and then open
-the same modules locally. After the [cutover checks](durable-objects/README.md#7-clean-cutover-runbook),
-qualify and release a configuration with `PAUSE_API=false` first. Verify access
-before releasing the configuration with the scheduler and jobs resumed.
-Staging starts open for the rehearsal.
+receipt and uploads the qualified modules without recompiling. A paused upload records
+`uploaded-awaiting-canonical-verification`. Complete the approved route transfer
+and [post-transfer checks](cutover.md#switch-and-recover) before reopening.
+The API and active phases probe discovery, browser access, JWKS and
+unauthenticated admission (401) on the canonical host. Qualification binds
+the selected phase and exact configuration to the manifest.
 
 For an incomplete attempt, rerun **all jobs** so all evidence belongs to the
 same attempt. A failed live check can follow a successful upload. Inspect the
