@@ -60,6 +60,7 @@ pub trait Notifications:
 pub trait Queue: Notifications {
     fn next_delivery(&self) -> Result<Option<Candidate>>;
     fn dispatch_scope(&self, id: &str, version: u32, at: Instant) -> Result<Option<Scope>>;
+    fn persist_receipt(&self, item: &Delivery) -> Result<()>;
     fn persist_attempt(&self, item: &Delivery, next: Option<Instant>) -> Result<()>;
     fn devices(&self, account: &Account) -> Result<Vec<Device>>;
 }

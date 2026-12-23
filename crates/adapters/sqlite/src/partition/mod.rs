@@ -7,6 +7,7 @@ use serde_json::Value;
 mod quota;
 mod selector;
 pub(crate) mod uploads;
+pub mod whatsapp;
 pub use selector::Selector;
 mod reference;
 pub use reference::{ROWS, WATCH};

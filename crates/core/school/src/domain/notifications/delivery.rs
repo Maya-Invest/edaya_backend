@@ -2,7 +2,8 @@
 use crate::domain::{Instant, Profile};
 pub use edaya_kernel::delivery::{
     Attempt, Channel, ChannelKind, Confirmation, Delivery, Filter, Inspection, Job, Lookup,
-    Message, Outcome, Page, Receipt, Row, Snapshot, Status, Summary, Trail, mask_contact,
+    Message, Outcome, Page, Receipt, Row, Snapshot, Status, Summary, Trail, advances_receipt,
+    mask_contact,
 };
 use serde::{Deserialize, Serialize};
 

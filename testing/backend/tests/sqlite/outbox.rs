@@ -492,3 +492,90 @@ fn delivery_preview_requires_authorization_and_keeps_provider_diagnostics_privat
     );
     Ok(())
 }
+
+#[edaya_foundation::scenario]
+fn whatsapp_receipts_update_only_the_matching_transport_attempt() -> Result<()> {
+    use edaya_school::services::notifications::dispatch::whatsapp_receipt;
+    for interrupted in [true, false] {
+        let db = queued();
+        db.execute_batch("UPDATE notification_settings SET doc=json_set(doc,'$.attendanceRecorded.enable_sms',json('true'))").unwrap();
+        let school = SchoolId::new("eden")?;
+        let repo = Store::open(FixtureSql(&db), &school)?;
+        let mut contact = contacts();
+        contact.primary.phone = Some("+15555550123".into());
+        contact.preferences = Some(messaging::Settings {
+            email_enabled: false,
+            phone_enabled: true,
+            phone_method: messaging::Method::Whatsapp,
+            ..Default::default()
+        });
+        contact
+            .policy
+            .allowed_channels
+            .push(platform::Channel::Whatsapp);
+        let sent = reserve(&repo, repo.next_delivery()?.unwrap(), contact, at())?.unwrap();
+        assert_eq!(sent.method, "whatsapp");
+        let attempt = &sent.attempt_id;
+        let apply = |attempt, provider: &str, status: &str, offset| {
+            whatsapp_receipt(
+                &repo,
+                &school,
+                &sent.delivery_id,
+                attempt,
+                delivery::Receipt {
+                    status: status.into(),
+                    provider_message_id: provider.into(),
+                    destination: None,
+                    occurred_at: at() + chrono::Duration::seconds(offset),
+                },
+            )
+        };
+        assert!(apply(attempt, "wamid.1", "sent", 1).is_err());
+        if interrupted {
+            // The Graph response committed in the provider index but FINISH
+            // never reached the delivery owner before the lease expired.
+            let later = at() + chrono::Duration::seconds(62);
+            assert!(reserve(&repo, repo.next_delivery()?.unwrap(), contacts(), later)?.is_none());
+            assert_eq!(
+                repo.delivery(&sent.delivery_id)?.unwrap().outcomes()[0].confirmation,
+                delivery::Confirmation::Uncertain
+            );
+        } else {
+            assert!(finish(
+                &repo,
+                &sent,
+                Acknowledgment::Accepted {
+                    provider_message_id: "wamid.1".into()
+                },
+                at()
+            )?);
+        }
+        assert!(!apply("foreign", "wamid.1", "read", 1)?);
+        if !interrupted {
+            assert!(!apply(attempt, "foreign", "read", 1)?);
+        }
+        assert!(apply(attempt, "wamid.1", "failed", 2)?);
+        let load = || repo.delivery(&sent.delivery_id).unwrap().unwrap();
+        assert_eq!(
+            load().outcomes()[0].confirmation,
+            delivery::Confirmation::Failed
+        );
+        assert!(apply(attempt, "wamid.1", "delivered", 3)?);
+        assert!(!apply(attempt, "wamid.1", "delivered", 3)?);
+        assert!(!apply(attempt, "wamid.1", "read", 1)?);
+        assert!(!apply(attempt, "wamid.1", "failed", 4)?);
+        assert!(apply(attempt, "wamid.1", "read", 4)?);
+        let record = load();
+        assert_eq!(
+            record.outcomes()[0].confirmation,
+            delivery::Confirmation::Read
+        );
+        assert_eq!(record.message.summary.status, delivery::Status::Sent);
+        assert_eq!(
+            record.trail.unwrap().channels[0].attempts[0].receipts.len(),
+            3
+        );
+        assert!(repo.next_delivery()?.is_none());
+    }
+    Ok(())
+}

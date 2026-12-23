@@ -46,6 +46,7 @@ mod school;
 mod support;
 mod terms;
 mod timetable;
+mod whatsapp;
 
 use edaya_sqlite_do::Driver;
 pub use identity::Account;
@@ -152,6 +153,8 @@ pub async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         // Only the three public discovery GETs used by release verification
         // may pass during cutover. Never admit a login or business request.
         reply(Err(Error::Storage))?.with_status(503)
+    } else if req.path() == "/auth/edaya/whatsapp/webhook" {
+        whatsapp::http(&env, req).await?
     } else if req.path().starts_with("/auth/edaya/")
         || req.path() == "/.well-known/jwks.json"
         || req.path().starts_with("/public/invitation-claims/")

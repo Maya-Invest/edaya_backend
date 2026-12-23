@@ -940,3 +940,117 @@ fn revocation_drains_overlapping_thread_actions_and_expires_abandoned_permits() 
     assert!(inbox.threads_pending(watermark, a.until - 1).unwrap());
     assert!(!inbox.threads_pending(watermark, a.until).unwrap());
 }
+
+#[test]
+fn whatsapp_provider_history_survives_quota_cleanup_and_ignores_foreign_receipts() {
+    use edaya_sqlite::partition::whatsapp::{Attempt, Command::*, Scope, Source, Update};
+    let key = Key::DeliveryLimiter("whatsapp".into(), "primary".into());
+    let db = db(&key);
+    let driver = Native(&db);
+    let repo = Partition::open(&driver, &key).unwrap();
+    let scope = Scope {
+        account: "a".into(),
+        number: "b".into(),
+    };
+    let send = Attempt {
+        reference: "ref".into(),
+        recipient: "digest".into(),
+        scope: scope.clone(),
+        source: Source::Invitation("id".into()),
+    };
+    let receipt = |message: &str, recipient: &str, status: &str, timestamp| Update::Status {
+        id: message.into(),
+        recipient: recipient.into(),
+        reference: Some("ref".into()),
+        status: status.into(),
+        timestamp,
+    };
+    let apply = |item| Apply {
+        scope: scope.clone(),
+        updates: vec![item],
+    };
+    let read = Inspect("ref".into());
+    let day = 86_400;
+    repo.whatsapp(Prepare(send), 0).unwrap();
+    let delivered = receipt("mid", "digest", "delivered", day);
+    assert_eq!(
+        repo.whatsapp(apply(delivered.clone()), 1).unwrap()["retry"],
+        true
+    );
+    let pending = Update::Status {
+        id: "mid".into(),
+        recipient: "digest".into(),
+        reference: None,
+        status: "delivered".into(),
+        timestamp: 1,
+    };
+    let review = Update::Review {
+        name: "announce".into(),
+        language: "fr".into(),
+        status: "approved".into(),
+        timestamp: 1,
+    };
+    let batch = Apply {
+        scope: scope.clone(),
+        updates: vec![pending, review],
+    };
+    assert_eq!(repo.whatsapp(batch, 1).unwrap()["retry"], true);
+    assert_eq!(
+        repo.whatsapp(Reviews("a".into()), 1).unwrap()[0]["status"],
+        "approved"
+    );
+    repo.whatsapp(
+        Accept {
+            reference: "ref".into(),
+            id: "mid".into(),
+        },
+        1,
+    )
+    .unwrap();
+    repo.slot("a", day * 2 * 1000, 10).unwrap();
+    for unmatched in [
+        receipt("foreign", "digest", "read", day),
+        receipt("mid", "another", "read", day),
+    ] {
+        repo.whatsapp(apply(unmatched), day).unwrap();
+    }
+    assert_eq!(
+        repo.whatsapp(read.clone(), day).unwrap()["status"],
+        "accepted"
+    );
+    for update in [
+        delivered.clone(),
+        delivered,
+        receipt("mid", "digest", "read", day - 1),
+        receipt("mid", "digest", "failed", day + 1),
+    ] {
+        repo.whatsapp(apply(update), day + 1).unwrap();
+    }
+    assert_eq!(
+        repo.whatsapp(read.clone(), day + 1).unwrap()["status"],
+        "delivered"
+    );
+    repo.whatsapp(
+        Accept {
+            reference: "ref".into(),
+            id: "mid".into(),
+        },
+        day + 1,
+    )
+    .unwrap();
+    assert!(
+        repo.whatsapp(
+            Accept {
+                reference: "ref".into(),
+                id: "wrong".into()
+            },
+            day + 1
+        )
+        .is_err()
+    );
+    assert_eq!(
+        repo.whatsapp(read.clone(), day + 1).unwrap()["status"],
+        "delivered"
+    );
+    assert!(repo.whatsapp(read, day * 31).unwrap().is_null());
+}

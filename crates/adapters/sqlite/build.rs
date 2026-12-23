@@ -345,6 +345,7 @@ fn main() {
             schema.push_str(UPLOADS);
         }
         if owner == "DeliveryLimiter" {
+            schema.push_str(include_str!("src/partition/whatsapp.sql"));
             schema.push_str("CREATE TABLE IF NOT EXISTS quota_attempts(attempt TEXT PRIMARY KEY,starts INTEGER NOT NULL);CREATE INDEX IF NOT EXISTS quota_time ON quota_attempts(starts);");
         }
         if owner == "Platform" {

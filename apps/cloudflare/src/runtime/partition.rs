@@ -32,6 +32,8 @@ pub(super) enum Command {
     Preferences(Value),
     WakeBilling,
     Quota(String),
+    Whatsapp(edaya_sqlite::partition::whatsapp::Command),
+    WhatsappReceipt(edaya_sqlite::partition::whatsapp::Confirmation),
     Prime(onboarding::YearManifest),
     Manifest,
     Resolve(annual::Selector),
@@ -249,7 +251,10 @@ pub(super) async fn fetch(
     #[cfg(feature = "local-fixtures")]
     let schools = env.var("EDAYA_FIXTURES").ok().map(|v| v.to_string());
     let settings = env.clone();
-    let emit = matches!(&input.request, Command::Publish { .. });
+    let emit = matches!(
+        &input.request,
+        Command::Publish { .. } | Command::WhatsappReceipt(_)
+    );
     if matches!(&input.request,Command::Receive(e) if e.stream==DECISIONS) {
         wake_before(state, 1000).await?;
     }
@@ -259,6 +264,28 @@ pub(super) async fn fetch(
     let result = edaya_sqlite_do::transaction(state, move |db| {
         let repo = Partition::open(&db, &input.target)?;
         match input.request {
+            Command::WhatsappReceipt(receipt) => {
+                if input.target != Key::SchoolNotifications(receipt.school.as_str().to_owned()) {
+                    return Err(Error::Forbidden);
+                }
+                repo.start_changes()?;
+                let changed = edaya_school::services::notifications::dispatch::whatsapp_receipt(
+                    &Store::open(&db, &receipt.school)?,
+                    &receipt.school,
+                    &receipt.delivery,
+                    &receipt.attempt,
+                    domain::notifications::delivery::Receipt {
+                        status: receipt.status,
+                        destination: None,
+                        provider_message_id: receipt.id,
+                        occurred_at: Instant::from_timestamp(receipt.timestamp, 0)
+                            .ok_or(Error::Storage)?,
+                    },
+                )?;
+                repo.publish_changes(now().timestamp_millis())?;
+                Ok(json!(changed))
+            }
+            Command::Whatsapp(command) => repo.whatsapp(command, now().timestamp()),
             Command::Quota(attempt) => {
                 let Key::DeliveryLimiter(method, scope) = &input.target else {
                     return Err(Error::Forbidden);
