@@ -203,6 +203,23 @@ pub struct Outcome {
     pub skip_reason: Option<String>,
 }
 
+/// The same provider second can contain multiple transitions. Never replace a
+/// later observation with an older one or regress a confirmed outcome.
+pub fn advances_receipt(status: &str, timestamp: i64, previous: Option<(&str, i64)>) -> bool {
+    let (prior, at) = previous.unwrap_or(("", 0));
+    timestamp >= at && receipt_rank(status) > receipt_rank(prior)
+}
+
+fn receipt_rank(status: &str) -> u8 {
+    match status {
+        "read" => 4,
+        "delivered" => 3,
+        "failed" => 2,
+        "sent" => 1,
+        _ => 0,
+    }
+}
+
 impl Channel {
     fn public_channel(&self) -> ChannelKind {
         if self.channel == "email" {
@@ -230,13 +247,7 @@ impl Channel {
                     .into_iter()
                     .flat_map(|a| a.receipts.iter().map(|r| &r.status)),
             )
-            .map(|s| match s.as_str() {
-                "read" => 4,
-                "delivered" => 3,
-                "failed" => 2,
-                "sent" => 1,
-                _ => 0,
-            })
+            .map(|s| receipt_rank(s))
             .max()
             .unwrap_or(0)
     }

@@ -357,3 +357,77 @@ pub fn finish_attempt(
     repo.persist_attempt(&item, retry)?;
     Ok(true)
 }
+
+/// Update only the provider trail. A transport read is not an inbox read,
+/// and a failed receipt must never reopen a dispatch lease.
+pub fn whatsapp_receipt(
+    repo: &impl Queue,
+    school: &SchoolId,
+    delivery_id: &str,
+    attempt_id: &str,
+    mut receipt: Receipt,
+) -> Result<bool> {
+    let Some(mut item) = repo.delivery(delivery_id)? else {
+        return Ok(false);
+    };
+    if &item.message.summary.school_id != school {
+        return Ok(false);
+    }
+    let Some(trail) = &mut item.trail else {
+        return Ok(false);
+    };
+    let Some(channel) = trail.channels.iter_mut().find(|c| {
+        c.method.as_deref() == Some("whatsapp")
+            && c.current_attempt_id.as_deref() == Some(attempt_id)
+    }) else {
+        return Ok(false);
+    };
+    if channel.status == "sending" {
+        return Err(Error::Storage);
+    }
+    let Some(attempt) = channel.attempts.last() else {
+        return Ok(false);
+    };
+    if attempt.attempt_id != attempt_id
+        || !advances_receipt(
+            &receipt.status,
+            receipt.occurred_at.timestamp(),
+            attempt
+                .receipts
+                .last()
+                .map(|r| (r.status.as_str(), r.occurred_at.timestamp())),
+        )
+    {
+        return Ok(false);
+    }
+    // A lease expiry can retire an attempt after the provider owner has
+    // already committed acceptance. Only the matched ledger can confirm it.
+    let reconcile = channel.status == "uncertain"
+        && attempt.status == "uncertain"
+        && attempt.provider_message_id.is_none();
+    let at = attempt.updated_at.max(receipt.occurred_at);
+    if reconcile {
+        record(
+            channel,
+            Acknowledgment::Accepted {
+                provider_message_id: receipt.provider_message_id.clone(),
+            },
+            at,
+        )?;
+    } else if attempt.status != "sent"
+        || attempt.provider_message_id.as_ref() != Some(&receipt.provider_message_id)
+    {
+        return Ok(false);
+    }
+    let attempt = channel.attempts.last_mut().ok_or(Error::Storage)?;
+    receipt.destination = attempt.destination.clone();
+    channel.transport_status = Some(receipt.status.clone());
+    attempt.transport_status = channel.transport_status.clone();
+    attempt.updated_at = at;
+    attempt.receipts.push(receipt);
+    if reconcile {
+        conclude(&mut item, at)?;
+    }
+    repo.persist_receipt(&item)?;
+    Ok(true)
+}
