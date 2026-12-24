@@ -16,7 +16,6 @@ members = [
     "crates/adapters/sqlite-native",
     "crates/adapters/sqlite-do",
     "apps/cloudflare",
-    "tooling/staging-accounts",
     "tooling/xtask",
     "testing/backend",
 ]
@@ -36,7 +35,6 @@ default-members = [
     "crates/adapters/formats",
     "crates/adapters/sqlite",
     "crates/adapters/sqlite-native",
-    "tooling/staging-accounts",
     "tooling/xtask",
     "testing/backend",
 ]

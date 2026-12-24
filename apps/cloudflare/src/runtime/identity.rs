@@ -3,12 +3,13 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use edaya_identity::{
     domain::{Fault, REAUTH, STORAGE},
     ports::Store as IdentityPort,
-    services::{Call, Config, Output, Service, snapshot},
+    services::{Call, Config, Output, Service},
 };
 use edaya_school::ports::onboarding::Vault;
 use edaya_sqlite::identity::IdentityStore;
 mod coordinator;
 mod social;
+mod upgrades;
 pub(super) use coordinator::reserve_contact;
 pub(super) mod owner;
 use serde_json::json;
@@ -19,6 +20,11 @@ fn unavailable() -> worker::Error {
 fn enabled(env: &Env, k: &str) -> bool {
     env.var(k).is_ok_and(|s| s.to_string() == "true")
 }
+fn phone_auth_available(env: &Env) -> bool {
+    env.var("PHONE_AUTH_MODE")
+        .is_ok_and(|s| s.to_string() == "whatsapp_first")
+        && providers::whatsapp_available(env)
+}
 fn config(env: &Env) -> Result<Config> {
     Ok(Config {
         crypto: &edaya_crypto::Ring,
@@ -26,9 +32,7 @@ fn config(env: &Env) -> Result<Config> {
         keys: serde_json::from_str(&env.secret("ACCOUNT_SECURITY_KEYS")?.to_string())?,
         version: env.var("ACCOUNT_SECURITY_KEY_VERSION")?.to_string(),
         origin: env.var("EDAYA_PUBLIC_ORIGIN")?.to_string(),
-        whatsapp: env
-            .var("PHONE_AUTH_MODE")
-            .is_ok_and(|s| s.to_string() == "whatsapp_first"),
+        whatsapp: phone_auth_available(env),
         privileged_totp: enabled(env, "REQUIRE_PRIVILEGED_TOTP"),
         admin_emails: var(env, "PLATFORM_BOOTSTRAP_EMAILS")
             .unwrap_or_default()
@@ -367,13 +371,8 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
             return Err(MISSING);
         }
         let options = flow::SignInMethods {
-            whatsapp: env
-                .var("PHONE_AUTH_MODE")
-                .is_ok_and(|s| s.to_string() == "whatsapp_first"),
+            whatsapp: phone_auth_available(env),
             registration: enabled(env, "ALLOW_PUBLIC_ACCOUNT_REGISTRATION"),
-            #[cfg(feature = "local-fixtures")]
-            sms: env.service("TEST_TRANSPORT").is_ok(),
-            #[cfg(not(feature = "local-fixtures"))]
             sms: false,
         };
         return flow::methods(options, async || {
@@ -496,6 +495,7 @@ pub(super) async fn http(
         return social::callback(env, req).await;
     }
     let native = header(&req, "X-EDaya-Client").as_deref() == Some("native");
+    let upgrade = native.then(|| upgrades::minimum(env, &req)).flatten();
     let api = env.var("EDAYA_PUBLIC_ORIGIN")?.to_string();
     let secure = api.starts_with("https://");
     let name = cookie_name(secure, trusted_origin.filter(|&origin| origin != api));
@@ -534,6 +534,12 @@ pub(super) async fn http(
                 .with_status(edaya_http::identity_status(status))
         }
     };
+    if res.status_code() == 200
+        && let Some(minimum) = upgrade
+    {
+        res.headers_mut()
+            .set("X-Edaya-Upgrade-Minimum", &minimum.to_string())?;
+    }
     res.headers_mut().set("Cache-Control", "no-store")?;
     Ok(res)
 }

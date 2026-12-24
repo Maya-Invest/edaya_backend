@@ -5,9 +5,18 @@ The Worker dispatches these routes directly under `/auth/edaya/social`. No new
 Durable Object namespace is needed. Missing configuration returns an empty
 provider list. Existing OTP login stays available.
 
+## Staging cutover
+
+Keep Google and Apple off. The staging inventory must mark both conditional
+secrets disabled and the Worker must have neither binding. After admission
+opens, check that `GET /auth/edaya/social/providers?application=guardian`
+returns an empty provider list. Use controlled accounts for fresh email and
+WhatsApp OTP sign-in and verify SMS remains unavailable. Qualify any future
+change separately before changing the staging release check.
+
 ## Per-environment configuration
 
-Set the Worker variable `EDAYA_SOCIAL_CLIENTS` to a JSON **string** with this shape.
+Set the Worker **secret** `EDAYA_SOCIAL_CLIENTS` to a JSON **string** with this shape.
 Use separate staging and production clients. Enable one provider at a time after
 testing the registered credentials. An application key controls discovery and
 client configuration. Existing permissions and MFA govern access.
@@ -48,6 +57,28 @@ client configuration. Existing permissions and MFA govern access.
   credentials. Apple unlink revokes the refresh token first. If Apple is
   unavailable the operation fails and can be retried.
 
+## Before a cutover upload
+
+Inspect each existing Worker's bindings and provider discovery with the
+identity owner. If `EDAYA_SOCIAL_CLIENTS` is a plain variable, preserve its
+exact reviewed JSON privately and migrate it to a secret of the same name
+under separate change approval **before the first paused upload**. Confirm
+the secret listing and compare discovery, app IDs, origins and callback
+registrations with the prior configuration. Stop on any discrepancy. A
+release replaces plain variables. Never use `--keep-vars` to retain old
+issuer, origin or admission settings.
+
+In the [release inventory](cutover.md#reconcile-a-real-inventory) set
+`credentials.EDAYA_SOCIAL_CLIENTS` to the environment name when required.
+Set `credentials.EDAYA_APPLE_CLIENT_SECRETS` likewise when using Apple.
+Record `"disabled"` for each deliberately absent binding only after checking
+that no enabled provider needs it. Preserve credentials needed for unlink
+or revocation. Existing uploads compare both choices with Wrangler's secret
+list. For fresh production include each required JSON string inside the
+private `EDAYA_WORKER_SECRETS.secrets` map. Keep values out of inventories,
+public Worker configuration, logs and artifacts. Verify provider discovery
+and sign-in again during the API-only phase.
+
 ## Flow
 
 Use start, then verify with a Google ID token or Apple authorization code and
@@ -79,27 +110,11 @@ and unlink/relink. Check that invitation conflicts grant no school access.
 Monitor error codes without recording tokens or contact values. Roll back by
 disabling the provider in the environment configuration, preserving links.
 
-For source migration reviews, run [the aggregate audit](../tooling/staging-accounts/audit-social-links.sql)
-on a read-only staging connection before exporting. It reports preserved
-rows and conflicting ownership per provider group. The import intentionally
-activates zero legacy links because the export has no trusted issuer field.
+## Guardian staging build
 
-## Isolated Guardian staging build
-
-The standard mobile release targets the existing API. For the Rust social
-sign-in pilot, run these commands in `edaya_mobile/apps/guardian`. The
-dedicated build ignores saved API overrides and invitation backend switches.
-Use Rust staging invitations with this build.
-
-```sh
-flutter test --dart-define-from-file=tool/social-staging.json test/social_staging_test.dart
-flutter build apk --debug --dart-define-from-file=tool/social-staging.json
-flutter build ios --simulator --debug --dart-define-from-file=tool/social-staging.json
-flutter build web -t tool/main_web.dart --dart-define-from-file=tool/social-staging.json
-```
-
-Set the Worker public origin to `https://staging.api-rs.edayaplus.com`.
-Register `https://staging.api-rs.edayaplus.com/auth/edaya/social/callback/apple`
+Use the staging Guardian client in `edaya_frontend/apps/guardian`. Verify
+canonical API discovery, invitation landing and a fresh session. Register
+`https://staging.api.edayaplus.com/auth/edaya/social/callback/apple`
 for Apple and use the Guardian web origin for Google and Worker browser
 discovery. Use a signed device build with the Apple entitlement and Google
 URL scheme for the final native check. Keep each provider disabled until
@@ -122,7 +137,7 @@ The saved selection is retried by ID, including when the invitation has
 left the pending list. The school verifies the original accepting account.
 Cancelling a pending provider link leaves successful school acceptance intact.
 
-In `edaya_mobile/packages/edaya_shared`, run
+In `edaya_frontend/packages/edaya_shared`, run
 `flutter test test/social_methods_test.dart` for cancellation, retry, OTP
 correction, school confirmation and profile recovery. The social transaction
 lasts 15 minutes. OTP, verified contact and MFA proofs expire after five

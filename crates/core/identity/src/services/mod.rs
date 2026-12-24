@@ -1,7 +1,6 @@
 //! A command runs in one transaction. The host commits failed proof counters
 //! before submitting any outbound delivery.
 use crate::{domain::*, ports::Store};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 mod claims;
@@ -9,7 +8,6 @@ pub mod crypto;
 mod login;
 mod private;
 mod second_factor;
-pub mod snapshot;
 mod social;
 mod types;
 
@@ -96,6 +94,11 @@ impl<S: Store> Service<'_, S> {
             return Err(REAUTH);
         }
         let s = self.store.get("session", &sha(credential))?.ok_or(REAUTH)?;
+        // Pre-cutover sessions have no issuer. Only a fresh sign-in can bind
+        // this account to the canonical API, including native renewals.
+        if s["issuer"] != self.config.origin {
+            return Err(REAUTH);
+        }
         let a = self.active(text(&s["accountId"])?).map_err(|_| REAUTH)?;
         session::validate(&s, &a, self.now, recent)?;
         Ok((a, s))
@@ -128,7 +131,7 @@ impl<S: Store> Service<'_, S> {
         let digest = sha(&credential);
         let sid = token(self.config.crypto)?;
         let expiry = self.now + 7 * 86400000;
-        let s = json!({"accountId":id,"id":sid,"version":a["securityVersion"],"method":p["method"],"primaryAt":p["primaryAt"],"secondAt":second.then_some(self.now),"teacherScope":p["teacherScope"],"expiresAt":expiry});
+        let s = json!({"issuer":self.config.origin,"accountId":id,"id":sid,"version":a["securityVersion"],"method":p["method"],"primaryAt":p["primaryAt"],"secondAt":second.then_some(self.now),"teacherScope":p["teacherScope"],"expiresAt":expiry});
         if p["terms"].is_object() {
             self.save(
                 "terms",
@@ -230,9 +233,9 @@ impl<S: Store> Service<'_, S> {
 }
 
 /// The outer result is the transaction decision. An invalid proof still
-/// commits attempt counters. A failed snapshot import must be atomic.
-pub fn transaction_outcome<T>(result: Result<T>, importing: bool) -> Result<Result<T>> {
-    if matches!(result, Err(STORAGE)) || (importing && result.is_err()) {
+/// commits attempt counters. Storage errors roll back the transaction.
+pub fn transaction_outcome<T>(result: Result<T>) -> Result<Result<T>> {
+    if matches!(result, Err(STORAGE)) {
         return Err(STORAGE);
     }
     Ok(result)

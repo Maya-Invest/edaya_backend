@@ -293,6 +293,19 @@ fn clean_platform_bootstrap_is_explicit_once_and_preserves_revocation() {
         r#"{"email":"other@example.test","subjectId":"second"}"#,
     ))
     .unwrap();
+    // Verified sign-ins use the second private initialization path.
+    for (subject, email) in [
+        ("root", "admin@example.test"),
+        ("third", "third@example.test"),
+    ] {
+        edaya_sqlite::platform::bootstrap_verified(
+            &FixtureSql(&db),
+            &json!({"email":email,"subjectId":subject}).to_string(),
+            time,
+        )
+        .unwrap();
+        assert_eq!(settings(subject), Err(Error::Unauthorized));
+    }
     assert_eq!(settings("root"), Err(Error::Unauthorized));
     assert_eq!(settings("second"), Err(Error::Unauthorized));
     assert_eq!(

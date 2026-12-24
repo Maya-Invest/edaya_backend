@@ -1,4 +1,4 @@
-// Run after 'cargo xtask build fixtures'. No scheduler ticks or external providers.
+// Run after 'cargo xtask build fixtures'. Only local scheduler ticks and a synthetic transport.
 import { fixtureClass } from './fixture-classes.mjs'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
@@ -19,7 +19,7 @@ platform.operators[0].permissions.push(
 platform.schools[0].policy.notifications = null
 platform.schools[0].policy.automaticInvitations = true
 const bindings = {
-  ...cfg.vars,
+  ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false',
   EDAYA_PUBLIC_ORIGIN: 'http://127.0.0.1:9999',
   EDAYA_INVITATION_SECRET: randomBytes(32).toString('hex'),
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', {namedCurve:'P-256'}).privateKey.export({format:'der',type:'pkcs8'}).toString('base64url'),
@@ -42,8 +42,9 @@ const transport = async (request) => {
   assert.ok(['/invite', '/deliver'].includes(path))
   const item = await request.json()
   if (path === '/invite') {
-    const link = new URL(item.invitePath, 'https://app.example.test')
-    assert.equal(link.search, '?b=1')
+    const link = new URL(item.invitePath, bindings.WEBAPP_ORIGIN)
+    assert.equal(link.origin, 'https://staging.app.edayaplus.com')
+    assert.equal(link.search, '')
     if (item.actorKind) {
       assert.equal(link.pathname, '/invite/' + item.actorKind + '/' + item.token)
       assert.equal(link.hash, '')
@@ -294,6 +295,31 @@ try {
   console.log(
     'Malformed message reached the dead-letter queue without blocking valid messages',
   )
+  // Commit to the durable outbox before restarting the Worker. Each flag
+  // must stop cron from publishing the pending invitation independently.
+  const pending = { ...issue, email: 'recover@example.test', requestId: randomUUID() }
+  const restart = async (jobs, scheduler) => {
+    bindings.PAUSE_JOBS = String(jobs)
+    bindings.PAUSE_SCHEDULER = String(scheduler)
+    await mf.setOptions(options())
+  }
+  const tick = async () => (await mf.getWorker(cfg.name)).scheduled({ cron: '*/5 * * * *' })
+  await restart(true, false)
+  await admin('/core/platform/creation-invitations/issue', pending)
+  await tick()
+  await delay(250)
+  assert.equal(sent.length, 5)
+  await restart(false, true)
+  await tick()
+  await delay(250)
+  assert.equal(sent.length, 5)
+  await restart(false, false)
+  await tick()
+  for (let i = 0; i < 100 && sent.length === 5; i++) await delay(50)
+  await tick()
+  await delay(500)
+  assert.deepEqual(sent.slice(5), [['/invite', pending.email]])
+  console.log('Independent job and scheduler pauses recovered one delivery')
   // Precondition the invitation through the existing private command. Drive
   // the complete cross-owner workflow through its public endpoint twice.
   const accepted = await admin('/core/platform/creation-invitations/issue', {

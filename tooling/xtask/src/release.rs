@@ -59,12 +59,24 @@ fn topology(cfg: &V, staging: bool) -> Result<()> {
 
 pub fn config(target: &str) -> Result<V> {
     ensure!(matches!(target, "staging" | "production"), "Invalid target");
-    let mut cfg = load(format!("{APP}/wrangler.{target}.jsonc"))?;
+    let mut cfg = package_config(target, load(format!("{APP}/wrangler.{target}.jsonc"))?)?;
+    let phase = phase()?;
+    if phase != "paused" {
+        cfg["vars"]["PAUSE_API"] = json!("false");
+    }
+    if phase == "active" {
+        cfg["vars"]["PAUSE_JOBS"] = json!("false");
+        cfg["vars"]["PAUSE_SCHEDULER"] = json!("false");
+    }
+    Ok(cfg)
+}
+
+fn package_config(target: &str, mut cfg: V) -> Result<V> {
     let staging = target == "staging";
     let host = if staging {
-        "staging.api-rs.edayaplus.com"
+        "staging.api.edayaplus.com"
     } else {
-        "api-rs.edayaplus.com"
+        "api.edayaplus.com"
     };
     let (worker, bucket) = if staging {
         ("edaya-staging-rs", "edaya-staging")
@@ -78,7 +90,8 @@ pub fn config(target: &str) -> Result<V> {
     };
     ensure!(
         cfg["name"] == worker
-            && cfg["routes"] == json!([{"pattern":host,"custom_domain":true}])
+            && cfg.get("routes").is_none()
+            && cfg.get("route").is_none()
             && cfg["workers_dev"] == false
             && cfg["preview_urls"] == false,
         "Unexpected Worker route"
@@ -114,14 +127,25 @@ pub fn config(target: &str) -> Result<V> {
         "Unexpected notification queue or consumer policy"
     );
     topology(&cfg, staging)?;
+    // Keep the lines written by the Worker. Invocation logs would also store
+    // request URLs, and signed file links carry their token in the path.
+    ensure!(
+        !staging
+            || cfg["observability"]
+                == json!({
+                    "enabled":true,"redact_query_string":true,
+                    "logs":{"enabled":true,"invocation_logs":false}
+                }),
+        "Unexpected log storage"
+    );
     ensure!(
         cfg["triggers"] == json!({"crons":["*/5 * * * *"]}),
         "Unexpected schedule"
     );
     for flag in ["PAUSE_JOBS", "PAUSE_API", "PAUSE_SCHEDULER"] {
         ensure!(
-            matches!(cfg["vars"][flag].as_str(), Some("true" | "false")),
-            "Missing pause control {flag}"
+            cfg["vars"][flag] == "true",
+            "Initial cutover package must pause {flag}"
         );
     }
     ensure!(
@@ -131,10 +155,12 @@ pub fn config(target: &str) -> Result<V> {
         "Unexpected storage or provider binding"
     );
     let vars = &cfg["vars"];
-    for k in seed::KEYS
-        .into_iter()
-        .chain(["EDAYA_ACCOUNT_IMPORT", "EDAYA_JWKS"])
-    {
+    for k in seed::KEYS.into_iter().chain([
+        "EDAYA_PLATFORM_BOOTSTRAP",
+        "EDAYA_APPLE_CLIENT_SECRETS",
+        "EDAYA_SOCIAL_CLIENTS",
+        "EDAYA_JWKS",
+    ]) {
         ensure!(vars.get(k).is_none(), "Private value in public config")
     }
     for k in [
@@ -145,14 +171,67 @@ pub fn config(target: &str) -> Result<V> {
     ] {
         ensure!(vars[k] == format!("https://{host}"), "Incorrect {k}")
     }
+    let web = if staging {
+        "https://staging.app.edayaplus.com"
+    } else {
+        "https://app.edayaplus.com"
+    };
+    let origins = if staging {
+        "https://staging.app.edayaplus.com,https://staging.admin.edayaplus.com,https://staging.admin-dart.edayaplus.com,https://staging.staff.edayaplus.com,https://staging.guardian.edayaplus.com"
+    } else {
+        "https://app.edayaplus.com,https://admin.edayaplus.com,https://admin-dart.edayaplus.com"
+    };
+    let invitations: V = serde_json::from_str(strval(&vars["WHATSAPP_INVITATION_TEMPLATES"])?)?;
+    for language in ["fr", "en"] {
+        ensure!(
+            invitations[language]["buttonBaseUrl"] == format!("{web}/account_linking/"),
+            "Wrong invitation destination"
+        );
+    }
+    let methods: V = serde_json::from_str(strval(&vars["EDAYA_PHONE_METHODS"])?)?;
     ensure!(
-        vars["EDAYA_ORIGINS"].is_string()
+        vars["EDAYA_ORIGINS"] == origins
+            && vars["TRUSTED_ORIGINS"] == origins
+            && vars["WEBAPP_ORIGIN"] == web
+            && vars["PHONE_AUTH_MODE"] == "whatsapp_first"
+            && vars["DISABLED_MESSAGING_ADAPTERS"] == "sms"
+            && methods == json!({"business":["whatsapp"],"invitation":["whatsapp"]})
+            && vars["ALLOW_PUBLIC_ACCOUNT_REGISTRATION"] == "true"
+            && vars["ALLOW_PUBLIC_SCHOOL_REGISTRATION"] == "true"
+            && vars["ACCOUNT_INVITATIONS_ENABLED"] == "true"
+            && vars["ACCOUNT_SECURITY_KEY_VERSION"] == "v1"
+            && vars["SMS_TRANSPORT"] == "unimplemented"
+            && vars["EMAIL_TRANSPORT"] == "cloudflare"
+            && vars["EMAIL_FROM"] == "EDAYA <noreply@edayaplus.com>"
+            && vars["REQUIRE_EMAIL_VERIFICATION"] == "true"
             && vars["EDAYA_ORIGINS"] == vars["TRUSTED_ORIGINS"]
             && vars["R2_BUCKET_NAME"] == bucket
             && vars["AUTH_TERMS_MODE"] == "live"
             && vars["OTP_SMS_ENABLED"] == "false",
         "Worker policy mismatch"
     );
+    for key in ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_BUSINESS_ACCOUNT_ID"] {
+        let value = strval(&vars[key])?;
+        ensure!(
+            !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()),
+            "Missing {key}"
+        );
+    }
+    let other: V = serde_json::from_str(if staging {
+        include_str!("../../../apps/cloudflare/wrangler.production.jsonc")
+    } else {
+        include_str!("../../../apps/cloudflare/wrangler.staging.jsonc")
+    })?;
+    for key in [
+        "WHATSAPP_AUTH_TEMPLATES",
+        "WHATSAPP_BUSINESS_TEMPLATES",
+        "WHATSAPP_API_VERSION",
+    ] {
+        ensure!(
+            !strval(&vars[key])?.is_empty() && vars[key] == other["vars"][key],
+            "Inconsistent {key}"
+        );
+    }
     cfg.as_object_mut().unwrap().remove("build");
     cfg["main"] = json!("modules/index.js");
     cfg["find_additional_modules"] = json!(true);
@@ -173,6 +252,7 @@ fn modules(folder: &Path, target: &str) -> Result<[String; 2]> {
         "EDAYA_FIXTURES",
         "EDAYA_PLATFORM_FIXTURES",
         "TEST_TRANSPORT",
+        "EDAYA_TEST_OTP",
         "https://fixture.internal/",
         "edaya_backend/",
         "https://accounts.internal",
@@ -236,6 +316,7 @@ fn manifest(target: &str) -> Result<V> {
         "Worker configuration mismatch"
     );
     let mut m = identity(target)?;
+    m["phase"] = json!(phase()?);
     m["contract"] = json!(digest(CONTRACT)?);
     m["wrangler"] = load(format!("{TOOLS}/package.json"))?["devDependencies"]["wrangler"].take();
     m["files"] = files;
@@ -301,30 +382,39 @@ fn package(target: &str, cfg: &V, out: &Path) -> Result<()> {
     save(MANIFEST, &manifest(target)?)?;
     dry(target)
 }
-// Wrangler preserves secrets omitted from --secrets-file. Upgrade the
-// existing staging Worker in a single upload without reading or replacing
-// its other secrets. A subsequent release must keep the same signing key.
-fn staging_upgrade(target: &str, secrets: &V) -> Result<Option<V>> {
+// A missing signing key on an existing Worker is an incident. Do not rotate
+// or recreate any private input as a side effect of upgrading a package.
+fn existing_secrets(secrets: &V, social: &[&str]) -> Result<()> {
     let names = array(secrets)?;
-    let mut needs_key = false;
+    for name in seed::SOCIAL {
+        let present = names.iter().any(|s| s["name"] == name);
+        ensure!(
+            present == social.contains(&name),
+            "Unexpected secret state for {name}"
+        );
+    }
     for name in seed::KEYS {
-        if names.iter().any(|s| s["name"] == name) {
-            continue;
-        }
-        if target == "staging" && name == "EDAYA_SIGNING_KEY" {
-            needs_key = true;
-        } else {
-            bail!("Missing required secret {name}")
+        if name != "PLATFORM_BOOTSTRAP_EMAILS" {
+            ensure!(
+                names.iter().any(|s| s["name"] == name),
+                "Missing required secret {name}"
+            );
         }
     }
-    if needs_key {
-        return Ok(Some(json!({"EDAYA_SIGNING_KEY":seed::signing_key()?})));
-    }
-    Ok(None)
+    Ok(())
+}
+
+fn phase() -> Result<String> {
+    let phase = env::var("EDAYA_RELEASE_PHASE").unwrap_or_else(|_| "paused".to_owned());
+    ensure!(
+        matches!(phase.as_str(), "paused" | "api" | "active"),
+        "Unknown release phase"
+    );
+    Ok(phase)
 }
 
 pub fn deploy(target: &str) -> Result<()> {
-    verify(target)?;
+    let manifest = verify(target)?;
     ensure!(
         env::var("GITHUB_REF")?
             == if target == "production" {
@@ -334,26 +424,46 @@ pub fn deploy(target: &str) -> Result<()> {
             },
         "Wrong branch"
     );
+    let commit = output(&["git", "rev-parse", "HEAD"])?;
+    let phase = phase()?;
+    ensure!(
+        env::var("EDAYA_RELEASE_APPROVAL")? == format!("{target}:{phase}:{commit}"),
+        "Missing release approval for this target, phase and commit"
+    );
     seed::credentials()?;
     let cfg = config(target)?;
     let vars = &cfg["vars"];
     let mut cmd = command();
-    cmd.args([
-        "--message",
-        &format!("EDaya Rust {}", output(&["git", "rev-parse", "HEAD"])?),
-    ]);
+    cmd.args(["--message", &format!("EDaya Rust {commit} {phase}")]);
     let tmp = tempfile::tempdir()?;
+    let social = provision::deployment(
+        target,
+        &cfg,
+        &manifest,
+        env::var("EDAYA_WORKER_SECRETS").is_ok_and(|data| !data.is_empty()),
+        &commit,
+        &phase,
+    )?;
     let provision = if let Ok(data) = env::var("EDAYA_WORKER_SECRETS")
         && !data.is_empty()
     {
-        let private = serde_json::from_str(&data).context("Invalid provisioning input")?;
-        seed::validate(vars, &private)?;
+        let mut input: V = serde_json::from_str(&data).context("Invalid provisioning input")?;
+        ensure!(
+            target == "production"
+                && phase == "paused"
+                && input["environment"] == target
+                && input["worker"] == cfg["name"],
+            "Only initial, isolated production provisioning is supported"
+        );
+        let private = input["secrets"].take();
+        seed::validate_release(vars, &private, &social)?;
         Some(private)
     } else {
         let secrets: V = serde_json::from_str(&output(&[
             WRANGLER, "secret", "list", "--format", "json", "--config", CONFIG,
         ])?)?;
-        staging_upgrade(target, &secrets)?
+        existing_secrets(&secrets, &social)?;
+        None
     };
     if let Some(private) = provision {
         let p = tmp.path().join("secrets.json");
@@ -367,6 +477,12 @@ pub fn deploy(target: &str) -> Result<()> {
     }
     execute(&mut cmd)?;
     drop(tmp);
+    if phase == "paused" {
+        println!(
+            "Paused upload only. Verify the deployed version and route separately before opening."
+        );
+        return Ok(());
+    }
     let origin = strval(&vars["EDAYA_PUBLIC_ORIGIN"])?;
     let web = strval(&vars["WEBAPP_ORIGIN"])?;
     let a = agent();
@@ -392,14 +508,8 @@ pub fn deploy(target: &str) -> Result<()> {
                         })
                 })
         });
-        // The previous live version can answer all discovery requests too.
-        // Check admission before declaring a closed rollout (or reopening)
-        // successful. This unauthenticated read cannot modify business data.
-        let expected = if vars["PAUSE_API"] == "true" {
-            503
-        } else {
-            401
-        };
+        // The first paused upload cannot verify the still-legacy domain.
+        // An activated package must now admit unauthenticated requests.
         if ok
             && response(
                 a.get(&format!("{origin}/core/authorization/profiles"))
@@ -407,7 +517,7 @@ pub fn deploy(target: &str) -> Result<()> {
                     .call(),
             )
             .is_ok_and(|r| {
-                r.status() == expected && r.header("access-control-allow-origin") == Some(web)
+                r.status() == 401 && r.header("access-control-allow-origin") == Some(web)
             })
         {
             return Ok(());
@@ -423,18 +533,22 @@ pub fn deploy(target: &str) -> Result<()> {
 mod tests {
     use super::*;
     #[test]
-    fn staging_adds_only_a_missing_signing_key() -> Result<()> {
+    fn missing_keys_never_trigger_rotation() -> Result<()> {
         let all = seed::KEYS.map(|name| json!({"name":name}));
-        let legacy = json!(&all[..12]);
-        let key = staging_upgrade("staging", &legacy)?.context("Missing upgrade")?;
-        assert_eq!(key.as_object().unwrap().len(), 1);
-        assert!(key["EDAYA_SIGNING_KEY"].is_string());
-        assert!(staging_upgrade("production", &legacy).is_err());
-        assert!(staging_upgrade("staging", &json!(&all[1..])).is_err());
-        for target in ["staging", "production"] {
-            assert!(staging_upgrade(target, &json!(all))?.is_none());
-        }
+        existing_secrets(&json!(all), &[])?;
+        assert!(existing_secrets(&json!(&all[..all.len() - 1]), &[]).is_err());
         Ok(())
+    }
+    #[test]
+    fn existing_social_secrets_must_match_the_reviewed_inventory() -> Result<()> {
+        let mut listed = seed::KEYS.map(|name| json!({"name":name})).to_vec();
+        assert!(existing_secrets(&json!(listed), &seed::SOCIAL).is_err());
+        listed.push(json!({"name":"EDAYA_SOCIAL_CLIENTS","type":"secret_text"}));
+        assert!(existing_secrets(&json!(listed), &[]).is_err());
+        existing_secrets(&json!(listed), &seed::SOCIAL[..1])?;
+        assert!(existing_secrets(&json!(listed), &seed::SOCIAL).is_err());
+        listed.push(json!({"name":"EDAYA_APPLE_CLIENT_SECRETS","type":"secret_text"}));
+        existing_secrets(&json!(listed), &seed::SOCIAL)
     }
     #[test]
     fn isolates_seed_and_fixture_code() -> Result<()> {
@@ -506,6 +620,71 @@ mod tests {
 #[cfg(test)]
 mod topology_tests {
     use super::*;
+    #[test]
+    fn validation_packages_are_paused_and_cannot_claim_routes() -> Result<()> {
+        for (target, raw) in [
+            (
+                "staging",
+                include_str!("../../../apps/cloudflare/wrangler.staging.jsonc"),
+            ),
+            (
+                "production",
+                include_str!("../../../apps/cloudflare/wrangler.production.jsonc"),
+            ),
+        ] {
+            let source: V = serde_json::from_str(raw)?;
+            let cfg = package_config(target, source.clone())?;
+            assert!(cfg.get("routes").is_none() && cfg.get("route").is_none());
+            for forbidden in ["route", "routes", "hyperdrive"] {
+                let mut drift = source.clone();
+                drift[forbidden] = json!(["api.edayaplus.com"]);
+                assert!(package_config(target, drift).is_err());
+            }
+            for key in [
+                "PAUSE_API",
+                "PAUSE_SCHEDULER",
+                "PAUSE_JOBS",
+                "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
+                "WHATSAPP_APP_SECRET",
+                "TRUSTED_ORIGINS",
+                "WHATSAPP_PHONE_NUMBER_ID",
+                "WHATSAPP_BUSINESS_ACCOUNT_ID",
+                "ALLOW_PUBLIC_ACCOUNT_REGISTRATION",
+                "EDAYA_ORIGINS",
+                "EDAYA_AUDIENCE",
+                "EDAYA_SOCIAL_CLIENTS",
+                "EDAYA_ISSUER",
+                "WEBAPP_ORIGIN",
+                "EDAYA_PHONE_METHODS",
+                "EDAYA_PUBLIC_ORIGIN",
+            ] {
+                let mut drift = source.clone();
+                drift["vars"][key] = json!("false");
+                assert!(package_config(target, drift).is_err(), "{key}");
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn staging_stores_worker_logs_without_request_urls() -> Result<()> {
+        let source: V = serde_json::from_str(include_str!(
+            "../../../apps/cloudflare/wrangler.staging.jsonc"
+        ))?;
+        package_config("staging", source.clone())?;
+        for (path, value) in [
+            ("/observability", V::Null),
+            ("/observability/enabled", json!(false)),
+            ("/observability/redact_query_string", json!(false)),
+            ("/observability/logs/enabled", json!(false)),
+            ("/observability/logs/invocation_logs", json!(true)),
+        ] {
+            let mut drift = source.clone();
+            *drift.pointer_mut(path).context("Missing setting")? = value;
+            assert!(package_config("staging", drift).is_err(), "{path}");
+        }
+        Ok(())
+    }
     #[test]
     fn rejects_foreign_classes_and_unreviewed_migrations() {
         for config in [

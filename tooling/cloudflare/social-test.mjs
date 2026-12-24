@@ -40,7 +40,7 @@ const codes = new Map()
 let revoked = 0
 const privileged = []
 const bindings = {
-  ...cfg.vars, EDAYA_PUBLIC_ORIGIN: origin, EDAYA_ORIGINS: origin,
+  ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', EDAYA_PUBLIC_ORIGIN: origin, EDAYA_ORIGINS: origin,
   EDAYA_SOCIAL_CLIENTS: JSON.stringify({guardian:{origin,androidPackage:'org.example.guardian',
     apple:{enabled:true,clientId:'web',iosClientId:'ios'},google:{enabled:true,clientId:'google'}}}),
   EDAYA_APPLE_CLIENT_SECRETS: JSON.stringify({web:'secret',ios:'secret'}),
