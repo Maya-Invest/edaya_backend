@@ -5,7 +5,7 @@ never automatic triggers. Hold the current step if its evidence is incomplete.
 The incident lead and any release owner may stop the run. The service owner
 must approve each live switch, publication and recovery before it occurs.
 
-Review the [dependency inventory](api-inventory.md), [provisioning plan](cutover.md),
+Review the private dependency inventory, [provisioning plan](cutover.md),
 [client transition](mobile-upgrades.md) and [CI triggers](ci.md). Record SHA,
 tree, package hash, workflow run and attempt, domain owner, approved stage,
 operator and UTC timestamp for every action. Use synthetic or redacted evidence.

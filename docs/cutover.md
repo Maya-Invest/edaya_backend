@@ -1,7 +1,7 @@
 # Rust API provisioning and recovery
 
 **Hold live changes.** These offline checks exercise synthetic resources.
-The [dependency inventory](api-inventory.md) lists unverified consumers,
+The private dependency inventory lists unverified consumers,
 the offline Spark dependency and WhatsApp webhook ownership. Resolve every critical
 dependency before switching. Never import accounts, objects or pending work
 from a different store.
@@ -43,7 +43,7 @@ verify that a complete repeat creates nothing.
 
 ### Reconcile a real inventory
 
-1. Under the approved environment owner, refresh the [read-only checks](api-inventory.md#repeat-before-rehearsal-promotion-and-retirement).
+1. Under the approved environment owner, refresh the read-only checks in the private dependency inventory.
    Match account, environment, actual namespace IDs, class history, Worker
    version and every queue producer and consumer. Verify private bucket
    access, Browser Run, sender, approved languages and templates, FCM project,

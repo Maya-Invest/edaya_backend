@@ -1,6 +1,6 @@
 # Rust Worker CI and releases
 
-Review the [API dependency inventory](api-inventory.md) and [cutover gates](cutover.md) before preparing a release.
+Review the API dependency inventory in the private workspace and [cutover gates](cutover.md) before preparing a release.
 
 Each run checks out one immutable commit of this repository. No sibling checkout,
 PostgreSQL server, local credentials or live provider is needed for validation.
