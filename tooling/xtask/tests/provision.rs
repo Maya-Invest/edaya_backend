@@ -154,4 +154,6 @@ fn staging_keeps_spark_and_social_offline() {
     let origins = plan["browserOrigins"].as_array().unwrap();
     assert!(!origins.contains(&json!("https://staging.app.spark.edayaplus.com")));
     assert!(origins.contains(&json!("https://staging.guardian.edayaplus.com")));
+    assert!(origins.contains(&json!("https://staging.app-dart.edayaplus.com")));
+    assert!(origins.contains(&json!("https://staging.admin-dart.edayaplus.com")));
 }

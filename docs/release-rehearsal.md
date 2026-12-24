@@ -45,10 +45,11 @@ cannot prove provider receipt or authorize a route transfer.
   separate `edaya-production-rs-v2` stores, credentials, private bootstrap,
   recipient controls and no test or reset access. Never copy staging state.
 - **Web and mobile.** Keep Svelte on `staging.app`, `staging.admin`, `app`
-  and `admin` under edayaplus.com. Keep Flutter Staff at `staging.staff`
-  and Flutter Admin at `staging.admin-dart`. Confirm each publisher, DNS
-  record, certificate, redirect, allowed origin and cookie boundary before
-  any asset release. Resolve competing Admin scripts first. On staging
+  and `admin` under edayaplus.com. Serve Flutter Staff at `staging.app-dart`
+  and Flutter Admin at `staging.admin-dart`. Production uses `app-dart` and
+  `admin-dart`. Keep `staging.staff` working until the Svelte sites retire.
+  Confirm each publisher, DNS record, certificate, redirect, allowed origin
+  and cookie boundary before any asset release. Resolve competing Admin scripts first. On staging
   require empty social discovery, fresh email and WhatsApp OTP sign-in
   and rejected SMS. Verify provider registrations separately before enabling
   any social sign-in in production. Test both
