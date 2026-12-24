@@ -127,6 +127,17 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
         "Unexpected notification queue or consumer policy"
     );
     topology(&cfg, staging)?;
+    // Keep the lines written by the Worker. Invocation logs would also store
+    // request URLs, and signed file links carry their token in the path.
+    ensure!(
+        !staging
+            || cfg["observability"]
+                == json!({
+                    "enabled":true,"redact_query_string":true,
+                    "logs":{"enabled":true,"invocation_logs":false}
+                }),
+        "Unexpected log storage"
+    );
     ensure!(
         cfg["triggers"] == json!({"crons":["*/5 * * * *"]}),
         "Unexpected schedule"
@@ -655,6 +666,25 @@ mod topology_tests {
         Ok(())
     }
 
+    #[test]
+    fn staging_stores_worker_logs_without_request_urls() -> Result<()> {
+        let source: V = serde_json::from_str(include_str!(
+            "../../../apps/cloudflare/wrangler.staging.jsonc"
+        ))?;
+        package_config("staging", source.clone())?;
+        for (path, value) in [
+            ("/observability", V::Null),
+            ("/observability/enabled", json!(false)),
+            ("/observability/redact_query_string", json!(false)),
+            ("/observability/logs/enabled", json!(false)),
+            ("/observability/logs/invocation_logs", json!(true)),
+        ] {
+            let mut drift = source.clone();
+            *drift.pointer_mut(path).context("Missing setting")? = value;
+            assert!(package_config("staging", drift).is_err(), "{path}");
+        }
+        Ok(())
+    }
     #[test]
     fn rejects_foreign_classes_and_unreviewed_migrations() {
         for config in [
