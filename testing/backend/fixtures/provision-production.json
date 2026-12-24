@@ -1,0 +1,38 @@
+{
+  "fixture": true,
+  "environment": "production",
+  "worker": "edaya-production-rs-v2",
+  "verified": {
+    "account": true,
+    "privateStorage": true,
+    "queueOwnership": true,
+    "namespaces": true,
+    "isolatedCredentials": true,
+    "browser": true,
+    "emailSender": true,
+    "whatsappTemplates": true,
+    "pushProject": true,
+    "callbacks": true,
+    "operator": true
+  },
+  "credentials": {
+    "EDAYA_SOCIAL_CLIENTS": "disabled",
+    "EDAYA_APPLE_CLIENT_SECRETS": "disabled",
+    "BETTER_AUTH_SECRET": "production",
+    "WHATSAPP_ACCESS_TOKEN": "production",
+    "WHATSAPP_APP_SECRET": "production",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "production",
+    "ACCOUNT_SECURITY_KEYS": "production",
+    "FCM_SERVICE_ACCOUNT_JSON": "production",
+    "EDAYA_FILE_SECRET": "production",
+    "EDAYA_INVITATION_SECRET": "production",
+    "EDAYA_SIGNING_KEY": "production",
+    "PLATFORM_BOOTSTRAP_EMAILS": "production"
+  },
+  "resources": {
+    "FILES": "absent",
+    "DLQ": "absent",
+    "NOTIFICATION_JOBS": "absent",
+    "WORKER": "absent"
+  }
+}

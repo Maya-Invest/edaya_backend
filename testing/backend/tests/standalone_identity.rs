@@ -3,7 +3,7 @@ use edaya_foundation::FixtureSql;
 use edaya_identity::{
     domain::Fault,
     ports::Store,
-    services::{Call, Config, Output, Service, crypto, snapshot},
+    services::{Call, Config, Output, Service, crypto},
 };
 use edaya_sqlite::identity::{IdentityStore, SCHEMA};
 use serde_json::{Value, json};
@@ -84,7 +84,7 @@ fn phone_cooldown_is_shared_across_challenges_and_resends() {
 
 #[cfg(feature = "local-fixtures")]
 #[test]
-fn captured_sms_requires_a_transport_and_respects_the_phone_cooldown() {
+fn captured_transport_cannot_enable_sms() {
     let db = Database::open_in_memory().unwrap();
     let (mut config, store) = setup(&db);
     config.fixture_mfa_subjects = Some(vec![]);
@@ -100,22 +100,15 @@ fn captured_sms_requires_a_transport_and_respects_the_phone_cooldown() {
             "",
         ))
         .unwrap();
-    assert_eq!(first.body["actions"]["sms"], true);
+    assert_eq!(first.body["actions"]["sms"], false);
     let switch = call(
         "otp/resend",
         json!({"challenge":first.body["challenge"],"action":"sms","requestId":"switch"}),
         "",
     );
-    assert_eq!(
-        fault(svc.run(&switch)).0,
-        edaya_identity::domain::FailureKind::RateLimited
-    );
+    assert_eq!(fault(svc.run(&switch)).1, "channel_unavailable");
     svc.now = 61_000;
-    let second = svc.run(&switch).unwrap();
-    assert_eq!(second.body["channel"], "sms");
-    assert_eq!(second.delivery.unwrap()["channel"], "sms");
-    assert_eq!(second.body["nextResendAt"], 181_000);
-    assert_ne!(second.body["challenge"], first.body["challenge"]);
+    assert_eq!(fault(svc.run(&switch)).1, "channel_unavailable");
 }
 
 fn login(svc: &Service<IdentityStore<FixtureSql<'_>>>, email: &str) -> Output {
@@ -146,6 +139,52 @@ fn login(svc: &Service<IdentityStore<FixtureSql<'_>>>, email: &str) -> Output {
     assert!(svc.run(&finish).is_err());
     result
 }
+#[edaya_foundation::scenario]
+fn issuer_change_requires_fresh_sign_in_on_the_same_account() {
+    let db = Database::open_in_memory().unwrap();
+    let (mut config, store) = setup(&db);
+    let old = login(
+        &Service {
+            config: &config,
+            store: &store,
+            now: 1000,
+        },
+        "operator@example.test",
+    );
+    config.origin = "https://staging.api.edayaplus.com".into();
+    let current = Service {
+        config: &config,
+        store: &store,
+        now: 121000,
+    };
+    for (action, body) in [
+        ("session", json!({})),
+        ("access-token", json!({"resource":config.origin})),
+        (
+            "check-session",
+            json!({"sub":old.body["user"]["id"], "sid":old.body["session"]["id"]}),
+        ),
+    ] {
+        assert!(
+            current
+                .run(&call(action, body, old.credential.as_ref().unwrap()))
+                .is_err(),
+            "{action}"
+        );
+    }
+    let fresh = login(&current, "operator@example.test");
+    assert_eq!(fresh.body["user"]["id"], old.body["user"]["id"]);
+    assert!(
+        current
+            .run(&call(
+                "session",
+                json!({}),
+                fresh.credential.as_ref().unwrap()
+            ))
+            .is_ok()
+    );
+}
+
 #[edaya_foundation::scenario]
 fn retries_do_not_reset_attempts() {
     let db = Database::open_in_memory().unwrap();
@@ -265,47 +304,6 @@ fn identifier_challenge_bound_to_session_and_revoke_idempotent() {
     assert_eq!(store.clean(svc.now).unwrap(), vec![event.clone()]);
     svc.run(&call("ack", event, "")).unwrap();
     assert!(store.clean(svc.now).unwrap().is_empty());
-}
-#[edaya_foundation::scenario]
-fn snapshot_is_authenticated_and_one_time() {
-    let db = Database::open_in_memory().unwrap();
-    let (config, store) = setup(&db);
-    let svc = Service {
-        config: &config,
-        store: &store,
-        now: 1000,
-    };
-    let row = json!({"account":{"id":"acct","name":"A","createdAt":1,"status":"disabled","securityVersion":9,"identifiers":[{"kind":"email","id":"item","value":"test@example.test","messagingPrimary":true,"recoveryEligible":true,"verifiedAt":2}]},"providers":[],"terms":[]});
-    let rows: Vec<snapshot::Row> = serde_json::from_value(json!([row])).unwrap();
-    let sealed = snapshot::seal(&config, &rows, None).unwrap();
-    let digest = crypto::sha(&sealed);
-    assert!(!sealed.contains("example.test"));
-    assert!(snapshot::read(&config, &sealed, "wrong").is_err());
-    let mut changed = sealed.clone();
-    changed.push('A');
-    assert!(snapshot::read(&config, &changed, &crypto::sha(&changed)).is_err());
-    let rows = snapshot::read(&config, &sealed, &digest).unwrap();
-    assert!(svc.import(&rows, &digest, false).is_err());
-    assert_eq!(svc.import(&rows, &digest, store.empty().unwrap()), Ok(1));
-    assert_eq!(svc.import(&rows, &digest, store.empty().unwrap()), Ok(0));
-    assert!(svc.import(&rows, "another", false).is_err());
-    assert_eq!(
-        store.get("account", "acct").unwrap().unwrap()["securityVersion"],
-        9
-    );
-    let code = svc
-        .run(&call(
-            "otp/start",
-            json!({"kind":"email","value":"test@example.test"}),
-            "",
-        ))
-        .unwrap()
-        .delivery
-        .unwrap();
-    assert_eq!(
-        fault(svc.run(&call("otp/verify", code, ""))).1,
-        "account_disabled"
-    );
 }
 #[edaya_foundation::scenario]
 fn teacher_codes_only_work_after_delivery_and_school_check() {
@@ -465,98 +463,6 @@ fn recovery_is_single_use_and_revokes_old_session_before_replacement() {
         .0,
         edaya_identity::domain::FailureKind::Unauthenticated
     );
-}
-
-fn migrated_user(config: &Config, id: &str) -> Value {
-    let email = format!("{id}@example.test");
-    json!({
-        "account":{"id":id,"name":"Teacher","status":"active","securityVersion":3,"createdAt":1,
-            "identifiers":[{"id":format!("contact-{id}"),"kind":"email","value":email,"verifiedAt":1,"recoveryEligible":true,"messagingPrimary":true}]},
-        "security":{"secret":config.seal("totp","JBSWY3DPEHPK3PXP").unwrap(),"lastStep":31,"recoveryHashes":[crypto::sha("backup")]},
-        "language":{"locale":"fr","version":3},
-        "providers":[{"provider":"email","subject":id,"kind":"email","value":email}],
-        "terms":[{"locale":"fr","version":"v3","documentHash":"v3-hash","acceptedAt":123}]
-    })
-}
-#[edaya_foundation::scenario]
-fn interrupted_migration_resumes_only_the_expected_batch_with_security_and_consent_preserved() {
-    let db = Database::open_in_memory().unwrap();
-    let (cfg, store) = setup(&db);
-    let svc = Service {
-        config: &cfg,
-        store: &store,
-        now: 1000,
-    };
-    let batch = |id: &str, next: Option<&str>| {
-        let row = serde_json::from_value(migrated_user(&cfg, id)).unwrap();
-        let encrypted = snapshot::seal(&cfg, &[row], next).unwrap();
-        let digest = crypto::sha(&encrypted);
-        (snapshot::read(&cfg, &encrypted, &digest).unwrap(), digest)
-    };
-    let (second, next) = batch("two", None);
-    let (first, root) = batch("one", Some(&next));
-    let (other, _) = batch("other", None);
-    assert_eq!(svc.import(&first, &root, true), Ok(1));
-    assert!(svc.import(&other, &root, false).is_err());
-    assert!(store.get("account", "other").unwrap().is_none());
-    assert!(store.get("snapshot", snapshot::TARGET).unwrap().is_none());
-    assert_eq!(svc.import(&second, &root, false), Ok(1));
-    assert_eq!(svc.import(&second, &root, false), Ok(0));
-    assert!(store.get("progress", snapshot::TARGET).unwrap().is_none());
-    for id in ["one", "two"] {
-        let security = store.get("security", id).unwrap().unwrap();
-        assert_eq!(security["lastStep"], 31);
-        assert_eq!(security["recoveryHashes"], json!([crypto::sha("backup")]));
-        assert_eq!(
-            store.get("terms", &format!("{id}:v3")).unwrap().unwrap()["acceptedAt"],
-            123
-        );
-        assert_eq!(
-            store
-                .get("provider", &format!("email:{id}@example.test"))
-                .unwrap()
-                .unwrap(),
-            id
-        );
-        assert_eq!(
-            store
-                .get("outbox", &format!("language:{id}"))
-                .unwrap()
-                .unwrap()["locale"],
-            "fr"
-        );
-    }
-}
-#[edaya_foundation::scenario]
-fn inconsistent_identity_exports_are_rejected_before_import() {
-    let db = Database::open_in_memory().unwrap();
-    let (cfg, store) = setup(&db);
-    let original = migrated_user(&cfg, "one");
-    let valid = |list: Value| {
-        let rows: Vec<snapshot::Row> = serde_json::from_value(list).unwrap();
-        snapshot::validate(&cfg, &rows).is_ok()
-    };
-    assert!(valid(json!([original])));
-    assert!(!valid(json!([original, original])));
-    for (path, value) in [
-        ("/account/identifiers/0/value", json!("Not Normalized")),
-        ("/providers/0/value", json!("unknown@example.test")),
-        ("/security/recoveryHashes/0", json!("not-a-digest")),
-        (
-            "/security/secret",
-            json!(cfg.seal("totp", "invalid").unwrap()),
-        ),
-        ("/language/locale", json!("unsupported")),
-    ] {
-        let mut bad = original.clone();
-        *bad.pointer_mut(path).unwrap() = value;
-        assert!(!valid(json!([bad])), "{path}");
-    }
-    let mut duplicate = migrated_user(&cfg, "two");
-    duplicate["account"]["identifiers"][0]["value"] =
-        original["account"]["identifiers"][0]["value"].clone();
-    assert!(!valid(json!([original, duplicate])));
-    assert!(store.empty().unwrap());
 }
 
 #[edaya_foundation::scenario]

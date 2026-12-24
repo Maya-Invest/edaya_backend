@@ -20,7 +20,11 @@ pub async fn deliver<P: DeliveryProvider>(
     send: Option<Send>,
 ) -> Result<&'static str, P::Error> {
     let Some(send) = send else { return Ok("stale") };
-    let outcome = if provider.reserve(&send.method, Some(&send.attempt_id)).await {
+    // A queued SMS can outlive an earlier channel choice. A disabled
+    // transport is a terminal rejection, even when it has no quota binding.
+    let outcome = if send.method == "sms" {
+        Acknowledgment::Rejected
+    } else if provider.reserve(&send.method, Some(&send.attempt_id)).await {
         provider.send(&send).await
     } else {
         Acknowledgment::Retry

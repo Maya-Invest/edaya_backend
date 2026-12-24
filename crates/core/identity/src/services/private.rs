@@ -131,7 +131,8 @@ impl<S: Store> Service<'_, S> {
                 let key = self.store.get("sid", sid)?.ok_or(REAUTH)?;
                 let session = self.store.get("session", text(&key)?)?.ok_or(REAUTH)?;
                 let a = self.active(text(&b["sub"])?)?;
-                if session["accountId"] != a["id"]
+                if session["issuer"] != self.config.origin
+                    || session["accountId"] != a["id"]
                     || session["id"] != sid
                     || session["version"] != a["securityVersion"]
                     || num(&session["expiresAt"])? <= self.now

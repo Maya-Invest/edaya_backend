@@ -1,0 +1,75 @@
+openapi: 3.1.0
+info:
+  title: EDAYA WhatsApp provider callback
+  version: 1.0.0
+  description: Provider-only supplement to the frozen client contract. No EDAYA session is issued or required.
+paths:
+  /auth/edaya/whatsapp/webhook:
+    get:
+      summary: Verify the subscription and echo the challenge verbatim
+      security:
+        - verifyToken: []
+      parameters:
+        - {in: query, name: hub.mode, required: true, schema: {type: string, const: subscribe}}
+        - {in: query, name: hub.challenge, required: true, schema: {type: string, minLength: 1}}
+      responses:
+        '200':
+          description: Challenge text, including leading zeros
+          content:
+            text/plain:
+              schema: {type: string}
+        '403': {description: Invalid or ambiguous subscription challenge}
+        '503': {description: Maintenance or incomplete callback settings}
+    post:
+      summary: Process signed delivery receipts and template reviews
+      security:
+        - appSignature: []
+      description: Verify the signature over the original bytes before parsing. Scope changes to the business account and messages to the sending number. Replays are idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [object, entry]
+              properties:
+                object: {type: string, const: whatsapp_business_account}
+                entry:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [id, changes]
+                    properties:
+                      id: {type: string, description: Business account ID}
+                      time: {type: integer, description: Event time in seconds for template reviews}
+                      changes:
+                        type: array
+                        minItems: 1
+                        items:
+                          type: object
+                          required: [field, value]
+                          properties:
+                            field: {type: string, examples: [messages, message_template_status_update]}
+                            value: {type: object}
+      responses:
+        '200':
+          description: Processed or ignored unrelated events. Does not prove receipt by a person.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: {type: boolean, const: true}
+        '400': {description: Malformed or oversized payload}
+        '403': {description: Invalid signature or account or number mismatch}
+        '503': {description: Maintenance, incomplete configuration or a retryable persistence failure}
+components:
+  securitySchemes:
+    verifyToken: {type: apiKey, in: query, name: hub.verify_token}
+    appSignature:
+      type: apiKey
+      in: header
+      name: X-Hub-Signature-256
+      description: Lowercase sha256= followed by the hex HMAC-SHA256 of the raw request with the app secret.

@@ -15,8 +15,7 @@ const MIGRATION: &str = ".ci-evidence/migration.json";
 pub fn check() -> Result<()> {
     quality_native()?;
     quality_wasm()?;
-    run(&["cargo", "test", "--workspace", "--locked", "--all-features"])?;
-    seed::accounts()
+    run(&["cargo", "test", "--workspace", "--locked", "--all-features"])
 }
 
 fn quality_native() -> Result<()> {
@@ -122,7 +121,6 @@ fn perform(name: &str, target: &str, evidence: &mut V) -> Result<()> {
             smoke::run_smoke(target)?
         }
         "integration-seed-native" => {
-            seed::accounts()?;
             for (feature, test) in [
                 (
                     "staging-seed",
@@ -292,9 +290,15 @@ pub fn stage(name: &str) -> Result<()> {
             save(MIGRATION, &receipt)
         }
         "deploy" => {
-            let receipt = migration(&target)?;
+            let mut receipt = migration(&target)?;
             ensure!(receipt == load(MIGRATION)?, "Migration mismatch");
             release::deploy(&target)?;
+            receipt["phase"] = load(".release/manifest.json")?["phase"].take();
+            receipt["status"] = if receipt["phase"] == "paused" {
+                json!("uploaded-awaiting-canonical-verification")
+            } else {
+                json!("uploaded-open-probes-passed")
+            };
             save(".ci-evidence/deployment.json", &receipt)
         }
         "maintenance" => maintenance(&target),

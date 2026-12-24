@@ -1,0 +1,64 @@
+{
+  "fixture": true,
+  "environment": "staging",
+  "worker": "edaya-staging-rs",
+  "verified": {
+    "account": true,
+    "privateStorage": true,
+    "queueOwnership": true,
+    "namespaces": true,
+    "isolatedCredentials": true,
+    "browser": true,
+    "emailSender": true,
+    "whatsappTemplates": true,
+    "pushProject": true,
+    "callbacks": true,
+    "operator": true
+  },
+  "credentials": {
+    "EDAYA_SOCIAL_CLIENTS": "disabled",
+    "EDAYA_APPLE_CLIENT_SECRETS": "disabled",
+    "BETTER_AUTH_SECRET": "staging",
+    "WHATSAPP_ACCESS_TOKEN": "staging",
+    "WHATSAPP_APP_SECRET": "staging",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN": "staging",
+    "ACCOUNT_SECURITY_KEYS": "staging",
+    "FCM_SERVICE_ACCOUNT_JSON": "staging",
+    "EDAYA_FILE_SECRET": "staging",
+    "EDAYA_INVITATION_SECRET": "staging",
+    "EDAYA_SIGNING_KEY": "staging"
+  },
+  "resources": {
+    "FILES": {
+      "name": "edaya-staging",
+      "owner": "shared-staging"
+    },
+    "DLQ": {
+      "name": "edaya-staging-rs-notifications-dlq",
+      "owner": "edaya-staging-rs"
+    },
+    "NOTIFICATION_JOBS": {
+      "name": "edaya-staging-rs-notifications",
+      "owner": "edaya-staging-rs"
+    },
+    "WORKER": {
+      "name": "edaya-staging-rs",
+      "owner": "staging",
+      "namespaces": [
+        "School",
+        "Platform",
+        "Identity",
+        "PlatformV2",
+        "Account",
+        "Identifier",
+        "SchoolV2",
+        "SchoolYear",
+        "SchoolFinance",
+        "SchoolNotifications",
+        "SchoolAnalytics",
+        "Conversation",
+        "DeliveryLimiter"
+      ]
+    }
+  }
+}

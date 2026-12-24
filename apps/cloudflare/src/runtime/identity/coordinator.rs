@@ -66,67 +66,6 @@ async fn commit(env: &Env, patches: BTreeMap<Key, Patch>) -> Attempt<()> {
     Ok(())
 }
 
-async fn seed(
-    env: &Env,
-    cfg: &Config,
-    call: &Call,
-    at: i64,
-) -> Attempt<Option<(snapshot::Batch, String)>> {
-    let Some(pin) = var(env, "EDAYA_ACCOUNT_IMPORT")
-        .ok()
-        .filter(|v| !v.is_empty())
-    else {
-        return Ok(None);
-    };
-    if !cfg!(feature = "staging-seed")
-        || cfg.origin != "https://staging.api-rs.edayaplus.com"
-        || pin.len() != 64
-        || !pin.bytes().all(|c| c.is_ascii_hexdigit())
-    {
-        return Err(STORAGE.into());
-    }
-    let marker = |kind: &str| {
-        rpc(
-            env,
-            identifier(cfg, kind, snapshot::TARGET),
-            Action::Read(Lookup(kind.into(), snapshot::TARGET.into()), at),
-        )
-    };
-    let finished = marker("snapshot").await?;
-    if finished == pin {
-        return Ok(None);
-    }
-    if !finished.is_null() || call.action != "maintenance" {
-        return Err(STORAGE.into());
-    }
-    let progress = marker("progress").await?;
-    if !progress.is_null() && progress["root"] != pin {
-        return Err(STORAGE.into());
-    }
-    let expected = progress["next"].as_str().unwrap_or(&pin);
-    let obj = env
-        .bucket("FILES")
-        .map_err(|_| STORAGE)?
-        .get(format!("rust/v2/migration/{expected}.sealed"))
-        .execute()
-        .await
-        .map_err(|_| STORAGE)?
-        .ok_or(STORAGE)?;
-    if obj.size() > snapshot::LIMIT as u64 {
-        return Err(STORAGE.into());
-    }
-    let raw = obj
-        .body()
-        .ok_or(STORAGE)?
-        .text()
-        .await
-        .map_err(|_| STORAGE)?;
-    Ok(Some((
-        snapshot::read(cfg, &raw, expected).map_err(|_| STORAGE)?,
-        pin,
-    )))
-}
-
 // The handle routes the request. Only the live Account can authorize it.
 // Read all three records in one transaction, even on a warm Worker. Keep
 // TOTP material local and pass only the requirement to the domain service.
@@ -185,8 +124,13 @@ async fn attempt(
     signing: &Value,
     fingerprint: &str,
 ) -> Attempt<Output> {
-    let batch = seed(env, cfg, call, at).await?;
-    if batch.is_none() && matches!(call.action.as_str(), "session" | "access-token") {
+    if call.action == "maintenance" {
+        return Ok(Output {
+            body: json!([]),
+            ..Default::default()
+        });
+    }
+    if matches!(call.action.as_str(), "session" | "access-token") {
         return renew(env, cfg, call, at, signing).await;
     }
     let mut cache = Reads::default();
@@ -229,25 +173,13 @@ async fn attempt(
             store: &plan,
             now: at,
         };
-        let result = match &batch {
-            Some((data, pin)) => service.import(data, pin, true).map(|_| Output {
-                body: json!([]),
-                ..Default::default()
-            }),
-            None if call.action == "maintenance" => {
-                return Ok(Output {
-                    body: json!([]),
-                    ..Default::default()
-                });
-            }
-            None => service.run(call),
-        };
+        let result = service.run(call);
         if let Some((owner, k)) = plan.missing() {
             let value = rpc(env, owner.clone(), Action::Read(k.clone(), at)).await?;
             cache.insert(owner, k, (!value.is_null()).then_some(value));
             continue;
         }
-        let result = edaya_identity::services::transaction_outcome(result, batch.is_some())?;
+        let result = edaya_identity::services::transaction_outcome(result)?;
         commit(env, plan.patches()).await?;
         return Ok(result?);
     }

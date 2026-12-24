@@ -7,16 +7,6 @@ use serde_json::Value;
 
 pub struct IdentityStore<D>(pub D);
 impl<D: Sql> IdentityStore<D> {
-    pub fn empty(&self) -> Result<bool> {
-        Ok(self
-            .0
-            .documents(
-                "SELECT '1' AS doc FROM identity_rows WHERE kind='account' LIMIT 1",
-                &[],
-            )
-            .map_err(|_| STORAGE)?
-            .is_empty())
-    }
     pub fn clean(&self, now: i64) -> Result<Vec<Value>> {
         self.0.execute("DELETE FROM identity_rows WHERE rowid IN (SELECT rowid FROM identity_rows WHERE expires>0 AND expires<=? LIMIT 500)",&[&now.to_string()]).map_err(|_|STORAGE)?;
         self.0

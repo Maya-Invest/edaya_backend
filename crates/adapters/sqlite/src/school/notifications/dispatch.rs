@@ -40,6 +40,20 @@ impl<D: Sql> Queue for Store<D> {
         )?.pop())
     }
 
+    fn persist_receipt(&self, item: &Delivery) -> Result<()> {
+        let id = &item.message.summary.id;
+        let trail = item.trail.as_ref().ok_or(Error::Storage)?;
+        self.0.execute(
+            "UPDATE message_deliveries SET doc=?,trail=? WHERE id=?",
+            &[&encode(&item.message)?, &encode(trail)?, id],
+        )?;
+        // Leave current leases, attempt counters and scheduled retries alone.
+        if trail.job.status == "sent" {
+            self.0.execute("UPDATE notification_outbox SET status='sent',last_failure=NULL WHERE delivery=? AND status='failed'", &[id])?;
+        }
+        self.delivery_changed(id)
+    }
+
     fn persist_attempt(&self, item: &Delivery, next: Option<Instant>) -> Result<()> {
         let trail = item.trail.as_ref().ok_or(Error::Storage)?;
         let id = &item.message.summary.id;

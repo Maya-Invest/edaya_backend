@@ -29,9 +29,12 @@ const observe = `
       if (name === 'SchoolAnalytics' && trace.status === 503) {
         throw Error('Simulated analytics dispatch failure')
       }
-      if (name === 'School' && !this.interrupted && new URL(request.url).pathname === '/partition') {
+      if (name === 'School' && new URL(request.url).pathname === '/partition') {
         const {request:command} = await request.clone().json()
-        if (command.subscribe?.target.schoolAnalytics) {
+        if (command.receive?.source.schoolNotifications) {
+          await this.trace.fetch('https://local.invalid/project')
+        }
+        if (!this.interrupted && command.subscribe?.target.schoolAnalytics) {
           this.interrupted = true
           const response = await this.receiver.fetch(request)
           const {ticket} = await response.clone().json()
@@ -57,7 +60,7 @@ const observe = `
   export const SchoolYear = count('SchoolYear')
 `
 const bindings = {
-  ...cfg.vars, EDAYA_PUBLIC_ORIGIN: origin,
+  ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' })
     .privateKey.export({ format: 'der', type: 'pkcs8' }).toString('base64url'),
   ACCOUNT_SECURITY_KEYS: JSON.stringify({v1: randomBytes(32).toString('base64')}),
@@ -68,12 +71,12 @@ const bindings = {
   AUTH_TERMS_MODE: 'off',
   EDAYA_PLATFORM_FIXTURES: JSON.stringify(load('testing/backend/fixtures/platform.json')),
 }
-const options = (serviceBindings={}) => convertV4MiniflareOptions({
+const options = (serviceBindings={}, {queueConsumers}={}) => convertV4MiniflareOptions({
   cf: false, host: '127.0.0.1',
   workers: [{
     name: cfg.name, compatibilityDate: cfg.compatibility_date, bindings, serviceBindings,
     r2Buckets: ['FILES'],
-    queueProducers: queueOptions(cfg).queueProducers,
+    queueProducers: queueOptions(cfg).queueProducers, queueConsumers,
     modules: [
       ...(serviceBindings.OBSERVE ? [{type:'ESModule',path:resolve(build,'observe.mjs'),contents:observe}] : []),
       { type: 'ESModule', path: resolve(build,'index.js') },
@@ -166,6 +169,69 @@ try {
     const session=await ok('entities/lesson-sessions/one',{id})
     assert.equal(session.startsAt,moves[i].status===200 ? times.startsAt : fixture.lessons[i].startsAt)
   }
+  const teacherHeaders={
+    'X-Actor-Id':'teacher-id','X-Actor-Kind':'teacher','X-Academic-Year-Id':'y1',
+    Authorization:'Bearer '+teacher.accessToken,
+  }
+  const guardian={'X-Actor-Kind':'guardian','X-Actor-Id':'guardian-id'}
+  // Before enrollment only the Teacher belongs to class A. Hold the dispatch
+  // receipt on its way to School so every inbox read overlaps that write.
+  {
+    const receiptInFlight=Promise.withResolvers()
+    const release=Promise.withResolvers()
+    const deliveries=[]
+    await mf.setOptions(options({
+      OBSERVE:async req=>{
+        if (deliveries.length && new URL(req.url).pathname==='/project') {
+          receiptInFlight.resolve()
+          await release.promise
+        }
+        return new Response(null,{status:204})
+      },
+      TEST_TRANSPORT:async req=>{
+        if (new URL(req.url).pathname==='/controls') return Response.json({subjects:[]})
+        assert.equal(new URL(req.url).pathname,'/deliver')
+        deliveries.push((await req.json()).destination)
+        return Response.json({})
+      }
+    },queueOptions(cfg)))
+    const announcementId='teacher-notice'
+    await ok('commands/create-announcement',{id:announcementId,schoolId:'eden',title:'Trip',content:'Meet at nine'})
+    await ok('commands/add-target',{announcementId,id:'class-a',targetKind:'class_group',targetId:'a'})
+    const inbox='entities/message-deliveries/'
+    const read=action=>ok(inbox+action,{announcementId},teacherHeaders)
+    let timer,reads
+    try {
+      const deadline=new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Timed out waiting for dispatch or concurrent inbox reads')),10000)
+      })
+      await Promise.race([ok('commands/publish-announcement',{announcementId}),deadline])
+      await Promise.race([receiptInFlight.promise,deadline])
+      const concurrent=Promise.all(Array.from({length:4},()=>
+        Promise.all([read('list'),read('one'),read('count')])
+      ))
+      reads=await Promise.race([concurrent,deadline])
+    } finally {
+      clearTimeout(timer)
+      release.resolve()
+    }
+    const id=reads[0][1].id
+    for (const [list,one,count] of reads) {
+      assert.deepEqual(list.map(row=>row.id),[id])
+      assert.equal(one.id,id)
+      assert.equal(one.recipientId,'teacher-id')
+      assert.equal(count.count,1)
+    }
+    assert.deepEqual(await ok(inbox+'list',{id},guardian),[])
+    const mark='commands/mark-delivery-read'
+    assert.equal((await send(mark,{deliveryId:id},guardian)).status,403)
+    const {readAt}=await ok(mark,{deliveryId:id},teacherHeaders)
+    assert.ok(readAt)
+    await mf.setOptions(options())
+    assert.equal((await ok(inbox+'one',{id},teacherHeaders)).readAt,readAt)
+    assert.deepEqual(deliveries,['teacher@example.test'])
+    console.log('Concurrent Teacher inbox reads, private delivery and persisted read status passed')
+  }
   const admission=studentId=>send('commands/enroll-student',{
     studentId,...a,id:'e-'+studentId,enrolledAt:'2026-09-01T00:00:00Z'
   })
@@ -187,11 +253,6 @@ try {
   assert.equal((await send(detail,selector,{'X-Academic-Year-Id':'y2'})).status,403)
   await mf.setOptions(options())
   assert.deepEqual(await ok(detail,selector),view)
-  const teacherHeaders={
-    'X-Actor-Id':'teacher-id','X-Actor-Kind':'teacher','X-Academic-Year-Id':'y1',
-    Authorization:'Bearer '+teacher.accessToken,
-  }
-  const guardian={'X-Actor-Kind':'guardian','X-Actor-Id':'guardian-id'}
   const start={requestId:randomUUID(),destination:'teacher',studentId,teacherId:'teacher-id',subject:'School trip',body:'What time?'}
   const thread=await ok('commands/start-conversation',start,guardian)
   assert.equal((await ok('commands/start-conversation',start,guardian)).id,thread.id)
@@ -236,8 +297,15 @@ try {
   assert.equal((await ok(ledger,yearArgs)).available.amount,0)
   const payment={...yearArgs,id:'cash',amount:300,method:'cash',paymentDate:'2026-11-01T10:30:00.000Z',reference:'RC001'}
   const receipt=await ok('commands/record-payment',payment)
+  // The first reply is unavailable to the retrying caller during maintenance.
+  bindings.PAUSE_API='true'
+  await mf.setOptions(options())
+  assert.equal((await send('commands/record-payment',payment)).status,503)
+  bindings.PAUSE_API='false'
+  await mf.setOptions(options())
   assert.deepEqual(await ok('commands/record-payment',payment),receipt)
   assert.equal((await ok(ledger,yearArgs)).available.amount,300)
+  console.log('One payment and identical receipt after maintenance and replay')
   const overview='queries/get-school-overview'
   const overviewArgs={academicYearId:'y1',schoolId:'eden',referenceDate:'2026-09-02'}
   await ok(overview,overviewArgs)

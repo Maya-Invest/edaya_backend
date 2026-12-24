@@ -1,13 +1,10 @@
 use super::*;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
-pub const KEYS: [&str; 13] = [
-    "R2_ACCESS_KEY_ID",
-    "R2_SECRET_ACCESS_KEY",
-    "AFRICAS_TALKING_API_KEY",
+pub const KEYS: [&str; 10] = [
     "BETTER_AUTH_SECRET",
     "WHATSAPP_ACCESS_TOKEN",
-    "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
     "WHATSAPP_APP_SECRET",
+    "WHATSAPP_WEBHOOK_VERIFY_TOKEN",
     "ACCOUNT_SECURITY_KEYS",
     "FCM_SERVICE_ACCOUNT_JSON",
     "PLATFORM_BOOTSTRAP_EMAILS",
@@ -15,6 +12,7 @@ pub const KEYS: [&str; 13] = [
     "EDAYA_INVITATION_SECRET",
     "EDAYA_SIGNING_KEY",
 ];
+pub const SOCIAL: [&str; 2] = ["EDAYA_SOCIAL_CLIENTS", "EDAYA_APPLE_CLIENT_SECRETS"];
 const TARGET: &str = "edaya-staging-rs";
 const ADMIN: &str = "PLATFORM_BOOTSTRAP_EMAILS";
 const FCM: &str = "FCM_SERVICE_ACCOUNT_JSON";
@@ -34,11 +32,49 @@ pub fn signing_key() -> Result<String> {
         .map_err(|_| anyhow::anyhow!("Generate signing key"))?;
     Ok(URL_SAFE_NO_PAD.encode(key.as_ref()))
 }
-pub fn validate(vars: &V, values: &V) -> Result<()> {
+fn validate(vars: &V, values: &V) -> Result<()> {
+    validate_release(vars, values, &[])
+}
+
+pub fn validate_release(vars: &V, values: &V, social: &[&str]) -> Result<()> {
     ensure!(
-        values.as_object().is_some_and(|o| o.len() == KEYS.len()),
+        values
+            .as_object()
+            .is_some_and(|o| o.len() == KEYS.len() + social.len()),
         "Wrong secret set"
     );
+    if !social.is_empty() {
+        let clients: V = serde_json::from_str(strval(&values["EDAYA_SOCIAL_CLIENTS"])?)?;
+        let apps = clients
+            .as_object()
+            .filter(|apps| !apps.is_empty())
+            .context("Missing social clients")?;
+        let apple = if social.contains(&"EDAYA_APPLE_CLIENT_SECRETS") {
+            Some(serde_json::from_str::<V>(strval(
+                &values["EDAYA_APPLE_CLIENT_SECRETS"],
+            )?)?)
+        } else {
+            None
+        };
+        for app in apps.values() {
+            ensure!(app.is_object(), "Invalid social client");
+            for provider in ["google", "apple"] {
+                if app[provider]["enabled"] == true {
+                    for field in ["clientId", "iosClientId"] {
+                        let id = strval(&app[provider][field])?;
+                        ensure!(!id.trim().is_empty(), "Missing social client ID");
+                        if provider == "apple" {
+                            let keys = apple.as_ref().context("Missing Apple secrets")?;
+                            ensure!(
+                                !strval(&keys[id])?.trim().is_empty(),
+                                "Missing Apple secret"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
     for k in KEYS {
         ensure!(!strval(&values[k])?.trim().is_empty(), "Missing {k}")
     }
@@ -74,48 +110,22 @@ pub fn validate(vars: &V, values: &V) -> Result<()> {
         "Invalid FCM account"
     );
     ensure!(
-        strval(&values[ADMIN])?.split(',').all(|v| v.contains('@')),
+        regex::Regex::new(r"^[^@,\s]+@[^@,\s]+\.[^@,\s]+$")?.is_match(strval(&values[ADMIN])?),
         "Invalid operator emails"
     );
     Ok(())
 }
 fn inputs(vars: &V) -> Result<V> {
-    let path =
-        |name: &str, file: &str| env::var(name).unwrap_or_else(|_| format!("{DIR}/inputs/{file}"));
-    let mut cfg = load(path("EDAYA_STAGING_CONFIG", "config.staging.jsonc"))?;
-    let o = cfg.as_object_mut().context("Invalid staging settings")?;
-    let sms = o.remove("sms_routes").context("Missing SMS routes")?;
-    let admin = o.remove(ADMIN).context("Missing bootstrap emails")?;
-    o.insert("SMS_ROUTES".into(), json!(sms.to_string()));
-    o.insert("API_ORIGIN".into(), vars["EDAYA_PUBLIC_ORIGIN"].clone());
+    let path = env::var("EDAYA_STAGING_SECRETS")
+        .unwrap_or_else(|_| format!("{DIR}/inputs/secrets.staging.json"));
+    let mut input = load(path)?;
     ensure!(
-        o.iter().all(|(k, v)| vars.get(k) == Some(v)),
-        "Staging settings drift"
+        input["environment"] == "staging" && input["worker"] == TARGET,
+        "Wrong staging input"
     );
-    let data = load(path("EDAYA_STAGING_SECRETS", "secrets.staging.json"))?;
-    let mut out = json!({});
-    for k in &KEYS[..8] {
-        out[*k] = data[*k].clone()
-    }
-    out[ADMIN] = admin;
-    out[FCM] = if let Ok(p) = env::var("EDAYA_FCM_FILE") {
-        json!(fs::read_to_string(p)?.trim())
-    } else if data[FCM].is_string() {
-        data[FCM].clone()
-    } else {
-        let raw = fs::read_to_string(format!("{DIR}/inputs/.env"))?;
-        let v = raw
-            .lines()
-            .find_map(|s| s.strip_prefix("FCM_SERVICE_ACCOUNT_JSON="))
-            .context("Missing FCM")?
-            .trim();
-        if v.starts_with('"') {
-            serde_json::from_str(v)?
-        } else {
-            json!(v.trim_matches('\''))
-        }
-    };
-    Ok(out)
+    let values = input["secrets"].take();
+    validate(vars, &values)?;
+    Ok(values)
 }
 fn provision(vars: &V, prepare: bool) -> Result<()> {
     let p = Path::new(DIR).join("secrets.json");
@@ -142,12 +152,7 @@ fn provision(vars: &V, prepare: bool) -> Result<()> {
             )
         }
     } else {
-        let mut data = inputs(vars)?;
-        for k in &KEYS[10..12] {
-            data[*k] = json!(secret());
-        }
-        data["EDAYA_SIGNING_KEY"] = json!(signing_key()?);
-        validate(vars, &data)?;
+        let data = inputs(vars)?;
         if prepare {
             ensure!(!Path::new(".local").is_symlink(), "Unsafe output path");
             fs::DirBuilder::new()
@@ -163,18 +168,6 @@ fn provision(vars: &V, prepare: bool) -> Result<()> {
         }
     }
     Ok(())
-}
-pub fn accounts() -> Result<()> {
-    run(&[
-        "cargo",
-        "run",
-        "--locked",
-        "-q",
-        "-p",
-        "edaya-staging-accounts",
-        "--",
-        "--dry-run",
-    ])
 }
 pub fn recipe() -> Result<String> {
     let content = fs::read_to_string("testing/backend/fixtures/staging.json")?;
@@ -242,7 +235,7 @@ pub fn remote(args: &[&str]) -> Result<()> {
         if code == "demo_account_missing" {
             for role in ["staff", "teacher", "guardian"] {
                 if result["message"] == format!("Register and verify the {role} email first") {
-                    bail!("Register and verify the {role} email first on Staging (Rust)")
+                    bail!("Register and verify the {role} email first on staging")
                 }
             }
         }
@@ -265,7 +258,6 @@ pub fn staging(mode: &str) -> Result<()> {
     match mode {
         "config" => Ok(()),
         "check" | "prepare" => provision(&cfg["vars"], mode == "prepare"),
-        "accounts" => accounts(),
         "dry-run" => {
             build("staging")?;
             smoke::run_smoke("staging")
@@ -282,7 +274,6 @@ pub fn staging(mode: &str) -> Result<()> {
                 "--features",
                 "staging-seed",
             ])?;
-            accounts()?;
             staging("dry-run")
         }
         _ => bail!("Unknown staging action"),
@@ -293,6 +284,7 @@ mod tests {
     use super::*;
     #[test]
     fn validates_provisioning_without_revealing_values() -> Result<()> {
+        assert!(!KEYS.contains(&"AFRICAS_TALKING_API_KEY"));
         let mut values = json!({});
         for name in KEYS {
             values[name] = json!(secret());
@@ -304,6 +296,20 @@ mod tests {
         assert!(validate(&vars, &values).is_err());
         values["EDAYA_SIGNING_KEY"] = json!(signing_key()?);
         validate(&vars, &values)?;
+        let mut enabled = values.clone();
+        assert!(validate_release(&vars, &enabled, &SOCIAL).is_err());
+        enabled["EDAYA_SOCIAL_CLIENTS"] = json!("{}");
+        assert!(validate_release(&vars, &enabled, &SOCIAL[..1]).is_err());
+        enabled["EDAYA_SOCIAL_CLIENTS"] = json!(
+            json!({"guardian":{
+                "apple":{"enabled":true,"clientId":"web","iosClientId":"ios"}
+            }})
+            .to_string()
+        );
+        assert!(validate_release(&vars, &enabled, &SOCIAL[..1]).is_err());
+        enabled["EDAYA_APPLE_CLIENT_SECRETS"] = json!(r#"{"web":"test","ios":"test"}"#);
+        validate_release(&vars, &enabled, &SOCIAL)?;
+        assert!(validate(&vars, &enabled).is_err());
         assert!(validate(&json!({"ACCOUNT_SECURITY_KEY_VERSION":"v2"}), &values).is_err());
         for name in KEYS {
             let mut missing = values.clone();

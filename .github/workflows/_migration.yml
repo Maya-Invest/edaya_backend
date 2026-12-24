@@ -11,13 +11,13 @@ on:
 permissions:
   contents: read
   actions: read
-  deployments: write
+  deployments: read
 jobs:
   migration:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    environment: ${{ inputs.target }}
     env:
+      EDAYA_RELEASE_PHASE: ${{ github.event.inputs.phase || 'paused' }}
       CI_TARGET: ${{ inputs.target }}
       WRANGLER_SEND_METRICS: 'false'
     steps:

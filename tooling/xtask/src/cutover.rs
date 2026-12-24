@@ -201,6 +201,31 @@ fn start(reference: bool, client: &ureq::Agent) -> Result<(worker::Bridge, V)> {
     Ok((bridge, benchmark::local_actors(client, &ready)?))
 }
 
+const CALLBACKS: [&str; 2] = [
+    "GET /auth/edaya/whatsapp/webhook",
+    "POST /auth/edaya/whatsapp/webhook",
+];
+
+// Phase 0 had no callback route. Keep both archived probes intact. On today's
+// fixture Worker neither secret is installed, so both probes must fail closed.
+fn wire(reference: bool) -> Result<BTreeMap<String, V>> {
+    let mut expected = expectations(&load(WIRE)?)?;
+    if !reference {
+        for key in CALLBACKS {
+            ensure!(expected[key]["status"] == 404, "Review callback baseline");
+            expected.insert(
+                key.to_string(),
+                json!({
+                    "status":503,
+                    "headers":{"cache-control":"no-store","content-type":"application/json"},
+                    "bodySha256":hash(br#"{"success":false}"#)
+                }),
+            );
+        }
+    }
+    Ok(expected)
+}
+
 fn check_wire(expected: &BTreeMap<String, V>, observed: &V) -> Result<()> {
     let actual = observed.as_object().context("Missing HTTP comparisons")?;
     let keys: BTreeSet<_> = expected.keys().chain(actual.keys()).collect();
@@ -226,6 +251,8 @@ fn http(reference: bool, output: &Path) -> Result<()> {
         build("fixtures")?;
         run(&["node", "tooling/cloudflare/partition-test.mjs"])?;
         run(&["node", "tooling/cloudflare/annual-test.mjs"])?;
+        run(&["node", "tooling/cloudflare/mobile-upgrade-test.mjs"])?;
+        run(&["node", "tooling/cloudflare/whatsapp-test.mjs"])?;
         behavior::candidate()?;
     }
     let client = agent();
@@ -233,11 +260,11 @@ fn http(reference: bool, output: &Path) -> Result<()> {
     let observed = probes::capture(&client, &actors)?;
     let file = output.join("http.json");
     save(&file, &observed)?;
-    let expected = expectations(&load(WIRE)?)?;
+    let expected = wire(reference)?;
     check_wire(&expected, &observed)
         .with_context(|| format!("HTTP comparison in {}", file.display()))?;
     println!(
-        "{} HTTP cases matched the three-object Worker",
+        "{} HTTP cases matched the selected expectations",
         expected.len()
     );
     Ok(())
@@ -259,10 +286,10 @@ pub fn dev() -> Result<()> {
     let actors = benchmark::local_actors(&client, &ready)?;
     let observed = probes::capture(&client, &actors)?;
     save(".local/cutover/dev-http.json", &observed)?;
-    let expected = expectations(&load(WIRE)?)?;
+    let expected = wire(false)?;
     check_wire(&expected, &observed)?;
     println!(
-        "{} development HTTP cases matched the three-object Worker",
+        "{} development HTTP cases matched the selected expectations",
         expected.len()
     );
     Ok(())
@@ -357,9 +384,16 @@ pub fn parity() -> Result<()> {
             .arg("-C")
             .arg(archive.path()),
     )?;
+    // Both builds run with the same candidate fixture bindings. Pin each
+    // manifest independently since the archived one has a live route, old
+    // identity origins, SMS settings and no maintenance window.
+    let archived_config = digest(archive.path().join(CONFIG))?;
+    let candidate_config = digest(CONFIG)?;
     ensure!(
-        digest(archive.path().join(CONFIG))? == digest(CONFIG)?,
-        "Fixture configuration changed"
+        archived_config == "502fec497c0407694608e91230b5ea3567304e36e19ba4cd7822f9115b4bb39e"
+            && candidate_config
+                == "d244d9ad4c748c0c173e511f9f5adb22f1377144ee3b03650ee8cb83ba9dbde8",
+        "Review fixture configuration changes before comparing Workers"
     );
     execute(
         Command::new("worker-build")
@@ -384,19 +418,39 @@ pub fn parity() -> Result<()> {
         )?;
     }
     build("fixtures")?;
-    let mut results = vec![];
     let behavior = behavior::compare(&[
         ("reference", reference.path()),
         ("miniflare", Path::new(".local/worker")),
     ])?;
-    let mut report = json!({"reference":REV,"behavior":behavior});
+    let mut report = json!({
+        "reference":REV, "behavior":behavior,
+        "referenceConfig":archived_config, "fixtureConfig":candidate_config
+    });
+    // Provider and failure-injection scenarios evolved after REV. Run each
+    // revision's own Node suites with its own fixture configuration. The
+    // shared behavior inventory and HTTP probes still use today's harness
+    // on both builds, with only the two declared callback differences.
+    let dependencies = Path::new(TOOLS).join("node_modules").canonicalize()?;
+    std::os::unix::fs::symlink(
+        dependencies,
+        archive.path().join(TOOLS).join("node_modules"),
+    )?;
     for (label, path) in [
         ("before", reference.path()),
         ("after", Path::new(".local/worker")),
     ] {
         let module = path.to_str().context("Invalid build path")?;
         for suite in ["partition", "annual", "dispatch"] {
-            run(&["node", &format!("{TOOLS}/{suite}-test.mjs"), module])?;
+            let script = format!("{TOOLS}/{suite}-test.mjs");
+            if label == "before" {
+                execute(
+                    Command::new("node")
+                        .current_dir(archive.path())
+                        .arg(&script),
+                )?;
+            } else {
+                run(&["node", &script, module])?;
+            }
         }
         let client = agent();
         let (_bridge, ready) = worker::launch_with(label, 14982, true, module, CONFIG)?;
@@ -404,11 +458,10 @@ pub fn parity() -> Result<()> {
         let cases = probes::capture(&client, &actors)?;
         save(out.join(format!("{label}.json")), &cases)?;
         report[label] = json!({"wasm":digest(path.join("index_bg.wasm"))?,"js":digest(path.join("index.js"))?,"cases":hash(serde_json::to_vec(&cases)?)});
-        check_wire(&expectations(&load(WIRE)?)?, &cases)?;
-        results.push(cases);
+        check_wire(&wire(label == "before")?, &cases)?;
     }
     save(out.join("parity.json"), &report)?;
-    ensure!(results[0] == results[1], "Ten-object responses changed");
+    run(&["node", "tooling/cloudflare/whatsapp-test.mjs"])?;
     println!("Both ten-object Workers passed partition, annual, delivery and HTTP comparisons");
     Ok(())
 }

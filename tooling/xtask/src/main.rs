@@ -20,6 +20,7 @@ mod check;
 mod ci;
 mod coverage;
 mod cutover;
+mod provision;
 mod release;
 mod seed;
 mod smoke;
@@ -143,10 +144,12 @@ const USAGE: &str = "cargo xtask <command>
   serve [--label NAME] [--port PORT] [--demo] [--reuse-build]
   seed local
   seed staging [verify|reset --confirm edaya-staging-rs]
-  staging <config|accounts|check|prepare|dry-run|verify>
+  staging <config|check|prepare|dry-run|verify>
   benchmark [--reuse-build|--staging|--do-profile|--do-storage STUDENTS YEARS|--imports]
   smoke <staging|production>
   ci <stage>
+  plan <staging|production>
+  provision <staging|production> --dry-run INVENTORY.json
   deploy <staging|production>";
 
 fn main() -> Result<()> {
@@ -177,6 +180,8 @@ fn main() -> Result<()> {
         ["seed", "staging", args @ ..] => seed::remote(args),
         ["staging", mode] => seed::staging(mode),
         ["ci", stage] => ci::stage(stage),
+        ["plan", target] => provision::plan(target),
+        ["provision", target, "--dry-run", path] => provision::preview(target, path),
         ["deploy", target] => {
             ensure!(env::var("CI_TARGET")? == *target, "Target mismatch");
             ci::stage("deploy")

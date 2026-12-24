@@ -7,14 +7,6 @@ impl<S: Store> Service<'_, S> {
             "identifiers":[{"id":token(self.config.crypto)?,"kind":k,"value":v,"verifiedAt":self.now,"messagingPrimary":true,"recoveryEligible":true}]}),
         )
     }
-    fn sms_available(&self) -> bool {
-        // Only the captured transport currently implements SMS.
-        #[cfg(feature = "local-fixtures")]
-        if self.config.fixture_mfa_subjects.is_some() {
-            return self.config.whatsapp;
-        }
-        false
-    }
     fn status(&self, p: &Value) -> Result<Output> {
         let mut state = text(&p["state"])?;
         if state == "pending" && num(&p["expiresAt"])? <= self.now {
@@ -22,18 +14,10 @@ impl<S: Store> Service<'_, S> {
         }
         let next = num(&p["nextResendAt"])?;
         let replaceable = matches!(state, "pending" | "expired");
-        let sms = replaceable && p["channel"] == "whatsapp" && self.sms_available();
-        let alternatives = if sms {
-            vec!["sms"]
-        } else if replaceable && p["channel"] == "sms" && self.config.whatsapp {
-            vec!["whatsapp"]
-        } else {
-            vec![]
-        };
         Ok(Output::body(
             json!({"state":"primary_required","challenge":p["id"],"lifecycle":state,
             "channel":p["channel"],"delivery":p["delivery"],"serverNow":self.now,"expiresAt":p["expiresAt"],
-            "nextResendAt":next,"alternatives":alternatives,"actions":{"sms":sms,"resend":replaceable}}),
+            "nextResendAt":next,"alternatives":[],"actions":{"sms":false,"resend":replaceable}}),
         ))
     }
     fn challenge(&self, id: &str, c: &Call) -> Result<Value> {
@@ -63,19 +47,12 @@ impl<S: Store> Service<'_, S> {
             return self.status(&self.challenge(text(&r["id"])?, c)?);
         }
         let mut p = if resend {
-            let mut old = self.challenge(text(&b["challenge"])?, c)?;
+            let old = self.challenge(text(&b["challenge"])?, c)?;
             if !matches!(old["state"].as_str(), Some("pending" | "expired")) {
                 return Err(INVALID_CODE);
             }
-            match b["action"].as_str() {
-                Some("resend") => (),
-                Some("sms") if old["channel"] == "whatsapp" && self.sms_available() => {
-                    old["channel"] = json!("sms")
-                }
-                Some("whatsapp") if old["channel"] == "sms" && self.config.whatsapp => {
-                    old["channel"] = json!("whatsapp")
-                }
-                _ => return Err(bad("channel_unavailable")),
+            if b["action"] != "resend" || old["channel"] == "sms" {
+                return Err(bad("channel_unavailable"));
             }
             old
         } else {
