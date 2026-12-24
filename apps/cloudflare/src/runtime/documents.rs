@@ -104,8 +104,20 @@ async fn read(
     }
     Ok(bytes)
 }
+#[wasm_bindgen]
+extern "C" {
+    type Browser;
+    // Call the method on the binding itself. Function.call on an RPC method
+    // asks the remote service for a method named "call".
+    #[wasm_bindgen(method, catch, js_name = quickAction)]
+    fn quick_action(
+        this: &Browser,
+        action: &str,
+        options: &JsValue,
+    ) -> std::result::Result<JsValue, JsValue>;
+}
 async fn request(env: &Env, data: &Value) -> std::result::Result<Response, RenderFailure> {
-    use worker::js_sys::{Function, JSON, Promise, Reflect};
+    use worker::js_sys::{JSON, Promise, Reflect};
     let thrown = |step| {
         move |error: JsValue| {
             let message = Reflect::get(&error, &"message".into())
@@ -128,18 +140,15 @@ async fn request(env: &Env, data: &Value) -> std::result::Result<Response, Rende
             .await
             .map_err(|_| RenderFailure::at("fixture"));
     }
-    let browser = Reflect::get(env, &"BROWSER".into()).map_err(thrown("binding"))?;
-    let action = Reflect::get(&browser, &"quickAction".into())
+    let browser = Reflect::get(env, &"BROWSER".into())
         .map_err(thrown("binding"))?
-        .dyn_into::<Function>()
-        .map_err(|_| RenderFailure::at("action"))?;
+        .unchecked_into::<Browser>();
     let params = JSON::parse(&options.to_string()).map_err(|_| RenderFailure::at("options"))?;
-    let promise = action
-        .call2(&browser, &"pdf".into(), &params)
-        .map_err(thrown("call"))?
-        .dyn_into::<Promise>()
-        .map_err(|_| RenderFailure::at("promise"))?;
-    let response = wasm_bindgen_futures::JsFuture::from(promise)
+    let answer = browser
+        .quick_action("pdf", &params)
+        .map_err(thrown("call"))?;
+    // An RPC call returns a thenable that is not an instance of Promise.
+    let response = wasm_bindgen_futures::JsFuture::from(Promise::resolve(&answer))
         .await
         .map_err(thrown("render"))?;
     Ok(Response::from(

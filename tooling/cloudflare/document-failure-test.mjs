@@ -196,32 +196,32 @@ try {
     classGroupId: 'a',
     enrolledAt: '2026-09-01T00:00:00Z',
   })
-  for (const [answer, expected] of [
-    ['limited', 'response status=429 codes=[2001] reason="Rate limit exceeded"'],
-    ['thrown', 'render reason="Unable to create new browser"'],
-    ['private', 'render reason="withheld"'],
-    ['invalid', 'signature'],
-  ]) {
-    const document = await issue('local-' + answer, answer)
-    assert.equal(document.status, 'failed', answer)
-    assert.equal(document.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', answer)
-    assert.deepEqual(failures(), [prefix + expected], answer)
-    assert.doesNotMatch(logs.join('\n'), /Zéphyrine|Fictive|<p>/i, answer)
+  // A local binding returns a Promise. An RPC binding returns a thenable that
+  // is not an instance of Promise. Both must behave the same way.
+  for (const rpc of [false, true]) {
+    await mf.setOptions(options(rpc))
+    const kind = rpc ? 'rpc-' : 'local-'
+    for (const [answer, expected] of [
+      ['limited', 'response status=429 codes=[2001] reason="Rate limit exceeded"'],
+      ['thrown', 'render reason="Unable to create new browser"'],
+      ['private', 'render reason="withheld"'],
+      ['invalid', 'signature'],
+    ]) {
+      const id = kind + answer
+      const document = await issue(id, answer)
+      assert.equal(document.status, 'failed', id)
+      assert.equal(document.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', id)
+      assert.deepEqual(failures(), [prefix + expected], id)
+      assert.doesNotMatch(logs.join('\n'), /Zéphyrine|Fictive|<p>/i, id)
+    }
+    const id = kind + 'ready'
+    const document = await issue(id, 'ready')
+    assert.equal(document.status, 'ready', JSON.stringify([document, failures()]))
+    assert.deepEqual(failures(), [])
+    const { downloadUrl } = await ok('queries/grant-document-download', { id })
+    assert.equal(await (await mf.dispatchFetch(downloadUrl)).text(), pdf)
   }
-  assert.equal((await issue('local-ready', 'ready')).status, 'ready')
-  assert.deepEqual(failures(), [])
-  const { downloadUrl } = await ok('queries/grant-document-download', { id: 'local-ready' })
-  assert.equal(await (await mf.dispatchFetch(downloadUrl)).text(), pdf)
-  console.log('Render failures keep their public code and log a private-safe reason')
-
-  // An RPC call returns a thenable that is not a Promise. The renderer rejects
-  // it even though this binding answers with a valid PDF. Update this case when
-  // the renderer accepts such a result.
-  await mf.setOptions(options(true))
-  const remoteDocument = await issue('remote-ready', 'ready')
-  assert.equal(remoteDocument.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE')
-  assert.deepEqual(failures(), [prefix + 'promise'])
-  console.log('An RPC browser binding is rejected at step=promise')
+  console.log('PDF rendering and private-safe failure logs passed for local and RPC bindings')
 } finally {
   await mf.dispose()
 }
