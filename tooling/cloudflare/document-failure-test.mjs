@@ -24,6 +24,15 @@ const answers = `
     if (mode === 'limited')
       return Response.json(
         {success:false,errors:[{code:2001,message:'Rate limit exceeded'}]},{status:429})
+    // The service repeats the options it received beside its own message.
+    if (mode === 'options')
+      return Response.json(
+        {errors:[{code:2002,message:'Bad CSS'}],request:{gotoOptions:{timeout:30000}}},{status:400})
+    // Send part of an error and never finish it.
+    if (mode === 'stalled')
+      return new Response(new ReadableStream({start(c) {
+        c.enqueue(new TextEncoder().encode('Rate limit exceeded'))
+      }}),{status:500})
     if (mode === 'thrown') throw Error('Unable to create new browser')
     if (mode === 'private') throw Error('Cannot print ' + options.html.replace(/<[^>]*>/g, ' '))
     // Quote part of the name, as a parser does when it reports its position.
@@ -45,8 +54,13 @@ const entry = `
   export { default } from './index.js'
   const wrap = name => class {
     constructor(state, env) {
-      const local = {quickAction: async (...args) => answer(await (await env.MODE.fetch('https://local.invalid')).text(), ...args)}
-      this.receiver = new worker[name](state, env.REMOTE ? env : {...env, BROWSER: local})
+      const direct = {
+        missing: undefined,
+        method: {},
+        throws: {quickAction() { throw Error('Rate limit exceeded') }},
+      }
+      const local = env.BINDING in direct ? direct[env.BINDING] : {quickAction: async (...args) => answer(await (await env.MODE.fetch('https://local.invalid')).text(), ...args)}
+      this.receiver = new worker[name](state, env.BINDING === 'rpc' ? env : {...env, BROWSER: local})
     }
     fetch(request) { return this.receiver.fetch(request) }
     alarm() { return this.receiver.alarm() }
@@ -88,7 +102,7 @@ const module = (path, contents) => ({ type: 'ESModule', path: resolve(build, pat
 const outboundService = () => {
   throw Error('Unexpected external request')
 }
-const options = (rpc) =>
+const options = (binding) =>
   convertV4MiniflareOptions({
     cf: false,
     host: '127.0.0.1',
@@ -97,10 +111,10 @@ const options = (rpc) =>
       {
         name: cfg.name,
         compatibilityDate: cfg.compatibility_date,
-        bindings: { ...bindings, ...(rpc ? { REMOTE: 'true' } : {}) },
+        bindings: { ...bindings, BINDING: binding },
         serviceBindings: {
           MODE,
-          ...(rpc ? { BROWSER: { name: 'browser', entrypoint: 'Browser' } } : {}),
+          ...(binding === 'rpc' ? { BROWSER: { name: 'browser', entrypoint: 'Browser' } } : {}),
         },
         r2Buckets: ['FILES'],
         queueProducers: queueOptions(cfg).queueProducers,
@@ -124,7 +138,7 @@ const options = (rpc) =>
       },
     ],
   })
-const mf = new Miniflare(options(false))
+const mf = new Miniflare(options('local'))
 const account = async (action, body, credential = '') => {
   const ns = await mf.getDurableObjectNamespace('ACCOUNTS')
   const response = await ns
@@ -186,7 +200,8 @@ try {
       const document = await ok('queries/get-document-issuance', { id })
       if (!['requested', 'rendering'].includes(document.status)) {
         // Structured logs arrive separately from the API response.
-        for (let m = 0; m < 20 && document.status === 'failed' && !logs.length; m++) await delay(50)
+        for (let m = 0; m < 100 && document.status === 'failed' && !failures().length; m++)
+          await delay(50)
         return document
       }
       await delay(50)
@@ -195,8 +210,15 @@ try {
   }
   const failures = () => logs.filter((line) => line.includes('document.render_failed'))
   const prefix = 'document.render_failed template=enrollment-record.v1 step='
+  const fails = async (id, answer, expected) => {
+    const document = await issue(id, answer)
+    assert.equal(document.status, 'failed', id)
+    assert.equal(document.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', id)
+    assert.deepEqual(failures(), [prefix + expected], id)
+    assert.doesNotMatch(logs.join('\n'), /phyrine|fict|<p>/i, id)
+  }
 
-  await mf.setOptions(options(false))
+  await mf.setOptions(options('local'))
   await ok('commands/enroll-student', {
     id: 'enrolled',
     studentId: 's1',
@@ -205,11 +227,13 @@ try {
   })
   // A local binding returns a Promise. An RPC binding returns a thenable that
   // is not an instance of Promise. Both must behave the same way.
-  for (const rpc of [false, true]) {
-    await mf.setOptions(options(rpc))
-    const kind = rpc ? 'rpc-' : 'local-'
+  for (const binding of ['local', 'rpc']) {
+    await mf.setOptions(options(binding))
+    const kind = binding + '-'
     for (const [answer, expected] of [
       ['limited', 'response status=429 codes=[2001] reason="Rate limit exceeded"'],
+      ['options', 'response status=400 codes=[2002] reason="unrecognized"'],
+      ['stalled', 'response status=500'],
       ['thrown', 'render reason="Unable to create new browser"'],
       ['private', 'render reason="unrecognized"'],
       ['quoted', 'render reason="unrecognized"'],
@@ -217,12 +241,7 @@ try {
       ['mixed', 'render reason="Rate limit exceeded"'],
       ['invalid', 'signature'],
     ]) {
-      const id = kind + answer
-      const document = await issue(id, answer)
-      assert.equal(document.status, 'failed', id)
-      assert.equal(document.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', id)
-      assert.deepEqual(failures(), [prefix + expected], id)
-      assert.doesNotMatch(logs.join('\n'), /phyrine|fict|<p>/i, id)
+      await fails(kind + answer, answer, expected)
     }
     const id = kind + 'ready'
     const document = await issue(id, 'ready')
@@ -230,6 +249,14 @@ try {
     assert.deepEqual(failures(), [])
     const { downloadUrl } = await ok('queries/grant-document-download', { id })
     assert.equal(await (await mf.dispatchFetch(downloadUrl)).text(), pdf)
+  }
+  for (const [binding, expected] of [
+    ['missing', 'call reason="Browser binding missing"'],
+    ['method', 'call reason="Browser method missing"'],
+    ['throws', 'call reason="Rate limit exceeded"'],
+  ]) {
+    await mf.setOptions(options(binding))
+    await fails(binding, 'ready', expected)
   }
   console.log('PDF rendering and private-safe failure logs passed for local and RPC bindings')
 } finally {

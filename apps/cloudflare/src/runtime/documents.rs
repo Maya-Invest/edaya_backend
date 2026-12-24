@@ -75,8 +75,15 @@ async fn pdf(env: &Env, data: &Value) -> std::result::Result<Vec<u8>, RenderFail
     let mut response = request(env, data).await?;
     let status = response.status_code();
     if status != 200 {
-        // Ignore an unreadable or oversized explanation. The status still helps.
-        let body = read(&mut response, 16 * 1024).await.unwrap_or_default();
+        // The status is enough if the explanation is slow, unreadable or too big.
+        let body = {
+            let body = std::pin::pin!(read(&mut response, 16 * 1024));
+            let limit = worker::Delay::from(std::time::Duration::from_secs(1));
+            match futures_util::future::select(body, std::pin::pin!(limit)).await {
+                futures_util::future::Either::Left((body, _)) => body.unwrap_or_default(),
+                futures_util::future::Either::Right(_) => vec![],
+            }
+        };
         return Err(RenderFailure::refused(
             status,
             &String::from_utf8_lossy(&body),

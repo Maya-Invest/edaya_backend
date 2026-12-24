@@ -146,6 +146,14 @@
     "EDAYA_ORIGINS": "https://staging.app.edayaplus.com,https://staging.admin.edayaplus.com,https://staging.admin-dart.edayaplus.com,https://staging.staff.edayaplus.com,https://staging.guardian.edayaplus.com",
     "EDAYA_PHONE_METHODS": "{\"business\":[\"whatsapp\"],\"invitation\":[\"whatsapp\"]}"
   },
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false
+    }
+  },
   "browser": {
     "binding": "BROWSER"
   },

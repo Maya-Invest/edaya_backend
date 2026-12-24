@@ -3,9 +3,9 @@ use serde_json::Value;
 use std::fmt;
 
 const UNRECOGNIZED: &str = "unrecognized";
-/// Messages from the browser service, the RPC layer and the JavaScript engine,
-/// most specific first. Match in lowercase and log only the text given here.
-const KNOWN: [(&str, &str); 11] = [
+/// Messages from the browser service and the RPC layer, most specific first.
+/// Match in lowercase and log only the text given here.
+const KNOWN: [(&str, &str); 9] = [
     (
         "browser time limit exceeded",
         "Browser time limit exceeded for today",
@@ -24,6 +24,10 @@ const KNOWN: [(&str, &str); 11] = [
         "does not implement the method",
         "Remote method not implemented",
     ),
+];
+/// The service can raise the same engine errors for faults of its own. They
+/// describe this Worker's binding only when the call itself throws.
+const BINDING: [(&str, &str); 2] = [
     ("is not a function", "Browser method missing"),
     (
         "cannot read properties of undefined",
@@ -50,24 +54,36 @@ impl RenderFailure {
     }
     pub fn thrown(step: &'static str, message: &str) -> Self {
         Self {
-            reason: recognize(message),
+            reason: recognize(step, message),
             ..Self::at(step)
         }
     }
     pub fn refused(status: u16, body: &str) -> Self {
-        let parsed = serde_json::from_str::<Value>(body).unwrap_or_default();
+        const STEP: &str = "response";
+        let Ok(parsed) = serde_json::from_str::<Value>(body) else {
+            return Self {
+                status: Some(status),
+                ..Self::thrown(STEP, body)
+            };
+        };
+        let errors = parsed["errors"].as_array().map_or(&[][..], Vec::as_slice);
+        // The rest of a structured body can repeat request options.
+        let message = errors
+            .iter()
+            .filter_map(|error| error["message"].as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
         Self {
+            step: STEP,
             status: Some(status),
-            codes: parsed["errors"]
-                .as_array()
-                .into_iter()
-                .flatten()
+            codes: errors
+                .iter()
                 .filter_map(|error| error["code"].as_u64()?.try_into().ok())
                 // Service codes are short. A longer number could be a contact.
                 .filter(|code| *code < 100_000)
                 .take(5)
                 .collect(),
-            ..Self::thrown("response", body)
+            reason: recognize(STEP, &message).or(Some(UNRECOGNIZED)),
         }
     }
 }
@@ -87,12 +103,16 @@ impl fmt::Display for RenderFailure {
     }
 }
 
-fn recognize(message: &str) -> Option<&'static str> {
+fn recognize(step: &str, message: &str) -> Option<&'static str> {
     let message = message.trim().to_lowercase();
     if message.is_empty() {
         return None;
     }
-    let known = KNOWN.iter().find(|(text, _)| message.contains(text));
+    let binding = if step == "call" { &BINDING[..] } else { &[] };
+    let known = binding
+        .iter()
+        .chain(&KNOWN)
+        .find(|(text, _)| message.contains(text));
     Some(known.map_or(UNRECOGNIZED, |(_, reason)| reason))
 }
 
@@ -136,14 +156,6 @@ mod tests {
                 "The RPC receiver does not implement the method \"call\".",
                 "Remote method not implemented",
             ),
-            (
-                "arg0.quickAction is not a function",
-                "Browser method missing",
-            ),
-            (
-                "Cannot read properties of undefined (reading 'quickAction')",
-                "Browser binding missing",
-            ),
         ] {
             assert_eq!(
                 RenderFailure::thrown("render", message).to_string(),
@@ -153,6 +165,48 @@ mod tests {
         assert_eq!(
             RenderFailure::thrown("render", " ").to_string(),
             "step=render"
+        );
+    }
+
+    #[test]
+    fn engine_errors_describe_the_binding_only_when_the_call_throws() {
+        for (message, expected) in [
+            ("t.quickAction is not a function", "Browser method missing"),
+            (
+                "Cannot read properties of undefined (reading 'quickAction')",
+                "Browser binding missing",
+            ),
+        ] {
+            assert_eq!(
+                RenderFailure::thrown("call", message).to_string(),
+                format!("step=call reason={expected:?}")
+            );
+            assert_eq!(
+                RenderFailure::thrown("render", message).to_string(),
+                r#"step=render reason="unrecognized""#
+            );
+        }
+        assert_eq!(
+            RenderFailure::thrown("call", "Rate limit exceeded").to_string(),
+            r#"step=call reason="Rate limit exceeded""#
+        );
+    }
+
+    #[test]
+    fn structured_refusal_ignores_text_outside_error_messages() {
+        for errors in [
+            json!([{"code": 2002, "message": "Bad CSS"}]),
+            json!([{"code": 2002}]),
+            json!(null),
+        ] {
+            let body = json!({"errors": errors, "request": {"timeout": 30000}}).to_string();
+            let failure = RenderFailure::refused(400, &body);
+            assert_eq!(failure.reason, Some(UNRECOGNIZED), "{body}");
+        }
+        let body = json!({"errors": [{"message": "Other"}, {"message": "Navigation timeout"}]});
+        assert_eq!(
+            RenderFailure::refused(422, &body.to_string()).reason,
+            Some("Timeout")
         );
     }
 
