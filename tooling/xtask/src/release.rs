@@ -177,7 +177,7 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
         "https://app.edayaplus.com"
     };
     let origins = if staging {
-        "https://staging.app.edayaplus.com,https://staging.admin.edayaplus.com,https://staging.admin-dart.edayaplus.com,https://staging.app-dart.edayaplus.com,https://staging.staff.edayaplus.com,https://staging.guardian.edayaplus.com"
+        "https://staging.app.edayaplus.com,https://staging.admin.edayaplus.com,https://staging.admin-dart.edayaplus.com,https://staging.app-dart.edayaplus.com,https://staging.staff.edayaplus.com,https://staging.guardian.edayaplus.com,https://staging.teacher.edayaplus.com"
     } else {
         "https://app.edayaplus.com,https://admin.edayaplus.com,https://admin-dart.edayaplus.com,https://app-dart.edayaplus.com"
     };

@@ -48,6 +48,8 @@ cannot prove provider receipt or authorize a route transfer.
   and `admin` under edayaplus.com. Serve Flutter Staff at `staging.app-dart`
   and Flutter Admin at `staging.admin-dart`. Production uses `app-dart` and
   `admin-dart`. Keep `staging.staff` working until the Svelte sites retire.
+  Staging also serves Guardian at `staging.guardian` and Teacher at
+  `staging.teacher`.
   Confirm each publisher, DNS record, certificate, redirect, allowed origin
   and cookie boundary before any asset release. Resolve competing Admin scripts first. On staging
   require empty social discovery, fresh email and WhatsApp OTP sign-in
