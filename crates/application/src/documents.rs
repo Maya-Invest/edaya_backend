@@ -2,6 +2,8 @@ use crate::checksum;
 use crate::{files::BlobStorage, jobs::JobOutcome};
 use edaya_school::domain::documents::{Work, files::Attachment};
 use serde_json::{Map, Value};
+mod failure;
+pub use failure::RenderFailure;
 pub const UNAVAILABLE: &str = "DOCUMENT_RENDER_UNAVAILABLE";
 const STORAGE: &str = "DOCUMENT_STORAGE_UNAVAILABLE";
 const MISSING: &str = "DOCUMENT_ASSET_MISSING";

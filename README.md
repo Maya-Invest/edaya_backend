@@ -111,6 +111,8 @@ Configure a private R2 bucket named `FILES`, a secret `EDAYA_FILE_SECRET` of at 
 
 The School object queues document work and allocates numbers inside its transaction. An alarm claims work under an expiring lease. The Rust [print adapter](crates/adapters/formats/src/print/mod.rs) escapes the selected fields, embeds approved images and requests a PDF through the Cloudflare Browser Run binding. Local rendering uses Chromium. Review layouts with staging examples before rollout.
 
+A failed render stores `DOCUMENT_RENDER_UNAVAILABLE` and logs `document.render_failed` with the template, the failing step and any status, error codes or message from the browser service. The message is replaced by `withheld` if it could repeat document content. Run `cargo xtask build fixtures && node tooling/cloudflare/document-failure-test.mjs` to check this with a simulated browser binding.
+
 The [template catalog](data/catalogs/document-templates.json) is pinned with the other baseline data. When rendering finishes the school checks both the claim and source version before attaching a PDF. Comment corrections keep the old publication visible until the revised document succeeds.
 
 ### Delivery and synchronization
