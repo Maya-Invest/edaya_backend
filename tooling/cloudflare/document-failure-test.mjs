@@ -26,6 +26,13 @@ const answers = `
         {success:false,errors:[{code:2001,message:'Rate limit exceeded'}]},{status:429})
     if (mode === 'thrown') throw Error('Unable to create new browser')
     if (mode === 'private') throw Error('Cannot print ' + options.html.replace(/<[^>]*>/g, ' '))
+    // Quote part of the name, as a parser does when it reports its position.
+    const at = options.html.indexOf('phyrine')
+    const quote = options.html.slice(at, at + 12)
+    if (mode === 'quoted') throw Error('Unexpected token, "' + quote + '" is not valid')
+    if (mode === 'refused')
+      return Response.json({success:false,errors:[{code:7,message:'Bad text ' + quote}]},{status:422})
+    if (mode === 'mixed') throw Error('Rate limit exceeded for ' + quote)
     if (mode === 'invalid') return new Response('not a document')
     return new Response(${JSON.stringify(pdf)},{headers:{'Content-Type':'application/pdf'}})
   }
@@ -204,7 +211,10 @@ try {
     for (const [answer, expected] of [
       ['limited', 'response status=429 codes=[2001] reason="Rate limit exceeded"'],
       ['thrown', 'render reason="Unable to create new browser"'],
-      ['private', 'render reason="withheld"'],
+      ['private', 'render reason="unrecognized"'],
+      ['quoted', 'render reason="unrecognized"'],
+      ['refused', 'response status=422 codes=[7] reason="unrecognized"'],
+      ['mixed', 'render reason="Rate limit exceeded"'],
       ['invalid', 'signature'],
     ]) {
       const id = kind + answer
@@ -212,7 +222,7 @@ try {
       assert.equal(document.status, 'failed', id)
       assert.equal(document.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', id)
       assert.deepEqual(failures(), [prefix + expected], id)
-      assert.doesNotMatch(logs.join('\n'), /Zéphyrine|Fictive|<p>/i, id)
+      assert.doesNotMatch(logs.join('\n'), /phyrine|fict|<p>/i, id)
     }
     const id = kind + 'ready'
     const document = await issue(id, 'ready')
