@@ -80,7 +80,6 @@ async fn pdf(env: &Env, data: &Value) -> std::result::Result<Vec<u8>, RenderFail
         return Err(RenderFailure::refused(
             status,
             &String::from_utf8_lossy(&body),
-            data,
         ));
     }
     let bytes = read(&mut response, flow::MAX_PDF).await?;
@@ -125,7 +124,7 @@ async fn request(env: &Env, data: &Value) -> std::result::Result<Response, Rende
                 .and_then(|v| v.as_string())
                 .or_else(|| error.as_string())
                 .unwrap_or_default();
-            RenderFailure::thrown(step, &message, data)
+            RenderFailure::thrown(step, &message)
         }
     };
     let html = edaya_formats::print::html(data).ok_or_else(|| RenderFailure::at("template"))?;
