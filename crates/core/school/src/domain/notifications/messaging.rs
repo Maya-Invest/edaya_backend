@@ -195,6 +195,14 @@ pub struct Preferences {
     pub default_method: Option<Method>,
 }
 impl Settings {
+    /// Preferences of an account that has not saved any. Guardians keep their
+    /// push consent on the guardian record, so only teachers start with it here.
+    pub fn initial(kind: Kind) -> Self {
+        Self {
+            push_enabled: kind == Kind::Teacher,
+            ..Self::default()
+        }
+    }
     pub fn apply(&mut self, q: Patch, p: &Primary) -> Result<()> {
         for (source, primary, custom) in [
             (q.email_source, &p.email, &self.custom_email),

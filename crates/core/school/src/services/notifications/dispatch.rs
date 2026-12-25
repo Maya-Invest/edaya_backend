@@ -206,7 +206,7 @@ fn targets(
     event: &str,
     mut contacts: Contacts,
 ) -> Result<Vec<Target>> {
-    let mut push = false;
+    let mut push = messaging::Settings::initial(a.kind).push_enabled;
     if a.kind == Kind::Staff {
         let Some(s) = repo.staff(&a.profile_id)?.filter(|s| {
             s.is_active && s.account_kind == "human" && s.subject_id.as_ref() == Some(&a.subject_id)

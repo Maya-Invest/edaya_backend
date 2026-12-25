@@ -218,6 +218,47 @@ fn queued_conversations_follow_device_rotation_and_cannot_outlive_the_teaching_a
 }
 
 #[edaya_foundation::scenario]
+fn a_teacher_gets_push_until_they_turn_it_off_or_the_school_blocks_it() -> Result<()> {
+    for (saved, allowed, sent) in [
+        (None, true, true),
+        (Some(true), true, true),
+        (Some(false), true, false),
+        (None, false, false),
+    ] {
+        let mut db = school();
+        enroll(&mut db);
+        register(&mut db, "teacher-token")?;
+        family_read(
+            &db,
+            "commands/start-conversation",
+            json!({"requestId":"family","destination":"teacher","studentId":"s1","teacherId":"teacher-id","body":"When?","subject":"Trip"}),
+            "y1",
+        )?;
+        let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
+        let candidate = repo.next_delivery()?.expect("new message");
+        assert_eq!(candidate.account.kind, Kind::Teacher);
+        let mut current = contacts();
+        current.primary.email = None;
+        let channels = &mut current.policy.allowed_channels;
+        channels.retain(|c| *c != platform::Channel::Push);
+        if allowed {
+            channels.push(platform::Channel::Push);
+        }
+        current.preferences = saved.map(|push_enabled| messaging::Settings {
+            push_enabled,
+            ..Default::default()
+        });
+        let send = reserve(&repo, candidate, current, at())?;
+        assert_eq!(
+            send.map(|s| (s.method, s.destination)),
+            sent.then(|| ("push".into(), "teacher-token".into())),
+            "saved {saved:?}, allowed {allowed}"
+        );
+    }
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
 fn feedback_release_routes_the_teacher_to_results_without_disclosing_the_family_answer()
 -> Result<()> {
     let mut db = surveys::survey();
