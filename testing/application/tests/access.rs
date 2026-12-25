@@ -35,7 +35,7 @@ struct Contacts {
 }
 impl Messaging for Contacts {
     type Error = Error;
-    async fn scope(&self) -> Result<(Account, Methods)> {
+    async fn scope(&self) -> Result<(Account, Methods, Settings)> {
         Ok((
             Account {
                 subject_id: subject(),
@@ -47,6 +47,7 @@ impl Messaging for Contacts {
                 allowed: vec![edaya_school::domain::communications::Method::Sms],
                 default: None,
             },
+            Settings::initial(self.kind),
         ))
     }
     async fn reserve(&self, _: &Account, q: &Start) -> Result<bool> {

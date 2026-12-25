@@ -5,7 +5,8 @@ use edaya_school::domain::{
 };
 pub trait Messaging {
     type Error: From<Error>;
-    async fn scope(&self) -> Result<(Account, Methods), Self::Error>;
+    /// The account, its school's phone methods, and what applies until it saves preferences.
+    async fn scope(&self) -> Result<(Account, Methods, Settings), Self::Error>;
     async fn primary(&self, account: &Account) -> Result<Primary, Self::Error>;
     async fn reserve(&self, account: &Account, start: &Start) -> Result<bool, Self::Error>;
     async fn apply(&self, operation: Operation) -> Result<Outcome, Self::Error>;
@@ -22,7 +23,7 @@ pub async fn execute<H: Messaging>(
     school: &SchoolId,
     mut action: Action,
 ) -> Result<Status, H::Error> {
-    let (account, methods) = host.scope().await?;
+    let (account, methods, initial) = host.scope().await?;
     if &account.subject_id != subject || &account.school_id != school {
         return Err(Error::Forbidden.into());
     }
@@ -51,6 +52,7 @@ pub async fn execute<H: Messaging>(
         .apply(Operation {
             account,
             primary,
+            initial,
             action,
         })
         .await?

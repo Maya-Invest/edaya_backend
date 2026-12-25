@@ -272,6 +272,14 @@ async function sendQueuedMessages() {
               profileId: 'guardian-id',
             },
             primary: { phone, methods: ['whatsapp'] },
+            initial: {
+              emailSource: 'use_sign_in',
+              phoneSource: 'use_sign_in',
+              emailEnabled: true,
+              phoneEnabled: false,
+              pushEnabled: false,
+              phoneMethod: 'school_default',
+            },
             action: {
               Update: {
                 emailEnabled: false,
