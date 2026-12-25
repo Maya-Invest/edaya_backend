@@ -182,6 +182,8 @@ pub enum Action {
 pub struct Operation {
     pub account: Account,
     pub primary: Primary,
+    /// Used until the account saves its own preferences.
+    pub initial: Settings,
     pub action: Action,
 }
 #[derive(Serialize, Deserialize)]
@@ -195,6 +197,15 @@ pub struct Preferences {
     pub default_method: Option<Method>,
 }
 impl Settings {
+    /// Preferences of an account that has not saved any, by kind alone. Guardians
+    /// keep their push consent on the guardian record, so only teachers start with
+    /// it here. `services::notifications::messaging::initial` reads that record.
+    pub fn initial(kind: Kind) -> Self {
+        Self {
+            push_enabled: kind == Kind::Teacher,
+            ..Self::default()
+        }
+    }
     pub fn apply(&mut self, q: Patch, p: &Primary) -> Result<()> {
         for (source, primary, custom) in [
             (q.email_source, &p.email, &self.custom_email),

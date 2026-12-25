@@ -28,24 +28,26 @@ fn school() -> SchoolId {
 }
 
 struct Contacts {
+    kind: Kind,
     db: RefCell<Database>,
     proof: RefCell<Option<String>>,
     allow_delivery: Cell<bool>,
 }
 impl Messaging for Contacts {
     type Error = Error;
-    async fn scope(&self) -> Result<(Account, Methods)> {
+    async fn scope(&self) -> Result<(Account, Methods, Settings)> {
         Ok((
             Account {
                 subject_id: subject(),
                 school_id: school(),
-                kind: Kind::Guardian,
+                kind: self.kind,
                 profile_id: ActorId::new("guardian-id")?,
             },
             Methods {
                 allowed: vec![edaya_school::domain::communications::Method::Sms],
                 default: None,
             },
+            Settings::initial(self.kind),
         ))
     }
     async fn reserve(&self, _: &Account, q: &Start) -> Result<bool> {
@@ -80,6 +82,7 @@ fn verify_custom_contact_under_the_current_profile() -> Result<()> {
     let db = Database::open_in_memory().unwrap();
     db.execute_batch(SCHEMA).unwrap();
     let host = Contacts {
+        kind: Kind::Guardian,
         db: RefCell::new(db),
         proof: Default::default(),
         allow_delivery: Cell::new(true),
@@ -292,6 +295,7 @@ fn messaging_changes_require_verified_contacts_and_an_available_phone_method() -
     let db = Database::open_in_memory().unwrap();
     db.execute_batch(SCHEMA).unwrap();
     let host = Contacts {
+        kind: Kind::Guardian,
         db: RefCell::new(db),
         proof: Default::default(),
         allow_delivery: Cell::new(false),
@@ -365,5 +369,30 @@ fn messaging_changes_require_verified_contacts_and_an_available_phone_method() -
         current.settings.custom_phone,
         verified.settings.custom_phone
     );
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn an_unrelated_change_keeps_push_on_for_a_teacher_until_they_turn_it_off() -> Result<()> {
+    use serde_json::json;
+    let db = Database::open_in_memory().unwrap();
+    db.execute_batch(SCHEMA).unwrap();
+    let host = Contacts {
+        kind: Kind::Teacher,
+        db: RefCell::new(db),
+        proof: Default::default(),
+        allow_delivery: Cell::new(false),
+    };
+    let push = |action| match block_on(messaging::execute(&host, &subject(), &school(), action))? {
+        Status::Preferences(current) => Ok::<_, Error>(current.settings.push_enabled),
+        _ => panic!("preferences expected"),
+    };
+    let update = |input| Action::Update(serde_json::from_value(input).unwrap());
+    assert!(push(Action::Read)?);
+    assert!(push(update(json!({"locale":"en"})))?);
+    assert!(push(Action::Read)?);
+    assert!(!push(update(json!({"pushEnabled":false})))?);
+    assert!(!push(update(json!({"locale":"fr"})))?);
+    assert!(!push(Action::Read)?);
     Ok(())
 }

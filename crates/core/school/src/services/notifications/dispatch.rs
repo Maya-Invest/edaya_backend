@@ -206,7 +206,6 @@ fn targets(
     event: &str,
     mut contacts: Contacts,
 ) -> Result<Vec<Target>> {
-    let mut push = false;
     if a.kind == Kind::Staff {
         let Some(s) = repo.staff(&a.profile_id)?.filter(|s| {
             s.is_active && s.account_kind == "human" && s.subject_id.as_ref() == Some(&a.subject_id)
@@ -221,9 +220,8 @@ fn targets(
         });
         contacts.primary.email = s.notification_email.or(contacts.primary.email).or(s.email);
         contacts.primary.phone = s.notification_phone;
-    } else if a.kind == Kind::Guardian {
-        push = repo.guardian(&a.profile_id)?.push_notifications_enabled;
     }
+    let push = crate::services::notifications::messaging::initial(repo, a)?.push_enabled;
     let settings = Communications::templates(repo)?;
     let channels = contacts.resolve(a, event, &settings, push);
     let devices = if channels.push {
