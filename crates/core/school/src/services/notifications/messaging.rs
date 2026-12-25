@@ -59,7 +59,9 @@ pub fn run(
     if *subject != account.subject_id || !matches!(account.kind, Kind::Guardian | Kind::Teacher) {
         return Err(Error::Forbidden);
     }
-    let mut settings = repo.preferences(&account)?.unwrap_or_default();
+    let mut settings = repo
+        .preferences(&account)?
+        .unwrap_or_else(|| Settings::initial(account.kind));
     match action {
         Action::Read => (),
         Action::Update(q) => {
