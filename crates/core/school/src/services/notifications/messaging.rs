@@ -1,6 +1,9 @@
 use crate::domain::access::authorization::Actor;
 use crate::domain::{notifications::messaging::*, *};
-use crate::ports::notifications::{Devices, Messaging};
+use crate::ports::{
+    access::Profiles,
+    notifications::{Devices, Messaging},
+};
 
 pub fn device(
     repo: &impl Devices,
@@ -45,6 +48,17 @@ pub fn account(actor: &Actor) -> Result<Account> {
         profile_id: p.actor_id.clone(),
     })
 }
+/// What applies until the account saves preferences. The preferences page and
+/// delivery both start here, so they cannot disagree.
+pub fn initial(repo: &impl Profiles, account: &Account) -> Result<Settings> {
+    let mut settings = Settings::initial(account.kind);
+    if account.kind == Kind::Guardian {
+        settings.push_enabled = repo
+            .guardian(&account.profile_id)?
+            .push_notifications_enabled;
+    }
+    Ok(settings)
+}
 pub fn run(
     repo: &impl Messaging,
     subject: &SubjectId,
@@ -54,14 +68,13 @@ pub fn run(
     let Operation {
         account,
         primary,
+        initial,
         action,
     } = op;
     if *subject != account.subject_id || !matches!(account.kind, Kind::Guardian | Kind::Teacher) {
         return Err(Error::Forbidden);
     }
-    let mut settings = repo
-        .preferences(&account)?
-        .unwrap_or_else(|| Settings::initial(account.kind));
+    let mut settings = repo.preferences(&account)?.unwrap_or(initial);
     match action {
         Action::Read => (),
         Action::Update(q) => {
@@ -101,6 +114,12 @@ pub fn scope(
     repo: &impl crate::ports::communications::Communications,
     actor: &Actor,
     methods: &communications::DeliveryMethods,
-) -> Result<(Account, communications::Methods)> {
-    Ok((account(actor)?, methods.business_policy(&repo.templates()?)))
+) -> Result<(Account, communications::Methods, Settings)> {
+    let account = account(actor)?;
+    let initial = initial(repo, &account)?;
+    Ok((
+        account,
+        methods.business_policy(&repo.templates()?),
+        initial,
+    ))
 }
