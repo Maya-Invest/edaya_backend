@@ -191,7 +191,11 @@ impl<'a, D: Sql> Partition<'a, D> {
         )
     }
     pub fn deadline(&self) -> Result<Option<i64>> {
-        self.one::<Option<i64>>("SELECT coalesce(cast(min(d) as text),'null') AS doc FROM (SELECT min(due) d FROM object_deadlines UNION ALL SELECT min(due) FROM object_outbox WHERE due IS NOT NULL)",&[]).map(Option::flatten)
+        self.one::<Option<i64>>(
+            "SELECT coalesce(cast(min(d) as text),'null') AS doc FROM (SELECT min(due) d FROM object_deadlines UNION ALL SELECT due FROM (SELECT o.due FROM object_outbox o WHERE o.due>-9223372036854775808 AND NOT EXISTS (SELECT 1 FROM object_outbox prior WHERE prior.destination=o.destination AND prior.stream=o.stream AND prior.generation=o.generation AND prior.serial<o.serial AND prior.delivered IS NULL) ORDER BY o.due,o.generation,o.serial,o.event LIMIT 1))",
+            &[],
+        )
+        .map(Option::flatten)
     }
     pub fn view(&self, source: &Key, stream: &str, resource: &str) -> Result<Option<Value>> {
         if !self.caught_up(source, stream)? {

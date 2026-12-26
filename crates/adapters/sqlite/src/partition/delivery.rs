@@ -98,7 +98,7 @@ impl<D: Sql> Partition<'_, D> {
         let Some(id) = self
             .db
             .documents(
-                "SELECT event AS doc FROM object_outbox WHERE due<=? ORDER BY due,event LIMIT 1",
+                "SELECT o.event AS doc FROM object_outbox o WHERE o.due<=? AND NOT EXISTS (SELECT 1 FROM object_outbox prior WHERE prior.destination=o.destination AND prior.stream=o.stream AND prior.generation=o.generation AND prior.serial<o.serial AND prior.delivered IS NULL) ORDER BY o.due,o.generation,o.serial,o.event LIMIT 1",
                 &[&now.to_string()],
             )?
             .pop()
@@ -116,6 +116,16 @@ impl<D: Sql> Partition<'_, D> {
             attempt: attempt + 1,
             claim,
         }))
+    }
+    pub fn pending_streams(&self, correlation: &str) -> Result<Vec<(String, String)>> {
+        self.db
+            .documents(
+                "SELECT json_array(destination,stream) AS doc FROM object_outbox WHERE correlation=? AND delivered IS NULL",
+                &[correlation],
+            )?
+            .into_iter()
+            .map(|row| serde_json::from_str(&row).map_err(|_| Error::Storage))
+            .collect()
     }
     pub fn acknowledge(&self, delivery: &Delivery, at: i64) -> Result<()> {
         self.db.execute(

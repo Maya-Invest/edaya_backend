@@ -152,7 +152,7 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
     if let Some(id) = finish
         && result.is_ok()
     {
-        partition::flush(state, env).await?;
+        partition::flush_correlation(state, env, &id).await?;
         let db = Driver(state.storage().sql());
         if !Partition::open(&db, &key)
             .and_then(|r| r.acknowledged(&id))

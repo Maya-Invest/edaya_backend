@@ -118,23 +118,30 @@ pub(super) async fn execute(
             repo.start_changes()?;
         }
         let value = approval.action.execute(&Store::for_thread(&db, &target)?)?;
-        if write {
-            repo.publish_changes(now().timestamp_millis())?;
-        }
+        let event = if write {
+            match repo.publish_changes(now().timestamp_millis())? {
+                Some(id) => Some(id),
+                None => repo.latest_pending_change()?,
+            }
+        } else {
+            None
+        };
         if until <= now().timestamp_millis() + 10_000 {
             return Err(Error::Forbidden);
         }
-        Ok(value)
+        Ok((value, event))
     })
     .await;
     let finished = partition::send(env, owner, Command::FinishThread(ticket)).await?;
     if finished.status_code() != 200 {
         return reply(Err(Error::Storage));
     }
-    if write && result.is_ok() && !annual::published(state, env).await? {
+    if let Ok((_, Some(ref event))) = result
+        && !annual::published(state, env, event).await?
+    {
         return reply(Err(Error::Storage));
     }
-    reply(result)
+    reply(result.map(|(value, _)| value))
 }
 
 pub(super) async fn invalidate(state: &State, ticket: Ticket, drain: bool) -> Result<Response> {

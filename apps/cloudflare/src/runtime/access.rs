@@ -168,7 +168,7 @@ pub(super) async fn get_or_primary(
                 .pending_changes()
                 .map_err(|_| dispatch::unavailable())?
         {
-            partition::flush(state, env).await?;
+            partition::flush_pending_changes(state, env).await?;
             if repo
                 .pending_changes()
                 .map_err(|_| dispatch::unavailable())?

@@ -253,30 +253,37 @@ pub(super) async fn execute(
         } else {
             edaya_http::with_delivery(&repo, req, at, None, methods)?
         };
-        if write {
-            Partition::open(&guard, &target)?.publish_changes(at.timestamp_millis())?;
-        }
-        Ok(Some(result))
+        let event = if write {
+            let p = Partition::open(&guard, &target)?;
+            match p.publish_changes(at.timestamp_millis())? {
+                Some(id) => Some(id),
+                None => p.latest_pending_change()?,
+            }
+        } else {
+            None
+        };
+        Ok(Some((result, event)))
     })
     .await;
     if matches!(result, Ok(None)) {
         return Ok(Response::empty()?.with_status(421));
     }
-    if write && result.is_ok() && !published(state, env).await? {
+    if let Ok(Some((_, Some(ref event)))) = result
+        && !published(state, env, event).await?
+    {
         return reply(Err(Error::Storage));
     }
     if notifications && write && result.is_ok() {
         dispatch::after_commit(env, state, Some(&school_id)).await;
     }
-    reply(result.and_then(|v| v.ok_or(Error::Forbidden)))
+    reply(result.and_then(|v| v.map(|(value, _)| value).ok_or(Error::Forbidden)))
 }
 
-pub(super) async fn published(state: &State, env: &Env) -> Result<bool> {
-    partition::flush(state, env).await?;
+pub(super) async fn published(state: &State, env: &Env, event: &str) -> Result<bool> {
+    partition::flush_correlation(state, env, event).await?;
     let db = Driver(state.storage().sql());
     let key = partition::key(state).ok_or_else(dispatch::unavailable)?;
     Partition::open(&db, &key)
-        .and_then(|p| p.pending_changes())
-        .map(|pending| !pending)
+        .and_then(|p| p.acknowledged(event))
         .map_err(|_| dispatch::unavailable())
 }

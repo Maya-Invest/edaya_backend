@@ -1,8 +1,9 @@
 //! Internal owner protocol. This URL is only reachable by a namespace binding.
 use super::*;
-use edaya_sqlite::partition::{DECISIONS, Event, Outcome, Owner, Partition, VERSION};
+use edaya_sqlite::partition::{DECISIONS, Delivery, Event, Outcome, Owner, Partition, ROWS, VERSION};
 use serde::Serialize;
 use serde_json::json;
+use std::{cell::Cell, collections::BTreeMap};
 
 pub(super) const PATH: &str = "/partition";
 pub(super) fn key(state: &State) -> Option<Key> {
@@ -467,18 +468,191 @@ pub(super) async fn fetch(
     reply(result)
 }
 
+struct InFlightEvent {
+    destination: String,
+    stream: String,
+    correlation: String,
+}
+
+thread_local! {
+    static FLUSHES: RefCell<BTreeMap<Key, BTreeMap<String, InFlightEvent>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    static FLIGHT_GEN: Cell<u64> = const { Cell::new(0) };
+}
+
+fn flight_generation() -> u64 {
+    FLIGHT_GEN.with(Cell::get)
+}
+
+struct FlightGuard {
+    owner: Key,
+    claim: String,
+}
+
+impl FlightGuard {
+    fn register(owner: Key, delivery: &Delivery) -> Self {
+        let claim = delivery.claim.clone();
+        let entry = InFlightEvent {
+            destination: delivery.event.destination.name(),
+            stream: delivery.event.stream.clone(),
+            correlation: delivery.event.correlation.clone(),
+        };
+        FLUSHES.with(|flushes| {
+            flushes
+                .borrow_mut()
+                .entry(owner.clone())
+                .or_default()
+                .insert(claim.clone(), entry);
+        });
+        Self { owner, claim }
+    }
+}
+
+impl Drop for FlightGuard {
+    fn drop(&mut self) {
+        FLUSHES.with(|flushes| {
+            let mut map = flushes.borrow_mut();
+            if let Some(active) = map.get_mut(&self.owner) {
+                active.remove(&self.claim);
+                FLIGHT_GEN.with(|g| g.set(g.get().wrapping_add(1)));
+                if active.is_empty() {
+                    map.remove(&self.owner);
+                }
+            }
+        });
+    }
+}
+
+#[derive(Clone, Copy)]
+enum FlushTarget<'a> {
+    Any,
+    Correlation(&'a str),
+    PendingChanges,
+}
+
+enum ClaimAttempt {
+    Claimed(Delivery, FlightGuard),
+    Empty(u64),
+}
+
+fn target_done(state: &State, owner: &Key, target: FlushTarget<'_>) -> Result<bool> {
+    let db = Driver(state.storage().sql());
+    let repo = Partition::open(&db, owner).map_err(|_| dispatch::unavailable())?;
+    match target {
+        FlushTarget::Any => Ok(false),
+        FlushTarget::Correlation(id) => repo.acknowledged(id).map_err(|_| dispatch::unavailable()),
+        FlushTarget::PendingChanges => repo
+            .pending_changes()
+            .map(|pending| !pending)
+            .map_err(|_| dispatch::unavailable()),
+    }
+}
+
+fn has_relevant_in_flight(
+    state: &State,
+    owner: &Key,
+    target: FlushTarget<'_>,
+) -> Result<bool> {
+    match target {
+        FlushTarget::Any => Ok(false),
+        FlushTarget::PendingChanges => Ok(FLUSHES.with(|flushes| {
+            flushes
+                .borrow()
+                .get(owner)
+                .is_some_and(|active| active.values().any(|d| d.stream == ROWS))
+        })),
+        FlushTarget::Correlation(id) => {
+            let (has_any, direct) = FLUSHES.with(|flushes| {
+                let map = flushes.borrow();
+                let Some(active) = map.get(owner) else {
+                    return (false, false);
+                };
+                (
+                    !active.is_empty(),
+                    active.values().any(|d| d.correlation == id),
+                )
+            });
+            if direct {
+                return Ok(true);
+            }
+            if !has_any {
+                return Ok(false);
+            }
+            let db = Driver(state.storage().sql());
+            let streams = Partition::open(&db, owner)
+                .and_then(|p| p.pending_streams(id))
+                .map_err(|_| dispatch::unavailable())?;
+            if streams.is_empty() {
+                return Ok(false);
+            }
+            Ok(FLUSHES.with(|flushes| {
+                flushes.borrow().get(owner).is_some_and(|active| {
+                    active.values().any(|d| {
+                        d.correlation == id
+                            || streams
+                                .iter()
+                                .any(|(dest, stream)| d.destination == *dest && d.stream == *stream)
+                    })
+                })
+            }))
+        }
+    }
+}
+
 pub(super) async fn flush(state: &State, env: &Env) -> Result<()> {
+    flush_target(state, env, FlushTarget::Any).await
+}
+
+pub(super) async fn flush_correlation(state: &State, env: &Env, id: &str) -> Result<()> {
+    flush_target(state, env, FlushTarget::Correlation(id)).await
+}
+
+pub(super) async fn flush_pending_changes(state: &State, env: &Env) -> Result<()> {
+    flush_target(state, env, FlushTarget::PendingChanges).await
+}
+
+async fn flush_target(state: &State, env: &Env, target: FlushTarget<'_>) -> Result<()> {
     let owner = key(state).ok_or_else(dispatch::unavailable)?;
-    for _ in 0..16 {
+    let max_claims = match target {
+        FlushTarget::Any => 16,
+        FlushTarget::Correlation(_) | FlushTarget::PendingChanges => 128,
+    };
+    let wait_deadline = now().timestamp_millis() + 30_000;
+    let mut delay = 5_u64;
+    let mut claims = 0;
+    loop {
+        if target_done(state, &owner, target)? || claims >= max_claims {
+            break;
+        }
         let source = owner.clone();
-        let Some(delivery) = edaya_sqlite_do::transaction(state, move |db| {
-            Partition::open(&db, &source)?.claim(now().timestamp_millis())
+        let attempt = edaya_sqlite_do::transaction(state, move |db| {
+            let Some(delivery) = Partition::open(&db, &source)?.claim(now().timestamp_millis())?
+            else {
+                return Ok(ClaimAttempt::Empty(flight_generation()));
+            };
+            let guard = FlightGuard::register(source, &delivery);
+            Ok(ClaimAttempt::Claimed(delivery, guard))
         })
         .await
-        .map_err(|_| dispatch::unavailable())?
-        else {
-            break;
+        .map_err(|_| dispatch::unavailable())?;
+        let (delivery, guard) = match attempt {
+            ClaimAttempt::Claimed(delivery, guard) => (delivery, guard),
+            ClaimAttempt::Empty(before) => {
+                if flight_generation() != before {
+                    continue;
+                }
+                if now().timestamp_millis() < wait_deadline
+                    && has_relevant_in_flight(state, &owner, target)?
+                {
+                    worker::Delay::from(std::time::Duration::from_millis(delay)).await;
+                    delay = (delay * 2).min(50);
+                    continue;
+                }
+                break;
+            }
         };
+        delay = 5;
+        claims += 1;
         // There is no outstanding transaction during the call. The lease
         // survives a crash between target commit and source acknowledgement.
         wake_before(state, 30_000).await?;
@@ -507,6 +681,7 @@ pub(super) async fn flush(state: &State, env: &Env) -> Result<()> {
         })
         .await
         .map_err(|_| dispatch::unavailable())?;
+        drop(guard);
     }
     let db = Driver(state.storage().sql());
     if let Some(deadline) = Partition::open(&db, &owner)

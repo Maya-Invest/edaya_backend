@@ -21,10 +21,14 @@ const observe = `
   const count = name => class {
     constructor(state, env) {
       this.receiver = new worker[name](state, env)
+      this.sql = state.storage.sql
       this.trace = env.OBSERVE
       this.analytics = env.SCHOOL_ANALYTICS
     }
     async fetch(request) {
+      if (name === 'SchoolNotifications' && request.url === 'https://local.invalid/installed') {
+        return Response.json(this.sql.exec("SELECT count(*) AS devices FROM push_devices WHERE installation='phone'").one().devices)
+      }
       const trace = await this.trace.fetch("https://local.invalid/" + name)
       if (name === 'SchoolAnalytics' && trace.status === 503) {
         throw Error('Simulated analytics dispatch failure')
@@ -58,6 +62,7 @@ const observe = `
   export const School = count('School')
   export const SchoolAnalytics = count('SchoolAnalytics')
   export const SchoolYear = count('SchoolYear')
+  export const SchoolNotifications = count('SchoolNotifications')
 `
 const bindings = {
   ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
@@ -225,7 +230,22 @@ try {
     assert.deepEqual(await ok(inbox+'list',{id},guardian),[])
     const mark='commands/mark-delivery-read'
     assert.equal((await send(mark,{deliveryId:id},guardian)).status,403)
-    const {readAt}=await ok(mark,{deliveryId:id},teacherHeaders)
+    const installation={appId:'teacher',provider:'fcm',installationId:'phone',token:'fixture-token'}
+    const install=()=>send('commands/register-push-device',installation,teacherHeaders)
+    const acknowledge=()=>send(mark,{deliveryId:id},teacherHeaders)
+    const statuses=[]
+    for (const trial of [[install],[install,install],[install,acknowledge,install]]) {
+      const replies=await Promise.all(trial.map(request=>request()))
+      statuses.push(replies.map(r=>r.status))
+    }
+    await mf.setOptions(options({OBSERVE:()=>new Response(null,{status:204})}))
+    const ns=await mf.getDurableObjectNamespace('SCHOOL_NOTIFICATIONS')
+    const owner=ns.get(ns.idFromName('v1/{"schoolNotifications":"eden"}'))
+    const devices=await (await owner.fetch('https://local.invalid/installed')).json()
+    const {readAt}=await ok(inbox+'one',{id},teacherHeaders)
+    assert.deepEqual(statuses,[[200],[200,200],[200,200,200]])
+    assert.equal(devices,1)
+    await ok(mark,{deliveryId:id},teacherHeaders)
     assert.ok(readAt)
     await mf.setOptions(options())
     assert.equal((await ok(inbox+'one',{id},teacherHeaders)).readAt,readAt)

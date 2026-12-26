@@ -550,6 +550,16 @@ impl<D: Sql> Partition<'_, D> {
             )?
             .is_empty())
     }
+    pub fn latest_pending_change(&self) -> Result<Option<String>> {
+        let dest = Key::School(self.key.school().ok_or(Error::Forbidden)?.to_owned());
+        Ok(self
+            .db
+            .documents(
+                "SELECT event AS doc FROM object_outbox WHERE destination=? AND stream=? AND delivered IS NULL ORDER BY generation DESC,serial DESC LIMIT 1",
+                &[&dest.name(), ROWS],
+            )?
+            .pop())
+    }
     pub fn start_changes(&self) -> Result<()> {
         self.db
             .execute("INSERT INTO object_recording VALUES(1)", &[])
