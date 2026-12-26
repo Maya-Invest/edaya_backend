@@ -517,6 +517,8 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
         "otp/resend" => Some("resend"),
         _ => None,
     };
+    let mut c = c;
+    c.defer_otp = otp.is_some() && c.body["requestId"].is_string();
     flow::authenticate(&Accounts { env, otp }, action, c).await
 }
 pub(super) async fn http(
