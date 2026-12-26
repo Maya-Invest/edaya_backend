@@ -38,6 +38,7 @@ jobs:
           node tooling/cloudflare/dispatch-test.mjs
           node tooling/cloudflare/document-failure-test.mjs
           node tooling/cloudflare/whatsapp-test.mjs
+          node tooling/cloudflare/otp-alarm-overlap-test.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: build-${{ github.run_id }}-${{ github.run_attempt }}

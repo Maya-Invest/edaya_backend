@@ -253,6 +253,7 @@ fn http(reference: bool, output: &Path) -> Result<()> {
         run(&["node", "tooling/cloudflare/annual-test.mjs"])?;
         run(&["node", "tooling/cloudflare/mobile-upgrade-test.mjs"])?;
         run(&["node", "tooling/cloudflare/whatsapp-test.mjs"])?;
+        run(&["node", "tooling/cloudflare/otp-alarm-overlap-test.mjs"])?;
         behavior::candidate()?;
     }
     let client = agent();
@@ -462,6 +463,7 @@ pub fn parity() -> Result<()> {
     }
     save(out.join("parity.json"), &report)?;
     run(&["node", "tooling/cloudflare/whatsapp-test.mjs"])?;
+    run(&["node", "tooling/cloudflare/otp-alarm-overlap-test.mjs"])?;
     println!("Both ten-object Workers passed partition, annual, delivery and HTTP comparisons");
     Ok(())
 }
