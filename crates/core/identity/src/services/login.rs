@@ -159,7 +159,6 @@ impl<S: Store> Service<'_, S> {
             self.save_flow(&key, &flow)?;
             p["social"] = json!(key);
         }
-        let code = crypto::code(self.config.crypto)?;
         let expiry = self.now + 300000;
         p["id"] = json!(id);
         p["expiresAt"] = json!(expiry);
@@ -172,7 +171,14 @@ impl<S: Store> Service<'_, S> {
                 self.now + 3_600_000,
             )?;
         }
-        p["digest"] = json!(self.config.digest(&format!("otp:{id}:{code}")));
+        // A resend copies the previous challenge. Never inherit its code or dispatch right.
+        p.as_object_mut().ok_or(STORAGE)?.remove("dispatch");
+        let delivery = if c.defer_otp {
+            p["digest"] = Value::Null;
+            None
+        } else {
+            Some(self.issue_code(&mut p)?)
+        };
         p["delivery"] = json!("pending");
         p["state"] = json!("pending");
         self.save("otp", &id, &p, expiry + 600000)?;
@@ -186,9 +192,37 @@ impl<S: Store> Service<'_, S> {
             )?
         }
         Ok(Output {
-            delivery: Some(
-                json!({"purpose":"otp","channel":p["channel"],"challenge":id,"code":code,"kind":p["kind"],"destination":p["value"],"locale":p["locale"]}),
-            ),
+            delivery,
+            ..self.status(&p)?
+        })
+    }
+    fn issue_code(&self, p: &mut Value) -> Result<Value> {
+        let id = text(&p["id"])?;
+        let code = crypto::code(self.config.crypto)?;
+        p["digest"] = json!(self.config.digest(&format!("otp:{id}:{code}")));
+        Ok(
+            json!({"purpose":"otp","channel":p["channel"],"challenge":p["id"],"code":code,
+            "kind":p["kind"],"destination":p["value"],"locale":p["locale"]}),
+        )
+    }
+    /// Run under the challenge owner's transaction. Only the winner receives a
+    /// code. From this commit onward a failed response could mask a real send.
+    pub fn claim_otp(&self, id: &str, transaction: &str) -> Result<Output> {
+        let mut p = self.store.get("otp", id)?.ok_or(STORAGE)?;
+        let status = self.status(&p)?;
+        if status.body["lifecycle"] != "pending"
+            || p["delivery"] != "pending"
+            || p["dispatch"]["transaction"] != transaction
+            || !p["digest"].is_null()
+        {
+            return Ok(status);
+        }
+        let delivery = self.issue_code(&mut p)?;
+        p.as_object_mut().ok_or(STORAGE)?.remove("dispatch");
+        p["delivery"] = json!("uncertain");
+        self.save("otp", id, &p, num(&p["expiresAt"])? + 600000)?;
+        Ok(Output {
+            delivery: Some(delivery),
             ..self.status(&p)?
         })
     }
@@ -255,10 +289,12 @@ impl<S: Store> Service<'_, S> {
             if p["state"] != "pending" || num(&p["expiresAt"])? <= self.now {
                 return Err(INVALID_CODE);
             }
-            if !self.config.matches(
-                &format!("otp:{id}:{}", text(&b["code"])?),
-                text(&p["digest"])?,
-            ) {
+            let code = text(&b["code"])?;
+            if p["digest"].is_null()
+                || !self
+                    .config
+                    .matches(&format!("otp:{id}:{code}"), text(&p["digest"])?)
+            {
                 let attempts = num(&p["attempts"])? + 1;
                 p["attempts"] = json!(attempts);
                 if attempts >= 5 {

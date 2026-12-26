@@ -19,6 +19,7 @@ access::discover and messaging::execute	partition.Candidates partition.Messaging
 jobs::wake_billing and delivery quota	partition.WakeBilling partition.Quota	Acknowledge captured token and pace each provider attempt
 WhatsApp provider callbacks	partition.Whatsapp partition.WhatsappReceipt	Verify provider scope and message, then apply the receipt to the matched delivery attempt
 Identity transaction protocol	partition.Identity identity.Read identity.Session identity.SessionRows identity.Write identity.Stage identity.Finish	Replay prepared patches and commit proof failures
+OTP dispatch	identity.Confirmed identity.ClaimOtp	Confirm the original decision and issue one code under the challenge owner
 delivery workflow and queue adapter	queue.claim queue.finish queue.defer queue.recover queue.quarantine	Claim before provider I/O and record the attempt before ack
 Scheduled recovery	scheduled	Resume identity projections and ownership then recover mail
 Platform and School jobs and host alarms	alarm.Platform alarm.School alarm.Account alarm.Identifier alarm.SchoolYear alarm.SchoolFinance alarm.SchoolNotifications alarm.SchoolAnalytics alarm.Conversation alarm.DeliveryLimiter	Repair leases and drain each applicable owner job

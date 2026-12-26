@@ -50,6 +50,114 @@ fn denials_commit_but_storage_errors_rollback() {
     );
 }
 
+fn with_identity(
+    db: &Database,
+    cfg: &Config,
+    now: i64,
+    run: impl FnOnce(&Service<'_, IdentityStore<edaya_foundation::FixtureSql<'_>>>) -> Result<Output>,
+) -> Result<Output> {
+    edaya_foundation::atomic(db, |tx| {
+        let service = Service {
+            config: cfg,
+            store: &IdentityStore(edaya_foundation::FixtureSql(tx)),
+            now,
+        };
+        transaction_outcome(run(&service)).map_err(|_| edaya_school::domain::Error::Storage)
+    })
+    .map_err(|_| STORAGE)?
+}
+
+fn deferred_start(n: i64) -> Call {
+    Call {
+        action: "otp/start".into(),
+        body: json!({"kind":"email","value":"recipient@example.test","requestId":n.to_string()}),
+        ip: "local".into(),
+        defer_otp: true,
+        ..Default::default()
+    }
+}
+
+#[edaya_foundation::scenario]
+fn deferred_otp_replays_do_not_consume_or_bypass_the_destination_quota() -> Result<()> {
+    let db = Database::open_in_memory().unwrap();
+    db.execute_batch(SCHEMA).unwrap();
+    let cfg = config();
+    let start = |n| {
+        with_identity(&db, &cfg, n * 61_000, |service| {
+            service.run(&deferred_start(n))
+        })
+    };
+    // Use normal limits here. The disposable Worker allows higher fixture volume.
+    for n in 1..=5 {
+        let first = start(n)?;
+        assert!(first.delivery.is_none());
+        let again = start(n)?;
+        assert_eq!(again.body["challenge"], first.body["challenge"]);
+        assert!(again.delivery.is_none());
+    }
+    assert_eq!(start(6).err().unwrap().1, "rate_limited");
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn only_a_live_unclaimed_otp_can_issue_a_code_for_its_decision() -> Result<()> {
+    use edaya_identity::ports::Store;
+    let db = Database::open_in_memory().unwrap();
+    db.execute_batch(SCHEMA).unwrap();
+    let cfg = config();
+    let prepare = |n| {
+        with_identity(&db, &cfg, n * 61_000, |service| {
+            let out = service.run(&deferred_start(n))?;
+            let id = out.body["challenge"].as_str().unwrap();
+            let mut row = service.store.get("otp", id)?.unwrap();
+            assert!(row["digest"].is_null());
+            // The partition coordinator adds the durable decision reference on commit.
+            row["dispatch"] = json!({"transaction":"original"});
+            service.store.put("otp", id, &row, service.now + 900_000)?;
+            Ok(out)
+        })
+    };
+    let first = prepare(1)?;
+    let id = first.body["challenge"].as_str().unwrap();
+    let verify = |body| {
+        with_identity(&db, &cfg, 62_000, |service| {
+            service.run(&Call {
+                action: "otp/verify".into(),
+                body,
+                ..Default::default()
+            })
+        })
+    };
+    assert_eq!(
+        verify(json!({"challenge":id})).err().unwrap().1,
+        "invalid_request"
+    );
+    assert_eq!(
+        verify(json!({"challenge":id,"code":"123456"}))
+            .err()
+            .unwrap()
+            .1,
+        "invalid_code"
+    );
+    let claim = |id: &str, tx: &str, now| {
+        with_identity(&db, &cfg, now, |service| service.claim_otp(id, tx))
+    };
+    assert!(claim(id, "other", 62_000)?.delivery.is_none());
+    let issued = claim(id, "original", 62_000)?;
+    assert!(issued.delivery.is_some());
+    assert_eq!(issued.body["delivery"], "uncertain");
+    assert!(claim(id, "original", 62_000)?.delivery.is_none());
+    let second = prepare(2)?;
+    let expired = claim(
+        second.body["challenge"].as_str().unwrap(),
+        "original",
+        second.body["expiresAt"].as_i64().unwrap(),
+    )?;
+    assert!(expired.delivery.is_none());
+    assert_eq!(expired.body["lifecycle"], "expired");
+    Ok(())
+}
+
 #[path = "common/account.rs"]
 mod account;
 use account::config;

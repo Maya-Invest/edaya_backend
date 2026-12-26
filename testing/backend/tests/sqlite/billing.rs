@@ -15,6 +15,42 @@ fn receipt_cmd(id: &str) -> Value {
     json!({"id":id,"method":"cash","amount":400,"studentId":"s1","academicYearId":"y1","paymentDate":"2026-09-01","allocation":{"mode":"fifo"}})
 }
 
+fn recent_payments(db: &mut Database, date: Option<&str>) -> (u64, u64) {
+    let mut query = json!({"schoolId":"eden","academicYearId":"y1"});
+    if let Some(date) = date {
+        query["referenceDate"] = json!(date);
+    }
+    let result = post(db, "queries/get-school-overview", query).unwrap();
+    let finance = &result["areaHealth"]["finance"];
+    (
+        finance["recentPaymentCount"].as_u64().unwrap(),
+        finance["recentPaymentAmount"].as_u64().unwrap(),
+    )
+}
+
+#[edaya_foundation::scenario]
+fn overview_counts_seven_complete_utc_payment_dates() {
+    let mut db = fee_school(false);
+    for (id, date, amount) in [
+        ("before", "2026-08-25T23:59:59.999Z", 1),
+        ("oldest", "2026-08-26T00:00:00.000Z", 2),
+        ("abidjan", "2026-09-01T12:00:00.000Z", 10),
+        ("toronto", "2026-09-01T16:00:00.000Z", 20),
+        ("last", "2026-09-01T23:59:59.999Z", 40),
+        ("tomorrow", "2026-09-02T00:00:00.000Z", 80),
+        ("later", "2026-09-03T12:00:00.000Z", 100),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["paymentDate"] = json!(date);
+        receipt["amount"] = json!(amount);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+    // The default clock is September 1 at 08:30 UTC, before both local noons.
+    assert_eq!(recent_payments(&mut db, None), (4, 72));
+    assert_eq!(recent_payments(&mut db, Some("2026-09-01")), (4, 72));
+    assert_eq!(recent_payments(&mut db, Some("2026-09-02")), (4, 150));
+}
+
 #[edaya_foundation::scenario]
 fn fee_short_name_changes_are_normalized_and_preserved_when_omitted() {
     let mut db = fee_school(false);
@@ -39,7 +75,9 @@ fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
     let mut db = fee_school(false);
     db.execute_batch("CREATE TRIGGER stop_receipt BEFORE INSERT ON command_audit WHEN new.action='recordPayment' BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
     let command = "commands/record-payment";
-    let pay = receipt_cmd("r");
+    let mut pay = receipt_cmd("r");
+    // Toronto noon, later than the dashboard request at 08:30 UTC.
+    pay["paymentDate"] = json!("2026-09-01T16:00:00.000Z");
     assert_eq!(post(&mut db, command, pay.clone()), Err(Error::Storage));
     for table in [
         "fee_entries",
@@ -54,6 +92,7 @@ fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
     db.execute_batch("DROP TRIGGER stop_receipt").unwrap();
     let paid = post(&mut db, command, pay.clone()).unwrap();
     assert_eq!(post(&mut db, command, pay.clone()).unwrap(), paid);
+    assert_eq!(recent_payments(&mut db, None), (1, 400));
     assert_eq!(count_rows(&db, "fee_entries"), 2);
     assert_eq!(count_rows(&db, "dashboard_receipts"), 1);
     let summary = "guardian/fees/summary";
@@ -67,13 +106,17 @@ fn finance_preserves_ledger_and_home_totals_on_rollback_reversal_and_replay() {
         post(&mut db, reversal, bad),
         Err(Error::Conflict("PAYMENT_REVERSAL_INSUFFICIENT_FUNDS", _))
     ));
-    let id: String = db
-        .query_row("SELECT id FROM fee_allocations", [], |r| r.get(0))
-        .unwrap();
-    let undo = json!({"paymentId":"r","reverseAllocationIds":[id]});
+    let statement = "queries/get-student-account-statement";
+    let account = post(&mut db, statement, scope.clone()).unwrap();
+    let undo = json!({"paymentId":"r","reverseAllocationIds":[account["allocations"][0]["id"]]});
     let row = post(&mut db, reversal, undo.clone()).unwrap();
     assert_eq!(row["status"], "reversed");
     assert_eq!(post(&mut db, reversal, undo).unwrap(), row);
+    assert_eq!(recent_payments(&mut db, None), (0, 0));
+    let history = post(&mut db, statement, scope.clone()).unwrap();
+    assert_eq!(history["payments"].as_array().unwrap().len(), 1);
+    assert_eq!(history["payments"][0]["status"], "reversed");
+    assert_eq!(history["payments"][0]["paymentDate"], pay["paymentDate"]);
     assert_eq!(count_rows(&db, "fee_entries"), 4);
     assert_eq!(count_rows(&db, "dashboard_receipts"), 0);
     assert_eq!(count_rows(&db, "dashboard_dues"), 4);
