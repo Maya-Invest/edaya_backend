@@ -1,9 +1,11 @@
 //! Internal owner protocol. This URL is only reachable by a namespace binding.
 use super::*;
-use edaya_sqlite::partition::{DECISIONS, Delivery, Event, Outcome, Owner, Partition, ROWS, VERSION};
+use edaya_sqlite::partition::{
+    DECISIONS, DeliveryScope, Event, NextDelivery, Outcome, Owner, Partition, VERSION,
+};
+use futures_util::future::{Either, select};
 use serde::Serialize;
 use serde_json::json;
-use std::{cell::Cell, collections::BTreeMap};
 
 pub(super) const PATH: &str = "/partition";
 pub(super) fn key(state: &State) -> Option<Key> {
@@ -468,229 +470,159 @@ pub(super) async fn fetch(
     reply(result)
 }
 
-struct InFlightEvent {
-    destination: String,
-    stream: String,
-    correlation: String,
-}
-
-thread_local! {
-    static FLUSHES: RefCell<BTreeMap<Key, BTreeMap<String, InFlightEvent>>> =
-        const { RefCell::new(BTreeMap::new()) };
-    static FLIGHT_GEN: Cell<u64> = const { Cell::new(0) };
-}
-
-fn flight_generation() -> u64 {
-    FLIGHT_GEN.with(Cell::get)
-}
-
-struct FlightGuard {
-    owner: Key,
-    claim: String,
-}
-
-impl FlightGuard {
-    fn register(owner: Key, delivery: &Delivery) -> Self {
-        let claim = delivery.claim.clone();
-        let entry = InFlightEvent {
-            destination: delivery.event.destination.name(),
-            stream: delivery.event.stream.clone(),
-            correlation: delivery.event.correlation.clone(),
-        };
-        FLUSHES.with(|flushes| {
-            flushes
-                .borrow_mut()
-                .entry(owner.clone())
-                .or_default()
-                .insert(claim.clone(), entry);
-        });
-        Self { owner, claim }
-    }
-}
-
-impl Drop for FlightGuard {
-    fn drop(&mut self) {
-        FLUSHES.with(|flushes| {
-            let mut map = flushes.borrow_mut();
-            if let Some(active) = map.get_mut(&self.owner) {
-                active.remove(&self.claim);
-                FLIGHT_GEN.with(|g| g.set(g.get().wrapping_add(1)));
-                if active.is_empty() {
-                    map.remove(&self.owner);
-                }
-            }
-        });
-    }
-}
-
-#[derive(Clone, Copy)]
-enum FlushTarget<'a> {
-    Any,
-    Correlation(&'a str),
-    PendingChanges,
-}
-
-enum ClaimAttempt {
-    Claimed(Delivery, FlightGuard),
-    Empty(u64),
-}
-
-fn target_done(state: &State, owner: &Key, target: FlushTarget<'_>) -> Result<bool> {
-    let db = Driver(state.storage().sql());
-    let repo = Partition::open(&db, owner).map_err(|_| dispatch::unavailable())?;
-    match target {
-        FlushTarget::Any => Ok(false),
-        FlushTarget::Correlation(id) => repo.acknowledged(id).map_err(|_| dispatch::unavailable()),
-        FlushTarget::PendingChanges => repo
-            .pending_changes()
-            .map(|pending| !pending)
-            .map_err(|_| dispatch::unavailable()),
-    }
-}
-
-fn has_relevant_in_flight(
-    state: &State,
-    owner: &Key,
-    target: FlushTarget<'_>,
-) -> Result<bool> {
-    match target {
-        FlushTarget::Any => Ok(false),
-        FlushTarget::PendingChanges => Ok(FLUSHES.with(|flushes| {
-            flushes
-                .borrow()
-                .get(owner)
-                .is_some_and(|active| active.values().any(|d| d.stream == ROWS))
-        })),
-        FlushTarget::Correlation(id) => {
-            let (has_any, direct) = FLUSHES.with(|flushes| {
-                let map = flushes.borrow();
-                let Some(active) = map.get(owner) else {
-                    return (false, false);
-                };
-                (
-                    !active.is_empty(),
-                    active.values().any(|d| d.correlation == id),
-                )
-            });
-            if direct {
-                return Ok(true);
-            }
-            if !has_any {
-                return Ok(false);
-            }
-            let db = Driver(state.storage().sql());
-            let streams = Partition::open(&db, owner)
-                .and_then(|p| p.pending_streams(id))
-                .map_err(|_| dispatch::unavailable())?;
-            if streams.is_empty() {
-                return Ok(false);
-            }
-            Ok(FLUSHES.with(|flushes| {
-                flushes.borrow().get(owner).is_some_and(|active| {
-                    active.values().any(|d| {
-                        d.correlation == id
-                            || streams
-                                .iter()
-                                .any(|(dest, stream)| d.destination == *dest && d.stream == *stream)
-                    })
-                })
-            }))
-        }
-    }
-}
-
 pub(super) async fn flush(state: &State, env: &Env) -> Result<()> {
-    flush_target(state, env, FlushTarget::Any).await
+    flush_target(state, env, DeliveryScope::Any, "background")
+        .await
+        .map(|_| ())
 }
 
-pub(super) async fn flush_correlation(state: &State, env: &Env, id: &str) -> Result<()> {
-    flush_target(state, env, FlushTarget::Correlation(id)).await
+pub(super) async fn flush_correlation(
+    state: &State,
+    env: &Env,
+    id: &str,
+    operation: &'static str,
+) -> Result<bool> {
+    flush_target(state, env, DeliveryScope::Correlation(id.into()), operation)
+        .await
+        .inspect_err(|_| failure(operation, "storage"))
 }
 
 pub(super) async fn flush_pending_changes(state: &State, env: &Env) -> Result<()> {
-    flush_target(state, env, FlushTarget::PendingChanges).await
+    flush_target(state, env, DeliveryScope::Changes, "snapshot")
+        .await
+        .map(|_| ())
 }
 
-async fn flush_target(state: &State, env: &Env, target: FlushTarget<'_>) -> Result<()> {
-    let owner = key(state).ok_or_else(dispatch::unavailable)?;
-    let max_claims = match target {
-        FlushTarget::Any => 16,
-        FlushTarget::Correlation(_) | FlushTarget::PendingChanges => 128,
-    };
-    let wait_deadline = now().timestamp_millis() + 30_000;
-    let mut delay = 5_u64;
-    let mut claims = 0;
-    loop {
-        if target_done(state, &owner, target)? || claims >= max_claims {
-            break;
-        }
-        let source = owner.clone();
-        let attempt = edaya_sqlite_do::transaction(state, move |db| {
-            let Some(delivery) = Partition::open(&db, &source)?.claim(now().timestamp_millis())?
-            else {
-                return Ok(ClaimAttempt::Empty(flight_generation()));
-            };
-            let guard = FlightGuard::register(source, &delivery);
-            Ok(ClaimAttempt::Claimed(delivery, guard))
-        })
-        .await
-        .map_err(|_| dispatch::unavailable())?;
-        let (delivery, guard) = match attempt {
-            ClaimAttempt::Claimed(delivery, guard) => (delivery, guard),
-            ClaimAttempt::Empty(before) => {
-                if flight_generation() != before {
-                    continue;
-                }
-                if now().timestamp_millis() < wait_deadline
-                    && has_relevant_in_flight(state, &owner, target)?
-                {
-                    worker::Delay::from(std::time::Duration::from_millis(delay)).await;
-                    delay = (delay * 2).min(50);
-                    continue;
-                }
-                break;
-            }
-        };
-        delay = 5;
-        claims += 1;
-        // There is no outstanding transaction during the call. The lease
-        // survives a crash between target commit and source acknowledgement.
-        wake_before(state, 30_000).await?;
-        let event = &delivery.event;
-        let outcome = match send(
+// Only fixed labels cross the logging boundary. Never format the peer response,
+// a request, a correlation, a storage error or a Durable Object key.
+pub(super) fn failure(operation: &'static str, stage: &'static str) {
+    worker::console_warn!("outbox.failure operation={} stage={}", operation, stage);
+}
+
+async fn deliver_event(
+    env: &Env,
+    event: &Event,
+    deadline: i64,
+) -> std::result::Result<Outcome, &'static str> {
+    let remaining = deadline - now().timestamp_millis();
+    if remaining <= 0 {
+        return Err("timeout");
+    }
+    let receive = async {
+        let mut response = send(
             env,
             event.destination.clone(),
             Command::Receive(event.clone()),
         )
         .await
-        {
-            Ok(mut res) if res.status_code() == 200 => res.json::<Outcome>().await.ok(),
-            _ => None,
+        .map_err(|_| "peer_unavailable")?;
+        if response.status_code() != 200 {
+            return Err("peer_refused");
+        }
+        response
+            .json::<Outcome>()
+            .await
+            .map_err(|_| "invalid_reply")
+    };
+    let timeout = worker::Delay::from(std::time::Duration::from_millis(remaining as u64));
+    match select(std::pin::pin!(receive), std::pin::pin!(timeout)).await {
+        Either::Left((result, _)) => result,
+        Either::Right(_) => Err("timeout"),
+    }
+}
+
+async fn flush_target(
+    state: &State,
+    env: &Env,
+    target: DeliveryScope,
+    operation: &'static str,
+) -> Result<bool> {
+    let owner = key(state).ok_or_else(dispatch::unavailable)?;
+    let background = matches!(target, DeliveryScope::Any);
+    // Bound both productive work and observations of another attempt's lease.
+    // Completion is still checked by the caller against durable storage.
+    let mut claims = if background { 16 } else { 128 };
+    let mut waits = 64;
+    let deadline = now().timestamp_millis() + if background { 30_000 } else { 5_000 };
+    let mut delay = 5_u64;
+    let mut failure_stage = None;
+    loop {
+        let remaining = deadline - now().timestamp_millis();
+        if remaining <= 0 || claims == 0 || waits == 0 {
+            if !background {
+                failure_stage.get_or_insert(if claims == 0 {
+                    "claim_limit"
+                } else {
+                    "timeout"
+                });
+            }
+            break;
+        }
+        let source = owner.clone();
+        let scope = target.clone();
+        let next = edaya_sqlite_do::transaction(state, move |db| {
+            Partition::open(&db, &source)?.next_delivery(now().timestamp_millis(), &scope)
+        })
+        .await
+        .map_err(|_| dispatch::unavailable())?;
+        let delivery = match next {
+            NextDelivery::Claimed(delivery) => delivery,
+            NextDelivery::InFlight if !background => {
+                waits -= 1;
+                worker::Delay::from(std::time::Duration::from_millis(
+                    delay.min(remaining as u64),
+                ))
+                .await;
+                delay = (delay * 2).min(50);
+                continue;
+            }
+            NextDelivery::Deferred if !background => {
+                failure_stage.get_or_insert("deferred");
+                break;
+            }
+            _ => break,
         };
+        claims -= 1;
+        delay = 5;
+        // Only the persisted event is retried, with the same receipt key.
+        // A late response cannot acknowledge a different delivery claim.
+        wake_before(state, 30_000).await?;
+        let outcome = deliver_event(env, &delivery.event, deadline).await;
+        if let Err(stage) = outcome {
+            failure_stage.get_or_insert(stage);
+        }
         let source = owner.clone();
         edaya_sqlite_do::transaction(state, move |db| {
             let repo = Partition::open(&db, &source)?;
             let at = now().timestamp_millis();
             match outcome {
-                Some(Outcome::Applied | Outcome::Duplicate | Outcome::Stale) => {
+                Ok(Outcome::Applied | Outcome::Duplicate | Outcome::Stale) => {
                     repo.acknowledge(&delivery, at)
                 }
-                Some(Outcome::Gap(missing)) => repo.replay(&delivery, missing, at),
-                None => repo.retry(&delivery, at),
+                Ok(Outcome::Gap(missing)) => repo.replay(&delivery, missing, at),
+                Err(_) => repo.retry(&delivery, at),
             }
         })
         .await
         .map_err(|_| dispatch::unavailable())?;
-        drop(guard);
     }
     let db = Driver(state.storage().sql());
-    if let Some(deadline) = Partition::open(&db, &owner)
-        .and_then(|p| p.deadline())
-        .map_err(|_| dispatch::unavailable())?
-    {
+    let repo = Partition::open(&db, &owner).map_err(|_| dispatch::unavailable())?;
+    if let Some(deadline) = repo.deadline().map_err(|_| dispatch::unavailable())? {
         wake_before(state, (deadline - now().timestamp_millis()).max(1)).await?;
     }
-    Ok(())
+    // Another execution can finish during alarm scheduling. Check the durable
+    // result last, including when the time or work budget has been consumed.
+    let complete = match target {
+        DeliveryScope::Any => Ok(true),
+        DeliveryScope::Changes => repo.pending_changes().map(|pending| !pending),
+        DeliveryScope::Correlation(id) => repo.acknowledged(&id),
+    }
+    .map_err(|_| dispatch::unavailable())?;
+    if !complete || (background && failure_stage.is_some()) {
+        failure(operation, failure_stage.unwrap_or("unacknowledged"));
+    }
+    Ok(complete)
 }
 
 pub(super) async fn alarm(state: &State, env: &Env) -> Result<bool> {

@@ -12,8 +12,9 @@ pub struct Driver(pub SqlStorage);
 impl Driver {
     fn run(&self, sql: &str, args: &[&str]) -> domain::Result<worker::SqlCursor> {
         let values: Vec<_> = args.iter().map(|s| SqlStorageValue::from(*s)).collect();
-        self.0.exec(sql, values).map_err(|err| {
-            worker::console_error!("SQLite statement failed: {}", err);
+        self.0.exec(sql, values).map_err(|_| {
+            // Driver errors can include SQL or bound values.
+            worker::console_error!("SQLite statement failed");
             Error::Storage
         })
     }

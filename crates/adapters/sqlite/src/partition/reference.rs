@@ -550,6 +550,13 @@ impl<D: Sql> Partition<'_, D> {
             )?
             .is_empty())
     }
+    /// A no-op replay still depends on any earlier unacknowledged changes.
+    pub fn publish_or_pending(&self, at: i64) -> Result<Option<String>> {
+        match self.publish_changes(at)? {
+            Some(id) => Ok(Some(id)),
+            None => self.latest_pending_change(),
+        }
+    }
     pub fn latest_pending_change(&self) -> Result<Option<String>> {
         let dest = Key::School(self.key.school().ok_or(Error::Forbidden)?.to_owned());
         Ok(self

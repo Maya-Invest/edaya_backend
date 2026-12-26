@@ -1139,20 +1139,39 @@ fn outbox_claims_stay_ordered_per_stream_and_do_not_block_independent_destinatio
 
     // Reverse lexicographical event IDs at the same timestamp must still claim in serial order.
     let first = repo
-        .enqueue(&school, edaya_sqlite::partition::ROWS, "zzz-first", "zzz-first", &json!([]), 100)
+        .enqueue(
+            &school,
+            edaya_sqlite::partition::ROWS,
+            "zzz-first",
+            "zzz-first",
+            &json!([]),
+            100,
+        )
         .unwrap();
     let second = repo
-        .enqueue(&school, edaya_sqlite::partition::ROWS, "aaa-second", "aaa-second", &json!([]), 100)
+        .enqueue(
+            &school,
+            edaya_sqlite::partition::ROWS,
+            "aaa-second",
+            "aaa-second",
+            &json!([]),
+            100,
+        )
         .unwrap();
     let independent = repo
-        .enqueue(&other_stream, "notice", "mmm-other", "corr-other", &json!({"ok":true}), 100)
+        .enqueue(
+            &other_stream,
+            "notice",
+            "mmm-other",
+            "corr-other",
+            &json!({"ok":true}),
+            100,
+        )
         .unwrap();
-    assert_eq!(repo.latest_pending_change().unwrap().as_deref(), Some("aaa-second"));
     assert_eq!(
-        repo.pending_streams("aaa-second").unwrap(),
-        vec![(school.name(), edaya_sqlite::partition::ROWS.to_owned())]
+        repo.latest_pending_change().unwrap().as_deref(),
+        Some("aaa-second")
     );
-
     // Both head events (serial 1 on independent streams) are claimable, while serial 2 on
     // (school, _rows) must wait behind serial 1 even though its event ID sorts earlier.
     let claimed_other = repo.claim(100).unwrap().unwrap();
@@ -1175,6 +1194,56 @@ fn outbox_claims_stay_ordered_per_stream_and_do_not_block_independent_destinatio
     assert_eq!(claimed_second.event.id, second.id);
     repo.acknowledge(&claimed_second, 603).unwrap();
     assert_eq!(repo.latest_pending_change().unwrap(), None);
-    assert!(repo.pending_streams("aaa-second").unwrap().is_empty());
+    assert!(repo.acknowledged("aaa-second").unwrap());
     assert_eq!(repo.deadline().unwrap(), None);
+}
+
+#[test]
+fn foreground_delivery_only_waits_for_its_own_stream_heads() {
+    use edaya_sqlite::partition::{DeliveryScope, NextDelivery, ROWS};
+    let source = Key::SchoolNotifications("s".into());
+    let school = Key::School("s".into());
+    let conn = db(&source);
+    let driver = Native(&conn);
+    let repo = Partition::open(&driver, &source).unwrap();
+    let other = Key::Account("other".into());
+    repo.enqueue(&other, "notice", "elsewhere", "before", &json!([]), 1)
+        .unwrap();
+    for event in ["prior", "wanted", "later"] {
+        repo.enqueue(&school, ROWS, event, event, &json!([]), 2)
+            .unwrap();
+    }
+    let target = DeliveryScope::Correlation("wanted".into());
+    let NextDelivery::Claimed(first) = repo.next_delivery(3, &target).unwrap() else {
+        panic!()
+    };
+    assert_eq!(first.event.id, "prior");
+    assert!(matches!(
+        repo.next_delivery(4, &target).unwrap(),
+        NextDelivery::InFlight
+    ));
+    repo.retry(&first, 5).unwrap();
+    assert!(matches!(
+        repo.next_delivery(6, &target).unwrap(),
+        NextDelivery::Deferred
+    ));
+    let NextDelivery::Claimed(retry) = repo.next_delivery(505, &target).unwrap() else {
+        panic!()
+    };
+    repo.acknowledge(&retry, 506).unwrap();
+    let NextDelivery::Claimed(own) = repo.next_delivery(506, &target).unwrap() else {
+        panic!()
+    };
+    assert_eq!(own.event.id, "wanted");
+    repo.acknowledge(&own, 507).unwrap();
+    assert!(matches!(
+        repo.next_delivery(507, &target).unwrap(),
+        NextDelivery::Empty
+    ));
+    let NextDelivery::Claimed(next) = repo.next_delivery(507, &DeliveryScope::Changes).unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(next.event.id, "later");
+    assert_eq!(repo.claim(507).unwrap().unwrap().event.id, "elsewhere");
 }

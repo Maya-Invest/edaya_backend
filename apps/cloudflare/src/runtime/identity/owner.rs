@@ -151,15 +151,9 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
     .await;
     if let Some(id) = finish
         && result.is_ok()
+        && !partition::flush_correlation(state, env, &id, "identity_finish").await?
     {
-        partition::flush_correlation(state, env, &id).await?;
-        let db = Driver(state.storage().sql());
-        if !Partition::open(&db, &key)
-            .and_then(|r| r.acknowledged(&id))
-            .map_err(|_| unavailable())?
-        {
-            return reply(Err(Error::Storage));
-        }
+        return reply(Err(Error::Storage));
     }
     reply(result)
 }

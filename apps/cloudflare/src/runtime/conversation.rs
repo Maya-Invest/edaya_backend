@@ -119,10 +119,7 @@ pub(super) async fn execute(
         }
         let value = approval.action.execute(&Store::for_thread(&db, &target)?)?;
         let event = if write {
-            match repo.publish_changes(now().timestamp_millis())? {
-                Some(id) => Some(id),
-                None => repo.latest_pending_change()?,
-            }
+            repo.publish_or_pending(now().timestamp_millis())?
         } else {
             None
         };
@@ -137,7 +134,7 @@ pub(super) async fn execute(
         return reply(Err(Error::Storage));
     }
     if let Ok((_, Some(ref event))) = result
-        && !annual::published(state, env, event).await?
+        && !partition::flush_correlation(state, env, event, "conversation").await?
     {
         return reply(Err(Error::Storage));
     }

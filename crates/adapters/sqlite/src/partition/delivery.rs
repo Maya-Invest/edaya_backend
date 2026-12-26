@@ -31,6 +31,32 @@ pub enum Outcome {
     Stale,
 }
 
+#[derive(Clone)]
+pub enum DeliveryScope {
+    Any,
+    Correlation(String),
+    Changes,
+}
+
+pub enum NextDelivery {
+    Claimed(Box<Delivery>),
+    InFlight,
+    Deferred,
+    Empty,
+}
+
+// The same stream heads drive background work, foreground waits and alarms.
+macro_rules! next_head {
+    ($filter:literal) => {
+        concat!(
+            include_str!("heads.sql"),
+            "SELECT json_array(h.event,h.due,h.claim IS NOT NULL) AS doc FROM heads h ",
+            $filter,
+            " ORDER BY h.due,h.generation,h.serial,h.event LIMIT 1"
+        )
+    };
+}
+
 const ROW: &str = "SELECT json_array(destination,stream,generation,serial,correlation,json(payload),attempt) AS doc FROM object_outbox WHERE event=?";
 type Row = (String, String, i64, i64, String, Value, u32);
 
@@ -95,37 +121,49 @@ impl<D: Sql> Partition<'_, D> {
     }
 
     pub fn claim(&self, now: i64) -> Result<Option<Delivery>> {
-        let Some(id) = self
-            .db
-            .documents(
-                "SELECT o.event AS doc FROM object_outbox o WHERE o.due<=? AND NOT EXISTS (SELECT 1 FROM object_outbox prior WHERE prior.destination=o.destination AND prior.stream=o.stream AND prior.generation=o.generation AND prior.serial<o.serial AND prior.delivered IS NULL) ORDER BY o.due,o.generation,o.serial,o.event LIMIT 1",
-                &[&now.to_string()],
-            )?
-            .pop()
-        else {
-            return Ok(None);
+        match self.next_delivery(now, &DeliveryScope::Any)? {
+            NextDelivery::Claimed(delivery) => Ok(Some(*delivery)),
+            _ => Ok(None),
+        }
+    }
+
+    /// Select and claim inside one owner transaction. A target can advance
+    /// its own predecessors, never a successor or an independent stream.
+    pub fn next_delivery(&self, now: i64, scope: &DeliveryScope) -> Result<NextDelivery> {
+        let head: Option<(String, i64, i64)> = match scope {
+            DeliveryScope::Any => self.one(next_head!(""), &[])?,
+            DeliveryScope::Changes => self.one(next_head!("WHERE h.stream = ?"), &[ROWS])?,
+            DeliveryScope::Correlation(id) => self.one(
+                next_head!(
+                    "JOIN object_outbox wanted
+                    ON wanted.destination=h.destination AND wanted.stream=h.stream
+                   AND wanted.generation=h.generation AND wanted.serial>=h.serial
+                    WHERE wanted.correlation=? AND wanted.delivered IS NULL"
+                ),
+                &[id],
+            )?,
         };
+        let Some((id, due, claimed)) = head else {
+            return Ok(NextDelivery::Empty);
+        };
+        if due > now {
+            return Ok(if claimed == 1 {
+                NextDelivery::InFlight
+            } else {
+                NextDelivery::Deferred
+            });
+        }
         let (event, attempt) = self.outgoing(&id)?.ok_or(Error::Storage)?;
         let claim = crate::generate_id();
         self.db.execute(
             "UPDATE object_outbox SET claim=?,attempt=attempt+1,due=? WHERE event=?",
             &[&claim, &now.saturating_add(30_000).to_string(), &id],
         )?;
-        Ok(Some(Delivery {
+        Ok(NextDelivery::Claimed(Box::new(Delivery {
             event,
             attempt: attempt + 1,
             claim,
-        }))
-    }
-    pub fn pending_streams(&self, correlation: &str) -> Result<Vec<(String, String)>> {
-        self.db
-            .documents(
-                "SELECT json_array(destination,stream) AS doc FROM object_outbox WHERE correlation=? AND delivered IS NULL",
-                &[correlation],
-            )?
-            .into_iter()
-            .map(|row| serde_json::from_str(&row).map_err(|_| Error::Storage))
-            .collect()
+        })))
     }
     pub fn acknowledge(&self, delivery: &Delivery, at: i64) -> Result<()> {
         self.db.execute(

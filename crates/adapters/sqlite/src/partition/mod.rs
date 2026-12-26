@@ -20,7 +20,7 @@ pub use atomic::{DECISIONS, Prepare};
 mod decision;
 mod delivery;
 pub use decision::Decision;
-pub use delivery::{Delivery, Event, Outcome};
+pub use delivery::{Delivery, DeliveryScope, Event, NextDelivery, Outcome};
 
 pub const VERSION: u8 = 1;
 
@@ -192,7 +192,12 @@ impl<'a, D: Sql> Partition<'a, D> {
     }
     pub fn deadline(&self) -> Result<Option<i64>> {
         self.one::<Option<i64>>(
-            "SELECT coalesce(cast(min(d) as text),'null') AS doc FROM (SELECT min(due) d FROM object_deadlines UNION ALL SELECT due FROM (SELECT o.due FROM object_outbox o WHERE o.due>-9223372036854775808 AND NOT EXISTS (SELECT 1 FROM object_outbox prior WHERE prior.destination=o.destination AND prior.stream=o.stream AND prior.generation=o.generation AND prior.serial<o.serial AND prior.delivered IS NULL) ORDER BY o.due,o.generation,o.serial,o.event LIMIT 1))",
+            concat!(
+                include_str!("heads.sql"),
+                "SELECT coalesce(cast(min(d) as text),'null') AS doc FROM (
+                    SELECT min(due) d FROM object_deadlines UNION ALL SELECT min(due) FROM heads
+                )"
+            ),
             &[],
         )
         .map(Option::flatten)
