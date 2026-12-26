@@ -18,6 +18,7 @@ const build = process.argv[2] ?? '.local/worker'
 const token = randomBytes(32).toString('hex')
 const secret = randomBytes(32).toString('hex')
 const sent = []
+const logs = []
 const bindings = {
   BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' })
@@ -35,9 +36,28 @@ const bindings = {
   WHATSAPP_PHONE_NUMBER_ID: '101',
   WHATSAPP_BUSINESS_ACCOUNT_ID: '102',
 }
+// Interrupt one ledger operation, leaving pacing and all other calls intact.
+const ledgerFault = `
+  import * as worker from './index.js'
+  export * from './index.js'
+  export { default } from './index.js'
+  export class DeliveryLimiter {
+    constructor(state, env) {
+      this.owner = new worker.DeliveryLimiter(state, env)
+      this.stage = env.FAIL_LEDGER
+    }
+    alarm() { return this.owner.alarm() }
+    async fetch(req) {
+      const { request } = await req.clone().json()
+      if (request.whatsapp?.[this.stage]) return new Response(null, { status: 503 })
+      return this.owner.fetch(req)
+    }
+  }
+`
 const options = (overrides) =>
   convertV4MiniflareOptions({
     cf: false,
+    handleStructuredLogs: ({ message }) => logs.push(message),
     host: '127.0.0.1',
     workers: [
       {
@@ -46,6 +66,9 @@ const options = (overrides) =>
         compatibilityDate: cfg.compatibility_date,
         bindings: { ...bindings, ...overrides },
         modules: [
+          ...(overrides?.FAIL_LEDGER
+            ? [{ type: 'ESModule', path: resolve(build, 'ledger.mjs'), contents: ledgerFault }]
+            : []),
           { type: 'ESModule', path: resolve(build, 'index.js') },
           { type: 'CompiledWasm', path: resolve(build, 'index_bg.wasm') },
         ],
@@ -67,8 +90,14 @@ const options = (overrides) =>
             reference: message.biz_opaque_callback_data,
             to: message.to,
           })
-          if (message.to === '2250700000127')
-            return Response.json({ error: { code: 100 } }, { status: 400 })
+          // Invalid JSON after a 200 leaves acceptance unknown.
+          if (message.to === '2250700000131')
+            return new Response('private provider error ' + JSON.stringify(message))
+          if (['2250700000127', '2250700000130'].includes(message.to))
+            return Response.json(
+              { error: { code: 100, message: 'private provider error', details: message } },
+              { status: 400 },
+            )
           return Response.json({
             messages: [
               { id: sent.length <= 2 ? 'wamid.1' : 'wamid.' + sent.length },
@@ -497,11 +526,9 @@ try {
   const history = await provider({ inspect: notice.reference })
   assert.equal(history.source.school.school, 'eden')
   assert.equal(history.status, 'delivered')
-  await auth('otp/start', {
-    ...next,
-    value: '+2250700000127',
-    requestId: randomUUID(),
-  })
+  const refusal = { ...next, value: '+2250700000127', requestId: randomUUID() }
+  for (let i = 0; i < 2; i++)
+    assert.equal((await auth('otp/start', refusal)).delivery, 'uncertain')
   assert.equal(sent.length, 5)
   const rejected = await provider({ inspect: sent[4].reference })
   assert.equal(rejected.status, 'rejected')
@@ -522,6 +549,21 @@ try {
     assert.deepEqual(phone.channels, expected ? ['whatsapp'] : [])
   }
   await checkPhone(true)
+  await mf.setOptions(options({ WHATSAPP_AUTH_TEMPLATES: '{}' }))
+  const misconfigured = { ...next, value: '+2250700000128', requestId: randomUUID() }
+  assert.equal((await auth('otp/start', misconfigured)).delivery, 'uncertain')
+  assert.equal(sent.length, 5)
+  for (const [stage, value, sends] of [
+    ['prepare', '+2250700000129', 5],
+    ['reject', '+2250700000130', 6],
+    ['', '+2250700000131', 7],
+  ]) {
+    await mf.setOptions(options({ FAIL_LEDGER: stage }))
+    const request = { ...next, value, requestId: randomUUID() }
+    for (let i = 0; i < 2; i++)
+      assert.equal((await auth('otp/start', request)).delivery, 'uncertain')
+    assert.equal(sent.length, sends)
+  }
   await mf.setOptions(options({ WHATSAPP_ACCESS_TOKEN: '' }))
   await checkPhone(false)
   for (const key of [
@@ -546,9 +588,27 @@ try {
   await mf.setOptions(options({ PAUSE_API: 'true' }))
   await post(503)
   await check(503)
-  console.log(
-    'WhatsApp callback, scope, signed receipts, replay, storage failure, template variants and pause passed',
-  )
 } finally {
   await mf.dispose()
 }
+// The simulated collision also produces SQLite errors and the queue emits timing metrics.
+const expected = [
+  'otp.failure operation=start stage=whatsapp_accept',
+  'otp.failure operation=start stage=provider_rejected',
+  'otp.failure operation=start stage=configuration',
+  'otp.failure operation=start stage=whatsapp_prepare',
+  'otp.failure operation=start stage=whatsapp_reject',
+  'otp.failure operation=start stage=provider_uncertain',
+]
+assert.ok(
+  logs.every(line =>
+    expected.includes(line) ||
+    line === 'SQLite statement failed' ||
+    /^dispatch\.published count=\d+ owner=(school|platform)$/.test(line) ||
+    /^dispatch\.completed queue=edaya-staging-rs-notifications outcome=sent wait_ms=\d+ work_ms=\d+ attempt=\d+$/.test(line)),
+  'Unexpected WhatsApp diagnostic',
+)
+assert.deepEqual(logs.filter(line => line.startsWith('otp.failure')), expected)
+console.log(
+  'WhatsApp callback, scope, signed receipts, replay, storage failure, template variants and pause passed',
+)

@@ -30,6 +30,9 @@ pub struct Call {
     pub requires_totp: bool,
     #[serde(default)]
     pub teacher_eligible: bool,
+    /// The partitioned host issues the code only after the commit is acknowledged.
+    #[serde(skip)]
+    pub defer_otp: bool,
 }
 #[derive(Serialize, Deserialize, Default)]
 pub struct Output {

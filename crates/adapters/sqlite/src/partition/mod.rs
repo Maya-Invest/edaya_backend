@@ -20,7 +20,7 @@ pub use atomic::{DECISIONS, Prepare};
 mod decision;
 mod delivery;
 pub use decision::Decision;
-pub use delivery::{Delivery, Event, Outcome};
+pub use delivery::{Delivery, DeliveryScope, Event, NextDelivery, Outcome};
 
 pub const VERSION: u8 = 1;
 
@@ -191,7 +191,16 @@ impl<'a, D: Sql> Partition<'a, D> {
         )
     }
     pub fn deadline(&self) -> Result<Option<i64>> {
-        self.one::<Option<i64>>("SELECT coalesce(cast(min(d) as text),'null') AS doc FROM (SELECT min(due) d FROM object_deadlines UNION ALL SELECT min(due) FROM object_outbox WHERE due IS NOT NULL)",&[]).map(Option::flatten)
+        self.one::<Option<i64>>(
+            concat!(
+                include_str!("heads.sql"),
+                "SELECT coalesce(cast(min(d) as text),'null') AS doc FROM (
+                    SELECT min(due) d FROM object_deadlines UNION ALL SELECT min(due) FROM heads
+                )"
+            ),
+            &[],
+        )
+        .map(Option::flatten)
     }
     pub fn view(&self, source: &Key, stream: &str, resource: &str) -> Result<Option<Value>> {
         if !self.caught_up(source, stream)? {

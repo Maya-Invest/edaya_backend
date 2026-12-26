@@ -100,7 +100,8 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
         INSERT INTO dashboard_dues VALUES('fees','one','y1','s1','2026-12-10',100,'Lunch'),
             ('fees','two','y1','s1','2026-12-11',200,'Lunch'),
             ('fees','three','y1','s1','2026-12-26',400,'Lunch');
-        INSERT INTO dashboard_receipts VALUES('paid','y1','2026-12-21',99),('old','y1','2026-12-18',90);
+        INSERT INTO dashboard_receipts VALUES('paid','y1','2026-12-21',99),('old','y1','2026-12-18',90),
+            ('other-year','y2','2026-12-25T17:00:00Z',500);
         INSERT INTO dashboard_events VALUES('event','y1',NULL,'2026-12-25','Day off','holiday'),
             ('test','y1','p1','2026-12-27','Math','exam'),
             ('late','y1',NULL,'2027-01-01','Next week','holiday');
@@ -111,6 +112,9 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
     db.execute("UPDATE profiles SET doc=json_remove(doc,(SELECT fullkey FROM json_each(profiles.doc,'$.grants') WHERE value->>'$.permission'='TIMETABLE_READ')) WHERE kind='staff'",[]).unwrap();
     let restricted = dashboard(&mut db);
     assert_eq!(restricted["kpis"]["studentCount"], 1);
+    let hidden = &restricted["areaHealth"]["finance"];
+    assert_eq!(hidden["recentPaymentCount"], 0);
+    assert_eq!(hidden["recentPaymentAmount"], 0);
     for field in [
         "overdueFeeCount",
         "publishedReportCardCount",
@@ -120,6 +124,23 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
         assert_eq!(restricted["kpis"][field], 0);
     }
     assert_eq!(restricted["upcoming"].as_array().unwrap().len(), 1);
+    let append_staff_grant = |db: &mut Database, grant: Value| {
+        db.execute(
+            "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE kind='staff'",
+            [grant.to_string()],
+        )
+        .unwrap();
+    };
+    for (year, scope) in [
+        ("y1", json!({"kind":"class_group","classGroupId":"a"})),
+        ("y2", json!({"kind":"school"})),
+    ] {
+        append_staff_grant(
+            &mut db,
+            json!({"permission":"PAYMENT_READ","source":"manual","academicYearId":year,"scopes":[scope]}),
+        );
+    }
+    assert_eq!(dashboard(&mut db)["areaHealth"]["finance"], *hidden);
     for key in [
         "REPORT_CARD_READ",
         "PAYMENT_READ",
@@ -128,16 +149,18 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
         "ASSESSMENT_READ",
         "GRADE_READ",
     ] {
-        db.execute(
-            "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE kind='staff'",
-            [
-                json!({"permission":key,"source":"manual","scopes":[{"kind":"school"}]})
-                    .to_string(),
-            ],
-        )
-        .unwrap();
+        append_staff_grant(
+            &mut db,
+            json!({"permission":key,"source":"manual","scopes":[{"kind":"school"}]}),
+        );
     }
     let full = dashboard(&mut db);
+    let mut foreign = request.clone();
+    foreign["schoolId"] = json!("other");
+    assert_eq!(
+        post(&mut db, "queries/get-school-overview", foreign),
+        Err(Error::Forbidden)
+    );
     assert_eq!(
         full["areaHealth"]["finance"],
         json!({"overdueAmount":300,"studentsWithBalance":1,"recentPaymentAmount":99,"recentPaymentCount":1})

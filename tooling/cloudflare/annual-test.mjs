@@ -1,6 +1,7 @@
 // Exercise annual routing through the unchanged public HTTP entry point.
 // Private bindings create synthetic identities and exercise lease races.
 import { fixtureClass } from './fixture-classes.mjs'
+import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -21,10 +22,19 @@ const observe = `
   const count = name => class {
     constructor(state, env) {
       this.receiver = new worker[name](state, env)
+      this.sql = state.storage.sql
       this.trace = env.OBSERVE
       this.analytics = env.SCHOOL_ANALYTICS
     }
     async fetch(request) {
+      if (['SchoolNotifications','School'].includes(name) && request.url === 'https://local.invalid/installed') {
+        return Response.json(this.sql.exec(
+          "SELECT count(*) AS devices, count(*) FILTER (WHERE app='teacher' AND provider='fcm' AND profile='teacher-id' AND token='rotated-fixture-token') AS current FROM push_devices WHERE installation='phone'"
+        ).one())
+      }
+      if (name === 'SchoolNotifications' && request.url === 'https://local.invalid/drained') {
+        return Response.json(!this.sql.exec("SELECT 1 FROM object_outbox WHERE stream='_rows' AND delivered IS NULL LIMIT 1").toArray().length)
+      }
       const trace = await this.trace.fetch("https://local.invalid/" + name)
       if (name === 'SchoolAnalytics' && trace.status === 503) {
         throw Error('Simulated analytics dispatch failure')
@@ -32,7 +42,8 @@ const observe = `
       if (name === 'School' && new URL(request.url).pathname === '/partition') {
         const {request:command} = await request.clone().json()
         if (command.receive?.source.schoolNotifications) {
-          await this.trace.fetch('https://local.invalid/project')
+          const projection = await this.trace.fetch('https://local.invalid/project')
+          if (projection.status !== 204) return projection
         }
         if (!this.interrupted && command.subscribe?.target.schoolAnalytics) {
           this.interrupted = true
@@ -58,6 +69,7 @@ const observe = `
   export const School = count('School')
   export const SchoolAnalytics = count('SchoolAnalytics')
   export const SchoolYear = count('SchoolYear')
+  export const SchoolNotifications = count('SchoolNotifications')
 `
 const bindings = {
   ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
@@ -71,8 +83,9 @@ const bindings = {
   AUTH_TERMS_MODE: 'off',
   EDAYA_PLATFORM_FIXTURES: JSON.stringify(load('testing/backend/fixtures/platform.json')),
 }
+const logs=[]
 const options = (serviceBindings={}, {queueConsumers}={}) => convertV4MiniflareOptions({
-  cf: false, host: '127.0.0.1',
+  cf: false, host: '127.0.0.1', handleStructuredLogs:({message})=>logs.push(message),
   workers: [{
     name: cfg.name, compatibilityDate: cfg.compatibility_date, bindings, serviceBindings,
     r2Buckets: ['FILES'],
@@ -225,8 +238,58 @@ try {
     assert.deepEqual(await ok(inbox+'list',{id},guardian),[])
     const mark='commands/mark-delivery-read'
     assert.equal((await send(mark,{deliveryId:id},guardian)).status,403)
-    const {readAt}=await ok(mark,{deliveryId:id},teacherHeaders)
+    const installation={appId:'teacher',provider:'fcm',installationId:'phone',token:'fixture-token'}
+    const install=()=>send('commands/register-push-device',installation,teacherHeaders)
+    const acknowledge=()=>send(mark,{deliveryId:id},teacherHeaders)
+    const statuses=[]
+    for (const trial of [[install],[install,install],[install,acknowledge,install]]) {
+      const replies=await Promise.all(trial.map(request=>request()))
+      statuses.push(replies.map(r=>r.status))
+      installation.token='rotated-fixture-token'
+    }
+    // Check both durable copies after reload. The initial row has a different token.
+    let fault
+    const held=Promise.withResolvers()
+    await mf.setOptions(options({OBSERVE:async req=>{
+      if(fault && new URL(req.url).pathname==='/project') {
+        if (fault==='timeout') await held.promise
+        else return new Response('private peer reply',{status:fault==='peer_refused' ? 503 : 200})
+      }
+      return new Response(null,{status:204})
+    }}))
+    for (const [binding,target] of [['SCHOOL_NOTIFICATIONS',{schoolNotifications:'eden'}],['SCHOOLS',{school:'eden'}]]) {
+      const ns=await mf.getDurableObjectNamespace(binding)
+      const owner=ns.get(ns.idFromName('v1/'+JSON.stringify(target)))
+      const saved=await (await owner.fetch('https://local.invalid/installed')).json()
+      assert.deepEqual(saved,{devices:1,current:1},binding)
+    }
+    const {readAt}=await ok(inbox+'one',{id},teacherHeaders)
+    assert.deepEqual(statuses,[[200],[200,200],[200,200,200]])
+    await ok(mark,{deliveryId:id},teacherHeaders)
     assert.ok(readAt)
+    const pending=await mf.getDurableObjectNamespace('SCHOOL_NOTIFICATIONS')
+    const sender=pending.get(pending.idFromName('v1/{"schoolNotifications":"eden"}'))
+    const drained=async()=> (await sender.fetch('https://local.invalid/drained')).json()
+    for (const stage of ['peer_refused','invalid_reply','timeout']) {
+      fault=stage
+      logs.length=0
+      installation.token='private-synthetic-token-'+stage
+      // A stalled peer must release the foreground request before we unblock it.
+      try {
+        const response=await Promise.race([install(),delay(9000,null,{ref:false})])
+        assert.equal(response?.status,500,stage)
+      } finally {
+        fault=undefined
+        if (stage==='timeout') held.resolve()
+      }
+      const failures=()=>logs.filter(line=>line.includes('outbox.failure'))
+      for(let n=0;n<50 && !failures().length;n++) await delay(20)
+      assert.deepEqual(failures(),['outbox.failure operation=push_register stage='+stage])
+      assert.doesNotMatch(logs.join('\n'),/private peer reply|private-synthetic-token|teacher-id|teacher@example|https?:|phone|eden/)
+      // Recovery runs from the persisted event without repeating registration.
+      for(let n=0;n<100 && !(await drained());n++) await delay(50)
+      assert.ok(await drained(),stage)
+    }
     await mf.setOptions(options())
     assert.equal((await ok(inbox+'one',{id},teacherHeaders)).readAt,readAt)
     assert.deepEqual(deliveries,['teacher@example.test'])

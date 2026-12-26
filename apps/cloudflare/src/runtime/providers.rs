@@ -58,7 +58,30 @@ pub(super) async fn fixture(env: &Env, path: &str, data: &Value) -> Result<Respo
     }
     Ok(r)
 }
-async fn email(env: &Env, to: &str, title: &str, text: &str) -> Result<String> {
+// Keep the underlying error for existing non-OTP callers. Only the fixed
+// stage crosses the OTP diagnostic boundary. Preparation defaults to config
+// until we enter storage or hand the request to a provider.
+struct SendError(&'static str, worker::Error);
+type SendResult<T> = std::result::Result<T, SendError>;
+impl From<worker::Error> for SendError {
+    fn from(err: worker::Error) -> Self {
+        Self("configuration", err)
+    }
+}
+impl From<SendError> for worker::Error {
+    fn from(err: SendError) -> Self {
+        err.1
+    }
+}
+fn provider_error(err: worker::Error) -> SendError {
+    let stage = match disposition(&err) {
+        Acknowledgment::Rejected => "provider_rejected",
+        Acknowledgment::Retry => "provider_rate_limited",
+        _ => "provider_uncertain",
+    };
+    SendError(stage, err)
+}
+async fn email(env: &Env, to: &str, title: &str, text: &str) -> SendResult<String> {
     let from = env.var("EMAIL_FROM")?.to_string();
     let sender = from
         .split_once('<')
@@ -67,7 +90,7 @@ async fn email(env: &Env, to: &str, title: &str, text: &str) -> Result<String> {
     if [sender, to, title].iter().any(|v| v.contains(['\r', '\n']))
         || to.contains([',', ';', '<', '>'])
     {
-        return Err(error());
+        return Err(error().into());
     }
     let mail = worker::SendEmailBuilder::builder(sender, to, title)
         .text(text)
@@ -76,9 +99,12 @@ async fn email(env: &Env, to: &str, title: &str, text: &str) -> Result<String> {
         .send_with_builder(&mail)
         .await
         .map(|s| s.message_id())
-        .map_err(Into::into)
+        .map_err(|err| provider_error(err.into()))
 }
 pub(super) async fn post(url: &str, data: String, token: Option<&str>) -> Result<Value> {
+    submit(post_request(url, data, token)?).await
+}
+fn post_request(url: &str, data: String, token: Option<&str>) -> Result<Request> {
     let mut init = RequestInit::new();
     init.with_method(Method::Post)
         .with_redirect(worker::RequestRedirect::Manual)
@@ -92,6 +118,9 @@ pub(super) async fn post(url: &str, data: String, token: Option<&str>) -> Result
         req.headers_mut()?
             .set("Content-Type", "application/x-www-form-urlencoded")?
     }
+    Ok(req)
+}
+async fn submit(req: Request) -> Result<Value> {
     let mut response = worker::Fetch::Request(req).send().await?;
     if !(200..300).contains(&response.status_code()) {
         return Err(worker::Error::Json((
@@ -111,9 +140,9 @@ async fn whatsapp(
     params: Vec<String>,
     button: Option<&str>,
     source: Source,
-) -> Result<String> {
+) -> SendResult<String> {
     if !whatsapp::configured_for_sending(env) {
-        return Err(error());
+        return Err(error().into());
     }
     let version = env.var("WHATSAPP_API_VERSION")?.to_string();
     let number = env.var("WHATSAPP_PHONE_NUMBER_ID")?.to_string();
@@ -122,7 +151,7 @@ async fn whatsapp(
             .bytes()
             .all(|b| b.is_ascii_digit() || b == b'.' || b == b'v')
     {
-        return Err(error());
+        return Err(error().into());
     }
     let mut components = vec![
         json!({"type":"body","parameters":params.iter().map(|v|json!({"type":"text","text":v})).collect::<Vec<_>>()}),
@@ -133,15 +162,16 @@ async fn whatsapp(
     let name = field(&template["name"])?;
     let language = field(&template["language"])?;
     let access_token = env.secret("WHATSAPP_ACCESS_TOKEN")?.to_string();
-    let reference = whatsapp::prepare(env, to, source).await?;
+    let reference = whatsapp::prepare(env, to, source)
+        .await
+        .map_err(|err| SendError("whatsapp_prepare", err))?;
     let msg = json!({"messaging_product":"whatsapp","type":"template","to":to.trim_start_matches('+'),"biz_opaque_callback_data":reference,"template":{"name":name,"language":{"code":language},"components":components}});
-    let result = match post(
+    let req = post_request(
         &format!("https://graph.facebook.com/{version}/{number}/messages"),
         msg.to_string(),
         Some(&access_token),
-    )
-    .await
-    {
+    )?;
+    let result = match submit(req).await {
         Ok(result) => result,
         Err(err) => {
             // A timeout may hide an accepted send. Close only attempts
@@ -150,14 +180,23 @@ async fn whatsapp(
                 disposition(&err),
                 Acknowledgment::Rejected | Acknowledgment::Retry
             ) {
-                whatsapp::reject(env, reference).await?;
+                whatsapp::reject(env, reference)
+                    .await
+                    .map_err(|err| SendError("whatsapp_reject", err))?;
             }
-            return Err(err);
+            return Err(provider_error(err));
         }
     };
-    whatsapp::accept(env, reference, field(&result["messages"][0]["id"])?.into()).await
+    let message_id = field(&result["messages"][0]["id"]).map_err(provider_error)?;
+    whatsapp::accept(env, reference, message_id.into())
+        .await
+        .map_err(|err| SendError("whatsapp_accept", err))
 }
-pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
+pub(super) async fn code(
+    env: &Env,
+    b: &Value,
+    report: impl Fn(&'static str),
+) -> Result<&'static str> {
     if b["channel"] == "sms" {
         return Err(error());
     }
@@ -166,10 +205,20 @@ pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
         Some("phone") => "whatsapp",
         _ => return Err(error()),
     };
-    dispatch::pace(env, method, &edaya_sqlite::generate_id()).await?;
+    dispatch::pace(env, method, &edaya_sqlite::generate_id())
+        .await
+        .inspect_err(|_| report("pacing"))?;
+    send_code(env, b).await.map_err(|SendError(stage, err)| {
+        report(stage);
+        err
+    })
+}
+async fn send_code(env: &Env, b: &Value) -> SendResult<&'static str> {
     #[cfg(feature = "local-fixtures")]
     if env.service("TEST_TRANSPORT").is_ok() {
-        fixture(env, "code", &json!(b)).await?;
+        fixture(env, "code", &json!(b))
+            .await
+            .map_err(provider_error)?;
         return Ok("accepted");
     }
     let to = field(&b["destination"])?;
@@ -200,7 +249,7 @@ pub(super) async fn code(env: &Env, b: &Value) -> Result<&'static str> {
         )
         .await?;
     } else {
-        return Err(error());
+        return Err(error().into());
     }
     Ok("accepted")
 }

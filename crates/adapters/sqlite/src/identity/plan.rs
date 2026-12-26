@@ -21,6 +21,13 @@ pub struct Patch {
     pub updates: Vec<(Lookup, Option<Value>, i64)>,
 }
 impl Patch {
+    pub fn updated_mut(&mut self, kind: &str, id: &str) -> Result<&mut Value> {
+        self.updates
+            .iter_mut()
+            .find(|(key, _, _)| key.0 == kind && key.1 == id)
+            .and_then(|(_, row, _)| row.as_mut())
+            .ok_or(STORAGE)
+    }
     pub fn current<D: Sql>(&self, db: &D) -> Result<bool> {
         let store = IdentityStore(db);
         for (Lookup(kind, key), expected) in &self.reads {

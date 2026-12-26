@@ -96,3 +96,44 @@ fn notification_reads_stay_bounded_with_history() -> Result<()> {
     assert!(inspection.1 < 500, "inspection {inspection:?}");
     Ok(())
 }
+
+#[test]
+fn targeted_claim_skips_delivered_history() -> Result<()> {
+    use edaya_sqlite::{
+        Sql,
+        partition::{DeliveryScope, Key, NextDelivery, Partition},
+    };
+    use edaya_sqlite_native::Native;
+
+    // Partition::open and the claim write to this disposable database.
+    // Meter the actual SELECTs while applying the writes normally.
+    struct Driver<'a>(Meter<'a>);
+    impl Sql for Driver<'_> {
+        fn documents(&self, sql: &str, args: &[&str]) -> Result<Vec<String>> {
+            self.0.documents(sql, args)
+        }
+        fn execute(&self, sql: &str, args: &[&str]) -> Result<()> {
+            Native(self.0.0).execute(sql, args)
+        }
+    }
+    let conn = Connection::open_in_memory().unwrap();
+    let source = Key::SchoolNotifications("s".into());
+    conn.execute_batch(source.owner().schema()).unwrap();
+    conn.execute_batch(r#"
+        WITH RECURSIVE seq(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM seq WHERE n<10000)
+        INSERT INTO object_outbox(event,destination,stream,generation,serial,correlation,payload,due,delivered)
+        SELECT 'e'||n,'v1/{"school":"s"}','_rows',1,n,'c'||n,'[]',
+            CASE WHEN n=10000 THEN 1 END, CASE WHEN n<10000 THEN 1 END FROM seq;
+    "#).unwrap();
+    let cost = Cost::default();
+    let db = Driver(Meter(&conn, &cost));
+    let partition = Partition::open(&db, &source)?;
+    let target = DeliveryScope::Correlation("c10000".into());
+    assert!(matches!(
+        partition.next_delivery(2, &target)?,
+        NextDelivery::Claimed(_)
+    ));
+    let (_, steps) = cost.take("claim with 9999 acknowledged predecessors");
+    assert!(steps < 1500, "{steps} instructions");
+    Ok(())
+}

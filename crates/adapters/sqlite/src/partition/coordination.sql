@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS object_outbox(
  UNIQUE(destination,stream,generation,serial)
 );
 CREATE INDEX IF NOT EXISTS object_due ON object_outbox(due,event) WHERE due IS NOT NULL;
+CREATE INDEX IF NOT EXISTS object_due_order ON object_outbox(due,generation,serial,event) WHERE due IS NOT NULL;
+CREATE INDEX IF NOT EXISTS object_pending_order ON object_outbox(destination,stream,generation,serial,event) WHERE delivered IS NULL;
 CREATE TABLE IF NOT EXISTS object_inbox(
  source TEXT NOT NULL, stream TEXT NOT NULL, generation INTEGER NOT NULL, serial INTEGER NOT NULL,
  required INTEGER NOT NULL, PRIMARY KEY(source,stream)

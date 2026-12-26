@@ -2,7 +2,7 @@
 //! synchronous domain service inside a single local transaction for bearer checks.
 use super::*;
 use edaya_sqlite::identity::plan::{Lookup, Patch, identifier};
-use edaya_sqlite::partition::{Partition, Prepare};
+use edaya_sqlite::partition::{Decision, Partition, Prepare};
 
 #[derive(serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -13,6 +13,8 @@ pub(crate) enum Action {
     Write(Patch),
     Stage(Prepare),
     Finish(String, bool),
+    Confirmed(String),
+    ClaimOtp(String, String, i64),
 }
 fn matches_key(key: &Key, cfg: &Config, lookup: &Lookup, value: Option<&Value>) -> bool {
     let Lookup(kind, row) = lookup;
@@ -82,7 +84,7 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
     };
     if !matches!(
         action,
-        Action::Read(..) | Action::Session(..) | Action::SessionRows(_)
+        Action::Read(..) | Action::Session(..) | Action::SessionRows(_) | Action::Confirmed(_)
     ) {
         wake_before(state, 1000).await?;
     }
@@ -100,7 +102,26 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
                 )
             })?),
             Action::Finish(id, commit) => json!(repo.finish(&id, commit, now, apply)?),
+            Action::Confirmed(id) => json!(
+                matches!(repo.decision(&id)?, Some((_, Decision::Commit, _)))
+                    && repo.acknowledged(&id)?
+            ),
             _ if !repo.available()? => return Ok(json!({"busy":true})),
+            Action::ClaimOtp(id, transaction, at) => {
+                if target != identifier(&cfg, "otp", &id) {
+                    return Err(Error::Forbidden);
+                }
+                let service = Service {
+                    config: &cfg,
+                    store: &IdentityStore(&db),
+                    now: now.max(at),
+                };
+                json!(
+                    service
+                        .claim_otp(&id, &transaction)
+                        .map_err(|_| Error::Storage)?
+                )
+            }
             Action::Read(lookup, at) => {
                 if !matches_key(&target, &cfg, &lookup, None) {
                     return Err(Error::Forbidden);
@@ -151,15 +172,9 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
     .await;
     if let Some(id) = finish
         && result.is_ok()
+        && !partition::flush_correlation(state, env, &id, "identity_finish").await?
     {
-        partition::flush(state, env).await?;
-        let db = Driver(state.storage().sql());
-        if !Partition::open(&db, &key)
-            .and_then(|r| r.acknowledged(&id))
-            .map_err(|_| unavailable())?
-        {
-            return reply(Err(Error::Storage));
-        }
+        return reply(Err(Error::Storage));
     }
     reply(result)
 }

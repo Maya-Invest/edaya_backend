@@ -200,7 +200,7 @@ async fn strong(env: &Env, id: &Value) -> Answer<bool> {
     if !enabled(env, "REQUIRE_PRIVILEGED_TOTP") || !id.is_string() {
         return Ok(false);
     }
-    Accounts(env)
+    Accounts::new(env)
         .privileged(&domain::Principal {
             subject: serde_json::from_value(id.clone()).map_err(|_| INVALID)?,
             assurance: domain::Assurance::Verified,
@@ -428,11 +428,11 @@ pub(super) async fn handle(
                 }
                 c.body = json!({"transaction":tx,"kind":t["destination"]["kind"],"value":t["destination"]["value"],"locale":b["locale"]});
                 c.action = "social/contact/start".into();
-                return flow::execute(&Accounts(env), &c).await;
+                return flow::execute(&Accounts::new(env), &c).await;
             }
             c.action = format!("social/{action}");
             c.body = json!({"transaction":tx,"kind":b["kind"],"value":b["value"],"challenge":b["challenge"],"code":b["code"],"locale":b["locale"]});
-            return flow::execute(&Accounts(env), &c).await;
+            return flow::execute(&Accounts::new(env), &c).await;
         }
         "registration/complete" | "login" => {
             let registering = action == "registration/complete";
@@ -450,7 +450,7 @@ pub(super) async fn handle(
                     "invitation_required",
                 ));
             }
-            c.terms = Accounts(env).terms(&b).await?;
+            c.terms = Accounts::new(env).terms(&b).await?;
             c.requires_totp = strong(env, &t["accountId"]).await?;
             c.action = "social-login".into();
             c.body = json!({"transaction":tx,"eligible":registering,"accountId":t["accountId"]});

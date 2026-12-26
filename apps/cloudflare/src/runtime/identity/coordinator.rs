@@ -30,13 +30,17 @@ async fn rpc(env: &Env, key: Key, action: Action) -> Attempt<Value> {
     Ok(raw.get_mut("value").ok_or(STORAGE)?.take())
 }
 
-async fn commit(env: &Env, patches: BTreeMap<Key, Patch>) -> Attempt<()> {
+async fn commit(
+    env: &Env,
+    patches: BTreeMap<Key, Patch>,
+    transaction: Option<String>,
+) -> Attempt<()> {
     if patches.is_empty() {
         return Ok(());
     }
     let owners: Vec<_> = patches.keys().cloned().collect();
     let leader = owners[0].clone();
-    let id = edaya_sqlite::generate_id();
+    let id = transaction.unwrap_or_else(edaya_sqlite::generate_id);
     let deadline = now().timestamp_millis() + 30_000;
     let mut commit = true;
     for (i, (target, patch)) in patches.into_iter().enumerate() {
@@ -64,6 +68,45 @@ async fn commit(env: &Env, patches: BTreeMap<Key, Patch>) -> Attempt<()> {
         return Err(Failure::Retry);
     }
     Ok(())
+}
+
+// A request replay can see its challenge before every peer has acknowledged
+// the original decision. Only that decision's leader can attest completion.
+async fn dispatch_otp(
+    env: &Env,
+    cfg: &Config,
+    plan: Plan<'_>,
+    out: &Output,
+    at: i64,
+) -> Attempt<Output> {
+    let id = out.body["challenge"].as_str().ok_or(STORAGE)?;
+    let owner = identifier(cfg, "otp", id);
+    let record = plan.get("otp", id)?.ok_or(STORAGE)?;
+    let mut patches = plan.patches();
+    let transaction = if patches.is_empty() {
+        let Some(marker) = record.get("dispatch") else {
+            // Older Workers may already have sent this pending challenge.
+            return Ok(Output {
+                body: out.body.clone(),
+                ..Default::default()
+            });
+        };
+        let leader = serde_json::from_value(marker["leader"].clone()).map_err(|_| STORAGE)?;
+        let tx = marker["transaction"].as_str().ok_or(STORAGE)?.to_owned();
+        if rpc(env, leader, Action::Confirmed(tx.clone())).await? != true {
+            return Err(STORAGE.into());
+        }
+        tx
+    } else {
+        let tx = edaya_sqlite::generate_id();
+        let leader = patches.keys().next().ok_or(STORAGE)?.clone();
+        let patch = patches.get_mut(&owner).ok_or(STORAGE)?;
+        patch.updated_mut("otp", id)?["dispatch"] = json!({"transaction":tx,"leader":leader});
+        commit(env, patches, Some(tx.clone())).await?;
+        tx
+    };
+    let result = rpc(env, owner, Action::ClaimOtp(id.into(), transaction, at)).await?;
+    Ok(serde_json::from_value(result).map_err(|_| STORAGE)?)
 }
 
 // The handle routes the request. Only the live Account can authorize it.
@@ -180,7 +223,14 @@ async fn attempt(
             continue;
         }
         let result = edaya_identity::services::transaction_outcome(result)?;
-        commit(env, plan.patches()).await?;
+        if call.defer_otp
+            && let Ok(out) = &result
+            && out.body["lifecycle"] == "pending"
+            && out.body["delivery"] == "pending"
+        {
+            return dispatch_otp(env, cfg, plan, out, at).await;
+        }
+        commit(env, plan.patches(), None).await?;
         return Ok(result?);
     }
     Err(STORAGE.into())
@@ -282,7 +332,7 @@ pub(crate) async fn reserve_contact(
         if !window.allowed() {
             return Ok(false);
         }
-        match commit(env, patches).await {
+        match commit(env, patches, None).await {
             Ok(()) => return Ok(true),
             Err(Failure::Retry) => continue,
             Err(_) => return Err(unavailable()),

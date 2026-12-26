@@ -1127,3 +1127,123 @@ fn whatsapp_rejections_and_duplicate_pending_ids_never_bind_a_receipt() {
     }
     assert_eq!(repo.whatsapp(apply(None), 1).unwrap()["retry"], false);
 }
+
+#[test]
+fn outbox_claims_stay_ordered_per_stream_and_do_not_block_independent_destinations() {
+    let source = Key::SchoolNotifications("s".into());
+    let school = Key::School("s".into());
+    let other_stream = Key::Account("a".into());
+    let conn = db(&source);
+    let driver = Native(&conn);
+    let repo = Partition::open(&driver, &source).unwrap();
+
+    // Reverse lexicographical event IDs at the same timestamp must still claim in serial order.
+    let first = repo
+        .enqueue(
+            &school,
+            edaya_sqlite::partition::ROWS,
+            "zzz-first",
+            "zzz-first",
+            &json!([]),
+            100,
+        )
+        .unwrap();
+    let second = repo
+        .enqueue(
+            &school,
+            edaya_sqlite::partition::ROWS,
+            "aaa-second",
+            "aaa-second",
+            &json!([]),
+            100,
+        )
+        .unwrap();
+    let independent = repo
+        .enqueue(
+            &other_stream,
+            "notice",
+            "mmm-other",
+            "corr-other",
+            &json!({"ok":true}),
+            100,
+        )
+        .unwrap();
+    assert_eq!(
+        repo.latest_pending_change().unwrap().as_deref(),
+        Some("aaa-second")
+    );
+    // Both head events (serial 1 on independent streams) are claimable, while serial 2 on
+    // (school, _rows) must wait behind serial 1 even though its event ID sorts earlier.
+    let claimed_other = repo.claim(100).unwrap().unwrap();
+    assert_eq!(claimed_other.event.id, independent.id);
+    let claimed_first = repo.claim(100).unwrap().unwrap();
+    assert_eq!(claimed_first.event.id, first.id);
+    assert!(repo.claim(100).unwrap().is_none());
+
+    // Backing off serial 1 must not trigger an immediate deadline for blocked serial 2.
+    repo.acknowledge(&claimed_other, 101).unwrap();
+    repo.retry(&claimed_first, 101).unwrap();
+    assert!(repo.claim(101).unwrap().is_none());
+    assert_eq!(repo.deadline().unwrap(), Some(601));
+
+    // Once serial 1 is delivered, serial 2 is immediately claimable.
+    let retry_first = repo.claim(601).unwrap().unwrap();
+    assert_eq!(retry_first.event.id, first.id);
+    repo.acknowledge(&retry_first, 602).unwrap();
+    let claimed_second = repo.claim(602).unwrap().unwrap();
+    assert_eq!(claimed_second.event.id, second.id);
+    repo.acknowledge(&claimed_second, 603).unwrap();
+    assert_eq!(repo.latest_pending_change().unwrap(), None);
+    assert!(repo.acknowledged("aaa-second").unwrap());
+    assert_eq!(repo.deadline().unwrap(), None);
+}
+
+#[test]
+fn foreground_delivery_only_waits_for_its_own_stream_heads() {
+    use edaya_sqlite::partition::{DeliveryScope, NextDelivery, ROWS};
+    let source = Key::SchoolNotifications("s".into());
+    let school = Key::School("s".into());
+    let conn = db(&source);
+    let driver = Native(&conn);
+    let repo = Partition::open(&driver, &source).unwrap();
+    let other = Key::Account("other".into());
+    repo.enqueue(&other, "notice", "elsewhere", "before", &json!([]), 1)
+        .unwrap();
+    for event in ["prior", "wanted", "later"] {
+        repo.enqueue(&school, ROWS, event, event, &json!([]), 2)
+            .unwrap();
+    }
+    let target = DeliveryScope::Correlation("wanted".into());
+    let NextDelivery::Claimed(first) = repo.next_delivery(3, &target).unwrap() else {
+        panic!()
+    };
+    assert_eq!(first.event.id, "prior");
+    assert!(matches!(
+        repo.next_delivery(4, &target).unwrap(),
+        NextDelivery::InFlight
+    ));
+    repo.retry(&first, 5).unwrap();
+    assert!(matches!(
+        repo.next_delivery(6, &target).unwrap(),
+        NextDelivery::Deferred
+    ));
+    let NextDelivery::Claimed(retry) = repo.next_delivery(505, &target).unwrap() else {
+        panic!()
+    };
+    repo.acknowledge(&retry, 506).unwrap();
+    let NextDelivery::Claimed(own) = repo.next_delivery(506, &target).unwrap() else {
+        panic!()
+    };
+    assert_eq!(own.event.id, "wanted");
+    repo.acknowledge(&own, 507).unwrap();
+    assert!(matches!(
+        repo.next_delivery(507, &target).unwrap(),
+        NextDelivery::Empty
+    ));
+    let NextDelivery::Claimed(next) = repo.next_delivery(507, &DeliveryScope::Changes).unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(next.event.id, "later");
+    assert_eq!(repo.claim(507).unwrap().unwrap().event.id, "elsewhere");
+}

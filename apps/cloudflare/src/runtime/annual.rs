@@ -175,10 +175,23 @@ pub(super) async fn execute(
         }
         return conversation::execute(state, env, target, req).await;
     }
-    let policy = access::get(state, env, Key::Platform, "policy").await?;
-    req.policy = Some(serde_json::from_value(policy.payload)?);
+    let operation = match req.path.as_str() {
+        "/core/commands/register-push-device" => "push_register",
+        "/core/commands/mark-delivery-read" => "delivery_read",
+        _ => "annual",
+    };
+
+    let policy = access::get(state, env, Key::Platform, "policy")
+        .await
+        .inspect_err(|_| partition::failure(operation, "policy"))?;
+    req.policy = Some(
+        serde_json::from_value(policy.payload)
+            .inspect_err(|_| partition::failure(operation, "policy"))?,
+    );
     let Some(reference) =
-        access::get_or_primary(state, env, Key::School(school.to_owned()), "school").await?
+        access::get_or_primary(state, env, Key::School(school.to_owned()), "school")
+            .await
+            .inspect_err(|_| partition::failure(operation, "snapshot"))?
     else {
         return Ok(Response::empty()?.with_status(421));
     };
@@ -216,10 +229,11 @@ pub(super) async fn execute(
         && !req.operation().query
         && (!solve || commit.is_some());
     if write {
-        wake_before(state, 1000).await?
+        wake_before(state, 1000)
+            .await
+            .inspect_err(|_| partition::failure(operation, "schedule"))?
     }
     let methods = notifications::methods(env);
-
     let guard = Driver(state.storage().sql());
     let result = edaya_sqlite_do::transaction(state, move |db| {
         access::check(&db, &policy.ticket)?;
@@ -253,30 +267,27 @@ pub(super) async fn execute(
         } else {
             edaya_http::with_delivery(&repo, req, at, None, methods)?
         };
-        if write {
-            Partition::open(&guard, &target)?.publish_changes(at.timestamp_millis())?;
-        }
-        Ok(Some(result))
+        let event = if write {
+            Partition::open(&guard, &target)?.publish_or_pending(at.timestamp_millis())?
+        } else {
+            None
+        };
+        Ok(Some((result, event)))
     })
     .await;
+    if matches!(result, Err(Error::Storage)) && operation != "annual" {
+        partition::failure(operation, "transaction");
+    }
     if matches!(result, Ok(None)) {
         return Ok(Response::empty()?.with_status(421));
     }
-    if write && result.is_ok() && !published(state, env).await? {
+    if let Ok(Some((_, Some(ref event)))) = result
+        && !partition::flush_correlation(state, env, event, operation).await?
+    {
         return reply(Err(Error::Storage));
     }
     if notifications && write && result.is_ok() {
         dispatch::after_commit(env, state, Some(&school_id)).await;
     }
-    reply(result.and_then(|v| v.ok_or(Error::Forbidden)))
-}
-
-pub(super) async fn published(state: &State, env: &Env) -> Result<bool> {
-    partition::flush(state, env).await?;
-    let db = Driver(state.storage().sql());
-    let key = partition::key(state).ok_or_else(dispatch::unavailable)?;
-    Partition::open(&db, &key)
-        .and_then(|p| p.pending_changes())
-        .map(|pending| !pending)
-        .map_err(|_| dispatch::unavailable())
+    reply(result.and_then(|v| v.map(|(value, _)| value).ok_or(Error::Forbidden)))
 }

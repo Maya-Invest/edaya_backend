@@ -48,7 +48,8 @@ overdue AS (
 ),
 payments AS (
   SELECT amount FROM dashboard_receipts WHERE ?5->>'$.finance' AND year=?1
-    AND julianday(received) BETWEEN julianday(?4)-6 AND julianday(?4)
+    AND julianday(received) >= julianday(?3)-6
+    AND julianday(received) < julianday(?3)+1
 ),
 reports AS (SELECT student FROM dashboard_reports WHERE ?5->>'$.reports' AND period=?2 AND published=1),
 grading AS (
