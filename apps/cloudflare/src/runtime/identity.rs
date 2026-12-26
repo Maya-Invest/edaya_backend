@@ -132,28 +132,51 @@ async fn teacher(env: &Env, scope: &Value, id: &Value) -> Answer<()> {
     Ok(())
 }
 use edaya_application::identity as flow;
-struct Accounts<'a>(&'a Env);
+struct Accounts<'a> {
+    env: &'a Env,
+    otp: Option<&'static str>,
+}
+impl<'a> Accounts<'a> {
+    fn new(env: &'a Env) -> Self {
+        Self { env, otp: None }
+    }
+    fn otp_failure(&self, stage: &'static str) {
+        if let Some(operation) = self.otp {
+            worker::console_error!("otp.failure operation={} stage={}", operation, stage);
+        }
+    }
+}
 impl flow::AccountAccess for Accounts<'_> {
     async fn call(&self, c: &Call) -> Answer<Output> {
-        call(self.0, c).await
+        call(self.env, c).await.inspect_err(|fault| {
+            if *fault == STORAGE {
+                self.otp_failure(if c.action == "delivery" {
+                    "recording"
+                } else {
+                    "storage"
+                });
+            }
+        })
     }
     async fn project(&self, event: &Value) -> Answer<()> {
-        push_projection(self.0, event).await
+        push_projection(self.env, event).await
     }
     async fn deliver(&self, d: &Value) -> Answer<&'static str> {
-        providers::code(self.0, d).await.map_err(|_| STORAGE)
+        providers::code(self.env, d, |stage| self.otp_failure(stage))
+            .await
+            .map_err(|_| STORAGE)
     }
 }
 impl flow::AccessPolicy for Accounts<'_> {
     fn require_strong(&self) -> bool {
-        enabled(self.0, "REQUIRE_PRIVILEGED_TOTP")
+        enabled(self.env, "REQUIRE_PRIVILEGED_TOTP")
     }
     async fn teacher(&self, scope: &Value, subject: &Value) -> Answer<()> {
-        teacher(self.0, scope, subject).await
+        teacher(self.env, scope, subject).await
     }
     async fn bootstrap(&self, p: &domain::Principal, email: &Value) -> Answer<()> {
         platform(
-            self.0,
+            self.env,
             "internal-bootstrap-verified",
             json!({"subjectId":p.subject,"email":email}),
         )
@@ -161,16 +184,20 @@ impl flow::AccessPolicy for Accounts<'_> {
         .map(|_| ())
     }
     async fn privileged(&self, p: &domain::Principal) -> Answer<bool> {
-        accounts::privileged(self.0, p).await.map_err(|_| STORAGE)
+        accounts::privileged(self.env, p).await.map_err(|_| STORAGE)
     }
     async fn terms(&self, input: &Value) -> Answer<Value> {
-        terms::accepted(self.0, input).await
+        terms::accepted(self.env, input).await.inspect_err(|fault| {
+            if fault.0 == edaya_identity::domain::FailureKind::Unavailable {
+                self.otp_failure("terms");
+            }
+        })
     }
 }
 impl flow::InvitationAccess for Accounts<'_> {
     fn digest(&self, token: &str) -> Answer<String> {
         let secret = self
-            .0
+            .env
             .secret("EDAYA_INVITATION_SECRET")
             .map_err(|_| STORAGE)?
             .to_string();
@@ -179,10 +206,10 @@ impl flow::InvitationAccess for Accounts<'_> {
             .map_err(|_| flow::BAD_CLAIM)
     }
     async fn review(&self, digest: String) -> Answer<Value> {
-        platform(self.0, "internal-claim-review", json!(digest)).await
+        platform(self.env, "internal-claim-review", json!(digest)).await
     }
     async fn contact(&self, id: &Value) -> Answer<Value> {
-        platform(self.0, "internal-claim-contact", id.clone()).await
+        platform(self.env, "internal-claim-contact", id.clone()).await
     }
     async fn accept(
         &self,
@@ -192,7 +219,7 @@ impl flow::InvitationAccess for Accounts<'_> {
         version: &Value,
     ) -> Answer<()> {
         platform(
-            self.0,
+            self.env,
             "internal-claim-accept",
             json!({"id":id,"requestId":request,"subjectId":subject,"version":version}),
         )
@@ -205,7 +232,7 @@ pub(super) async fn principal(
     raw: String,
     local_teacher: bool,
 ) -> domain::Result<domain::Principal> {
-    flow::principal(&Accounts(env), raw, local_teacher).await
+    flow::principal(&Accounts::new(env), raw, local_teacher).await
 }
 async fn push_projection(env: &Env, event: &Value) -> Answer<()> {
     let path = if event["id"].is_string() {
@@ -243,16 +270,16 @@ async fn push_projection(env: &Env, event: &Value) -> Answer<()> {
     Ok(())
 }
 pub(super) async fn maintain(env: &Env) -> Result<()> {
-    flow::maintain(&Accounts(env))
+    flow::maintain(&Accounts::new(env))
         .await
         .map_err(|_| unavailable())
 }
 pub(super) async fn private(env: &Env, path: &str, b: Value) -> Result<Response> {
     if path == "contact-code" {
-        let status = providers::code(env, &b).await?;
+        let status = providers::code(env, &b, |_| {}).await?;
         return Ok(Response::empty()?.with_status(if status == "accepted" { 204 } else { 503 }));
     }
-    match flow::execute(&Accounts(env), &command(path, b)).await {
+    match flow::execute(&Accounts::new(env), &command(path, b)).await {
         Ok(v) => Response::from_json(&v.body),
         Err(Fault(s, code)) => Ok(Response::from_json(
             &json!({"code":code,"message":code.replace('_'," ")}),
@@ -482,9 +509,15 @@ async fn public(env: &Env, mut req: Request, allowed: bool, cookie: &str) -> Ans
         if !verify && c.body["requestId"].is_null() {
             return Err(INVALID);
         }
-        return flow::claims(&Accounts(env), c, verify).await;
+        return flow::claims(&Accounts::new(env), c, verify).await;
     }
-    flow::authenticate(&Accounts(env), action, c).await
+    // Carry the public operation across delivery and its separate status write.
+    let otp = match action {
+        "otp/start" => Some("start"),
+        "otp/resend" => Some("resend"),
+        _ => None,
+    };
+    flow::authenticate(&Accounts { env, otp }, action, c).await
 }
 pub(super) async fn http(
     env: &Env,
