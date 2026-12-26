@@ -1,5 +1,7 @@
 use super::*;
-use domain::notifications::messaging::{Account, Challenge, Operation, Outcome, Primary, Start};
+use domain::notifications::messaging::{
+    Account, Challenge, Operation, Outcome, Primary, Settings, Start,
+};
 
 pub(super) async fn private_account(
     env: &Env,
@@ -16,7 +18,7 @@ struct Messaging<'a> {
 }
 impl flow::Messaging for Messaging<'_> {
     type Error = Failure;
-    async fn scope(&self) -> Remote<(Account, domain::communications::Methods)> {
+    async fn scope(&self) -> Remote<(Account, domain::communications::Methods, Settings)> {
         let stub = self
             .env
             .durable_object("SCHOOLS")?
