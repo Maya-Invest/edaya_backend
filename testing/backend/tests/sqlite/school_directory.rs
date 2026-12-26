@@ -124,16 +124,21 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
         assert_eq!(restricted["kpis"][field], 0);
     }
     assert_eq!(restricted["upcoming"].as_array().unwrap().len(), 1);
-    for (year, scope) in [
-        ("y1", json!({"kind":"class_group","classGroupId":"a"})),
-        ("y2", json!({"kind":"school"})),
-    ] {
-        let grant = json!({"permission":"PAYMENT_READ","source":"manual","academicYearId":year,"scopes":[scope]});
+    let append_staff_grant = |db: &mut Database, grant: Value| {
         db.execute(
             "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE kind='staff'",
             [grant.to_string()],
         )
         .unwrap();
+    };
+    for (year, scope) in [
+        ("y1", json!({"kind":"class_group","classGroupId":"a"})),
+        ("y2", json!({"kind":"school"})),
+    ] {
+        append_staff_grant(
+            &mut db,
+            json!({"permission":"PAYMENT_READ","source":"manual","academicYearId":year,"scopes":[scope]}),
+        );
     }
     assert_eq!(dashboard(&mut db)["areaHealth"]["finance"], *hidden);
     for key in [
@@ -144,14 +149,10 @@ fn school_overview_scopes_each_source_and_observes_active_enrollment() {
         "ASSESSMENT_READ",
         "GRADE_READ",
     ] {
-        db.execute(
-            "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE kind='staff'",
-            [
-                json!({"permission":key,"source":"manual","scopes":[{"kind":"school"}]})
-                    .to_string(),
-            ],
-        )
-        .unwrap();
+        append_staff_grant(
+            &mut db,
+            json!({"permission":key,"source":"manual","scopes":[{"kind":"school"}]}),
+        );
     }
     let full = dashboard(&mut db);
     let mut foreign = request.clone();
