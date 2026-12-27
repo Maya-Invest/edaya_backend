@@ -19,6 +19,10 @@ const token = randomBytes(32).toString('hex')
 const secret = randomBytes(32).toString('hex')
 const sent = []
 const logs = []
+// Miniflare forwards workerd alarm cancellation warnings alongside application logs.
+// Only recognize the complete runtime diagnostic, including the generated actor ID.
+const alarmCancellation =
+  /^NOSENTRY SQLite alarm handler canceled with requestScheduledAlarm\.; scheduledTime = \d{10}(?:\.\d{1,3})?s; localAlarmState\.orDefault\(kj::UNIX_EPOCH\) = \d{10}(?:\.\d{1,3})?s; actorId = [a-f0-9]{64}$/
 const bindings = {
   BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' })
@@ -57,7 +61,10 @@ const ledgerFault = `
 const options = (overrides) =>
   convertV4MiniflareOptions({
     cf: false,
-    handleStructuredLogs: ({ message }) => logs.push(message),
+    handleStructuredLogs: ({ level, message }) => {
+      if (level === 'warn' && alarmCancellation.test(message)) return
+      logs.push(message)
+    },
     host: '127.0.0.1',
     workers: [
       {
