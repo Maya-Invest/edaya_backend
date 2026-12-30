@@ -94,6 +94,22 @@ impl<D: Sql> Finance for Store<D> {
             .pop())
     }
 
+    fn visible_account(&self, scope: &YearScopes, id: &str) -> Result<Option<Account>> {
+        Ok(self
+            .query(
+                &format!("SELECT r.doc FROM fee_accounts r {VISIBLE} AND r.id=?2"),
+                &[&encode(&year_grants(scope))?, id],
+            )?
+            .pop())
+    }
+
+    fn visible_payment(&self, scope: &YearScopes, id: &str) -> Result<Option<Payment>> {
+        Ok(self.query(
+            &format!("SELECT b.doc FROM fee_payments b JOIN fee_accounts r ON r.id=b.account {VISIBLE} AND b.id=?2"),
+            &[&encode(&year_grants(scope))?, id],
+        )?.pop())
+    }
+
     fn account(&self, id: &str) -> Result<Option<Account>> {
         Ok(self
             .query("SELECT doc FROM fee_accounts WHERE id=?", &[id])?

@@ -152,6 +152,9 @@ fn entity(
                 "cancelledAt",
             ],
         ),
+        "student-year-accounts" if method == "GET" => {
+            return render(app::ledger_lookup(repo, a)?.account(&filtering::resource_id(action)?)?);
+        }
         "student-year-accounts" => (
             serialization::rows(app::accounts(repo, a)?)?,
             &[
@@ -165,6 +168,9 @@ fn entity(
                 "updatedAt",
             ],
         ),
+        "payments" if method == "GET" => {
+            return render(app::ledger_lookup(repo, a)?.payment(&filtering::resource_id(action)?)?);
+        }
         "payments" => (
             serialization::rows(app::payments(repo, a)?)?,
             &[

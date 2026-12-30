@@ -1,5 +1,20 @@
 use super::*;
 
+// One ledger query per request. Allow about 15% above the higher VM cost
+// for each grant shape (143 school-wide, 210 with class filtering).
+const VISIBLE: Budget = Budget {
+    calls: 7,
+    targeted: 1,
+    rows: 11,
+    steps: 165,
+};
+const HIDDEN: Budget = Budget {
+    calls: 10,
+    targeted: 1,
+    rows: 12,
+    steps: 240,
+};
+
 fn receipt(db: &mut Database, id: &str, student: &str, amount: u32) -> Result<Value> {
     post(
         db,
@@ -15,12 +30,7 @@ fn receipt(db: &mut Database, id: &str, student: &str, amount: u32) -> Result<Va
 fn payment_by_id() -> Result<()> {
     let mut db = fee_school(false);
     let mut previous = 0;
-    for (n, rows, steps) in [
-        (1, 17, 540),
-        (10, 37, 1070),
-        (50, 117, 3180),
-        (100, 217, 5820),
-    ] {
+    for n in [1, 10, 50, 100] {
         for i in previous + 1..=n {
             receipt(&mut db, &format!("r{i}"), "s1", 400 + i)?;
         }
@@ -39,16 +49,8 @@ fn payment_by_id() -> Result<()> {
                 "schoolId":"eden","status":"recorded"
             })
         );
-        cost.check(
-            "payment-by-id",
-            n,
-            Budget {
-                calls: 11,
-                targeted: 5,
-                rows,
-                steps,
-            },
-        );
+        assert_eq!(cost.target_rows.get(), 1);
+        cost.check("payment-by-id", n, VISIBLE);
     }
     receipt(&mut db, "hidden", "s2", 200)?;
     assert_eq!(
@@ -66,15 +68,56 @@ fn payment_by_id() -> Result<()> {
         "FROM fee_",
     );
     assert_eq!(response, Err(Error::Missing));
-    cost.check(
-        "payment-hidden",
-        101,
-        Budget {
-            calls: 14,
-            targeted: 5,
-            rows: 218,
-            steps: 15200,
-        },
+    assert_eq!(cost.target_rows.get(), 0);
+    cost.check("payment-hidden", 101, HIDDEN);
+    Ok(())
+}
+
+#[test]
+fn account_by_id() -> Result<()> {
+    let mut db = fee_school(false);
+    receipt(&mut db, "first", "s1", 701)?;
+    let mut previous = 1;
+    for n in [1, 10, 50, 100] {
+        for i in previous + 1..=n {
+            db.execute("INSERT INTO students(sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,doc)
+                SELECT sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,json_set(doc,'$.id','audit'||?1)
+                FROM students WHERE id='s1'", [i]).unwrap();
+            receipt(&mut db, &format!("r{i}"), &format!("audit{i}"), 400 + i)?;
+        }
+        previous = n;
+        let (response, cost) = measure(
+            &db,
+            staff(
+                "GET",
+                "entities/student-year-accounts/sya:eden:s1:y1:USD",
+                json!({}),
+            )?,
+            "FROM fee_",
+        );
+        assert_eq!(
+            response?,
+            json!({
+                "id":"sya:eden:s1:y1:USD","schoolId":"eden","studentId":"s1","academicYearId":"y1",
+                "currency":"USD","availableBalance":200,"createdAt":"2026-09-01T08:30:00.000Z",
+                "updatedAt":"2026-09-01T08:30:00.000Z"
+            })
+        );
+        assert_eq!(cost.target_rows.get(), 1);
+        cost.check("account-by-id", n, VISIBLE);
+    }
+    restrict_payment_read_to_class_a(&db);
+    let (response, cost) = measure(
+        &db,
+        staff(
+            "GET",
+            "entities/student-year-accounts/sya:eden:audit2:y1:USD",
+            json!({}),
+        )?,
+        "FROM fee_",
     );
+    assert_eq!(response, Err(Error::Missing));
+    assert_eq!(cost.target_rows.get(), 0);
+    cost.check("account-hidden", 100, HIDDEN);
     Ok(())
 }
