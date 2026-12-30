@@ -209,6 +209,26 @@ async fn strong(env: &Env, id: &Value) -> Answer<bool> {
         .await
 }
 
+enum SchoolAcceptance {
+    Accepted,
+    Rejected,
+    Indeterminate(Fault),
+}
+
+fn school_acceptance(reply: Result<Response>) -> SchoolAcceptance {
+    use SchoolAcceptance::*;
+    match reply {
+        Err(_) => Indeterminate(STORAGE),
+        Ok(response) => match response.status_code() {
+            200..=299 => Accepted,
+            400 | 401 | 403 | 404 | 409 => Rejected,
+            // School may have committed. Keep the existing public 400 for a
+            // failed reply, distinct from an unavailable transport.
+            _ => Indeterminate(INVALID),
+        },
+    }
+}
+
 pub(super) async fn handle(
     env: &Env,
     mut req: Request,
@@ -525,13 +545,15 @@ pub(super) async fn handle(
             }
             // An ID lookup includes accepted invitations. School checks both the
             // current verified address and the original accepting subject.
-            let r = link::inbox(env, &req, p, Some(id.to_owned()))
-                .await
-                .map_err(|_| STORAGE)?;
-            if !(200..300).contains(&r.status_code()) {
-                return Err(INVALID);
+            let reply = link::inbox(env, &req, p, Some(id.to_owned())).await;
+            match school_acceptance(reply) {
+                SchoolAcceptance::Accepted => c.action = "social-school".into(),
+                SchoolAcceptance::Rejected => return Err(INVALID),
+                SchoolAcceptance::Indeterminate(fault) => {
+                    worker::console_warn!("social.school outcome=indeterminate");
+                    return Err(fault);
+                }
             }
-            c.action = "social-school".into();
         }
         "link" => {
             c.action = "social-link".into();
