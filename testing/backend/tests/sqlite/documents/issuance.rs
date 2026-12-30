@@ -111,12 +111,15 @@ fn invalid_render_lease_is_a_storage_failure() {
     let mut db = school();
     enroll(&mut db);
     certificate(&mut db).unwrap();
-    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let school = SchoolId::new("eden").unwrap();
     let now = "2026-09-01T08:31:00Z".parse().unwrap();
-    assert!(matches!(
-        documents::claim(&repo, now),
-        Ok(documents::Claim::Acquired(_))
-    ));
+    let claim = || {
+        edaya_foundation::atomic(&db, |tx| {
+            let repo = Store::open(FixtureSql(tx), &school).unwrap();
+            documents::claim(&repo, now)
+        })
+    };
+    assert!(matches!(claim(), Ok(documents::Claim::Acquired(_))));
 
     for sql in [
         "UPDATE documents SET doc=json_remove(doc,'$.lease') WHERE id='cert'",
@@ -124,10 +127,7 @@ fn invalid_render_lease_is_a_storage_failure() {
         "UPDATE documents SET doc=json_set(doc,'$.lease','invalid') WHERE id='cert'",
     ] {
         db.execute_batch(sql).unwrap();
-        assert!(
-            matches!(documents::claim(&repo, now), Err(Error::Storage)),
-            "{sql}"
-        );
+        assert!(matches!(claim(), Err(Error::Storage)), "{sql}");
     }
 }
 
