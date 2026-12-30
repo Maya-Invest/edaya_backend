@@ -53,15 +53,19 @@ pub(super) fn lowercase(key: &str, needle: &str, mut bind: impl FnMut(Value) -> 
 // a time. Skip case-ignorable neighbors on both sides before testing whether
 // a cased letter precedes it and no cased letter follows it.
 fn sigma(key: &str, cased: String, ignorable: String) -> String {
+    // substr stops at NUL. Escape NUL and literal backslashes as \0 and
+    // \1 while splitting. Both sequences preserve uncased word boundaries.
+    let escaped = format!(r"replace(json_quote(replace({key},'\','\1')), '\u0000', '\\0')->>'$'");
+    let restored = r"replace(replace(json_quote(done||rest),'\\0','\u0000'),'\\1','\\')->>'$'";
     format!("CASE WHEN instr({key},'Σ') THEN (
         WITH RECURSIVE sigmas(done,rest) AS (
-            VALUES('',{key}) UNION ALL
+            VALUES('',{escaped}) UNION ALL
             SELECT done||substr(rest,1,instr(rest,'Σ')-1)||
                 CASE WHEN instr({cased},nullif(substr(rtrim(done||substr(rest,1,instr(rest,'Σ')-1),{ignorable}),-1),''))
                     AND instr({cased},nullif(substr(ltrim(substr(rest,instr(rest,'Σ')+1),{ignorable}),1,1),'')) IS NOT TRUE
                 THEN 'ς' ELSE 'σ' END,
                 substr(rest,instr(rest,'Σ')+1)
             FROM sigmas WHERE instr(rest,'Σ'))
-        SELECT done||rest FROM sigmas WHERE instr(rest,'Σ')=0)
+        SELECT {restored} FROM sigmas WHERE instr(rest,'Σ')=0)
         ELSE {key} END")
 }

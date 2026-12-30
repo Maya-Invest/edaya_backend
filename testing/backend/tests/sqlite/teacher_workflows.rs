@@ -632,12 +632,13 @@ fn incident_title_search_preserves_unicode_context_and_literal_punctuation() {
         "commands/record-incident",
         json!({
             "id":"case","schoolId":"eden","classGroupId":"a",
-            "title":"ΟΣ ΟΣΑ Α\u{301}Σ ΣΣ ΙΣ\u{301}Α İZ K ẞ %_[]*? ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏ",
+            "title":"ΟΣ ΟΣΑ Α\u{301}Σ ΣΣ ΙΣ\u{301}Α İZ K ẞ %_[]*? ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏ XΣ\0YΣ\\0",
             "description":"Details","date":"2026-11-10T09:15:00Z","kind":"major_infraction"
         }),
     )
     .unwrap();
     for (needle, count) in [
+        ("xς\0yς\\0", 1),
         ("ος οσα", 1),
         ("οσ οσα", 0),
         ("α\u{301}ς", 1),
