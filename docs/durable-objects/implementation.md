@@ -24,6 +24,22 @@ Configure `EDAYA_SIGNING_KEY` once per environment with an unpadded base64url en
 
 The identity service produces a request-local read set and writes. A single owner compares and commits in one SQLite transaction. For multiple owners the first in canonical order persists the participant set and a deadline before any other owner prepares. A durable commit or abort drives inbox delivery. A peer remains closed until it receives that decision. The leader aborts expired proposals and retries unacknowledged decisions from its alarm. Authentication failures still persist attempt counters. A storage failure rolls them back. See the [registration race](../../testing/backend/tests/identity_partitions.rs).
 
+### Identity projection recovery
+
+The [Account owner](../../apps/cloudflare/src/runtime/identity/owner.rs) arms an alarm before accepting a write. Language selection and administrative revocation save their Platform event in the same Account transaction as the change. [Identity](../../crates/application/src/identity.rs) attempts publication after commit. An interrupted attempt leaves durable work for the Account alarm.
+
+When the owner is available, the alarm [reads up to 12 pending events](../../crates/adapters/sqlite/src/identity/store.rs) in insertion order and publishes outside the transaction. A failed publication leaves that event pending while the batch continues. After Platform confirms success, the owner deletes only the matching key and document in a new local transaction. Remaining work requests a wake within 30 seconds, preserving an earlier alarm. No Account scan or scheduled tick is needed.
+
+| Private command | Recovery trigger | Executable evidence |
+| --- | --- | --- |
+| `language-copy` from Account to Platform | Account alarm retries the latest language for that Account. A delayed acknowledgment cannot erase a newer selection. | [Restart and delayed acknowledgment](../../tooling/cloudflare/identity-projection-test.mjs) |
+| `project-revocation` | Account alarm retries the same audit event ID after a lost reply. Platform deduplicates it. | [13 events across two alarm batches](../../tooling/cloudflare/identity-projection-test.mjs) |
+| `language-copy` from Platform to School | Platform publishes after commit and its alarm drains pending versions per School. | [Publication failure](../../testing/application/tests/workflows.rs) and [versioned replication](../../testing/backend/tests/sqlite/replication.rs) |
+| `school-changes` | School alarm resumes publication from the last acknowledged cursor. | [Stale acknowledgments and replay](../../testing/backend/tests/sqlite/replication.rs) |
+| `operation-retry` | Platform alarm sends retries to School even after a failed language update. | [Independent Platform effects](../../testing/application/tests/effects.rs) |
+
+The [scheduled workflow](../../crates/application/src/jobs.rs) requests `transfer-resume` even when mail is disabled. With mail enabled it also signals Platform invitation delivery through `queue.recover`, including after a failed ownership request. See the [independent task failures](../../testing/application/tests/effects.rs), [ownership replay](../../testing/application/tests/administration.rs) and [queue restart fixture](../../tooling/cloudflare/dispatch-test.mjs).
+
 ### OTP delivery after a lost acknowledgment
 
 For public OTP start and resend with a request ID, the first transaction records the challenge, quota, cooldown, request fingerprint and a private reference to the leader decision. It creates no code. An identical replay can resume only when the leader confirms commit and all acknowledgments. The alarm repairs decisions only. It never sends codes.

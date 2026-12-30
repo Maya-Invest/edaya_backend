@@ -1,123 +1,4 @@
 use super::*;
-use crate::ports::finance::PaymentRow;
-
-fn billing(
-    c: &Charge,
-    name: &str,
-    class: Option<&ClassId>,
-    account: Option<&Account>,
-    service: Option<&String>,
-    at: Instant,
-) -> Result<Value> {
-    let mut v = render(c)?;
-    v["studentName"] = json!(name);
-    v["classId"] = json!(class);
-    v["accountId"] = json!(account.map(|a| &a.id));
-    v["availableCredit"] = json!(account.map_or(0, |a| a.available_balance));
-    v["catalogServiceId"] = json!(service);
-    v["netAmount"] = json!(c.net());
-    v["remaining"] = json!(c.remaining());
-    v["overdue"] = json!(c.overdue(at).min(c.remaining()));
-    for key in [
-        "waivedAt",
-        "waivedById",
-        "waiverReason",
-        "cancelledAt",
-        "cancelledById",
-        "cancellationReason",
-        "adjustedAt",
-        "adjustedById",
-        "adjustmentReason",
-        "updatedAt",
-        "dueDate",
-    ] {
-        if v.get(key).is_none() {
-            v[key] = Value::Null
-        }
-    }
-    Ok(v)
-}
-
-fn receipt(row: PaymentRow) -> Result<Value> {
-    let mut v = render(row.payment)?;
-    v["studentId"] = json!(row.student);
-    v["studentName"] = json!(row.name);
-    v["classId"] = json!(row.class);
-    v["hasActiveAllocations"] = json!(!Allocation::active(&row.allocations).is_empty());
-    for key in [
-        "notes",
-        "reference",
-        "reversedAt",
-        "reversedById",
-        "reversesPaymentId",
-        "reversedByPaymentId",
-    ] {
-        if v.get(key).is_none() {
-            v[key] = Value::Null
-        }
-    }
-    Ok(v)
-}
-
-fn matches(v: &Value, q: &Filter) -> bool {
-    if q.student_id
-        .as_ref()
-        .is_some_and(|id| v["studentId"] != id.as_str())
-        || q.class_group_id
-            .as_ref()
-            .is_some_and(|id| v["classId"] != id.as_str())
-        || q.status.as_ref().is_some_and(|s| v["status"] != s.as_str())
-    {
-        return false;
-    }
-    if let Some(search) = &q.search {
-        let search = search.trim().to_lowercase();
-        if !["studentName", "label"].iter().any(|key| {
-            v[*key]
-                .as_str()
-                .is_some_and(|s| s.to_lowercase().contains(&search))
-        }) {
-            return false;
-        }
-    }
-    let date = v["dueDate"].as_str().and_then(|v| v.get(..10));
-    q.fee_id
-        .as_ref()
-        .is_none_or(|id| v["catalogServiceId"] == id.as_str())
-        && q.due_from
-            .as_deref()
-            .is_none_or(|start| date.is_some_and(|d| d >= start))
-        && q.due_to
-            .as_deref()
-            .is_none_or(|end| date.is_some_and(|d| d <= end))
-        && match q.due.as_deref() {
-            Some("overdue") => v["overdue"].as_i64().unwrap_or(0) > 0,
-            Some("outstanding") => v["remaining"].as_i64().unwrap_or(0) > 0,
-            _ => true,
-        }
-}
-
-fn detail(r: &app::Report, q: &Filter, at: Instant) -> Result<Value> {
-    q.page_limit()?;
-    let id = q
-        .charge_id
-        .as_ref()
-        .ok_or(Error::Invalid("Missing charge ID"))?;
-    let Some(c) = r.books.charges.iter().find(|c| &c.id == id) else {
-        return Ok(Value::Null);
-    };
-    let person = r.people.get(&c.student_id).ok_or(Error::Storage)?;
-    let account = r.books.accounts.iter().find(|a| a.accepts(c));
-    let row = billing(
-        c,
-        &person.name,
-        person.class.as_ref(),
-        account,
-        r.services.get(&c.enrollment_id),
-        at,
-    )?;
-    Ok(if matches(&row, q) { row } else { Value::Null })
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReportView {
@@ -126,9 +7,6 @@ pub enum ReportView {
     OpenCharges,
     Overview,
     FeeOverview,
-    BillingDetail,
-    BillingPage,
-    Payments,
 }
 
 pub fn report(
@@ -139,41 +17,10 @@ pub fn report(
     at: Instant,
 ) -> Result<Value> {
     use ReportView::*;
-    if matches!(view, BillingPage | Payments) {
-        let scope = app::page_scope(repo, &s.actor, &q)?;
-        q.page_limit()?;
-        if view == Payments {
-            let page = repo.payment_page(&scope, &q)?;
-            let rows = page
-                .rows
-                .into_iter()
-                .map(receipt)
-                .collect::<Result<Vec<_>>>()?;
-            return Ok(json!({"total":page.total,"rows":rows}));
-        }
-        let page = repo.billing_page(&scope, &q, at)?;
-        let rows = page
-            .rows
-            .into_iter()
-            .map(|row| {
-                let account = row.account.as_ref().filter(|a| a.accepts(&row.charge));
-                billing(
-                    &row.charge,
-                    &row.name,
-                    row.class.as_ref(),
-                    account,
-                    row.service.as_ref(),
-                    at,
-                )
-            })
-            .collect::<Result<Vec<_>>>()?;
-        return Ok(json!({"total":page.total,"rows":rows}));
-    }
     let purpose = match view {
         Reconcile => Purpose::Reconcile,
         Aging | OpenCharges => Purpose::Aging,
         Overview | FeeOverview => Purpose::Summary,
-        BillingDetail | BillingPage | Payments => Purpose::Pages,
     };
     let r = app::report(repo, &s.actor, &q, purpose)?;
     let b = &r.books;
@@ -184,9 +31,6 @@ pub fn report(
             v["accounts"] = Value::Array(accounts);
             v["charges"] = Value::Array(charges);
             v["balanced"] = json!(balanced);
-        }
-        Purpose::Pages => {
-            return detail(&r, &q, at);
         }
         Purpose::Summary => {
             let fee = q.fee_id.as_ref();

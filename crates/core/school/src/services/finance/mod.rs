@@ -17,6 +17,7 @@ use std::collections::HashMap;
 
 mod billing;
 mod ledger;
+mod pages;
 mod payments;
 #[cfg(feature = "query-cost")]
 pub mod profile;
@@ -31,6 +32,7 @@ use ledger::{
 
 pub use billing::*;
 pub(crate) use ledger::agreement;
+pub use pages::*;
 pub use payments::*;
 pub use reads::*;
 pub use subscriptions::{edit, enroll, materialize, reduce, withdraw};

@@ -62,6 +62,22 @@ fn payment_page_reports_settlements_independently_of_payment_reversal() -> Resul
     post(&mut db, "commands/record-payment", third)?;
     let active = expected("a", 400, "2026-08-01");
 
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
+    let (session, filter, at) = page_context(&repo)?;
+    let payments = edaya_school::services::finance::payment_page(&repo, &session.actor, &filter)?;
+    let [released_item, reversed_item, active_item] = payments.rows.as_slice() else {
+        panic!("expected three receipts");
+    };
+    assert_eq!(released_item.payment.id, "b");
+    assert_eq!(released_item.payment.status, "recorded");
+    assert!(!released_item.has_active_allocations);
+    assert_eq!(reversed_item.payment.id, "c");
+    assert_eq!(reversed_item.payment.status, "reversed");
+    assert_eq!(reversed_item.payment.reversed_at, Some(at));
+    assert!(reversed_item.has_active_allocations);
+    assert_eq!(active_item.payment.id, "a");
+    assert!(active_item.has_active_allocations);
+
     assert_eq!(
         page(&mut db, json!({}))?,
         json!({"total":3,"rows":[released,reversed,active]})

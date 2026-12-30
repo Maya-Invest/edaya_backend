@@ -83,13 +83,6 @@ async fn project(host: &impl AccountAccess, event: Value) -> Answer<()> {
     host.call(&command("ack", event)).await?;
     Ok(())
 }
-pub async fn maintain(host: &impl AccountAccess) -> Answer<()> {
-    let work = host.call(&command("maintenance", Value::Null)).await?;
-    for item in work.body.as_array().ok_or(STORAGE)? {
-        project(host, item.clone()).await?;
-    }
-    Ok(())
-}
 pub async fn execute(host: &impl AccountAccess, c: &Call) -> Answer<Output> {
     let mut out = host.call(c).await?;
     if let Some(delivery) = out.delivery.take() {

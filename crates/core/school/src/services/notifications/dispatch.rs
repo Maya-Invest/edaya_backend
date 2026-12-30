@@ -9,7 +9,7 @@ use crate::domain::{
     },
     *,
 };
-use crate::ports::notifications::Queue;
+use crate::ports::notifications::{DeliveryAttempts, DeliveryReceipts, Queue};
 use crate::{
     ports::communications::Communications,
     services::{Selection, current_session},
@@ -311,7 +311,7 @@ pub fn reserve(
 }
 
 pub fn finish(
-    repo: &impl Queue,
+    repo: &impl DeliveryAttempts,
     sent: &Send,
     outcome: Acknowledgment,
     at: Instant,
@@ -327,7 +327,7 @@ pub fn finish(
 }
 
 pub fn finish_attempt(
-    repo: &impl Queue,
+    repo: &impl DeliveryAttempts,
     school: &SchoolId,
     delivery_id: &str,
     attempt_id: &str,
@@ -359,7 +359,7 @@ pub fn finish_attempt(
 /// Update only the provider trail. A transport read is not an inbox read,
 /// and a failed receipt must never reopen a dispatch lease.
 pub fn whatsapp_receipt(
-    repo: &impl Queue,
+    repo: &impl DeliveryReceipts,
     school: &SchoolId,
     delivery_id: &str,
     attempt_id: &str,
