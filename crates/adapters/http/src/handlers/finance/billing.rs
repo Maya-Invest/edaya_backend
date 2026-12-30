@@ -18,6 +18,23 @@ pub(crate) fn route(method: &str, path: &str) -> Option<Route> {
     }
 }
 
+impl crate::SchoolRequest {
+    /// Reject unauthorized retries before scheduling recovery. The write still
+    /// resolves the session and checks the run's year inside its transaction.
+    pub fn preflight_billing_retry<R: Finance>(
+        &self,
+        at: Instant,
+        open: impl FnOnce() -> Result<R>,
+    ) -> Result<()> {
+        if matches!(route(&self.method, &self.path), Some(Route::Retry)) {
+            let repo = open()?;
+            let session = self.scope(at)?.authorize(&repo)?;
+            app::authorized_retry_run(&repo, &session.actor, &body(self.body.clone())?)?;
+        }
+        Ok(())
+    }
+}
+
 impl Route {
     pub(crate) fn operation(self) -> Operation {
         let (action, query) = match self {
