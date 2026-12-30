@@ -28,6 +28,13 @@ pub(super) fn request(
     })
 }
 
+pub(super) fn dispatch_request(db: &Database, request: SchoolRequest) -> Result<Value> {
+    edaya_foundation::atomic(db, |tx| {
+        let store = Store::open(FixtureSql(tx), &request.school)?;
+        dispatch(&store, request, "2026-09-01T08:30:00Z".parse().unwrap())
+    })
+}
+
 pub(super) fn staff(method: &str, path: &str, payload: Value) -> Result<SchoolRequest> {
     Ok(SchoolRequest {
         policy: school_policy(),
@@ -296,6 +303,17 @@ pub(super) fn school_before_fee_enrollment(automatic: bool) -> Database {
     }
     post(&mut db, "commands/create-catalog-service", fee).unwrap();
     db
+}
+
+pub(super) fn receipt(db: &mut Database, id: &str, student: &str, amount: u32) -> Result<Value> {
+    post(
+        db,
+        "commands/record-payment",
+        json!({
+            "id":id, "method":"cash", "amount":amount, "studentId":student, "academicYearId":"y1",
+            "paymentDate":"2026-09-01", "allocation":{"mode":"fifo"}
+        }),
+    )
 }
 
 pub(super) fn fee_school(automatic: bool) -> Database {

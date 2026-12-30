@@ -15,17 +15,6 @@ const HIDDEN: Budget = Budget {
     steps: 240,
 };
 
-pub(super) fn receipt(db: &mut Database, id: &str, student: &str, amount: u32) -> Result<Value> {
-    post(
-        db,
-        "commands/record-payment",
-        json!({
-            "id":id, "method":"cash", "amount":amount, "studentId":student, "academicYearId":"y1",
-            "paymentDate":"2026-09-01", "allocation":{"mode":"fifo"}
-        }),
-    )
-}
-
 #[test]
 fn payment_by_id() -> Result<()> {
     let mut db = fee_school(false);
