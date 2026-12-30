@@ -140,11 +140,46 @@ pub(super) fn run(school: &Plans, platform: &Plans) -> Result<()> {
             }
         }
     }
+    billing(&repo)?;
     imports(&repo)?;
     directories(&repo)?;
     records(&repo)?;
     incident_pages(&repo)?;
     threads(&repo)
+}
+
+fn billing(repo: &Store<Driver<'_>>) -> Result<()> {
+    use edaya_school::ports::finance::Finance;
+    let scope = vec![(YearId::new("y")?, all())];
+    let at = "2026-09-01T00:00:00Z".parse().unwrap();
+    repo.other_currency(&scope, "USD")?;
+    for sort in [
+        "dueDate",
+        "student",
+        "status",
+        "label",
+        "net",
+        "applied",
+        "remaining",
+    ] {
+        for mut filter in [
+            json!({}),
+            json!({"studentId":"s", "due":"outstanding"}),
+            json!({"chargeId":"id","due":"overdue"}),
+            json!({"classGroupId":"a","status":"pending","feeId":"fee",
+                "dueFrom":"2026-01-01","dueTo":"2026-10-01","search":"é","direction":"asc"}),
+        ] {
+            filter["schoolId"] = json!("eden");
+            filter["academicYearId"] = json!("y");
+            filter["sort"] = json!(sort);
+            let q = serde_json::from_value(filter).unwrap();
+            repo.billing_page(&scope, &q, at)?;
+            if q.due.as_deref() == Some("overdue") {
+                repo.billing_page(&scope, &q, "2026-09-01T00:00:00.000001Z".parse().unwrap())?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn imports(repo: &Store<Driver<'_>>) -> Result<()> {

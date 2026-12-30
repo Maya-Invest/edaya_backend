@@ -1,15 +1,20 @@
 use super::*;
 use std::cmp::Ordering;
 
-fn billing(c: &Charge, r: &app::Report, at: Instant) -> Result<Value> {
+fn billing(
+    c: &Charge,
+    name: &str,
+    class: Option<&ClassId>,
+    account: Option<&Account>,
+    service: Option<&String>,
+    at: Instant,
+) -> Result<Value> {
     let mut v = render(c)?;
-    let person = r.people.get(&c.student_id).ok_or(Error::Storage)?;
-    let account = r.books.accounts.iter().find(|a| a.accepts(c));
-    v["studentName"] = json!(person.name);
-    v["classId"] = json!(person.class);
+    v["studentName"] = json!(name);
+    v["classId"] = json!(class);
     v["accountId"] = json!(account.map(|a| &a.id));
     v["availableCredit"] = json!(account.map_or(0, |a| a.available_balance));
-    v["catalogServiceId"] = json!(r.services.get(&c.enrollment_id));
+    v["catalogServiceId"] = json!(service);
     v["netAmount"] = json!(c.net());
     v["remaining"] = json!(c.remaining());
     v["overdue"] = json!(c.overdue(at).min(c.remaining()));
@@ -114,14 +119,7 @@ fn matches(v: &Value, q: &Filter, pay: bool) -> bool {
 }
 
 fn page(r: &app::Report, q: &Filter, pay: bool, one: bool, at: Instant) -> Result<Value> {
-    let limit = q.limit.unwrap_or(50);
-    if !(1..=100).contains(&limit)
-        || q.search
-            .as_ref()
-            .is_some_and(|v| v.encode_utf16().count() > 200)
-    {
-        return Err(Error::Invalid("Invalid page"));
-    }
+    let limit = q.page_limit()?;
     let mut rows = if pay {
         let active = Allocation::active(&r.books.allocations);
         r.books
@@ -133,7 +131,18 @@ fn page(r: &app::Report, q: &Filter, pay: bool, one: bool, at: Instant) -> Resul
         r.books
             .charges
             .iter()
-            .map(|c| billing(c, r, at))
+            .map(|c| {
+                let person = r.people.get(&c.student_id).ok_or(Error::Storage)?;
+                let account = r.books.accounts.iter().find(|a| a.accepts(c));
+                billing(
+                    c,
+                    &person.name,
+                    person.class.as_ref(),
+                    account,
+                    r.services.get(&c.enrollment_id),
+                    at,
+                )
+            })
             .collect::<Result<Vec<_>>>()?
     };
     rows.retain(|row| matches(row, q, pay));
@@ -143,16 +152,11 @@ fn page(r: &app::Report, q: &Filter, pay: bool, one: bool, at: Instant) -> Resul
         }
         return Ok(rows.pop().unwrap_or(Value::Null));
     }
-    let key = match (pay, q.sort.as_deref()) {
-        (_, Some("student")) => "studentName",
-        (_, Some("status")) => "status",
-        (true, Some("amount")) => "amount",
-        (true, _) => "paymentDate",
-        (_, Some("label")) => "label",
-        (_, Some("net")) => "netAmount",
-        (_, Some("applied")) => "allocatedAmount",
-        (_, Some("remaining")) => "remaining",
-        _ => "dueDate",
+    let key = match q.sort.as_deref() {
+        Some("student") => "studentName",
+        Some("status") => "status",
+        Some("amount") => "amount",
+        _ => "paymentDate",
     };
     rows.sort_by(|a, b| {
         let (x, y) = (&a[key], &b[key]);
@@ -203,6 +207,27 @@ pub fn report(
     at: Instant,
 ) -> Result<Value> {
     use ReportView::*;
+    if view == BillingPage {
+        let scope = app::page_scope(repo, &s.actor, &q)?;
+        q.page_limit()?;
+        let page = repo.billing_page(&scope, &q, at)?;
+        let rows = page
+            .rows
+            .into_iter()
+            .map(|row| {
+                let account = row.account.as_ref().filter(|a| a.accepts(&row.charge));
+                billing(
+                    &row.charge,
+                    &row.name,
+                    row.class.as_ref(),
+                    account,
+                    row.service.as_ref(),
+                    at,
+                )
+            })
+            .collect::<Result<Vec<_>>>()?;
+        return Ok(json!({"total":page.total,"rows":rows}));
+    }
     let purpose = match view {
         Reconcile => Purpose::Reconcile,
         Aging | OpenCharges => Purpose::Aging,

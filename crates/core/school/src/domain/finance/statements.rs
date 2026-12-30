@@ -45,6 +45,21 @@ pub struct Filter {
     pub limit: Option<usize>,
 }
 
+impl Filter {
+    pub fn page_limit(&self) -> Result<usize> {
+        let limit = self.limit.unwrap_or(50);
+        if !(1..=100).contains(&limit)
+            || self
+                .search
+                .as_ref()
+                .is_some_and(|v| v.encode_utf16().count() > 200)
+        {
+            return Err(Error::Invalid("Invalid page"));
+        }
+        Ok(limit)
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FamilyPage {
