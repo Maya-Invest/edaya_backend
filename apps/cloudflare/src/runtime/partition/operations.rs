@@ -210,11 +210,8 @@ impl Validated {
                         #[cfg(feature = "local-fixtures")]
                         school::initialize_fixture(db, &id, schools)?;
                         Store::open(db, &id)?;
-                        Ok(json!(
-                            selector
-                                .resolve(db)?
-                                .or(annual::Selector::Default.resolve(db)?)
-                        ))
+                        // Keep a miss distinct from a positive directory mapping.
+                        Ok(json!(selector.resolve(db)?))
                     })
                     .await
             }

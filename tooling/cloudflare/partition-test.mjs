@@ -179,6 +179,15 @@ async function checkPrivateTargets() {
     const write = {reads: [], updates: [[lookup, document, 0]]}
     await rejectWithoutEffects('ACCOUNTS', {identity: {write}})
   }
+  const otherLanguage = ['outbox', 'language:other']
+  await rejectWithoutEffects('ACCOUNTS', {identity: {read: [otherLanguage, Date.now()]}})
+  for (const patch of [
+    {reads: [[otherLanguage, null]], updates: []},
+    {reads: [], updates: [[otherLanguage, null, 0]]},
+  ]) {
+    await rejectWithoutEffects('ACCOUNTS', {identity: {write: patch}})
+    await rejectWithoutEffects('ACCOUNTS', {identity: {stage: {...stage, patch}}})
+  }
   await rejectWithoutEffects('ACCOUNTS', {identity: {session: [{sub: 'other'}, Date.now()]}})
   await rejectWithoutEffects('IDENTIFIERS', {identity: {sessionRows: 'digest'}})
   for (const binding of ['ACCOUNTS', 'IDENTIFIERS']) {
@@ -200,8 +209,17 @@ async function checkPrivateTargets() {
   await rejectSchedule({...schedule, path: '/core/commands/create-schedule'})
   await rejectSchedule(cancel, [[], []])
   const wrongYear = {...schedule, year: null, body: {academicYearId: '2025'}}
-  await rejectSchedule(wrongYear)
-  await rejectWithoutEffects('SCHOOL_YEARS', {execute: wrongYear})
+  for (const request of [
+    wrongYear,
+    {...wrongYear, body: {...wrongYear.body, classGroupIds: ['a']}},
+    {...schedule, path: '/core/commands/generate-class-group-timetable',
+      body: {...wrongYear.body, classGroupId: 'a'}},
+  ]) {
+    await rejectSchedule(request)
+    await rejectSchedule(request, [[], []])
+    await rejectWithoutEffects('SCHOOL_YEARS', {execute: request})
+    await rejectWithoutEffects('SCHOOL_YEARS', {commitTimetable: {request, revision: [], sessions: []}})
+  }
   await rejectWithoutEffects('SCHOOL_YEARS', {execute: {...schedule, school: 'other'}})
   await rejectWithoutEffects('SCHOOL_YEARS', {prime: {
     year: '2025', classes: 0, periods: 0, teachers: 0, offerings: 0,
@@ -215,7 +233,13 @@ async function checkPrivateTargets() {
   // The same participants can still prepare, replay and complete valid work.
   const language = ['language', account]
   const update = {accountId: account, locale: 'fr', version: 1}
-  const patch = {reads: [[language, null]], updates: [[language, update, 0]]}
+  const ownLanguage = ['outbox', 'language:' + account]
+  const event = ['outbox', 'event:opaque']
+  const document = {id: event[1], resourceId: account, actorId: 'operator', reason: 'test', createdAt: new Date().toISOString()}
+  const patch = {
+    reads: [[language, null], [ownLanguage, null], [event, null]],
+    updates: [[language, update, 0], [ownLanguage, update, 0], [event, document, 0]],
+  }
   const tx = {identity: {stage: {...stage, patch}}}
   assert.deepEqual(await call('ACCOUNTS', tx), {value: true})
   await call('ACCOUNTS', {identity: {read: [['account', 'other'], Date.now()]}}, 403)
@@ -226,6 +250,12 @@ async function checkPrivateTargets() {
   assert.deepEqual(await call('IDENTIFIERS', {identity: {stage}}), {value: false})
   assert.deepEqual(await call('ACCOUNTS', {identity: {read: [language, Date.now()]}}), {value: update})
   assert.deepEqual(await call('ACCOUNTS', {identity: {write: patch}}), {value: false})
+  const ack = {identity: {write: {
+    reads: [[ownLanguage, update], [event, document]],
+    updates: [[ownLanguage, null, 0], [event, null, 0]],
+  }}}
+  assert.deepEqual(await call('ACCOUNTS', ack), {value: true})
+  assert.deepEqual(await call('ACCOUNTS', ack), {value: false})
   assert.equal(peerCalls, 1, 'Only the valid decision reached a peer')
 }
 const schoolStatus = async () => {

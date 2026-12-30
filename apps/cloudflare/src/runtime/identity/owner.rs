@@ -27,10 +27,12 @@ fn matches_key(key: &Key, cfg: &Config, lookup: &Lookup, value: Option<&Value>) 
             "terms" => {
                 row.starts_with(&format!("{id}:")) && value.is_none_or(|v| v["accountId"] == *id)
             }
-            "outbox" => value.is_none_or(|v| match v["id"].as_str() {
-                Some(event) => row == event && v["resourceId"] == *id,
-                None => row == &format!("language:{id}") && v["accountId"] == *id,
-            }),
+            "outbox" => match row.strip_prefix("language:") {
+                Some(owner) => {
+                    owner == id && value.is_none_or(|v| v["accountId"] == *id && v["id"].is_null())
+                }
+                None => value.is_none_or(|v| v["id"] == *row && v["resourceId"] == *id),
+            },
             "sid" => true,
             _ => false,
         },

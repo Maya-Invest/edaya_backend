@@ -172,6 +172,7 @@ try {
   const teacher=await register('teacher@example.test')
   const [fixture]=load('testing/backend/fixtures/schools.json')
   fixture.school.ownerSubjectId='owner'
+  fixture.profiles[0].grants.push({permission:'SCHOOL_CONFIGURE',source:'manual',scopes:[{kind:'school'}]})
   fixture.school.financeCurrency='XOF'
   fixture.school.enforceScheduleConflicts=true
   fixture.years[1].startDate='2027-08-01T00:00:00.000Z'
@@ -224,6 +225,53 @@ try {
   failAnalytics=false
   assert.equal((await send(roster,a,{'X-Academic-Year-Id':'y2'})).status,403)
   assert.equal((await send(roster,a,{'X-School-Id':'unrelated'})).status,403)
+  {
+    const school='commands/generate-school-timetable'
+    const single='commands/generate-class-group-timetable'
+    const header=year=>({'X-Academic-Year-Id':year})
+    const future={academicYearId:'y3',startDate:'2028-09-15',endDate:'2028-09-22',
+      options:{generationMode:'free',enforceWorkloadFulfillment:false}}
+    const missing={status:409,data:{code:'ACADEMIC_YEAR_NOT_FOUND',message:'Academic year was not found'}}
+    const denied={status:403,data:{code:'forbidden',message:'Operation is not permitted'}}
+    const absentClass={status:409,data:{code:'TIMETABLE_SCOPE_NOT_FOUND',message:'Class group or academic year was not found'}}
+    const mismatch={status:409,data:{code:'CLASS_GROUP_ACADEMIC_YEAR_MISMATCH',
+      message:'Class group does not belong to the selected academic year'}}
+    for (const headers of [{},{},header('y1')]) assert.deepEqual(await send(school,future,headers),missing)
+    for (const headers of [header('y2'),header('y3'),{'X-Actor-Id':'missing'}]) {
+      assert.deepEqual(await send(school,future,headers),denied)
+    }
+    assert.deepEqual(await ok('entities/calendar-events/list',{academicYearId:'y3'}),[])
+    assert.deepEqual(await send(school,{...future,classGroupIds:['a']}),missing)
+    assert.deepEqual(await send(single,{...future,...a}),absentClass)
+    const other={...future,academicYearId:'y2'}
+    assert.deepEqual(await send(school,{...other,classGroupIds:['a']}),absentClass)
+    assert.deepEqual(await send(single,{...other,...a},header('y1')),mismatch)
+    assert.deepEqual(await send(single,{...other,...a},header('y2')),denied)
+    assert.deepEqual(await send(single,{...other,...a},{'X-Actor-Id':'missing'}),denied)
+    await ok('entities/academic-years/save',{...fixture.years[1],id:'y3',name:'2028-2029',
+      startDate:'2028-09-01',endDate:'2029-08-31'})
+    for (const headers of [{},header('y3')]) {
+      assert.deepEqual(await ok(school,future,headers),{academicYearId:'y3',classGroups:[],skippedClassGroupIds:[]})
+    }
+    assert.deepEqual(await send(school,future,header('y1')),denied)
+    const current={...future,academicYearId:'y1',startDate:'2027-03-01',endDate:'2027-03-15'}
+    assert.equal((await ok(single,{...current,...a},header('y1'))).classGroupId,'a')
+    assert.deepEqual((await ok(school,{...current,classGroupIds:['a']})).classGroups.map(g=>g.classGroupId),['a'])
+    // Move an unused class after warming its original roster.
+    const saveClass=academicYearId=>ok('commands/create-class-group',{
+      schoolId:'eden',id:'mobile',name:'Mobile',capacity:8,attendanceMode:'daily',gradeLevelId:'g2',academicYearId,
+    })
+    const mobile={classGroupId:'mobile'}
+    await saveClass('y1')
+    assert.deepEqual((await ok(roster,mobile,header('y1'))).students,[])
+    await saveClass('y3')
+    const moved=await send(single,{...future,...mobile},header('y3'))
+    assert.equal(moved.status,409)
+    assert.equal(moved.data.code,'TIMETABLE_NO_TEACHING_SLOTS')
+    assert.deepEqual((await ok(roster,mobile,header('y3'))).students,[])
+    assert.deepEqual(await send(roster,mobile,header('y1')),denied)
+    console.log('Annual routing preserved missing year and class conflicts, denied invalid actors and used the new year without restart')
+  }
   const times={startsAt:'2027-08-12T09:00:00.000Z',endsAt:'2027-08-12T10:00:00.000Z'}
   const lessonIds=['lesson-1','lesson-2']
   const moves=await Promise.all(lessonIds.map(lessonSessionId=>send('commands/reschedule-occurrence',{lessonSessionId,...times})))
@@ -486,6 +534,8 @@ try {
   }
   await suspend(false,1)
   assert.equal((await send(roster,a)).data.code,'SCHOOL_SUSPENDED')
+  const missingYear={academicYearId:'unpublished',startDate:'2028-09-15',endDate:'2028-09-22'}
+  assert.equal((await send('commands/generate-school-timetable',missingYear)).data.code,'SCHOOL_SUSPENDED')
   for(const [path,body,headers] of [[ledger,yearArgs],[overview,overviewArgs],['queries/list-conversations',{},guardian],['queries/get-conversation',{conversationId},guardian]]){
     assert.equal((await send(path,body,headers)).data.code,'SCHOOL_SUSPENDED',path)
   }
