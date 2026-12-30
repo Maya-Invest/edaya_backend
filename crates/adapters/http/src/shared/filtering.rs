@@ -93,7 +93,13 @@ fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<
     Ok(pass)
 }
 
-fn list(rows: Vec<Value>, action: &str, input: Value, fields: &[&str]) -> Result<Value> {
+fn list(
+    rows: Vec<Value>,
+    action: &str,
+    input: Value,
+    fields: &[&str],
+    integer_order_fields: &[&str],
+) -> Result<Value> {
     let orders: Vec<Order> = input
         .get("$orderBy")
         .cloned()
@@ -115,7 +121,12 @@ fn list(rows: Vec<Value>, action: &str, input: Value, fields: &[&str]) -> Result
     if !orders.is_empty() {
         results.sort_by(|a, b| {
             for order in &orders {
-                let cmp = a[&order.field].as_str().cmp(&b[&order.field].as_str());
+                let (left, right) = (&a[&order.field], &b[&order.field]);
+                let cmp = if integer_order_fields.contains(&order.field.as_str()) {
+                    left.as_i64().cmp(&right.as_i64())
+                } else {
+                    left.as_str().cmp(&right.as_str())
+                };
                 if cmp != Ordering::Equal {
                     return match order.direction {
                         Direction::Asc => cmp,
@@ -156,6 +167,17 @@ pub(crate) fn resource(
     input: Value,
     fields: &[&str],
 ) -> Result<Value> {
+    resource_with_integer_order(rows, method, action, input, fields, &[])
+}
+
+pub(crate) fn resource_with_integer_order(
+    rows: Vec<Value>,
+    method: &str,
+    action: &str,
+    input: Value,
+    fields: &[&str],
+    integer_order_fields: &[&str],
+) -> Result<Value> {
     if action.is_empty() || action.contains('/') {
         return Err(Error::Missing);
     }
@@ -166,7 +188,9 @@ pub(crate) fn resource(
                 .find(|row| row["id"] == id.as_ref())
                 .ok_or(Error::Missing)
         }
-        "POST" if matches!(action, "list" | "one" | "count") => list(rows, action, input, fields),
+        "POST" if matches!(action, "list" | "one" | "count") => {
+            list(rows, action, input, fields, integer_order_fields)
+        }
         _ => Err(Error::Missing),
     }
 }

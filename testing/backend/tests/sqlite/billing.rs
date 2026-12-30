@@ -15,6 +15,121 @@ fn receipt_cmd(id: &str) -> Value {
     json!({"id":id,"method":"cash","amount":400,"studentId":"s1","academicYearId":"y1","paymentDate":"2026-09-01","allocation":{"mode":"fifo"}})
 }
 
+#[edaya_foundation::scenario]
+fn payment_list_orders_amount_before_limiting_results() {
+    let mut db = fee_school(false);
+    for i in 1..=100 {
+        let mut receipt = receipt_cmd(&format!("r{i}"));
+        receipt["amount"] = json!(400 + i);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+
+    for (direction, amount, id) in [("asc", 401, "r1"), ("desc", 500, "r100")] {
+        let query = json!({"$orderBy":[{"field":"amount","direction":direction}],"$limit":1});
+        let page = post(&mut db, "entities/payments/list", query).unwrap();
+        assert_eq!(page.as_array().unwrap().len(), 1);
+        assert_eq!(page[0]["amount"], amount, "{direction}");
+        assert_eq!(page[0]["id"], id);
+        edaya_foundation::observe(
+            json!({"direction":direction,"id":page[0]["id"],"amount":page[0]["amount"]}),
+        );
+    }
+}
+
+fn payment_ids(db: &mut Database, query: Value) -> Vec<String> {
+    let rows = post(db, "entities/payments/list", query).unwrap();
+    rows.as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[edaya_foundation::scenario]
+fn payment_list_respects_secondary_order_and_pages_through_ties() {
+    let mut db = fee_school(false);
+    for (id, amount, date) in [
+        ("2", 10, "2026-08-01"),
+        ("11", 2, "2026-09-01"),
+        ("30", 10, "2026-09-01"),
+        ("10", 10, "2026-08-01"),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["amount"] = json!(amount);
+        receipt["paymentDate"] = json!(date);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+    assert_eq!(payment_ids(&mut db, json!({})), ["10", "11", "2", "30"]);
+    let by_id = json!({"$orderBy":[{"field":"id","direction":"desc"}]});
+    assert_eq!(payment_ids(&mut db, by_id), ["30", "2", "11", "10"]);
+
+    for (direction, expected) in [
+        ("asc", ["11", "30", "10", "2"]),
+        ("desc", ["30", "10", "2", "11"]),
+    ] {
+        let order = json!([
+            {"field":"amount","direction":direction},
+            {"field":"paymentDate","direction":"desc"}
+        ]);
+        let full = payment_ids(&mut db, json!({"$orderBy":order}));
+        assert_eq!(full, expected);
+        for offset in [0, 2] {
+            let query = json!({"$orderBy":order,"$limit":2,"$offset":offset});
+            let page = payment_ids(&mut db, query.clone());
+            assert_eq!(page, full[offset..offset + 2]);
+            assert_eq!(
+                post(&mut db, "entities/payments/count", query).unwrap(),
+                json!({"count":4})
+            );
+            edaya_foundation::observe(json!({"direction":direction,"offset":offset,"ids":page}));
+        }
+    }
+}
+
+fn restrict_payment_read_to_class_a(db: &Database) {
+    db.execute_batch(
+        r#"UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');
+           UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{
+               "permission":"PAYMENT_READ","source":"manual","academicYearId":"y1",
+               "scopes":[{"kind":"class_group","classGroupId":"a"}]
+           }]')) WHERE kind='staff';"#,
+    )
+    .unwrap();
+}
+
+#[edaya_foundation::scenario]
+fn payment_list_only_orders_visible_receipts_and_keeps_query_validation() {
+    let mut db = fee_school(false);
+    for (id, student, amount) in [
+        ("small", "s1", 2),
+        ("large", "s1", 10),
+        ("outside", "s2", 20),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["studentId"] = json!(student);
+        receipt["amount"] = json!(amount);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+    let query = json!({"$orderBy":[{"field":"amount","direction":"desc"}],"$limit":1});
+    assert_eq!(payment_ids(&mut db, query.clone()), ["outside"]);
+    restrict_payment_read_to_class_a(&db);
+    assert_eq!(payment_ids(&mut db, query.clone()), ["large"]);
+    assert_eq!(
+        post(&mut db, "entities/payments/count", query).unwrap(),
+        json!({"count":2})
+    );
+
+    for invalid in [
+        json!({"$orderBy":[{"field":"unsupported","direction":"asc"}]}),
+        json!({"amount":{"$eq":10}}),
+    ] {
+        assert_eq!(
+            post(&mut db, "entities/payments/list", invalid),
+            Err(Error::Invalid("Invalid entity query"))
+        );
+    }
+}
+
 fn recent_payments(db: &mut Database, date: Option<&str>) -> (u64, u64) {
     let mut query = json!({"schoolId":"eden","academicYearId":"y1"});
     if let Some(date) = date {
@@ -159,7 +274,7 @@ fn finance_rejects_duplicate_targets_and_other_students_allocations() {
         Err(Error::Forbidden)
     );
     assert_eq!(count_rows(&db, "fee_entries"), 3);
-    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{\"permission\":\"PAYMENT_READ\",\"source\":\"manual\",\"academicYearId\":\"y1\",\"scopes\":[{\"kind\":\"class_group\",\"classGroupId\":\"a\"}]}]')) WHERE kind='staff'").unwrap();
+    restrict_payment_read_to_class_a(&db);
     let scoped = post(
         &mut db,
         "queries/get-finance-billing-page",
