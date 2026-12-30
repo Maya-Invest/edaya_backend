@@ -26,7 +26,33 @@ pub struct Books {
     pub charges: Vec<Charge>,
 }
 
+pub struct Page<T> {
+    pub total: usize,
+    pub rows: Vec<T>,
+}
+
+pub struct BillingRow {
+    pub charge: Charge,
+    pub account: Option<Account>,
+    pub service: Option<String>,
+    pub name: String,
+    pub class: Option<ClassId>,
+}
+
+pub struct PaymentRow {
+    pub payment: Payment,
+    pub student: StudentId,
+    pub name: String,
+    pub class: Option<ClassId>,
+    pub allocations: Vec<Allocation>,
+}
+
 pub trait Finance: Registry {
+    /// Check the entire visible ledger, independently of any page filters.
+    fn other_currency(&self, scope: &YearScopes, expected: &str) -> Result<Option<String>>;
+    fn billing_page(&self, scope: &YearScopes, q: &Filter, at: Instant)
+    -> Result<Page<BillingRow>>;
+    fn payment_page(&self, scope: &YearScopes, q: &Filter) -> Result<Page<PaymentRow>>;
     fn service(&self, id: &str) -> Result<Option<Service>>;
     fn catalog(&self, years: &[YearId]) -> Result<Vec<Service>>;
     fn save_service(&self, v: &Service) -> Result<()>;

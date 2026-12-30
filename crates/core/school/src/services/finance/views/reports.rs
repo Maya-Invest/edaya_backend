@@ -1,15 +1,20 @@
 use super::*;
-use std::cmp::Ordering;
+use crate::ports::finance::PaymentRow;
 
-fn billing(c: &Charge, r: &app::Report, at: Instant) -> Result<Value> {
+fn billing(
+    c: &Charge,
+    name: &str,
+    class: Option<&ClassId>,
+    account: Option<&Account>,
+    service: Option<&String>,
+    at: Instant,
+) -> Result<Value> {
     let mut v = render(c)?;
-    let person = r.people.get(&c.student_id).ok_or(Error::Storage)?;
-    let account = r.books.accounts.iter().find(|a| a.accepts(c));
-    v["studentName"] = json!(person.name);
-    v["classId"] = json!(person.class);
+    v["studentName"] = json!(name);
+    v["classId"] = json!(class);
     v["accountId"] = json!(account.map(|a| &a.id));
     v["availableCredit"] = json!(account.map_or(0, |a| a.available_balance));
-    v["catalogServiceId"] = json!(r.services.get(&c.enrollment_id));
+    v["catalogServiceId"] = json!(service);
     v["netAmount"] = json!(c.net());
     v["remaining"] = json!(c.remaining());
     v["overdue"] = json!(c.overdue(at).min(c.remaining()));
@@ -33,23 +38,12 @@ fn billing(c: &Charge, r: &app::Report, at: Instant) -> Result<Value> {
     Ok(v)
 }
 
-fn receipt(p: &Payment, r: &app::Report, active: &[&Allocation]) -> Result<Value> {
-    let account = r
-        .books
-        .accounts
-        .iter()
-        .find(|a| a.id == p.account_id)
-        .ok_or(Error::Storage)?;
-    let person = r.people.get(&account.student_id).ok_or(Error::Storage)?;
-    let mut v = render(p)?;
-    v["studentId"] = json!(account.student_id);
-    v["studentName"] = json!(person.name);
-    v["classId"] = json!(person.class);
-    v["hasActiveAllocations"] = json!(
-        active
-            .iter()
-            .any(|v| v.caused_by_payment_id.as_ref() == Some(&p.id))
-    );
+fn receipt(row: PaymentRow) -> Result<Value> {
+    let mut v = render(row.payment)?;
+    v["studentId"] = json!(row.student);
+    v["studentName"] = json!(row.name);
+    v["classId"] = json!(row.class);
+    v["hasActiveAllocations"] = json!(!Allocation::active(&row.allocations).is_empty());
     for key in [
         "notes",
         "reference",
@@ -65,7 +59,7 @@ fn receipt(p: &Payment, r: &app::Report, active: &[&Allocation]) -> Result<Value
     Ok(v)
 }
 
-fn matches(v: &Value, q: &Filter, pay: bool) -> bool {
+fn matches(v: &Value, q: &Filter) -> bool {
     if q.student_id
         .as_ref()
         .is_some_and(|id| v["studentId"] != id.as_str())
@@ -78,28 +72,18 @@ fn matches(v: &Value, q: &Filter, pay: bool) -> bool {
     }
     if let Some(search) = &q.search {
         let search = search.trim().to_lowercase();
-        if !["studentName", if pay { "reference" } else { "label" }]
-            .iter()
-            .any(|key| {
-                v[*key]
-                    .as_str()
-                    .is_some_and(|s| s.to_lowercase().contains(&search))
-            })
-        {
+        if !["studentName", "label"].iter().any(|key| {
+            v[*key]
+                .as_str()
+                .is_some_and(|s| s.to_lowercase().contains(&search))
+        }) {
             return false;
         }
-    }
-    if pay {
-        return q
-            .payment_id
-            .as_ref()
-            .is_none_or(|id| v["id"] == id.as_str());
     }
     let date = v["dueDate"].as_str().and_then(|v| v.get(..10));
     q.fee_id
         .as_ref()
         .is_none_or(|id| v["catalogServiceId"] == id.as_str())
-        && q.charge_id.as_ref().is_none_or(|id| v["id"] == id.as_str())
         && q.due_from
             .as_deref()
             .is_none_or(|start| date.is_some_and(|d| d >= start))
@@ -113,74 +97,26 @@ fn matches(v: &Value, q: &Filter, pay: bool) -> bool {
         }
 }
 
-fn page(r: &app::Report, q: &Filter, pay: bool, one: bool, at: Instant) -> Result<Value> {
-    let limit = q.limit.unwrap_or(50);
-    if !(1..=100).contains(&limit)
-        || q.search
-            .as_ref()
-            .is_some_and(|v| v.encode_utf16().count() > 200)
-    {
-        return Err(Error::Invalid("Invalid page"));
-    }
-    let mut rows = if pay {
-        let active = Allocation::active(&r.books.allocations);
-        r.books
-            .payments
-            .iter()
-            .map(|p| receipt(p, r, &active))
-            .collect::<Result<Vec<_>>>()?
-    } else {
-        r.books
-            .charges
-            .iter()
-            .map(|c| billing(c, r, at))
-            .collect::<Result<Vec<_>>>()?
+fn detail(r: &app::Report, q: &Filter, at: Instant) -> Result<Value> {
+    q.page_limit()?;
+    let id = q
+        .charge_id
+        .as_ref()
+        .ok_or(Error::Invalid("Missing charge ID"))?;
+    let Some(c) = r.books.charges.iter().find(|c| &c.id == id) else {
+        return Ok(Value::Null);
     };
-    rows.retain(|row| matches(row, q, pay));
-    if one {
-        if q.charge_id.is_none() {
-            return Err(Error::Invalid("Missing charge ID"));
-        }
-        return Ok(rows.pop().unwrap_or(Value::Null));
-    }
-    let key = match (pay, q.sort.as_deref()) {
-        (_, Some("student")) => "studentName",
-        (_, Some("status")) => "status",
-        (true, Some("amount")) => "amount",
-        (true, _) => "paymentDate",
-        (_, Some("label")) => "label",
-        (_, Some("net")) => "netAmount",
-        (_, Some("applied")) => "allocatedAmount",
-        (_, Some("remaining")) => "remaining",
-        _ => "dueDate",
-    };
-    rows.sort_by(|a, b| {
-        let (x, y) = (&a[key], &b[key]);
-        match (x.is_null(), y.is_null()) {
-            (true, false) => Ordering::Greater,
-            (false, true) => Ordering::Less,
-            _ => {
-                let order = if x.is_number() {
-                    x.as_i64().cmp(&y.as_i64())
-                } else {
-                    x.as_str().cmp(&y.as_str())
-                };
-                if q.direction.as_deref() == Some("asc") {
-                    order
-                } else {
-                    order.reverse()
-                }
-            }
-        }
-        .then(a["id"].as_str().cmp(&b["id"].as_str()))
-    });
-    let total = rows.len();
-    let rows = rows
-        .into_iter()
-        .skip(q.offset.unwrap_or(0))
-        .take(limit)
-        .collect::<Vec<_>>();
-    Ok(json!({"total":total,"rows":rows}))
+    let person = r.people.get(&c.student_id).ok_or(Error::Storage)?;
+    let account = r.books.accounts.iter().find(|a| a.accepts(c));
+    let row = billing(
+        c,
+        &person.name,
+        person.class.as_ref(),
+        account,
+        r.services.get(&c.enrollment_id),
+        at,
+    )?;
+    Ok(if matches(&row, q) { row } else { Value::Null })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -203,6 +139,36 @@ pub fn report(
     at: Instant,
 ) -> Result<Value> {
     use ReportView::*;
+    if matches!(view, BillingPage | Payments) {
+        let scope = app::page_scope(repo, &s.actor, &q)?;
+        q.page_limit()?;
+        if view == Payments {
+            let page = repo.payment_page(&scope, &q)?;
+            let rows = page
+                .rows
+                .into_iter()
+                .map(receipt)
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(json!({"total":page.total,"rows":rows}));
+        }
+        let page = repo.billing_page(&scope, &q, at)?;
+        let rows = page
+            .rows
+            .into_iter()
+            .map(|row| {
+                let account = row.account.as_ref().filter(|a| a.accepts(&row.charge));
+                billing(
+                    &row.charge,
+                    &row.name,
+                    row.class.as_ref(),
+                    account,
+                    row.service.as_ref(),
+                    at,
+                )
+            })
+            .collect::<Result<Vec<_>>>()?;
+        return Ok(json!({"total":page.total,"rows":rows}));
+    }
     let purpose = match view {
         Reconcile => Purpose::Reconcile,
         Aging | OpenCharges => Purpose::Aging,
@@ -220,7 +186,7 @@ pub fn report(
             v["balanced"] = json!(balanced);
         }
         Purpose::Pages => {
-            return page(&r, &q, view == Payments, view == BillingDetail, at);
+            return detail(&r, &q, at);
         }
         Purpose::Summary => {
             let fee = q.fee_id.as_ref();

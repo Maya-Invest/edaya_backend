@@ -592,3 +592,6 @@ fn ledger_ids_follow_collection_visibility_after_a_transfer() -> Result<()> {
     }
     Ok(())
 }
+
+mod pages;
+mod payment_pages;

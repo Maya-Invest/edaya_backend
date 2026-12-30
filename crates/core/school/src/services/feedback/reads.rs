@@ -1,5 +1,6 @@
 use super::*;
-use std::cmp::Reverse;
+use crate::ports::feedback::CampaignFacts;
+use std::{cmp::Reverse, collections::HashMap};
 pub fn templates(repo: &impl Feedback, a: &Actor, archived: bool) -> Result<Vec<Template>> {
     a.feedback_reader()?;
     let mut rows = repo.forms()?;
@@ -19,51 +20,55 @@ pub struct Summary {
     pub slots: usize,
     pub completed: usize,
 }
-pub(super) fn summary(repo: &impl Feedback, r: &Round) -> Result<Summary> {
-    let c = &r.campaign;
-    let form = if let Some(f) = &r.frozen {
-        f.clone()
-    } else {
-        template(repo, &c.template_id)?.freeze()
-    };
-    let targets = repo.targets(&c.id)?;
-    let mut slots = 0;
-    let mut completed = 0;
-    for target in &targets {
-        let count = repo.tally(&target.id)?;
-        slots += count.eligible_slot_count;
-        completed += count.completed_slot_count;
+impl Summary {
+    fn new(campaign: Campaign, frozen: Option<&Frozen>, facts: CampaignFacts) -> Self {
+        let (title, comments) = match frozen {
+            Some(f) => (f.title.clone(), f.allow_comment),
+            None => (facts.template_title, facts.allow_comment),
+        };
+        Self {
+            campaign,
+            title,
+            comments,
+            targets: facts.targets,
+            slots: facts.slots,
+            completed: facts.completed,
+        }
     }
-    Ok(Summary {
-        campaign: c.clone(),
-        title: form.title,
-        comments: form.allow_comment,
-        targets: targets.len(),
-        slots,
-        completed,
-    })
+}
+pub(super) fn summary(repo: &impl Feedback, r: &Round) -> Result<Summary> {
+    let (_, facts) = repo
+        .campaign_facts(&[&r.campaign.id], None)?
+        .pop()
+        .ok_or(Error::Storage)?;
+    Ok(Summary::new(r.campaign.clone(), r.frozen.as_ref(), facts))
 }
 pub fn list(repo: &impl Feedback, a: &Actor, q: &Filter) -> Result<Vec<Summary>> {
     a.feedback_reader()?;
-    let mut items = vec![];
-    for r in repo.rounds()? {
+    let mut rounds = repo.rounds()?;
+    rounds.retain(|r| {
         let c = &r.campaign;
-        if q.academic_year_id
+        q.academic_year_id
             .as_ref()
-            .is_some_and(|y| y != &c.academic_year_id)
-            || q.campaign_id.as_ref().is_some_and(|id| id != &c.id)
-            || q.status.is_some_and(|s| s != c.status)
-        {
-            continue;
-        }
-        if let Some(t) = &q.teacher_id
-            && !repo.targets(&c.id)?.iter().any(|v| &v.teacher_id == t)
-        {
-            continue;
-        }
-        items.push(summary(repo, &r)?)
-    }
-    Ok(items)
+            .is_none_or(|y| y == &c.academic_year_id)
+            && q.campaign_id.as_ref().is_none_or(|id| id == &c.id)
+            && q.status.is_none_or(|s| s == c.status)
+    });
+    let ids = rounds
+        .iter()
+        .map(|r| r.campaign.id.as_str())
+        .collect::<Vec<_>>();
+    let mut facts = repo
+        .campaign_facts(&ids, q.teacher_id.as_ref())?
+        .into_iter()
+        .collect::<HashMap<_, _>>();
+    Ok(rounds
+        .into_iter()
+        .filter_map(|r| {
+            let row = facts.remove(&r.campaign.id)?;
+            Some(Summary::new(r.campaign, r.frozen.as_ref(), row))
+        })
+        .collect())
 }
 pub struct TargetInfo {
     pub target: Target,
@@ -71,17 +76,22 @@ pub struct TargetInfo {
     pub snapshot: bool,
     pub moderate: bool,
 }
-pub(super) fn info(repo: &impl Feedback, a: &Actor, mut t: Target) -> Result<TargetInfo> {
-    let teacher = evaluated(repo, &t)?;
+pub(super) fn info(
+    a: &Actor,
+    teacher: &teaching::Teacher,
+    mut target: Target,
+    counts: Count,
+    snapshot: bool,
+) -> TargetInfo {
     if teacher.subject_id.as_ref() == Some(&a.profile().subject_id) {
-        t.theme_draft = None
+        target.theme_draft = None
     }
-    Ok(TargetInfo {
-        counts: repo.tally(&t.id)?,
-        snapshot: repo.snapshot(&t.id)?.is_some(),
-        moderate: a.feedback_moderator(&teacher).is_ok(),
-        target: t,
-    })
+    TargetInfo {
+        counts,
+        snapshot,
+        moderate: a.feedback_moderator(teacher).is_ok(),
+        target,
+    }
 }
 pub struct Details {
     pub summary: Summary,
@@ -92,15 +102,35 @@ pub struct Details {
 pub fn details(repo: &impl Feedback, a: &Actor, id: &str) -> Result<Details> {
     a.feedback_reader()?;
     let r = round(repo, id)?;
-    let mut targets = repo
-        .targets(id)?
+    let rows = repo.target_tallies(id)?;
+    let mut seen = HashSet::new();
+    let ids = rows
+        .iter()
+        .map(|(t, _, _)| &t.teacher_id)
+        .filter(|id| seen.insert(*id))
+        .collect::<Vec<_>>();
+    let teachers = repo
+        .evaluated_teachers(&ids)?
         .into_iter()
-        .map(|t| info(repo, a, t))
-        .collect::<Result<Vec<_>>>()?;
+        .map(|teacher| (teacher.id.clone(), teacher))
+        .collect::<HashMap<_, _>>();
+    let mut targets = Vec::with_capacity(rows.len());
+    for (target, counts, snapshot) in rows {
+        let teacher = teachers.get(&target.teacher_id).ok_or(Error::Forbidden)?;
+        targets.push(info(a, teacher, target, counts, snapshot));
+    }
     targets.sort_by(|a, b| order(&a.target, &b.target));
+    let template = template(repo, &r.campaign.template_id)?;
+    let facts = CampaignFacts {
+        template_title: template.title.clone(),
+        allow_comment: template.allow_comment,
+        targets: targets.len(),
+        slots: targets.iter().map(|t| t.counts.eligible_slot_count).sum(),
+        completed: targets.iter().map(|t| t.counts.completed_slot_count).sum(),
+    };
     Ok(Details {
-        summary: summary(repo, &r)?,
-        template: template(repo, &r.campaign.template_id)?,
+        summary: Summary::new(r.campaign, r.frozen.as_ref(), facts),
+        template,
         frozen: r.frozen,
         targets,
     })

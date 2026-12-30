@@ -1,9 +1,14 @@
 use crate::{Sql, Store, common::encode};
-use edaya_school::domain::{Error, Instant, Profile, Result, StudentId, SubjectId};
+use edaya_school::domain::{
+    ActorId, Error, Instant, Profile, Result, StudentId, SubjectId, academics::teaching::Teacher,
+};
 
 use crate::school::receipts::Receipt as Replay;
 use edaya_school::domain::feedback::*;
-use edaya_school::ports::feedback::{Command, Feedback};
+use edaya_school::ports::feedback::{CampaignFacts, Command, Feedback};
+
+// Bound each JSON array of campaign or distinct teacher IDs.
+const READ_BATCH: usize = 100;
 
 fn replay(p: &Profile, cmd: Command<'_>) -> Result<Replay> {
     match cmd {
@@ -45,6 +50,58 @@ impl<D: Sql> Feedback for Store<D> {
             "SELECT doc FROM feedback_targets WHERE campaign=? ORDER BY rowid",
             &[campaign],
         )
+    }
+    fn campaign_facts(
+        &self,
+        campaigns: &[&str],
+        teacher: Option<&ActorId>,
+    ) -> Result<Vec<(String, CampaignFacts)>> {
+        let mut facts = Vec::new();
+        for batch in campaigns.chunks(READ_BATCH) {
+            facts.extend(self.query::<(String, CampaignFacts)>(
+                "SELECT json_array(c.id, json_object(
+                    'template_title',f.doc->>'$.title',
+                    'allow_comment',json(f.doc->'$.allowComment'),
+                    'targets',count(DISTINCT t.rowid),
+                    'slots',count(s.rowid),
+                    'completed',count(s.doc->>'$.completedAt'))) AS doc
+                 FROM feedback_rounds c
+                 JOIN feedback_forms f ON f.id=c.template
+                 LEFT JOIN feedback_targets t ON t.campaign=c.id
+                 LEFT JOIN feedback_slots s ON s.target=t.id
+                 WHERE c.id IN (SELECT value FROM json_each(?1))
+                 GROUP BY c.rowid HAVING ?2='' OR max((t.doc->>'$.teacherId')=?2)",
+                &[&encode(&batch)?, teacher.map_or("", ActorId::as_str)],
+            )?);
+        }
+        Ok(facts)
+    }
+    fn target_tallies(&self, campaign: &str) -> Result<Vec<(Target, Count, bool)>> {
+        // One row per target, even before any slot is assigned. Both the response
+        // per slot and snapshot per target are unique, so joins preserve counts.
+        self.query(
+            "SELECT json_array(json(t.doc),
+                json_object('eligibleSlotCount',count(s.rowid),
+                            'completedSlotCount',count(s.doc->>'$.completedAt'),
+                            'commentCount',count(r.doc->>'$.comment')),
+                json(iif(p.target IS NULL,'false','true'))) AS doc
+             FROM feedback_targets t
+             LEFT JOIN feedback_snapshots p ON p.target=t.id
+             LEFT JOIN feedback_slots s ON s.target=t.id
+             LEFT JOIN feedback_responses r ON r.slot=s.id
+             WHERE t.campaign=? GROUP BY t.rowid ORDER BY t.rowid",
+            &[campaign],
+        )
+    }
+    fn evaluated_teachers(&self, ids: &[&ActorId]) -> Result<Vec<Teacher>> {
+        let mut teachers = Vec::new();
+        for batch in ids.chunks(READ_BATCH) {
+            teachers.extend(self.query::<Teacher>(
+                "SELECT doc FROM teachers WHERE id IN (SELECT value FROM json_each(?))",
+                &[&encode(&batch)?],
+            )?);
+        }
+        Ok(teachers)
     }
     fn target(&self, id: &str) -> Result<Option<Target>> {
         Ok(self

@@ -188,7 +188,12 @@ pub enum Purpose {
     Summary,
     Pages,
 }
-pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> Result<Report> {
+fn report_scope(
+    repo: &impl Finance,
+    a: &Actor,
+    q: &Filter,
+    use_case: Purpose,
+) -> Result<YearScopes> {
     a.require_staff(&q.school_id)?;
     let permission = match use_case {
         Purpose::Reconcile => {
@@ -202,6 +207,23 @@ pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> 
     };
     let mut rules = scope(repo, a, &[permission], false)?;
     rules.retain(|(y, _)| q.academic_year_id.as_ref().is_none_or(|id| id == y));
+    Ok(rules)
+}
+
+pub(super) fn page_scope(repo: &impl Finance, a: &Actor, q: &Filter) -> Result<YearScopes> {
+    let rules = report_scope(repo, a, q, Purpose::Pages)?;
+    let unit = currency(repo)?;
+    if let Some(other) = repo.other_currency(&rules, &unit)? {
+        agreement(&unit, &other)?;
+    }
+    q.academic_year_id
+        .as_ref()
+        .ok_or(Error::Invalid("Year required"))?;
+    Ok(rules)
+}
+
+pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> Result<Report> {
+    let rules = report_scope(repo, a, q, use_case)?;
     let mut books = repo.ledger(&rules)?;
     if use_case == Purpose::Reconcile {
         let mut allowed = crate::services::read_models::records::year_scopes(

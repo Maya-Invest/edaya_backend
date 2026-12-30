@@ -30,6 +30,12 @@ fn generated(path: &str, sql: &str) -> bool {
         "school/communications/conversation.rs" => {
             sql.contains("WITH facts AS") || sql.contains("FROM visible")
         }
+        "school/finance/pages.rs" => {
+            sql.starts_with("WITH finance_matches AS MATERIALIZED")
+                || sql.starts_with("SELECT DISTINCT {text} AS doc FROM {source}")
+                || sql.contains("f.fee,{NAME},placement.class")
+                || sql.contains("r.student,{NAME},placement.class")
+        }
         "school/read_models/directory.rs" => {
             sql.contains("FROM matching") || sql.contains("{class_filter}")
         }
