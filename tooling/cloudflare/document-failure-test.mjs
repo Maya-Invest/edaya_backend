@@ -99,8 +99,8 @@ const entry = `
         if (name === 'SchoolFinance' && command === 'wakeBilling' &&
             (await this.control.fetch('https://local.invalid')).status === 503)
           return new Response(null, {status: 503})
-        if (name === 'SchoolAnalytics' && command.invalidate?.scope.startsWith('fixture-'))
-          await this.control.fetch('https://local.invalid/' + command.invalidate.scope)
+        if (command.invalidate?.scope === 'school' && ['SchoolAnalytics', 'SchoolFinance'].includes(name))
+          await this.control.fetch('https://local.invalid/invalidate/' + name)
       }
       return this.receiver.fetch(request)
     }
@@ -122,7 +122,7 @@ let mode = 'ready'
 const invalidations = []
 const MODE = (request) => {
   const path = new URL(request.url).pathname
-  if (path.startsWith('/fixture-')) invalidations.push(path)
+  if (path.startsWith('/invalidate/')) invalidations.push(path)
   return new Response(mode, { status: mode === 'billing' ? 503 : 200 })
 }
 const logs = []
@@ -330,7 +330,7 @@ try {
     failed: false, renders: 2, beforeRender: [61000], wake: 1000, attachments: 1, cleanup: 1,
   })
   // Both guarded operations replayed SQL. The retry added only one browser call.
-  assert.deepEqual(invalidations, ['/fixture-rendering', '/fixture-ready'])
+  assert.deepEqual(invalidations, ['/invalidate/SchoolAnalytics', '/invalidate/SchoolFinance'])
   assert.equal((await issuance()).status, 'ready')
   const download = async (id) => {
     const { downloadUrl } = await ok('queries/grant-document-download', { id })

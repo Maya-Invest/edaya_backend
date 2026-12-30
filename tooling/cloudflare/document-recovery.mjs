@@ -51,12 +51,15 @@ export class RecoverySchool {
     if (fault === 'retry') {
       this.expire()
       // Force one rollback and reader invalidation in each guarded transaction.
-      for (const scope of ['fixture-rendering', 'fixture-ready']) {
-        sql.exec(`INSERT INTO object_subscriptions(target,scope,resource,until_ms)
-          VALUES('v1/{"schoolAnalytics":"eden"}',?,'eden',?)`, scope, Date.now() + 300000)
+      const rendering = 'v1/{"schoolAnalytics":"eden"}'
+      const ready = 'v1/{"schoolFinance":"eden"}'
+      for (const target of [rendering, ready]) {
+        sql.exec(`INSERT OR REPLACE INTO object_subscriptions(target,scope,resource,until_ms)
+          VALUES(?,'school','eden',?)`, target, Date.now() + 300000)
       }
       sql.exec(`CREATE TRIGGER interrupt AFTER UPDATE ON documents BEGIN
-        UPDATE object_subscriptions SET dirty=1 WHERE scope='fixture-' || NEW.state; END`)
+        UPDATE object_subscriptions SET dirty=1 WHERE scope='school' AND target=CASE NEW.state
+          WHEN 'rendering' THEN '${rendering}' WHEN 'ready' THEN '${ready}' END; END`)
     }
     this.overtake = fault === 'overtaken' ? Promise.withResolvers() : null
     this.replacement = null
