@@ -69,16 +69,61 @@ pub fn competition(mut values: Vec<(String, f64)>) -> BTreeMap<String, (usize, u
         .collect()
 }
 pub fn rankings(sheet: &Sheet, rows: &[Mark]) -> BTreeMap<String, (usize, usize)> {
+    rank_rows(sheet, rows.iter())
+}
+
+// Group references in storage order. The caller still chooses the sheet order.
+pub(crate) struct MarksBySheet<'a>(BTreeMap<&'a str, Vec<&'a Mark>>);
+
+impl<'a> MarksBySheet<'a> {
+    pub(crate) fn new(rows: &'a [Mark]) -> Self {
+        let mut sheets = BTreeMap::new();
+        for row in rows {
+            #[cfg(feature = "query-cost")]
+            profile::join();
+            sheets
+                .entry(row.assessment_id.as_str())
+                .or_insert_with(Vec::new)
+                .push(row);
+        }
+        Self(sheets)
+    }
+
+    fn rows(&self, sheet: &Sheet) -> impl Iterator<Item = &'a Mark> {
+        self.0.get(sheet.id.as_str()).into_iter().flatten().copied()
+    }
+
+    pub(crate) fn mark(&self, sheet: &Sheet, student: &StudentId) -> Option<&'a Mark> {
+        self.rows(sheet).find(|row| {
+            #[cfg(feature = "query-cost")]
+            profile::join();
+            row.student_id == *student
+        })
+    }
+
+    pub(crate) fn rankings(&self, sheet: &Sheet) -> BTreeMap<String, (usize, usize)> {
+        rank_rows(sheet, self.rows(sheet))
+    }
+}
+
+fn rank_rows<'a>(
+    sheet: &Sheet,
+    rows: impl Iterator<Item = &'a Mark>,
+) -> BTreeMap<String, (usize, usize)> {
     let mut groups = BTreeMap::new();
     if sheet.marks_status != Stage::Submitted {
         return BTreeMap::new();
     }
+    let roster = sheet
+        .marks_review
+        .roster_student_ids
+        .iter()
+        .collect::<HashSet<_>>();
     for row in rows {
+        #[cfg(feature = "query-cost")]
+        profile::rank();
         if row.assessment_id != sheet.id
-            || !sheet
-                .marks_review
-                .roster_student_ids
-                .contains(&row.student_id)
+            || !roster.contains(&row.student_id)
             || matches!(
                 row.designation,
                 Some(Designation::Absent | Designation::Exempt)

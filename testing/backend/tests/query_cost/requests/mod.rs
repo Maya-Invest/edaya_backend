@@ -16,6 +16,7 @@ mod campaign;
 mod evaluation;
 mod incident;
 mod payment;
+mod ranking;
 mod reconciliation;
 
 fn measure(db: &Database, request: SchoolRequest, target: &'static str) -> (Result<Value>, Cost) {
