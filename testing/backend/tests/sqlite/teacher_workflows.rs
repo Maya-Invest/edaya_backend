@@ -779,3 +779,81 @@ fn incident_applied_actions_require_staff_and_keep_catalog_access_separate() {
         json!({"sanctions":[],"actions":[]})
     );
 }
+
+#[edaya_foundation::scenario]
+fn incident_disjunction_keeps_the_last_of_a_thousand_alternatives() {
+    let mut db = incident_entities();
+    let mut terms = (0..999)
+        .map(|i| json!({"id":format!("other-{i}")}))
+        .collect::<Vec<_>>();
+    terms.push(json!({"id":{"$eq":"case"}}));
+    let query = json!({"$or":terms});
+    let case = request(&mut db, "GET", "entities/incidents/case", json!({})).unwrap();
+    assert_eq!(
+        post(&mut db, "entities/incidents/list", query.clone()),
+        Ok(json!([case]))
+    );
+    assert_eq!(
+        post(&mut db, "entities/incidents/count", query),
+        Ok(json!({"count":1}))
+    );
+}
+
+#[edaya_foundation::scenario]
+fn incident_order_uses_the_first_direction_and_validates_every_term() {
+    let mut db = incident_entities();
+    let mut order = vec![json!({"field":"date","direction":"desc"}); 2100];
+    order.push(json!({"field":"id","direction":"desc"}));
+    order.push(json!({"field":"id","direction":"asc"}));
+    let one = "entities/incidents/one";
+    let last = request(&mut db, "GET", "entities/incidents/unassigned", json!({})).unwrap();
+    assert_eq!(post(&mut db, one, json!({"$orderBy":order})), Ok(last));
+    order.push(json!({"field":"unknown","direction":"asc"}));
+    assert_eq!(
+        post(&mut db, one, json!({"$orderBy":order})),
+        Err(Error::Invalid("Invalid entity query"))
+    );
+}
+
+#[edaya_foundation::scenario]
+fn incident_mixed_filters_page_only_authorized_matches_and_validate_late_rows() {
+    let mut db = incident_entities();
+    db.execute_batch(
+        "WITH RECURSIVE seq(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM seq WHERE i<130)
+         INSERT INTO incidents(doc)
+         SELECT json_set(doc,'$.id',printf('case-%03d',i)) FROM incidents CROSS JOIN seq WHERE id='case';",
+    ).unwrap();
+    let mut terms = (0..999)
+        .map(|i| json!({"title":{"$gt":format!("other-{i}")}}))
+        .collect::<Vec<_>>();
+    terms.push(
+        json!({"id":{"$ne":"case-001"},"lessonSessionId":null,"title":{"$contains":"incIDent"}}),
+    );
+    let read = |db: &mut Database, action: &str, input| {
+        teacher_request(db, "POST", &format!("entities/incidents/{action}"), input)
+    };
+    let mut query = json!({"$or":terms,"$orderBy":[{"field":"id","direction":"desc"}],"$offset":129,"$limit":1});
+    let case = teacher_request(&mut db, "GET", "entities/incidents/case", json!({})).unwrap();
+    assert_eq!(
+        read(&mut db, "count", query.clone()),
+        Ok(json!({"count":130}))
+    );
+    assert_eq!(read(&mut db, "list", query.clone()), Ok(json!([case])));
+    assert_eq!(read(&mut db, "one", query.clone()), Ok(case));
+    query["$offset"] = json!(130);
+    assert_eq!(read(&mut db, "one", query.clone()), Err(Error::Missing));
+
+    // The final visible row alone has this optional field. A full first
+    // page must not hide a malformed operand that the matcher would reject.
+    db.execute(
+        "UPDATE incidents SET doc=json_set(doc,'$.resolutionNotes','note') WHERE id='case'",
+        [],
+    )
+    .unwrap();
+    query["$offset"] = json!(0);
+    query["resolutionNotes"] = Value::Null;
+    assert_eq!(
+        read(&mut db, "list", query),
+        Err(Error::Invalid("Invalid entity query"))
+    );
+}

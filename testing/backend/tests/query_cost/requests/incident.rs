@@ -97,8 +97,17 @@ fn incident_pages() -> Result<()> {
             INSERT OR IGNORE INTO incidents(doc)
             SELECT json_set(doc,'$.id','case'||i,'$.title','Unrelated '||i) FROM incidents CROSS JOIN nums WHERE id='case' AND i<?1", [n]).unwrap();
         assert_eq!(count_rows(&db, "incidents"), n);
-        for (action, response) in [("list", json!([expected])), ("count", json!({"count":n}))] {
-            let input = json!({"status":"open","$limit":1,"$orderBy":[{"field":"date","direction":"desc"}]});
+        let mut last = expected.clone();
+        if n > 1 {
+            last["id"] = json!(format!("case{}", n - 1));
+            last["title"] = json!(format!("Unrelated {}", n - 1));
+        }
+        for (label, action, offset, response) in [
+            ("list", "list", 0, json!([expected])),
+            ("deep", "list", n - 1, json!([last])),
+            ("count", "count", 0, json!({"count":n})),
+        ] {
+            let input = json!({"status":"open","$limit":1,"$offset":offset,"$orderBy":[{"field":"date","direction":"desc"}]});
             let (result, cost) = measure(
                 &db,
                 staff("POST", &format!("entities/incidents/{action}"), input)?,
@@ -106,22 +115,47 @@ fn incident_pages() -> Result<()> {
             );
             assert_eq!(result?, response);
             cost.check(
-                &format!("incident-{action}"),
+                &format!("incident-{label}"),
                 n,
                 Budget {
                     calls: 6,
                     targeted: 1,
                     rows: 9,
-                    // The tied sort examines each visible row. Give the
-                    // measured slopes (24 and 15) about 10% headroom.
-                    steps: if action == "list" {
-                        150 + 27 * n as i32
-                    } else {
-                        146 + 17 * n as i32
+                    // First, last and count use 24, 23 and 15 steps per
+                    // extra incident. Allow about 10% headroom.
+                    steps: match label {
+                        "list" => 150 + 27 * n as i32,
+                        "deep" => 150 + 26 * n as i32,
+                        _ => 146 + 17 * n as i32,
                     },
                 },
             );
         }
+        let mut ids = (0..999)
+            .map(|i| json!({"id":format!("absent-{i}")}))
+            .collect::<Vec<_>>();
+        ids.push(json!({"id":"case"}));
+        let (result, cost) = measure(
+            &db,
+            staff(
+                "POST",
+                "entities/incidents/list",
+                json!({"$or":ids,"$limit":1}),
+            )?,
+            "FROM incidents ",
+        );
+        assert_eq!(result?, json!([expected]));
+        cost.check(
+            "incident-alternatives",
+            n,
+            Budget {
+                calls: 6,
+                targeted: 1,
+                rows: 9,
+                // 8,134 steps for the fixed 1,000 alternatives at every size.
+                steps: 9000,
+            },
+        );
         // One distinct non-ASCII title is needed for both nested terms.
         let search = json!({"$or":[{"title":{"$contains":"école %_"}},{"title":{"$contains":"missing"}}],"$limit":1});
         let (result, cost) = measure(
@@ -194,8 +228,17 @@ fn incident_children_page_at_the_entity_boundary() -> Result<()> {
             ),
         ] {
             assert_eq!(count_rows(&db, table), n);
-            for (action, response) in [("list", json!([expected])), ("count", json!({"count":n}))] {
-                let input = json!({"studentId":"s1","$orderBy":[{"field":"createdAt","direction":"desc"}],"$limit":1});
+            let mut last = expected.clone();
+            if n > 1 {
+                last["id"] = json!(format!("{}{}", expected["id"].as_str().unwrap(), n - 1));
+                last["incidentId"] = json!(format!("case{}", n - 1));
+            }
+            for (label, action, offset, response) in [
+                ("list", "list", 0, json!([expected])),
+                ("deep", "list", n - 1, json!([last])),
+                ("count", "count", 0, json!({"count":n})),
+            ] {
+                let input = json!({"studentId":"s1","$orderBy":[{"field":"createdAt","direction":"desc"}],"$limit":1,"$offset":offset});
                 let (result, cost) = measure(
                     &db,
                     staff("POST", &format!("entities/{entity}/{action}"), input)?,
@@ -203,17 +246,17 @@ fn incident_children_page_at_the_entity_boundary() -> Result<()> {
                 );
                 assert_eq!(result?, response);
                 cost.check(
-                    &format!("{entity}-{action}"),
+                    &format!("{entity}-{label}"),
                     n,
                     Budget {
                         calls: 6,
                         targeted: 1,
                         rows: 9,
-                        // Both joins use 22 steps per list row and 16 per count row.
-                        steps: if action == "list" {
-                            136 + 25 * n as i32
-                        } else {
-                            127 + 18 * n as i32
+                        // Both joins use 22, 25 and 16 steps per row.
+                        steps: match label {
+                            "list" => 136 + 25 * n as i32,
+                            "deep" => 132 + 28 * n as i32,
+                            _ => 127 + 18 * n as i32,
                         },
                     },
                 );

@@ -60,7 +60,7 @@ fn condition(key: &str, field: &str, query: &Value) -> Result<bool> {
     Ok(pass)
 }
 
-fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<bool> {
+pub(crate) fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<bool> {
     let mut pass = true;
     for (key, query) in input.as_object().ok_or(BAD)? {
         pass &= match key.as_str() {
