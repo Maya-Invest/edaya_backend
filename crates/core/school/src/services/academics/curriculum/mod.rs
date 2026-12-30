@@ -175,6 +175,12 @@ pub fn create_class(
                 "A class with subject offerings cannot move to another grade or academic year",
             ));
         }
+        if prior.academic_year_id != v.academic_year_id && repo.class_in_use(&v.id)? {
+            return Err(denied(
+                "CLASS_GROUP_HAS_DEPENDENCIES",
+                "A class with dependent records cannot move to another academic year",
+            ));
+        }
     }
     repo.write_class(&v)?;
     let subjects = repo.program(Some(&v.academic_year_id))?.subjects;

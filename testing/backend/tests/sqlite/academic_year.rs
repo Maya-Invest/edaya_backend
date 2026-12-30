@@ -293,3 +293,185 @@ fn retiring_a_discipline_protects_existing_subjects_and_prevents_new_assignments
     );
     Ok(())
 }
+
+const SAVE_CLASS: &str = "commands/create-class-group";
+
+fn class_in(year: &str) -> Value {
+    json!({"id":"west","schoolId":"eden","academicYearId":year,"gradeLevelId":"g2","name":"West"})
+}
+
+fn enrolled_class() -> Database {
+    let mut db = fee_school(true);
+    post(&mut db, SAVE_CLASS, class_in("y1")).unwrap();
+    post(
+        &mut db,
+        "commands/enroll-student",
+        json!({"studentId":"s2","classGroupId":"west","id":"e2"}),
+    )
+    .unwrap();
+    assert_eq!(count_rows(&db, "class_subjects WHERE class='west'"), 0);
+    db
+}
+
+// Include both years and the school-wide queues, even if an edit moves a row.
+fn placement_state(db: &Database) -> [String; 8] {
+    [
+        "classes",
+        "enrollments",
+        "class_subjects",
+        "subject_enrollments",
+        "fee_runs",
+        "command_outbox",
+        "message_deliveries",
+        "notification_outbox",
+    ]
+    .map(|table| {
+        let columns = edaya_foundation::columns(db, table).join(",");
+        let sql =
+            format!("SELECT json_group_array(json_array({columns}) ORDER BY rowid) FROM {table}");
+        db.query_row(&sql, [], |r| r.get(0)).unwrap()
+    })
+}
+
+#[edaya_foundation::scenario]
+fn an_enrollment_can_still_close_after_a_rejected_class_year_change() {
+    let close = |db: &mut Database| {
+        post(
+            db,
+            "commands/close-enrollment",
+            json!({"enrollmentId":"e2","endedAt":"2026-09-02T08:30:00Z","endReason":"withdrawn"}),
+        )
+        .unwrap()
+    };
+    let control = close(&mut enrolled_class());
+    assert_eq!(control["status"], "closed");
+    let mut db = enrolled_class();
+    let reject_move = |db: &mut Database| {
+        let before = placement_state(db);
+        let (status, body) = edaya_http::response(post(db, SAVE_CLASS, class_in("y2")));
+        assert_eq!(status, 409, "{body}");
+        // BusinessRuleViolationResponse requires a code and message.
+        assert_eq!(body["code"], "CLASS_GROUP_HAS_DEPENDENCIES");
+        assert!(body["message"].as_str().is_some_and(|m| !m.is_empty()));
+        assert!(body.get("details").is_none_or(Value::is_object));
+        edaya_foundation::observe(json!({"status":status,"response":body}));
+        assert_eq!(placement_state(db), before);
+    };
+    reject_move(&mut db);
+    assert_eq!(close(&mut db), control);
+    reject_move(&mut db);
+}
+
+#[edaya_foundation::scenario]
+fn the_class_year_diagnostic_counts_mismatched_enrollments() {
+    let db = enrolled_class();
+    let mismatches = || -> i64 {
+        db.query_row(
+            include_str!("../../../../tooling/diagnostics/class-year-mismatches.sql"),
+            [],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+    assert_eq!(mismatches(), 0);
+    db.execute(
+        "UPDATE classes SET doc=json_set(doc,'$.academicYearId','y2') WHERE id='west'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(mismatches(), 1);
+}
+
+#[edaya_foundation::scenario]
+fn a_same_year_grade_change_rolls_back_with_its_offerings_and_billing_work() {
+    let mut db = enrolled_class();
+    let mut edit = class_in("y1");
+    edit["gradeLevelId"] = json!("g0");
+    let before = placement_state(&db);
+    db.execute_batch(
+        "CREATE TRIGGER reject_billing AFTER INSERT ON fee_runs
+         BEGIN SELECT RAISE(ABORT,'storage'); END;",
+    )
+    .unwrap();
+    assert_eq!(post(&mut db, SAVE_CLASS, edit.clone()), Err(Error::Storage));
+    assert_eq!(placement_state(&db), before);
+
+    db.execute_batch("DROP TRIGGER reject_billing").unwrap();
+    let mut saved = post(&mut db, SAVE_CLASS, edit).unwrap();
+    assert_eq!(saved["gradeLevelId"], "g0");
+    assert_eq!(count_rows(&db, "class_subjects WHERE class='west'"), 1);
+    assert_eq!(
+        count_rows(
+            &db,
+            "fee_runs WHERE doc->>'$.trigger'='class_grade_changed'"
+        ),
+        1
+    );
+    saved["academicYearId"] = json!("y2");
+    denied(
+        &mut db,
+        SAVE_CLASS,
+        saved,
+        "CLASS_GROUP_CURRICULUM_PLACEMENT_IMMUTABLE",
+    );
+}
+
+#[edaya_foundation::scenario]
+fn class_year_changes_require_access_to_both_years_before_disclosing_dependencies() {
+    let mut db = enrolled_class();
+    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId')")
+        .unwrap();
+    let grant = |year: &str| {
+        json!({"permission":"SCHOOL_CONFIGURE","source":"manual","academicYearId":year,
+            "scopes":[{"kind":"class_group","classGroupId":"west"}]})
+    };
+    for year in ["y1", "y2"] {
+        db.execute(
+            "UPDATE profiles SET doc=json_set(doc,'$.grants',json(?)) WHERE kind='staff'",
+            [json!([grant(year)]).to_string()],
+        )
+        .unwrap();
+        assert_eq!(
+            post(&mut db, SAVE_CLASS, class_in("y2")),
+            Err(Error::Forbidden)
+        );
+    }
+    db.execute(
+        "UPDATE profiles SET doc=json_set(doc,'$.grants',json(?)) WHERE kind='staff'",
+        [json!([grant("y1"), grant("y2")]).to_string()],
+    )
+    .unwrap();
+    denied(
+        &mut db,
+        SAVE_CLASS,
+        class_in("y2"),
+        "CLASS_GROUP_HAS_DEPENDENCIES",
+    );
+}
+
+#[edaya_foundation::scenario]
+fn an_unused_class_can_move_and_its_new_roster_still_limits_capacity() {
+    let mut db = curriculum_school();
+    post(&mut db, SAVE_CLASS, class_in("y1")).unwrap();
+    assert_eq!(
+        post(&mut db, SAVE_CLASS, class_in("y2")).unwrap()["academicYearId"],
+        "y2"
+    );
+    post(&mut db, SAVE_CLASS, class_in("y1")).unwrap();
+    for student in ["s2", "s3"] {
+        post(
+            &mut db,
+            "commands/enroll-student",
+            json!({"studentId":student,"classGroupId":"west","id":format!("e-{student}")}),
+        )
+        .unwrap();
+    }
+    let mut too_small = class_in("y2");
+    too_small["capacity"] = json!(1);
+    denied(
+        &mut db,
+        SAVE_CLASS,
+        too_small,
+        "CLASS_GROUP_CAPACITY_BELOW_ENROLLMENTS",
+    );
+}
