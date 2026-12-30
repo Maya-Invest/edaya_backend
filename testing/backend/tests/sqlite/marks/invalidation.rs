@@ -94,6 +94,9 @@ fn matrix() -> (Database, Vec<Case>) {
         ("published", false, false),
         ("revision", true, true),
         ("old-source", false, true),
+        ("moved-in", false, true),
+        ("moved-out", false, false),
+        ("another-year", false, false),
         ("other-grade", false, false),
         ("other-year", false, false),
     ] {
@@ -117,7 +120,10 @@ fn matrix() -> (Database, Vec<Case>) {
             row.calculation_stale = true;
             row.rank = None;
         }
-        if matches!(id, "published" | "revision" | "old-source") {
+        if matches!(
+            id,
+            "published" | "revision" | "old-source" | "moved-in" | "moved-out" | "another-year"
+        ) {
             let mut revision = row.snapshot();
             revision.version = 9;
             row = row.publish(base.generated_at);
@@ -125,6 +131,12 @@ fn matrix() -> (Database, Vec<Case>) {
                 row.aggregation = source("unrelated");
             } else if id == "old-source" {
                 revision.aggregation = source("unrelated");
+            }
+            match id {
+                "moved-in" => row.grade_level_id = GradeId::new("g2").unwrap(),
+                "moved-out" => revision.grade_level_id = GradeId::new("g2").unwrap(),
+                "another-year" => revision.academic_year_id = YearId::new("y2").unwrap(),
+                _ => {}
             }
             if id != "published" {
                 row.publication_history.push(row.snapshot());
@@ -314,6 +326,194 @@ fn report_invalidation_intent_uses_the_frozen_roster_or_the_configured_grade_and
     assert_eq!(
         changes.0.into_inner(),
         [json!(["p1", ["s1"]]), json!(["g0", "y1"])]
+    );
+    Ok(())
+}
+
+const GENERATE: &str = "commands/generate-report-card-result";
+const PUBLISH: &str = "commands/publish-report-card-result";
+
+fn review(row: &Value) -> Value {
+    json!({"id":"report","periodId":"p1","studentId":"s1",
+        "reviewedDraftVersion":row["version"],"reviewedGradingRevision":row["gradingPolicyRevision"],
+        "reviewedReportConfigurationRevision":row["reportConfigurationRevision"]})
+}
+
+fn transferred_revision() -> Result<(Database, Value, Value)> {
+    let mut db = report_db();
+    db.execute_batch("
+        UPDATE classes SET doc=json_set(doc,'$.academicYearId','y1') WHERE id='b';
+        INSERT INTO academic_periods(doc) SELECT json_set(doc,'$.id','p2') FROM academic_periods WHERE id='p1';
+        INSERT INTO academic_periods(doc) SELECT json_set(doc,'$.id','p3') FROM academic_periods WHERE id='p1';
+    ").unwrap();
+    post(
+        &mut db,
+        "commands/configure-grading",
+        json!({"requestId":"other-grade","gradeLevelId":"g1","academicYearId":"y1","scaleId":"letters","expectedRevision":0,"confirmed":true}),
+    )?;
+    run_grading(&mut db);
+    let input = |period| {
+        json!({"studentId":"s1","periodId":"p1","id":"report",
+        "aggregation":{"source":"assessments","sourcePeriodIds":[period]}})
+    };
+    let draft = post(&mut db, GENERATE, input("p2"))?;
+    let original = review(&draft);
+    post(&mut db, PUBLISH, original.clone())?;
+    post(
+        &mut db,
+        "commands/transfer-student",
+        json!({"enrollmentId":"e1","nextClassGroupId":"b",
+        "nextEnrollmentId":"e2","effectiveAt":"2026-10-05T00:00:00Z","acknowledgedDroppedSubjectIds":["literature"]}),
+    )?;
+    let row = post(&mut db, GENERATE, input("p3"))?;
+    assert_eq!(row["gradeLevelId"], "g0");
+    assert_eq!(row["revisedDraft"]["gradeLevelId"], "g1");
+    Ok((db, original, row))
+}
+
+#[edaya_foundation::scenario]
+fn transfer_keeps_publication_history_and_reviews_the_new_grades_settings() -> Result<()> {
+    let (mut db, original, row) = transferred_revision()?;
+    configure(&mut db)?;
+    assert_eq!(post(&mut db, PUBLISH, original)?, row);
+    let approve = review(&row["revisedDraft"]);
+    let published = post(&mut db, PUBLISH, approve.clone())?;
+    assert_eq!(published["gradeLevelId"], "g1");
+    assert_eq!(published["publicationHistory"][0]["gradeLevelId"], "g0");
+    assert_eq!(post(&mut db, PUBLISH, approve)?, published);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn transfer_requires_publication_access_to_both_classes_even_on_retry() -> Result<()> {
+    let (mut db, original, row) = transferred_revision()?;
+    let approve = review(&row["revisedDraft"]);
+    for class in ["a", "b"] {
+        let grant = json!([{"permission":"REPORT_CARD_PUBLISH","source":"manual",
+            "academicYearId":"y1","scopes":[{"kind":"class_group","classGroupId":class}]}]);
+        db.execute(
+            "UPDATE profiles SET doc=json_set(doc,'$.grants',json(?)) WHERE actor='staff-id'",
+            [grant.to_string()],
+        )
+        .unwrap();
+        assert_eq!(
+            post(&mut db, PUBLISH, original.clone()),
+            Err(Error::Forbidden)
+        );
+        assert_eq!(
+            post(&mut db, PUBLISH, approve.clone()),
+            Err(Error::Forbidden)
+        );
+    }
+    Ok(())
+}
+
+fn scale_to_ten(db: &mut Database) -> Result<()> {
+    post(
+        db,
+        "commands/configure-grade-scale",
+        json!({"requestId":"scale2","id":"letters",
+        "expectedRevision":1,"action":"metadata","metadata":{"name":"Out of ten","minScore":0,"maxScore":10}}),
+    )?;
+    Ok(())
+}
+
+fn rescale(db: &mut Database, grade: &str) -> Result<()> {
+    post(
+        db,
+        "commands/configure-grading",
+        json!({"requestId":grade,"gradeLevelId":grade,
+        "academicYearId":"y1","scaleId":"letters","expectedRevision":1,"confirmed":true}),
+    )?;
+    run_grading(db);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn grading_rebuilds_only_the_transferred_revision_and_keeps_its_sources() -> Result<()> {
+    let (mut db, _, row) = transferred_revision()?;
+    scale_to_ten(&mut db)?;
+    let get = |db: &mut Database| request(db, "GET", "entities/results/report", json!({}));
+    rescale(&mut db, "g0")?;
+    assert_eq!(get(&mut db)?, row);
+    let setting = json!({"requestId":"setting-b","gradeLevelId":"g1","academicYearId":"y1",
+        "expectedRevision":0,"passThreshold":5});
+    for _ in 0..2 {
+        post(
+            &mut db,
+            "commands/configure-report-settings",
+            setting.clone(),
+        )?;
+    }
+    let stale = get(&mut db)?;
+    assert_eq!(stale["revisedDraft"]["calculationStale"], true);
+    assert_eq!(stale["revisedDraft"]["version"], 3);
+    assert!(matches!(
+        post(&mut db, PUBLISH, review(&stale["revisedDraft"])),
+        Err(Error::Conflict("REPORT_CARD_SOURCE_REVISION_CONFLICT", _))
+    ));
+    rescale(&mut db, "g1")?;
+    let rebuilt = get(&mut db)?;
+    let draft = &rebuilt["revisedDraft"];
+    assert_eq!(draft["calculationStale"], false);
+    assert_eq!(draft["classGroupId"], "b");
+    assert_eq!(draft["gradingPolicyRevision"], 2);
+    assert_eq!(draft["reportConfigurationRevision"], 1);
+    assert_eq!(draft["aggregation"], row["revisedDraft"]["aggregation"]);
+    assert_eq!(rebuilt["aggregation"], row["aggregation"]);
+    let published = post(&mut db, PUBLISH, review(draft))?;
+    assert_eq!(
+        published["publicationHistory"][0]["aggregation"],
+        row["aggregation"]
+    );
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn recalculated_revision_gets_its_rank_in_the_new_class() -> Result<()> {
+    let mut db = report_db();
+    run_grading(&mut db);
+    let input = json!({"studentId":"s1","periodId":"p1","id":"report"});
+    let draft = post(&mut db, GENERATE, input.clone())?;
+    post(&mut db, PUBLISH, review(&draft))?;
+    // The archived class predates the student's placement in A.
+    db.execute_batch(
+        "
+        UPDATE classes SET doc=json_set(doc,'$.academicYearId','y1') WHERE id='b';
+        UPDATE report_cards SET doc=json_set(doc,'$.classGroupId','b','$.gradeLevelId','g1');
+    ",
+    )
+    .unwrap();
+    let row = post(&mut db, GENERATE, input)?;
+    assert_eq!(row["revisedDraft"]["rank"], 1);
+    configure(&mut db)?;
+    assert_eq!(read(&db, "report").current().rank, None);
+    scale_to_ten(&mut db)?;
+    rescale(&mut db, "g0")?;
+    let rebuilt = read(&db, "report");
+    assert_eq!(rebuilt.current().overall_average, Some(7.0));
+    assert_eq!(rebuilt.current().rank, Some(1));
+    assert_eq!(rebuilt.overall_average, Some(70.0));
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn settings_use_the_publication_scope_for_older_revisions_without_scope_fields() -> Result<()> {
+    let (mut db, _) = matrix();
+    db.execute_batch(
+        "UPDATE report_cards SET doc=json_remove(doc,'$.revisedDraft.gradeLevelId',
+         '$.revisedDraft.academicYearId') WHERE id='revision'",
+    )
+    .unwrap();
+    configure(&mut db)?;
+    assert_eq!(
+        count_rows(
+            &db,
+            "report_cards WHERE id='revision'
+        AND doc->>'$.revisedDraft.version'=10 AND doc->>'$.revisedDraft.calculationStale'
+        AND doc->>'$.revisedDraft.rank' IS NULL AND doc->>'$.status'='published'"
+        ),
+        1
     );
     Ok(())
 }

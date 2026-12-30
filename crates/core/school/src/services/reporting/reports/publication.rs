@@ -54,12 +54,21 @@ pub fn publish(
     let p = period(repo, actor, &c.period_id)?;
     actor.require_staff(&p.school_id)?;
     let mut stored = repo.reports_for(&c.student_id, &p.id)?.pop();
-    let class = match &stored {
+    let mut class = match &stored {
         Some(row) => repo.class(&row.class_group_id)?,
         None => group_at_end(repo, &c.student_id, &p)?,
     };
     if !actor.report_access(PUBLISH, &class, &c.student_id) {
         return Err(Error::Forbidden);
+    }
+    // A retry can return the publication and its revised draft together.
+    if let Some(draft) = stored.as_ref().and_then(|row| row.revised_draft.as_deref())
+        && draft.class_group_id != class.id
+    {
+        class = repo.class(&draft.class_group_id)?;
+        if !actor.report_access(PUBLISH, &class, &c.student_id) {
+            return Err(Error::Forbidden);
+        }
     }
     let key = Command::Publish(&c);
     if let Some(id) = repo.prior_report_command(actor.profile(), key)? {

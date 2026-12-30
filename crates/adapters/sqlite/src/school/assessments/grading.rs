@@ -130,7 +130,8 @@ impl<D: Sql> Grading for Store<D> {
         annual: bool,
     ) -> Result<Vec<edaya_school::domain::reporting::results::Report>> {
         self.query("WITH candidates AS (SELECT id,doc,coalesce(doc->>'$.revisedDraft',doc) AS snapshot FROM report_cards
-        WHERE doc->>'$.gradeLevelId'=?1 AND doc->>'$.academicYearId'=?2)
+        WHERE coalesce(doc->>'$.revisedDraft.gradeLevelId',doc->>'$.gradeLevelId')=?1
+          AND coalesce(doc->>'$.revisedDraft.academicYearId',doc->>'$.academicYearId')=?2)
         SELECT doc FROM candidates WHERE (coalesce(snapshot->>'$.aggregation.source','')='report_cards')=cast(?3 AS INTEGER)
         AND (snapshot->>'$.gradingPolicyRevision' IS NOT cast(?4 AS INTEGER) OR snapshot->>'$.calculationStale')
         ORDER BY id LIMIT 5",&[grade.as_str(),year.as_str(),if annual{"1"}else{"0"},&revision.to_string()])

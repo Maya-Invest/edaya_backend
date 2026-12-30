@@ -32,7 +32,9 @@ impl<D: Sql> ReportInvalidation for Store<D> {
                     let rows = self.query(
                         "SELECT json_array(id,doc->>'$.status',doc->>'$.version',doc->>'$.revisedDraft.status',
                             doc->>'$.revisedDraft.version',period,NULL,NULL) AS doc
-                         FROM report_cards WHERE doc->>'$.gradeLevelId'=? AND doc->>'$.academicYearId'=? AND id>?
+                         FROM report_cards
+                         WHERE coalesce(doc->>'$.revisedDraft.gradeLevelId',doc->>'$.gradeLevelId')=?
+                           AND coalesce(doc->>'$.revisedDraft.academicYearId',doc->>'$.academicYearId')=? AND id>?
                            AND (doc->>'$.status'='draft' OR doc->>'$.revisedDraft' IS NOT NULL)
                          ORDER BY id LIMIT ?",
                         &[grade.as_str(), year.as_str(), &after, &BATCH.to_string()],
