@@ -276,6 +276,99 @@ fn approval_and_outbox_commit_together_and_replay_requires_current_permission() 
 }
 
 #[edaya_foundation::scenario]
+fn incident_entity_lookup_matches_collection_scope_and_keeps_authored_review_private() {
+    let mut db = curriculum_school();
+    copy_class(&db, "parallel", "Other section");
+    for (id, class) in [
+        ("case", Some("a")),
+        ("hidden", Some("parallel")),
+        ("unassigned", None),
+    ] {
+        post(&mut db, "commands/record-incident", json!({
+            "id":id,"schoolId":"eden","classGroupId":class,"title":"Incident","description":"Details",
+            "date":"2026-11-10T09:15:00Z","kind":"major_infraction"
+        })).unwrap();
+    }
+
+    let list = "entities/incidents/list";
+    let global = post(&mut db, list, json!({})).unwrap();
+    assert_eq!(global.as_array().unwrap().len(), 3);
+    for row in global.as_array().unwrap() {
+        let path = format!("entities/incidents/{}", row["id"].as_str().unwrap());
+        assert_eq!(&request(&mut db, "GET", &path, json!({})).unwrap(), row);
+    }
+
+    db.execute_batch(
+        r#"UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');
+        UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{
+            "permission":"DISCIPLINE_READ","source":"manual","academicYearId":"y1",
+            "scopes":[{"kind":"class_group","classGroupId":"a"}]
+        }]')) WHERE kind='staff';"#,
+    )
+    .unwrap();
+    for call in [request, teacher_request] {
+        let rows = call(&mut db, "POST", list, json!({})).unwrap();
+        assert_eq!(rows.as_array().unwrap().len(), 1);
+        assert_eq!(rows[0]["id"], "case");
+        assert_eq!(rows[0]["reporterId"], "staff-id");
+        assert_eq!(
+            call(&mut db, "GET", "entities/incidents/c%61se", json!({})).unwrap(),
+            rows[0]
+        );
+        for id in ["hidden", "unassigned", "absent", "case%20", "case/extra"] {
+            assert_eq!(
+                call(
+                    &mut db,
+                    "GET",
+                    &format!("entities/incidents/{id}"),
+                    json!({})
+                ),
+                Err(Error::Missing)
+            );
+        }
+        assert_eq!(
+            call(&mut db, "GET", "entities/incidents/%FF", json!({})),
+            Err(Error::Invalid("Invalid entity query"))
+        );
+    }
+    assert_eq!(
+        teacher_request(
+            &mut db,
+            "GET",
+            "teacher/incidents/detail",
+            json!({"classGroupId":"a","incidentId":"case"})
+        ),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(
+        teacher_request(
+            &mut db,
+            "POST",
+            "queries/get-teacher-workflow-state",
+            json!({"proposal":{"workflow":"discipline","targetId":"case","title":"Incident",
+              "description":"Details","kind":"major_infraction","studentIds":[]}})
+        ),
+        Err(Error::Forbidden)
+    );
+
+    db.execute_batch(
+        "UPDATE profiles SET doc=json_set(doc,'$.grants',json('[]')) WHERE kind='staff';",
+    )
+    .unwrap();
+    for id in ["case", "absent", "%FF"] {
+        assert_eq!(
+            request(
+                &mut db,
+                "GET",
+                &format!("entities/incidents/{id}"),
+                json!({})
+            ),
+            Err(Error::Forbidden)
+        );
+    }
+}
+
+#[edaya_foundation::scenario]
 fn incident_cursor_scopes_the_author_and_class_and_breaks_date_ties() {
     let mut db = school();
     for i in 0..31 {

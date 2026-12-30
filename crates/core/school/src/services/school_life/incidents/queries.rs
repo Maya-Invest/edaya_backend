@@ -39,7 +39,29 @@ pub fn lessons(
     rows.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
     Ok(rows)
 }
-pub fn incidents(repo: &impl Incidents, actor: &Actor) -> Result<Vec<Incident>> {
+
+/// Entity access follows the class and school Grants, independent of authorship.
+pub struct VisibleIncidents<'a, R> {
+    repo: &'a R,
+    classes: Vec<ClassId>,
+    include_unassigned: bool,
+}
+
+impl<R: Incidents> VisibleIncidents<'_, R> {
+    pub fn get(&self, id: &str) -> Result<Incident> {
+        self.repo
+            .incident_rows(&self.classes, self.include_unassigned, Some(id))?
+            .pop()
+            .ok_or(Error::Missing)
+    }
+
+    pub fn all(&self) -> Result<Vec<Incident>> {
+        self.repo
+            .incident_rows(&self.classes, self.include_unassigned, None)
+    }
+}
+
+pub fn visible<'a, R: Incidents>(repo: &'a R, actor: &Actor) -> Result<VisibleIncidents<'a, R>> {
     if !matches!(actor.profile().kind, Kind::Staff | Kind::Teacher) {
         return Err(Error::Forbidden);
     }
@@ -53,10 +75,15 @@ pub fn incidents(repo: &impl Incidents, actor: &Actor) -> Result<Vec<Incident>> 
     if !global && ids.is_empty() {
         return Err(Error::Forbidden);
     }
-    repo.incident_rows(&ids, global)
+    Ok(VisibleIncidents {
+        repo,
+        classes: ids,
+        include_unassigned: global,
+    })
 }
 pub fn links(repo: &impl Incidents, actor: &Actor) -> Result<Vec<Involvement>> {
-    let ids = incidents(repo, actor)?
+    let ids = visible(repo, actor)?
+        .all()?
         .into_iter()
         .map(|r| r.id)
         .collect::<Vec<_>>();
@@ -71,7 +98,8 @@ pub fn catalog(repo: &impl Incidents, actor: &Actor) -> Result<Vec<DisciplinaryA
 }
 pub fn actions(repo: &impl Incidents, actor: &Actor, only: Option<&str>) -> Result<Vec<Applied>> {
     actor.require_staff(&actor.profile().school_id)?;
-    let ids = incidents(repo, actor)?
+    let ids = visible(repo, actor)?
+        .all()?
         .into_iter()
         .filter(|r| only.is_none_or(|id| r.id == id))
         .map(|r| r.id)

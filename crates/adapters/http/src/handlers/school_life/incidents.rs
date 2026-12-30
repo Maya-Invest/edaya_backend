@@ -186,8 +186,13 @@ fn entities(
         .and_then(|p| p.split_once('/'))
         .ok_or(Error::Missing)?;
     let (rows, fields): (Vec<Value>, &[&str]) = match name {
+        "incidents" if method == "GET" => {
+            let visible = app::visible(repo, actor)?;
+            let id = filtering::resource_id(action)?;
+            return render(visible.get(&id)?);
+        }
         "incidents" => (
-            serialization::rows(app::incidents(repo, actor)?)?,
+            serialization::rows(app::visible(repo, actor)?.all()?)?,
             &[
                 "id",
                 "schoolId",
