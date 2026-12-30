@@ -52,8 +52,23 @@ const bindings = {
 // Simulate two outstanding invitations and an interruption immediately after
 // School commits. Subsequent inbox listings exclude the accepted invitation.
 const adapter = `
+  import {Account as IdentityAccount} from './index.js'
   export * from './index.js'
   export {default} from './index.js'
+  export class Account {
+    constructor(state,env){
+      this.owner=new IdentityAccount(state,env)
+      this.interrupt=env.INTERRUPT_IDENTITY==='true'
+    }
+    alarm(){return this.owner.alarm()}
+    async fetch(req){
+      // Interrupt the final Identity commit at its first owner, before staging.
+      if(this.interrupt && (await req.clone().json()).request?.identity?.stage){
+        return new Response(null,{status:503})
+      }
+      return this.owner.fetch(req)
+    }
+  }
   export class Platform {
     async fetch(req) {
       const {path,body}=await req.json()
@@ -64,23 +79,35 @@ const adapter = `
   export class School {
     constructor(state){this.state=state}
     async fetch(req){
-      const {path,body,school,principal}=await req.json()
       const accepted=await this.state.storage.get('owner')
+      if(req.url==='https://fixture.internal/acceptance'){
+        return Response.json({owner:accepted,count:await this.state.storage.get('count')??0})
+      }
+      const {path,body,school,principal}=await req.json()
       if(path==='internal-profile-list'){
-        const invited=body.addresses.some(a=>a.value==='invited@example.org')
+        const invited=body.addresses.some(a=>a.value==='invited@example.org' ||
+          (school==='school-a' && a.value==='other@example.org'))
         return Response.json({invitations: !invited || accepted ? [] : [{
           id:school,schoolName:school,kind:'guardian',status:'pending',expiresAt:'2030-01-01T00:00:00Z',
           inviteeName:'Parent',contactChannel:'email'}]})
       }
       if(path!=='internal-profile-accept'||body.id!==school) return new Response(null,{status:400})
+      if(body.addresses.some(a=>a.value==='other@example.org')) return new Response(null,{status:409})
+      if(!body.addresses.some(a=>a.value==='invited@example.org')) return new Response(null,{status:403})
       if(accepted) return new Response(null,{status:accepted===principal.subject ? 200:409})
-      await this.state.storage.put('owner',principal.subject)
+      const count=await this.state.storage.get('count')??0
+      await this.state.storage.put({owner:principal.subject,count:count+1})
       return new Response(null,{status:503})
     }
   }
 `
-const mf = new Miniflare(convertV4MiniflareOptions({cf:false,host:'127.0.0.1',workers:[{
-  name:cfg.name,compatibilityDate:cfg.compatibility_date,bindings,
+const schoolLogs=[]
+const options=(interruptIdentity=false)=>convertV4MiniflareOptions({cf:false,host:'127.0.0.1',
+  handleStructuredLogs:({message})=>{
+    if(message.startsWith('social.school')) schoolLogs.push(message)
+  },workers:[{
+  name:cfg.name,compatibilityDate:cfg.compatibility_date,
+  bindings:{...bindings,INTERRUPT_IDENTITY:String(interruptIdentity)},
   modules:[{type:'ESModule',path:resolve(build,'social-entry.mjs'),contents:adapter},
     {type:'ESModule',path:resolve(build,'index.js')},{type:'CompiledWasm',path:resolve(build,'index_bg.wasm')}],
   durableObjects:Object.fromEntries(cfg.durable_objects.bindings.map(b=>[b.name,{className:fixtureClass(b.class_name),useSQLite:true}])),
@@ -105,14 +132,60 @@ const mf = new Miniflare(convertV4MiniflareOptions({cf:false,host:'127.0.0.1',wo
     if(form.get('client_id')==='web')assert.equal(form.get('redirect_uri'),root+'callback/apple')
     return Response.json({id_token:jwt({iss:apple,sub:'apple-user',aud:form.get('client_id'),nonce:form.get('code')}),refresh_token:'refresh'})
   }
-}]}))
+}]})
+const mf=new Miniflare(options())
+async function acceptance(school){
+  const ns=await mf.getDurableObjectNamespace('SCHOOLS')
+  const stub=ns.get(ns.idFromName('v1/'+JSON.stringify({school})))
+  return (await stub.fetch('https://fixture.internal/acceptance')).json()
+}
 const deviceKey=randomBytes(32).toString('base64url')
-async function post(path,data={},token='',ok=true){
-  const res=await mf.dispatchFetch(root+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',
+const browser=(path,data,cookie='')=>mf.dispatchFetch(root+path,{method:'POST',
+  headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},
+  body:JSON.stringify({application:'guardian',...data})})
+function request(path,data,token){
+  return mf.dispatchFetch(root+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',
     'X-EDaya-Client':'native',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({application:'guardian',deviceKey,...data})})
+}
+async function post(path,data={},token='',ok=true){
+  const res=await request(path,data,token)
   const body=await res.json()
   assert.equal(res.ok,ok,path+' '+res.status+' '+(body.code??body.state))
   return body
+}
+const invalid={code:'invalid_request',message:'invalid request'}
+async function select(data,token,status,body){
+  await checkReply(await request('school',data,token),status,body)
+}
+async function checkReply(res,status,body){
+  assert.equal(res.status,status)
+  assert.equal(res.headers.has('Set-Cookie'),false)
+  assert.deepEqual(await res.json(),body)
+}
+async function refusedInvitation(){
+  const start=await browser('start',{provider:'google'})
+  const flowCookie=start.headers.get('Set-Cookie').split(';')[0]
+  const {transaction,nonce}=await start.json()
+  const idToken=jwt({iss:google,sub:'other-user',nonce,aud:'google'})
+  await checkReply(await browser('verify',{transaction,platform:'web',idToken},flowCookie),
+    200,{state:'contact_verification_required'})
+  const contact=await browser('contact/start',{transaction,kind:'email',value:'other@example.org'},flowCookie)
+  const {challenge}=await contact.json()
+  await checkReply(await browser('contact/verify',{transaction,challenge,code:codes.get(challenge)},flowCookie),
+    200,{state:'registration_required'})
+  const registered=await browser('registration/complete',{transaction},flowCookie)
+  assert.equal(registered.status,200)
+  assert.equal('token' in await registered.json(),false)
+  const session=registered.headers.get('Set-Cookie').split(';')[0]
+  const cookies=flowCookie+'; '+session
+  const selection={transaction,invitationId:'school-a'}
+  await checkReply(await browser('school',selection,cookies),400,invalid)
+  const resumed=await (await browser('resume',{transaction},cookies)).json()
+  assert.equal(resumed.state,'school_link_required')
+  assert.equal(resumed.selected,'school-a')
+  assert.deepEqual(await acceptance('school-a'),{count:0})
+  assert.deepEqual(schoolLogs,[])
+  return session.split('=')[1]
 }
 async function begin(provider,token=''){
   const {transaction,nonce}=await post('start',{provider,link:!!token},token)
@@ -146,17 +219,42 @@ try {
   assert.equal((await post('registration/complete',denied,'',false)).code,'invitation_required')
   await post('cancel',denied)
   await post('resume',denied,'',false)
+  const otherToken=await refusedInvitation()
   const flow=await begin('google')
   assert.equal(await contact(flow.transaction,'invited@example.org'),'registration_required')
   const {token,user}=await post('registration/complete',flow)
   const page=await post('resume',flow,token)
-  assert.equal(page.invitations.length,2)
+  const {invitations,...pending}=page
+  assert.equal(invitations.length,2)
+  assert.equal(pending.state,'school_link_required')
+  await select({...flow,invitationId:'not-in-inbox'},token,400,invalid)
+  assert.deepEqual(await acceptance('not-in-inbox'),{count:0})
+  assert.deepEqual(await post('resume',flow,token),page)
+
+  // School commits, but its 503 leaves the original choice pending in Identity.
   const selected={...flow,invitationId:'school-b'}
-  await post('school',selected,token,false)
-  assert.equal((await post('resume',flow,token)).selected,'school-b')
-  await post('school',{...flow,invitationId:'school-a'},token,false)
-  await post('school',selected,token)
-  await post('school',selected,token)
+  await select(selected,token,400,invalid)
+  await mf.setOptions(options(true))
+  const receipt={owner:user.id,count:1}
+  assert.deepEqual(schoolLogs,['social.school outcome=indeterminate'])
+  assert.deepEqual(await acceptance('school-b'),receipt)
+  assert.deepEqual(await post('resume',flow,token),{...pending,selected:'school-b'})
+  await checkReply(await request('link',{...flow,confirm:true},token),400,invalid)
+  await select(selected,otherToken,401,{code:'reauthentication_required',message:'reauthentication required'})
+  await select({...flow,invitationId:'school-a'},token,400,invalid)
+  assert.deepEqual(await acceptance('school-a'),{count:0})
+
+  // School acknowledges the replay, then the Identity owner is unavailable.
+  await select(selected,token,503,{code:'authentication_unavailable',message:'authentication unavailable'})
+  await mf.setOptions(options())
+  assert.deepEqual(await acceptance('school-b'),receipt)
+  assert.deepEqual(await post('resume',flow,token),{...pending,selected:'school-b'})
+  const completed={state:'identity_link_required'}
+  await select(selected,token,200,completed)
+  await select(selected,token,200,completed)
+  assert.deepEqual(await post('resume',flow,token),{...pending,...completed})
+  assert.deepEqual(await acceptance('school-b'),receipt)
+  assert.deepEqual(schoolLogs,['social.school outcome=indeterminate'])
   await post('link',{...flow,confirm:false},token,false)
   await post('link',{...flow,confirm:true},token)
   const linked=await begin('google')
@@ -177,9 +275,6 @@ try {
   await post('apple/events?application=guardian',{payload:event.payload+'x'},'',false)
   for(let i=0;i<2;i++)await post('apple/events?application=guardian',event)
   assert.equal((await begin('apple')).state,'contact_verification_required')
-  const browser=async(path,data,cookie='')=>mf.dispatchFetch(root+path,{method:'POST',
-    headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie},
-    body:JSON.stringify({application:'guardian',...data})})
   const start=await browser('start',{provider:'google'})
   const cookie=start.headers.get('Set-Cookie').split(';')[0]
   const {transaction,nonce}=await start.json()

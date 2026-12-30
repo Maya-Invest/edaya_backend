@@ -392,20 +392,59 @@ fn import_failure_marker_runs_after_rollback_and_can_resume() {
 }
 
 #[edaya_foundation::scenario]
+fn billing_continuation_is_scheduled_before_documents_fail() {
+    use jobs::SchoolTask::*;
+    let wake = Cell::new(None);
+    let result = block_on(jobs::school_tick(
+        async |task| match task {
+            Billing => Ok(true),
+            Documents => {
+                assert_eq!(wake.get(), Some(1_000));
+                Err("documents")
+            }
+            _ => Ok(false),
+        },
+        async |ms| {
+            wake.set(Some(ms));
+            Ok(())
+        },
+    ));
+    assert_eq!(result, Err("documents"));
+}
+
+#[edaya_foundation::scenario]
+fn a_scheduler_failure_only_interrupts_school_work_that_needs_a_wake() {
+    use jobs::SchoolTask::*;
+    for (pending, expected) in [(false, Ok(())), (true, Err("scheduler"))] {
+        let result = block_on(jobs::school_tick(
+            async |task| Ok(pending && task == Billing),
+            async |ms| {
+                assert_eq!(ms, 1_000);
+                Err("scheduler")
+            },
+        ));
+        assert_eq!(result, expected);
+    }
+}
+
+#[edaya_foundation::scenario]
 fn maintenance_arms_recovery_and_keeps_independent_work_running() {
     use jobs::SchoolTask::*;
     let mut calls = vec![];
     let mut wakes = vec![];
+    let mut deadline = i64::MAX;
     block_on(jobs::school_tick(
         async |task| {
             calls.push(task);
             match task {
                 ReclaimImports | PublishSchool => Err(Error::Storage),
-                _ => Ok(task == Billing),
+                _ => Ok(matches!(task, Materialize | Billing | Documents)),
             }
         },
         async |ms| {
             wakes.push(ms);
+            // The host keeps the earliest alarm. Hold the clock at zero.
+            deadline = deadline.min(ms);
             Ok(())
         },
     ))
@@ -426,6 +465,7 @@ fn maintenance_arms_recovery_and_keeps_independent_work_running() {
         ]
     );
     assert_eq!(wakes, [1000, 60000, 30000]);
+    assert_eq!(deadline, 1_000);
 
     use jobs::Recovery::*;
     let mut ran = vec![];
