@@ -1,6 +1,71 @@
 use super::*;
 
 #[edaya_foundation::scenario]
+fn enrollment_replays_before_and_after_billing_schedule_only_one_run() -> Result<()> {
+    use edaya_application::jobs::OwnerJob;
+    let mut db = school_before_fee_enrollment(true);
+    let place = |db: &mut Database| {
+        post(
+            db,
+            "commands/enroll-student",
+            json!({"studentId":"s1","classGroupId":"a","id":"e1"}),
+        )
+    };
+    let counts = |db: &Database| {
+        [
+            count_rows(db, "enrollments"),
+            count_rows(db, "fee_runs WHERE doc->>'$.trigger'='enrollment_changed'"),
+            count_rows(db, "fee_enrollments"),
+            count_rows(db, "fee_charges"),
+        ]
+    };
+    let first = place(&mut db)?;
+    assert_eq!(first["id"], "e1");
+    assert_eq!(counts(&db), [1, 1, 0, 0]);
+    for _ in 0..2 {
+        assert_eq!(place(&mut db)?, first);
+    }
+    assert_eq!(counts(&db), [1, 1, 0, 0]);
+    let at = "2026-09-01T08:31:00Z".parse().unwrap();
+    // The catalog change and the placement each scheduled one run.
+    assert_eq!(run_job(&db, OwnerJob::Finance, at)?, Some(1000));
+    assert_eq!(run_job(&db, OwnerJob::Finance, at)?, None);
+    assert_eq!(counts(&db), [1, 1, 1, 1]);
+    for _ in 0..2 {
+        assert_eq!(place(&mut db)?, first);
+    }
+    assert_eq!(counts(&db), [1, 1, 1, 1]);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn enrollment_replay_requires_the_current_management_grant() {
+    let mut db = school_before_fee_enrollment(true);
+    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId')")
+        .unwrap();
+    enroll(&mut db);
+    db.execute_batch(
+        "UPDATE profiles SET doc=json_remove(doc,(
+            SELECT fullkey FROM json_each(doc,'$.grants')
+            WHERE value->>'$.permission'='ENROLLMENT_MANAGE'
+        )) WHERE actor='staff-id';",
+    )
+    .unwrap();
+    assert_eq!(
+        post(
+            &mut db,
+            "commands/enroll-student",
+            json!({"studentId":"s1","classGroupId":"a","id":"e1"})
+        ),
+        Err(Error::Forbidden)
+    );
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.trigger'='enrollment_changed'"),
+        1
+    );
+}
+
+#[edaya_foundation::scenario]
 fn transfers_require_acknowledgement_and_carry_eligible_period_choices() {
     let mut db = school();
     setup_subjects(&db);

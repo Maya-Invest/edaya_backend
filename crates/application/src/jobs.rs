@@ -121,12 +121,13 @@ pub async fn school_tick<E>(
 ) -> std::result::Result<(), E> {
     use SchoolTask::*;
     run(Signal).await?;
-    let mut more = false;
+    let mut continuation_scheduled = false;
     for task in [Materialize, Imports, Billing, Documents] {
-        more |= run(task).await?;
-    }
-    if more {
-        wake(1000).await?;
+        let more = run(task).await?;
+        if more && !continuation_scheduled {
+            wake(1000).await?;
+            continuation_scheduled = true;
+        }
     }
     run(Signal).await?;
     for task in [ReclaimImports, DisposeFiles, PublishSchool, PublishInvites] {
