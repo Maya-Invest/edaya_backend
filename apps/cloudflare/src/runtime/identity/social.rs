@@ -1,6 +1,9 @@
 //! HTTP boundary. Never pass a client-supplied provider subject or internal action to Identity.
 use super::*;
-use flow::AccessPolicy;
+use flow::{
+    AccessPolicy,
+    social::{SchoolAcceptance, SchoolLink, link_school},
+};
 use worker::Url;
 const ROOT: &str = "/auth/edaya/social/";
 fn field(v: &Value) -> Answer<&str> {
@@ -209,10 +212,40 @@ async fn strong(env: &Env, id: &Value) -> Answer<bool> {
         .await
 }
 
-enum SchoolAcceptance {
-    Accepted,
-    Rejected,
-    Indeterminate(Fault),
+struct Linking<'a> {
+    env: &'a Env,
+    request: &'a Request,
+    contact: &'a Value,
+    command: Call,
+}
+
+impl Linking<'_> {
+    async fn identity(&mut self, action: &str, id: &str) -> Answer<()> {
+        self.command.action = action.into();
+        self.command.body["invitationId"] = json!(id);
+        call(self.env, &self.command).await?;
+        Ok(())
+    }
+}
+
+impl SchoolLink for Linking<'_> {
+    async fn eligible(&mut self) -> Answer<Vec<domain::onboarding::link::SessionInvite>> {
+        link::eligible(self.env, self.contact.clone())
+            .await
+            .map_err(|_| STORAGE)
+    }
+
+    async fn select(&mut self, id: &str) -> Answer<()> {
+        self.identity("social-select-school", id).await
+    }
+
+    async fn accept(&mut self, principal: domain::Principal, id: &str) -> SchoolAcceptance {
+        school_acceptance(link::inbox(self.env, self.request, principal, Some(id.to_owned())).await)
+    }
+
+    async fn acknowledge(&mut self, id: &str) -> Answer<()> {
+        self.identity("social-school", id).await
+    }
 }
 
 fn school_acceptance(reply: Result<Response>) -> SchoolAcceptance {
@@ -514,46 +547,24 @@ pub(super) async fn handle(
             }
             return reply_json(state);
         }
-        "school"
-            if t["state"] == "school_link_required" || t["state"] == "identity_link_required" =>
-        {
+        "school" => {
+            let stage = serde_json::from_value(t["state"].clone()).map_err(|_| MISSING)?;
             let id = field(&b["invitationId"])?;
-            let p = domain::Principal {
-                subject: serde_json::from_value(t["accountId"].clone()).map_err(|_| INVALID)?,
-                assurance: domain::Assurance::Verified,
-                teacher_scope: None,
+            let subject = serde_json::from_value(t["accountId"].clone()).map_err(|_| INVALID)?;
+            let mut host = Linking {
+                env,
+                request: &req,
+                contact: &t["contact"],
+                command: c,
             };
-            c.body["invitationId"] = json!(id);
-            if t["selected"].is_string() {
-                if t["selected"] != id {
-                    return Err(INVALID);
-                }
-                if t["state"] == "identity_link_required" {
-                    return reply_json(json!({"state":t["state"]}));
-                }
-            } else {
-                if !link::eligible(env, t["contact"].clone())
-                    .await
-                    .map_err(|_| STORAGE)?
-                    .iter()
-                    .any(|r| r.id == id)
-                {
-                    return Err(INVALID);
-                }
-                c.action = "social-select-school".into();
-                call(env, &c).await?;
-            }
-            // An ID lookup includes accepted invitations. School checks both the
-            // current verified address and the original accepting subject.
-            let reply = link::inbox(env, &req, p, Some(id.to_owned())).await;
-            match school_acceptance(reply) {
-                SchoolAcceptance::Accepted => c.action = "social-school".into(),
-                SchoolAcceptance::Rejected => return Err(INVALID),
+            return match link_school(&mut host, subject, stage, t["selected"].as_str(), id).await? {
+                SchoolAcceptance::Accepted => reply_json(json!({"state":"identity_link_required"})),
+                SchoolAcceptance::Rejected => Err(INVALID),
                 SchoolAcceptance::Indeterminate(fault) => {
                     worker::console_warn!("social.school outcome=indeterminate");
-                    return Err(fault);
+                    Err(fault)
                 }
-            }
+            };
         }
         "link" => {
             c.action = "social-link".into();

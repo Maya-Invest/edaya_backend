@@ -7,6 +7,8 @@ use edaya_identity::{
 use edaya_school::domain::{self, Error};
 use serde_json::{Value, json};
 
+pub mod social;
+
 pub const BAD_CLAIM: Fault = Fault(FailureKind::Invalid, "invalid_invitation");
 pub trait AccountAccess {
     async fn call(&self, c: &Call) -> Answer<Output>;

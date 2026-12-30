@@ -597,3 +597,6 @@ fn advertised_login_options_follow_teacher_and_phone_provider_availability() {
         }
     }
 }
+
+#[path = "identity/social.rs"]
+mod social;
