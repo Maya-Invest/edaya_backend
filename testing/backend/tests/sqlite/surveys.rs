@@ -334,3 +334,127 @@ fn teacher_results_require_publication_and_preserve_suppression_after_purge() ->
     assert_eq!(read(&mut db)?, report);
     Ok(())
 }
+
+#[edaya_foundation::scenario]
+fn campaign_counts_and_moderation_follow_each_target_before_and_after_purge() -> Result<()> {
+    let mut db = survey();
+    let detail = |db: &mut Database| {
+        post(
+            db,
+            "queries/get-family-feedback-campaign",
+            json!({"id":"c"}),
+        )
+    };
+    let list =
+        |db: &mut Database, filter| post(db, "queries/list-family-feedback-campaigns", filter);
+    for path in [
+        "queries/get-family-feedback-campaign",
+        "queries/list-family-feedback-campaigns",
+    ] {
+        assert_eq!(
+            teacher_request(&mut db, "POST", path, json!({"id":"c"})),
+            Err(Error::Forbidden)
+        );
+    }
+    let draft = detail(&mut db)?;
+    assert_eq!(draft["targets"], json!([]));
+    assert_eq!(draft["targetCount"], 0);
+    assert_eq!(draft["eligibleSlotCount"], 0);
+    assert_eq!(draft["completedSlotCount"], 0);
+    assert_eq!(
+        list(&mut db, json!({"status":"draft"}))?[0]["targetCount"],
+        0
+    );
+    transition(&mut db, "open")?;
+    post(
+        &mut db,
+        "commands/update-family-feedback-template",
+        json!({"id":"f","requestId":"change","title":"Revised","allowComment":false}),
+    )?;
+    db.execute_batch(
+        "INSERT INTO teachers(doc)
+         SELECT json_set(doc,'$.id','own','$.identifier','own','$.subjectId','owner')
+         FROM teachers WHERE id='teacher-id';
+         INSERT INTO feedback_targets(doc)
+         SELECT json_set(doc,'$.id','empty','$.subjectNameSnapshot','Art','$.teacherId','own')
+         FROM feedback_targets WHERE id='fft:c:lit-a';
+         INSERT INTO feedback_targets(doc)
+         SELECT json_set(doc,'$.id','open','$.subjectNameSnapshot','Music')
+         FROM feedback_targets WHERE id='fft:c:lit-a';
+         INSERT INTO feedback_slots(doc)
+         SELECT json_set(doc,'$.id','pending','$.targetId','open') FROM feedback_slots;
+         INSERT INTO feedback_slots(doc)
+         SELECT json_set(doc,'$.id','second','$.studentId','s2') FROM feedback_slots
+         WHERE target='fft:c:lit-a';",
+    )
+    .unwrap();
+    survey_response(&db)?;
+    transition(&mut db, "close")?;
+    db.execute_batch(
+        "UPDATE feedback_targets SET doc=json_set(doc,'$.themeDraft','Working notes')",
+    )
+    .unwrap();
+
+    for (published, purged) in [(false, false), (true, false), (true, true)] {
+        if purged {
+            survey_tick(&db, "2026-12-01T10:00:00Z");
+        } else if published {
+            transition(&mut db, "publish")?;
+        }
+        let result = detail(&mut db)?;
+        assert_eq!(result["templateTitle"], "Feedback");
+        assert_eq!(result["allowComment"], true);
+        assert_eq!(result["template"]["title"], "Revised");
+        assert_eq!(result["template"]["allowComment"], false);
+        assert_eq!(result["templateSnapshot"]["title"], "Feedback");
+        assert!(!result.to_string().contains("confidential"));
+        let targets = result["targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 3);
+        for (t, (id, slots, completed, comments)) in targets.iter().zip([
+            ("empty", 0, 0, 0),
+            ("fft:c:lit-a", 2, 1, i32::from(!purged)),
+            ("open", 1, 0, 0),
+        ]) {
+            assert_eq!(t["id"], id);
+            assert_eq!(t["eligibleSlotCount"], slots);
+            assert_eq!(t["completedSlotCount"], completed);
+            assert_eq!(t["commentCount"], comments);
+            assert_eq!(t["hasSnapshot"], published);
+            assert_eq!(t["canModerate"], id != "empty");
+            if id == "empty" {
+                assert!(t.get("themeDraft").is_none());
+            } else {
+                assert_eq!(t["themeDraft"], "Working notes");
+            }
+        }
+        assert_eq!(result["targetCount"], 3);
+        assert_eq!(result["eligibleSlotCount"], 3);
+        assert_eq!(result["completedSlotCount"], 1);
+        // A matching teacher selects the campaign. Its totals include all teachers.
+        let mut expected = result;
+        for key in ["targets", "template", "templateSnapshot"] {
+            expected.as_object_mut().unwrap().remove(key);
+        }
+        assert_eq!(
+            list(
+                &mut db,
+                json!({"teacherId":"own","academicYearId":"y1","campaignId":"c"})
+            )?,
+            json!([expected]),
+        );
+    }
+    for filter in [
+        json!({"teacherId":"unknown"}),
+        json!({"academicYearId":"other"}),
+        json!({"campaignId":"other"}),
+        json!({"status":"draft"}),
+    ] {
+        assert_eq!(list(&mut db, filter)?, json!([]));
+    }
+    db.execute_batch(
+        "UPDATE feedback_targets SET doc=json_set(doc,'$.teacherId','missing') WHERE id='empty'",
+    )
+    .unwrap();
+    assert_eq!(detail(&mut db), Err(Error::Forbidden));
+    Ok(())
+}

@@ -77,7 +77,8 @@ pub fn submit(repo: &impl Feedback, a: &Actor, mut q: Submission, now: Instant) 
 }
 pub fn moderate(repo: &impl Feedback, a: &Actor, q: Theme, now: Instant) -> Result<TargetInfo> {
     let mut t = target(repo, &q.campaign_id, &q.target_id)?;
-    a.feedback_moderator(&evaluated(repo, &t)?)?;
+    let teacher = evaluated(repo, &t)?;
+    a.feedback_moderator(&teacher)?;
     clean(&q.request_id, 200)?;
     let cmd = Command::Theme(&q);
     if repo.prior(a.profile(), cmd)?.is_none() {
@@ -102,5 +103,7 @@ pub fn moderate(repo: &impl Feedback, a: &Actor, q: Theme, now: Instant) -> Resu
         repo.save_theme(&t)?;
         save_id(repo, a, cmd, &t.id, now)?;
     }
-    info(repo, a, t)
+    let counts = repo.tally(&t.id)?;
+    let snapshot = repo.snapshot(&t.id)?.is_some();
+    Ok(info(a, &teacher, t, counts, snapshot))
 }
