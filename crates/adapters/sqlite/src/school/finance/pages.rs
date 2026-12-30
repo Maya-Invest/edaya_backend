@@ -1,11 +1,15 @@
 //! Keep the count independent of the offset. Only selected IDs cross the
-//! driver boundary, and only those IDs need the full charge and account.
+//! driver boundary, and only those IDs need the full records.
 use super::ledger::VISIBLE;
 use crate::{Sql, Store, common::encode, school::read_models::records::year_grants};
 use edaya_school::{
-    domain::{Error, Instant, Result, documents::iso, finance::Filter},
+    domain::{
+        Error, Instant, Result,
+        documents::iso,
+        finance::{Allocation, Filter},
+    },
     ports::{
-        finance::{BillingRow, Page},
+        finance::{BillingRow, Page, PaymentRow},
         read_models::YearScopes,
     },
 };
@@ -105,6 +109,70 @@ pub(super) fn billing(
     Ok(Page { total, rows })
 }
 
+pub(super) fn payments(
+    repo: &Store<impl Sql>,
+    scope: &YearScopes,
+    q: &Filter,
+) -> Result<Page<PaymentRow>> {
+    // The account determines the student's visibility, just as in ledger().
+    let mut source = candidates(
+        "fee_accounts r JOIN fee_payments p ON p.account=r.id".into(),
+        q,
+        "p",
+    );
+    if q.payment_id.is_some() {
+        source.push_str(" AND p.id=?2->>'$.paymentId'");
+    }
+    let selection = Selection {
+        source,
+        id: "p.id",
+        order: match q.sort.as_deref() {
+            Some("student") => NAME,
+            Some("status") => "p.doc->>'$.status'",
+            Some("amount") => "p.doc->>'$.amount'",
+            _ => "p.doc->>'$.paymentDate'",
+        },
+        text: "p.doc->>'$.reference'",
+    };
+    let (total, ids) = select(repo, scope, q, selection, json!(q))?;
+    let page = encode(&ids)?;
+    let details = format!(
+        "SELECT json_array(json(p.doc),r.student,{NAME},placement.class) AS doc
+        FROM json_each(?1) page JOIN fee_payments p ON p.id=page.value
+        JOIN fee_accounts r ON r.id=p.account
+        JOIN students s ON s.id=r.student {PLACEMENT}
+        ORDER BY page.key"
+    );
+    let mut rows: Vec<_> = repo
+        .query(&details, &[&page])?
+        .into_iter()
+        .map(|(payment, student, name, class)| PaymentRow {
+            payment,
+            student,
+            name,
+            class,
+            allocations: Vec::new(),
+        })
+        .collect();
+
+    // Fetch reversals by the allocation they undo, even if they do not carry
+    // the original payment ID. School decides which allocations remain active.
+    // Unary + removes TEXT affinity so SQLite can seek reversed_settlement.
+    let allocations = "SELECT json_array(page.key,json(a.doc),json(undo.doc)) AS doc
+        FROM json_each(?1) page JOIN fee_payments p ON p.id=page.value
+        JOIN fee_allocations a ON a.doc->>'$.causedByPaymentId'=page.value AND a.account=p.account
+        LEFT JOIN fee_allocations undo ON undo.doc->>'$.reversesAllocationId'=+a.id AND undo.account=a.account
+        WHERE a.doc->>'$.kind'='settle'";
+    for (index, allocation, undo) in
+        repo.query::<(usize, Allocation, Option<Allocation>)>(allocations, &[&page])?
+    {
+        let row = rows.get_mut(index).ok_or(Error::Storage)?;
+        row.allocations.push(allocation);
+        row.allocations.extend(undo);
+    }
+    Ok(Page { total, rows })
+}
+
 fn candidates(mut source: String, q: &Filter, record: &str) -> String {
     if q.search.is_some() || q.sort.as_deref() == Some("student") {
         source.push_str(" JOIN students s ON s.id=r.student");
@@ -154,7 +222,7 @@ fn select(
     {
         // SQLite lower() is ASCII-only. Names already have a Rust search key.
         // Only search requests read additional strings, one per distinct
-        // non-ASCII candidate label, never the associated documents.
+        // non-ASCII candidate label or payment reference, never the associated documents.
         let unicode = format!(
             "SELECT DISTINCT {text} AS doc FROM {source}
             AND ?2 IS NOT NULL AND length(cast({text} AS blob))>length({text})"
