@@ -2,8 +2,11 @@
 use super::*;
 use crate::{Error, Result};
 
-pub trait InspectionStore {
+pub trait DeliveryLookup {
     fn delivery(&self, id: &str) -> Result<Option<Delivery>>;
+}
+
+pub trait InspectionStore: DeliveryLookup {
     fn scan(&self, q: &Filter, offset: u32, limit: u32) -> Result<Vec<Delivery>>;
 }
 
@@ -76,7 +79,7 @@ pub fn list(repo: &impl InspectionStore, q: &Filter) -> Result<Page> {
     })
 }
 
-pub fn detail(repo: &impl InspectionStore, q: &Lookup) -> Result<Delivery> {
+pub fn detail(repo: &impl DeliveryLookup, q: &Lookup) -> Result<Delivery> {
     if q.delivery_id.is_empty() {
         return Err(Error::Invalid("Invalid delivery ID"));
     }

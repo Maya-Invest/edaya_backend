@@ -57,15 +57,23 @@ pub trait Notifications:
     fn conversation_by_id(&self, id: &str) -> Result<Option<Thread>>;
 }
 
-pub trait Queue: Notifications {
-    fn next_delivery(&self) -> Result<Option<Candidate>>;
-    fn dispatch_scope(&self, id: &str, version: u32, at: Instant) -> Result<Option<Scope>>;
-    fn persist_receipt(&self, item: &Delivery) -> Result<()>;
+pub use edaya_kernel::delivery::inspection::{DeliveryLookup, InspectionStore};
+
+/// A reservation or completion updates the channel trail and its dispatch deadline together.
+pub trait DeliveryAttempts: DeliveryLookup {
     fn persist_attempt(&self, item: &Delivery, next: Option<Instant>) -> Result<()>;
-    fn devices(&self, account: &Account) -> Result<Vec<Device>>;
 }
 
-pub use edaya_kernel::delivery::inspection::InspectionStore;
+/// Transport receipts must preserve active leases, attempt counts and retry deadlines.
+pub trait DeliveryReceipts: DeliveryLookup {
+    fn persist_receipt(&self, item: &Delivery) -> Result<()>;
+}
+
+pub trait Queue: Notifications + DeliveryAttempts {
+    fn next_delivery(&self) -> Result<Option<Candidate>>;
+    fn dispatch_scope(&self, id: &str, version: u32, at: Instant) -> Result<Option<Scope>>;
+    fn devices(&self, account: &Account) -> Result<Vec<Device>>;
+}
 
 pub struct InboxPage {
     pub items: Vec<Preview>,

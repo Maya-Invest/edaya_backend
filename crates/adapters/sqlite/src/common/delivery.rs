@@ -2,7 +2,10 @@
 use crate::{Sql, Store, common::encode};
 use edaya_kernel::{
     Result,
-    delivery::{Delivery, Filter, inspection::InspectionStore},
+    delivery::{
+        Delivery, Filter,
+        inspection::{DeliveryLookup, InspectionStore},
+    },
 };
 
 pub(crate) fn seed(db: &impl Sql, row: &Delivery) -> Result<()> {
@@ -21,13 +24,15 @@ pub(crate) fn seed(db: &impl Sql, row: &Delivery) -> Result<()> {
 const DELIVERY: &str = "SELECT json_object('message', json(doc), 'trail', json(trail)) AS doc
                        FROM message_deliveries";
 
-impl<D: Sql> InspectionStore for Store<D> {
+impl<D: Sql> DeliveryLookup for Store<D> {
     fn delivery(&self, id: &str) -> Result<Option<Delivery>> {
         Ok(self
             .query(&format!("{DELIVERY} WHERE id = ?"), &[id])?
             .pop())
     }
+}
 
+impl<D: Sql> InspectionStore for Store<D> {
     fn scan(&self, q: &Filter, offset: u32, limit: u32) -> Result<Vec<Delivery>> {
         // Include only requested predicates. In particular, equality on school
         // allows a direct seek in deliveries_in_school instead of a global scan.

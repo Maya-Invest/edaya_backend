@@ -5,7 +5,7 @@ use edaya_school::domain::notifications::delivery;
 fn school_projection_survives_stale_ack_replay_and_retention() -> Result<()> {
     use edaya_platform::services::projections::ingest;
     use edaya_school::ports::{
-        notifications::{Deliveries, InspectionStore},
+        notifications::{Deliveries, DeliveryLookup},
         read_models::SchoolChanges,
     };
     use edaya_sqlite::platform::PlatformStore;
