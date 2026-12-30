@@ -21,6 +21,76 @@ const addresses = {
   DELIVERY_LIMITERS: { deliveryLimiter: ['email', 'shared'] },
 }
 const pause = { PAUSE_API: 'true', PAUSE_SCHEDULER: 'true', PAUSE_JOBS: 'true' }
+// Keep observations and failure injection outside the Worker and its protocol.
+const observe = `
+  import * as worker from './index.js'
+  export * from './index.js'
+  export { default } from './index.js'
+  const watch = name => class {
+    constructor(state, env) {
+      this.owner = new worker[name](state, env)
+      this.storage = state.storage
+      this.report = env.REPORT
+    }
+    async fetch(request) {
+      if (request.url === 'https://fixture.invalid/status') {
+        const sql = this.storage.sql
+        return Response.json({
+          armed: (await this.storage.getAlarm()) !== null,
+          pending: sql.exec("SELECT serial, attempt FROM object_outbox WHERE delivered IS NULL ORDER BY serial").toArray(),
+        })
+      }
+      if (request.url !== 'https://edaya.internal/partition') return this.owner.fetch(request)
+      const {request: command} = await request.clone().json()
+      if ((name === 'Platform' && command.subscribe) || (name === 'SchoolYear' && command.receive)) {
+        await this.report.fetch('https://fixture.invalid/peer')
+      }
+      if (name === 'School' && command.publish?.id === 'ack-failure') {
+        this.storage.sql.exec("CREATE TRIGGER fail_ack BEFORE UPDATE OF delivered ON object_outbox WHEN OLD.event='ack-failure' AND OLD.attempt=1 BEGIN SELECT RAISE(ABORT, 'fixture'); END")
+        try {
+          return await this.owner.fetch(request)
+        } catch {
+          // Expose the failed RPC to the caller without forwarding exception details.
+          return Response.json(null, {status: 503})
+        }
+      }
+      const response = await this.owner.fetch(request)
+      if (name === 'SchoolYear' && command.receive?.stream === 'retry') {
+        await this.report.fetch('https://fixture.invalid/receive', {
+          method: 'POST', body: JSON.stringify([command.receive.serial, await response.clone().json()]),
+        })
+      }
+      if (name === 'SchoolFinance' && command.invalidate) {
+        await this.report.fetch('https://fixture.invalid/invalidate', {
+          method: 'POST', body: JSON.stringify(command.invalidate.token),
+        })
+      }
+      return response
+    }
+    alarm() { return this.owner.alarm() }
+  }
+  export const Platform = watch('Platform')
+  export const School = watch('School')
+  export const SchoolYear = watch('SchoolYear')
+  export const SchoolFinance = watch('SchoolFinance')
+`
+let peerCalls = 0
+const attempts = []
+const revoked = []
+const held = Promise.withResolvers()
+const release = Promise.withResolvers()
+const report = async request => {
+  if (new URL(request.url).pathname === '/peer') {
+    peerCalls++
+  } else if (new URL(request.url).pathname === '/invalidate') {
+    revoked.push(await request.json())
+    held.resolve()
+    await release.promise
+  } else {
+    attempts.push(await request.json())
+  }
+  return new Response(null, {status: 204})
+}
 const options = (flags) =>
   convertV4MiniflareOptions({
     cf: false,
@@ -28,8 +98,10 @@ const options = (flags) =>
     workers: [{
       name: cfg.name,
       compatibilityDate: cfg.compatibility_date,
+      serviceBindings: { REPORT: report },
       bindings: { ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', ...flags },
       modules: [
+        { type: 'ESModule', path: resolve(build, 'observe.mjs'), contents: observe },
         { type: 'ESModule', path: resolve(build, 'index.js') },
         { type: 'CompiledWasm', path: resolve(build, 'index_bg.wasm') },
       ],
@@ -50,6 +122,11 @@ const call = async (binding, request, status = 200, address = addresses[binding]
   assert.equal(result.status, status, binding + ' ' + JSON.stringify(request) + ' ' + body)
   return JSON.parse(body)
 }
+const schoolStatus = async () => {
+  const ns = await mf.getDurableObjectNamespace('SCHOOLS')
+  const stub = ns.get(ns.idFromName('v1/' + JSON.stringify(addresses.SCHOOLS)))
+  return (await stub.fetch('https://fixture.invalid/status')).json()
+}
 const scope = { scope: 'staff', epoch: 1, operation: 'access-change' }
 const check = { check: { scope: 'staff', epoch: 0 } }
 const other = { schoolYear: ['s', '2025'] }
@@ -69,6 +146,19 @@ try {
     assert.equal((await paused.fetch('https://api.example' + path, {method:'POST'})).status, 503)
   }
   await paused.scheduled({ cron: '* * * * *' })
+  // The first request must never claim a new object for the ticket's target.
+  for (const action of ['invalidate', 'drain']) {
+    const fresh = { schoolNotifications: action }
+    const ticket = {
+      source: addresses.SCHOOLS, target: addresses.SCHOOL_NOTIFICATIONS,
+      scope: 'school', token: 1, until: Date.now() + 300_000,
+    }
+    await call('SCHOOL_NOTIFICATIONS', { [action]: {
+      ...ticket, source: addresses.SCHOOL_ANALYTICS,
+    } }, 403)
+    await call('SCHOOL_NOTIFICATIONS', { [action]: ticket }, 403, fresh)
+    await call('SCHOOL_NOTIFICATIONS', check, 200, fresh)
+  }
   for (const binding of Object.keys(addresses)) {
     await call(binding,check)
     await call(binding,{fence:scope})
@@ -88,7 +178,28 @@ try {
   await call('SCHOOL_YEARS',check,200,other)
   await call('SCHOOL_YEARS',check,403,other,addresses.SCHOOL_YEARS)
   await call('SCHOOL_YEARS',check,403,other,other,2)
+  // Both addresses in a nested event must match the route before any alarm is armed.
+  const rows = {
+    ...publish, version: 1, source: addresses.SCHOOL_NOTIFICATIONS, destination: addresses.SCHOOLS,
+    stream: '_rows', generation: 1, serial: 1, payload: [],
+  }
+  for (const invalid of [
+    { version: 2 }, { destination: addresses.SCHOOL_YEARS }, { source: addresses.SCHOOL_ANALYTICS },
+    { stream: '_decision', id: 'txn/x/1', payload: false },
+  ]) {
+    await call('SCHOOLS', { receive: { ...rows, ...invalid } }, 403)
+    assert.deepEqual(await schoolStatus(), { armed: false, pending: [] })
+  }
+  await call('SCHOOLS', {publish}, 403, addresses.SCHOOLS, addresses.SCHOOLS, 2)
+  await call('SCHOOLS', {publish}, 403, addresses.SCHOOLS, {school:'other'})
+  await call('SCHOOLS', 'wakeBilling', 403)
+  await call('SCHOOLS', 'candidates', 403)
+  await call('ACCOUNTS', 'candidates', 403, addresses.ACCOUNTS, addresses.ACCOUNTS, 2)
+  await call('ACCOUNTS', 'candidates', 403, addresses.ACCOUNTS, {account: 'other'})
   await call('SCHOOLS',{publish:{...publish,destination:{schoolYear:['other','2026']}}},403)
+  assert.deepEqual(await schoolStatus(), { armed: false, pending: [] })
+  assert.equal(peerCalls, 0)
+  console.log('Invalid version, target and owner rejected, no alarm, pending publication or peer call')
   await call('SCHOOLS',{publish})
   await call('SCHOOL_YEARS',view,403)
   await mf.setOptions(options({}))
@@ -119,6 +230,52 @@ try {
   assert.deepEqual(await call('SCHOOLS',{publish}),{serial:1})
   assert.deepEqual(await call('SCHOOLS',{publish:{...publish,id:'origin-event-2',payload:{s1:null}}}),{serial:2})
   assert.equal(await call('SCHOOL_YEARS',view),null)
+  // Renew after the reader invalidates, but before its acknowledgement reaches School.
+  const subscribe = {subscribe: {initial: true, scope: 'school', versions: null, target: addresses.SCHOOL_FINANCE}}
+  const snapshot = () => call('SCHOOLS', subscribe)
+  const first = await snapshot()
+  const language = (serial, locale) => ({receive: {
+    ...rows, id: 'language-' + serial, serial,
+    payload: [['account_languages', null, ['fixture-1', locale, serial]]],
+  }})
+  const update = language(1, 'fr')
+  const later = language(2, 'en')
+  assert.deepEqual(await call('SCHOOLS', later), {gap: 1})
+  const projecting = call('SCHOOLS', update)
+  let renewed
+  try {
+    await Promise.race([held.promise, projecting.then(() => { throw Error('Missing invalidation') }),
+      delay(10000, null, {ref: false}).then(() => { throw Error('Invalidation timeout') })])
+    renewed = await snapshot()
+    assert.ok(renewed.ticket.token > first.ticket.token)
+    assert.deepEqual(renewed.payload.tables.account_languages, [])
+  } finally {
+    release.resolve()
+  }
+  assert.equal(await projecting, 'applied')
+  assert.deepEqual(revoked, [first.ticket.token, renewed.ticket.token])
+  assert.deepEqual((await snapshot()).payload.tables.account_languages, [[1, 'fixture-1', 'fr', 1]])
+  assert.equal(await call('SCHOOLS', later), 'applied')
+  assert.equal(await call('SCHOOLS', update), 'duplicate')
+  assert.deepEqual((await snapshot()).payload.tables.account_languages, [[1, 'fixture-1', 'en', 2]])
+  console.log('Gap, guarded replay after lease renewal, duplicate preserved revision 2')
+  const retry = { ...publish, stream: 'retry', id: 'ack-failure' }
+  const retryView = {view: {...view.view, stream: 'retry'}}
+  await call('SCHOOLS', {publish: retry}, 503)
+  assert.deepEqual(await call('SCHOOL_YEARS', retryView), {class: 'a'})
+  const next = {...retry, id: 'after-failure', payload: {s1: {class: 'b'}}}
+  assert.deepEqual(await call('SCHOOLS', {publish: next}), {serial: 2})
+  assert.deepEqual(await schoolStatus(), {
+    armed: true, pending: [{serial: 1, attempt: 1}, {serial: 2, attempt: 0}],
+  })
+  await mf.setOptions(options({ RESTART: 'true' }))
+  // No second caller drives delivery. Wait for the 30-second claim to expire.
+  const recovery = Date.now() + 60_000
+  while ((await schoolStatus()).pending.length && Date.now() < recovery) await delay(250)
+  assert.deepEqual((await schoolStatus()).pending, [])
+  assert.deepEqual(attempts, [[1, 'applied'], [1, 'duplicate'], [2, 'applied']])
+  assert.deepEqual(await call('SCHOOL_YEARS', retryView), {class: 'b'})
+  console.log('Failed acknowledgement, restart, pending 2 -> 0, deliveries', attempts)
   console.log('All ten classes passed isolation, private RPC, pause, replay and alarm checks')
 } finally {
   await mf.dispose()
