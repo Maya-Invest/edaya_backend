@@ -13,7 +13,11 @@ use crate::{
         onboarding::curriculum::ReportModule,
         *,
     },
-    ports::{people::Registry, reporting::Reports, timetable::Calendar},
+    ports::{
+        people::Registry,
+        reporting::{ReportInvalidation, Reports},
+        timetable::Calendar,
+    },
 };
 
 #[derive(Clone, Copy)]
@@ -25,7 +29,7 @@ pub enum Command<'a> {
     Decide(Action, &'a Decide),
 }
 
-pub trait Assessments: Calendar + Registry {
+pub trait Assessments: Calendar + Registry + ReportInvalidation {
     fn assessment(&self, id: &str) -> Result<Option<Sheet>>;
     fn evaluations(&self, classes: &[ClassId]) -> Result<Vec<Sheet>>;
     fn assessment_results(&self, ids: &[String]) -> Result<Vec<Mark>>;
@@ -76,7 +80,6 @@ pub trait Grading: Reports {
     fn delete_module(&self, id: &str) -> Result<()>;
     fn save_curriculum_subject(&self, subject: &Subject) -> Result<()>;
     fn category_names(&self) -> Result<HashMap<String, String>>;
-    fn invalidate_drafts(&self, grade: &GradeId, year: &YearId) -> Result<()>;
     fn pending_reports(
         &self,
         grade: &GradeId,

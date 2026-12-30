@@ -79,12 +79,6 @@ impl<D: Sql> Assessments for Store<D> {
  AND (r.doc->>'$.score' IS NOT NULL OR r.doc->>'$.designation' IN ('absent','exempt'))) FROM json_each(?4) j",
  &[&row.id,&row.period_id,row.class_group_id.as_str(),&encode(&roster)?])?;
         if row.marks_status == Stage::Submitted {
-            let mut affected:Vec<edaya_school::domain::reporting::results::Report>=self.query("SELECT doc FROM report_cards WHERE (period=?1 OR EXISTS(SELECT 1 FROM json_each(doc,'$.aggregation.sourcePeriodIds') WHERE value=?1)) AND student IN(SELECT value FROM json_each(?2)) AND (doc->>'$.status'='draft' OR doc->>'$.revisedDraft' IS NOT NULL)",&[&row.period_id,&encode(&roster)?])?;
-            for report in &mut affected {
-                if report.invalidate()? {
-                    edaya_school::ports::reporting::Reports::store_report(self, report)?;
-                }
-            }
             self.0.execute("INSERT INTO family_marks(assessment,student,year) SELECT assessment,student,?2 FROM assessment_results WHERE assessment=?1",&[&row.id,year.as_str()])?;
             self.0.execute("INSERT INTO grade_scores(assessment,student,score,max_score,coefficient)
  SELECT r.assessment,r.student,r.doc->>'$.score',s.doc->>'$.maxScore',s.doc->>'$.coefficient'

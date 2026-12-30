@@ -124,7 +124,8 @@ pub(super) fn save(repo: &impl Assessments, row: &Sheet, context: &Context) -> R
     } else {
         repo.participants(&row.class_group_id, date(repo, row)?, None)?
     };
-    repo.project_grading(row, &context.class.academic_year_id, &ids)
+    repo.project_grading(row, &context.class.academic_year_id, &ids)?;
+    crate::services::reporting::invalidation::sheet_changed(repo, row)
 }
 pub(super) fn unlocked(repo: &impl Assessments, sheet: &Sheet, student: &StudentId) -> Result<()> {
     if repo.grade_published(&sheet.period_id, &sheet.id, student)? {
@@ -226,7 +227,8 @@ pub(crate) fn moved(
         } else {
             repo.participants(&class.id, lesson.starts_at, None)?
         };
-        repo.project_grading(&row, &class.academic_year_id, &ids)?
+        repo.project_grading(&row, &class.academic_year_id, &ids)?;
+        crate::services::reporting::invalidation::sheet_changed(repo, &row)?
     }
     Ok(())
 }

@@ -1,11 +1,12 @@
 use super::*;
 mod authorization;
+mod completion;
 use edaya_platform::domain as platform;
 use edaya_school::domain::notifications::{delivery, messaging};
 
 use edaya_school::domain::notifications::dispatch::{Acknowledgment, Contacts};
 use edaya_school::{
-    ports::notifications::{Deliveries, InspectionStore, Queue},
+    ports::notifications::{Deliveries, DeliveryLookup, Queue},
     services::notifications::dispatch::{finish, reserve},
 };
 fn contacts() -> Contacts {
@@ -493,62 +494,87 @@ fn delivery_preview_requires_authorization_and_keeps_provider_diagnostics_privat
     Ok(())
 }
 
+fn write<T>(db: &Database, run: impl FnOnce(&Store<FixtureSql<'_>>) -> Result<T>) -> Result<T> {
+    edaya_foundation::atomic(db, |tx| {
+        run(&Store::open(FixtureSql(tx), &SchoolId::new("eden")?)?)
+    })
+}
+
+fn reserve_whatsapp(db: &Database) -> Result<Send> {
+    db.execute_batch("UPDATE notification_settings SET doc=json_set(doc,'$.attendanceRecorded.enable_sms',json('true'))").unwrap();
+
+    let mut contact = contacts();
+    contact.primary.phone = Some("+15555550123".into());
+    contact.preferences = Some(messaging::Settings {
+        email_enabled: false,
+        phone_enabled: true,
+        phone_method: messaging::Method::Whatsapp,
+        ..Default::default()
+    });
+    contact
+        .policy
+        .allowed_channels
+        .push(platform::Channel::Whatsapp);
+    let sent = write(db, |repo| {
+        reserve(repo, repo.next_delivery()?.unwrap(), contact, at())
+    })?
+    .unwrap();
+    assert_eq!(sent.method, "whatsapp");
+    Ok(sent)
+}
+
 #[edaya_foundation::scenario]
 fn whatsapp_receipts_update_only_the_matching_transport_attempt() -> Result<()> {
     use edaya_school::services::notifications::dispatch::whatsapp_receipt;
     for interrupted in [true, false] {
         let db = queued();
-        db.execute_batch("UPDATE notification_settings SET doc=json_set(doc,'$.attendanceRecorded.enable_sms',json('true'))").unwrap();
+        let sent = reserve_whatsapp(&db)?;
         let school = SchoolId::new("eden")?;
         let repo = Store::open(FixtureSql(&db), &school)?;
-        let mut contact = contacts();
-        contact.primary.phone = Some("+15555550123".into());
-        contact.preferences = Some(messaging::Settings {
-            email_enabled: false,
-            phone_enabled: true,
-            phone_method: messaging::Method::Whatsapp,
-            ..Default::default()
-        });
-        contact
-            .policy
-            .allowed_channels
-            .push(platform::Channel::Whatsapp);
-        let sent = reserve(&repo, repo.next_delivery()?.unwrap(), contact, at())?.unwrap();
-        assert_eq!(sent.method, "whatsapp");
         let attempt = &sent.attempt_id;
         let apply = |attempt, provider: &str, status: &str, offset| {
-            whatsapp_receipt(
-                &repo,
-                &school,
-                &sent.delivery_id,
-                attempt,
-                delivery::Receipt {
-                    status: status.into(),
-                    provider_message_id: provider.into(),
-                    destination: None,
-                    occurred_at: at() + chrono::Duration::seconds(offset),
-                },
-            )
+            write(&db, |repo| {
+                whatsapp_receipt(
+                    repo,
+                    &school,
+                    &sent.delivery_id,
+                    attempt,
+                    delivery::Receipt {
+                        status: status.into(),
+                        provider_message_id: provider.into(),
+                        destination: None,
+                        occurred_at: at() + chrono::Duration::seconds(offset),
+                    },
+                )
+            })
         };
         assert!(apply(attempt, "wamid.1", "sent", 1).is_err());
         if interrupted {
             // The Graph response committed in the provider index but FINISH
             // never reached the delivery owner before the lease expired.
             let later = at() + chrono::Duration::seconds(62);
-            assert!(reserve(&repo, repo.next_delivery()?.unwrap(), contacts(), later)?.is_none());
+            assert!(
+                write(&db, |repo| reserve(
+                    repo,
+                    repo.next_delivery()?.unwrap(),
+                    contacts(),
+                    later
+                ))?
+                .is_none()
+            );
             assert_eq!(
                 repo.delivery(&sent.delivery_id)?.unwrap().outcomes()[0].confirmation,
                 delivery::Confirmation::Uncertain
             );
         } else {
-            assert!(finish(
-                &repo,
+            assert!(write(&db, |repo| finish(
+                repo,
                 &sent,
                 Acknowledgment::Accepted {
                     provider_message_id: "wamid.1".into()
                 },
                 at()
-            )?);
+            ))?);
         }
         assert!(!apply("foreign", "wamid.1", "read", 1)?);
         if !interrupted {

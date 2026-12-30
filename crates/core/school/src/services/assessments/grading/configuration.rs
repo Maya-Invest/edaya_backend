@@ -176,7 +176,7 @@ pub fn configure(
         }
         level.revise_settings(settings)?;
         repo.update_grade(&level)?;
-        repo.invalidate_drafts(grade, year)?;
+        crate::services::reporting::invalidation::configuration_changed(repo, grade, year)?;
         repo.commit_edit(actor.profile(), edit, None, now)?;
     }
     read(repo, actor, grade, year)

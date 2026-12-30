@@ -264,7 +264,7 @@ fn check_labels(repo: &impl Curriculum, s: &Subject, old: Option<&Subject>) -> R
 fn reports(repo: &impl Curriculum, mut grade: Grade, y: &YearId) -> Result<()> {
     grade.revise_settings(grade.settings(y))?;
     repo.update_grade(&grade)?;
-    repo.invalidate_drafts(&grade.id, y)
+    crate::services::reporting::invalidation::configuration_changed(repo, &grade.id, y)
 }
 pub fn subject(
     repo: &impl Curriculum,

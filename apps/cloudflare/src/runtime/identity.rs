@@ -269,11 +269,6 @@ async fn push_projection(env: &Env, event: &Value) -> Answer<()> {
     }
     Ok(())
 }
-pub(super) async fn maintain(env: &Env) -> Result<()> {
-    flow::maintain(&Accounts::new(env))
-        .await
-        .map_err(|_| unavailable())
-}
 pub(super) async fn private(env: &Env, path: &str, b: Value) -> Result<Response> {
     if path == "contact-code" {
         let status = providers::code(env, &b, |_| {}).await?;
