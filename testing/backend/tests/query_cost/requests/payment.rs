@@ -15,7 +15,7 @@ const HIDDEN: Budget = Budget {
     steps: 240,
 };
 
-fn receipt(db: &mut Database, id: &str, student: &str, amount: u32) -> Result<Value> {
+pub(super) fn receipt(db: &mut Database, id: &str, student: &str, amount: u32) -> Result<Value> {
     post(
         db,
         "commands/record-payment",

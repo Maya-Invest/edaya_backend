@@ -13,7 +13,7 @@ staging-seed = ["edaya-sqlite/demo-history"]
 edaya-foundation = { path = "../foundation" }
 futures-executor = "0.3"
 edaya-cloudflare = { path = "../../apps/cloudflare" }
-edaya-school.workspace = true
+edaya-school = { workspace = true, features = ["query-cost"] }
 edaya-platform.workspace = true
 edaya-http.workspace = true
 edaya-identity.workspace = true

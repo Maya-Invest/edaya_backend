@@ -5,6 +5,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+query-cost = []
+
 [dependencies]
 chrono.workspace = true
 edaya-kernel.workspace = true

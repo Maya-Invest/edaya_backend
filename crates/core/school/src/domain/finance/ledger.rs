@@ -233,17 +233,16 @@ impl Allocation {
     }
 }
 impl Entry {
+    pub(crate) fn signed_amount(&self) -> i128 {
+        if self.direction == "credit" {
+            i128::from(self.amount)
+        } else {
+            -i128::from(self.amount)
+        }
+    }
+
     pub fn balance(rows: &[Self]) -> Result<i64> {
-        let total = rows
-            .iter()
-            .map(|r| {
-                if r.direction == "credit" {
-                    r.amount as i128
-                } else {
-                    -(r.amount as i128)
-                }
-            })
-            .sum::<i128>();
+        let total = rows.iter().map(Self::signed_amount).sum::<i128>();
         i64::try_from(total).map_err(|_| Error::Storage)
     }
 }
