@@ -11,15 +11,15 @@ pub(crate) const BAD: Error = Error::Invalid("Invalid entity query");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Direction {
+pub(crate) enum Direction {
     Asc,
     Desc,
 }
 
 #[derive(Deserialize)]
-struct Order {
-    field: String,
-    direction: Direction,
+pub(crate) struct Order {
+    pub(crate) field: String,
+    pub(crate) direction: Direction,
 }
 
 fn condition(key: &str, field: &str, query: &Value) -> Result<bool> {
@@ -93,13 +93,7 @@ fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<
     Ok(pass)
 }
 
-fn list(
-    rows: Vec<Value>,
-    action: &str,
-    input: Value,
-    fields: &[&str],
-    integer_order_fields: &[&str],
-) -> Result<Value> {
+pub(crate) fn orders(input: &Value, fields: &[&str]) -> Result<Vec<Order>> {
     let orders: Vec<Order> = input
         .get("$orderBy")
         .cloned()
@@ -109,6 +103,36 @@ fn list(
     if orders.iter().any(|o| !fields.contains(&o.field.as_str())) {
         return Err(BAD);
     }
+    Ok(orders)
+}
+
+pub(crate) fn bounds(input: &Value) -> Result<(usize, usize)> {
+    let offset: usize = input
+        .get("$offset")
+        .cloned()
+        .map(body)
+        .transpose()?
+        .unwrap_or(0);
+    let limit: usize = input
+        .get("$limit")
+        .cloned()
+        .map(body)
+        .transpose()?
+        .unwrap_or(50);
+    if limit == 0 {
+        return Err(BAD);
+    }
+    Ok((offset, limit.min(500)))
+}
+
+fn list(
+    rows: Vec<Value>,
+    action: &str,
+    input: Value,
+    fields: &[&str],
+    integer_order_fields: &[&str],
+) -> Result<Value> {
+    let orders = orders(&input, fields)?;
     let mut results = vec![];
     for item in rows {
         if matches(&item, &input, fields, false)? {
@@ -137,22 +161,8 @@ fn list(
             Ordering::Equal
         })
     }
-    let offset: usize = input
-        .get("$offset")
-        .cloned()
-        .map(body)
-        .transpose()?
-        .unwrap_or(0);
-    let limit: usize = input
-        .get("$limit")
-        .cloned()
-        .map(body)
-        .transpose()?
-        .unwrap_or(50);
-    if limit == 0 {
-        return Err(BAD);
-    }
-    let mut page = results.into_iter().skip(offset).take(limit.min(500));
+    let (offset, limit) = bounds(&input)?;
+    let mut page = results.into_iter().skip(offset).take(limit);
     match action {
         "one" => page.next().ok_or(Error::Missing),
         "list" => Ok(Value::Array(page.collect())),

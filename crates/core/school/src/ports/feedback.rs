@@ -1,5 +1,5 @@
 //! Family surveys, campaigns, responses and moderation.
-use crate::domain::{feedback::*, *};
+use crate::domain::{academics::teaching::Teacher, feedback::*, *};
 use crate::ports::{enrollment::Selections, people::Registry};
 
 #[derive(Clone, Copy)]
@@ -10,6 +10,16 @@ pub enum Command<'a> {
     Theme(&'a Theme),
 }
 
+/// Campaign list data without drafts, private responses or snapshot payloads.
+#[derive(serde::Deserialize)]
+pub struct CampaignFacts {
+    pub template_title: String,
+    pub allow_comment: bool,
+    pub targets: usize,
+    pub slots: usize,
+    pub completed: usize,
+}
+
 pub trait Feedback: Registry + Selections {
     fn forms(&self) -> Result<Vec<Template>>;
     fn form(&self, id: &str) -> Result<Option<Template>>;
@@ -18,6 +28,15 @@ pub trait Feedback: Registry + Selections {
     fn round(&self, id: &str) -> Result<Option<Round>>;
     fn save_round(&self, row: &Round) -> Result<()>;
     fn targets(&self, campaign: &str) -> Result<Vec<Target>>;
+    /// A teacher filter selects campaigns, without narrowing their totals.
+    fn campaign_facts(
+        &self,
+        campaigns: &[&str],
+        teacher: Option<&ActorId>,
+    ) -> Result<Vec<(String, CampaignFacts)>>;
+    /// Include targets without slots and indicate whether a snapshot exists.
+    fn target_tallies(&self, campaign: &str) -> Result<Vec<(Target, Count, bool)>>;
+    fn evaluated_teachers(&self, ids: &[&ActorId]) -> Result<Vec<Teacher>>;
     fn target(&self, id: &str) -> Result<Option<Target>>;
     fn save_theme(&self, t: &Target) -> Result<()>;
     fn slots(&self, campaign: &str, students: Option<&[StudentId]>) -> Result<Vec<Slot>>;
