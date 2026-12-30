@@ -607,3 +607,5 @@ fn family_occurrence_exposes_only_the_linked_students_submitted_grade() {
     assert!(lesson["occurrence"]["assessment"].is_null());
     assert!(lookup(&db, "missing", "s1", "lesson").unwrap()["occurrence"].is_null());
 }
+
+mod invalidation;

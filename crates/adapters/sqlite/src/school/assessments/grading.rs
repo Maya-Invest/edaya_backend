@@ -122,10 +122,6 @@ impl<D: Sql> Grading for Store<D> {
             .into_iter()
             .collect())
     }
-    fn invalidate_drafts(&self, grade: &GradeId, year: &YearId) -> Result<()> {
-        self.0.execute("UPDATE report_cards SET doc=json_remove(json_set(doc,'$.calculationStale',json('true'),'$.version',(doc->>'$.version')+1),'$.rank') WHERE doc->>'$.status'='draft' AND doc->>'$.gradeLevelId'=? AND doc->>'$.academicYearId'=?",&[grade.as_str(),year.as_str()])?;
-        self.0.execute("UPDATE report_cards SET doc=json_remove(json_set(doc,'$.revisedDraft.calculationStale',json('true'),'$.revisedDraft.version',(doc->>'$.revisedDraft.version')+1),'$.revisedDraft.rank') WHERE doc->>'$.revisedDraft' IS NOT NULL AND doc->>'$.gradeLevelId'=? AND doc->>'$.academicYearId'=?",&[grade.as_str(),year.as_str()])
-    }
     fn pending_reports(
         &self,
         grade: &GradeId,
