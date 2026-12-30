@@ -5,7 +5,7 @@ use edaya_application::onboarding;
 use edaya_foundation::Database;
 use edaya_foundation::{FixtureSql, transaction};
 use edaya_platform::ports::{Tenants, onboarding::Admissions};
-use edaya_school::{domain::*, services};
+use edaya_school::{domain::*, services, services::enrollment::Change};
 use edaya_sqlite::{Store, platform::PlatformStore};
 use futures_executor::block_on;
 use provision::{Host, Stop, clock, db, user};
@@ -62,50 +62,173 @@ fn recover_between_independent_commits() -> Result<()> {
     }
     Ok(())
 }
-#[edaya_foundation::scenario]
-fn failed_billing_rolls_back_placement() -> Result<()> {
-    use edaya_school::{
-        ports::finance::Finance,
-        services::enrollment::{Change, change},
-    };
-    let mut db = db(edaya_sqlite::SCHEMA);
+
+fn billing_school(fees: &[&str]) -> Result<Database> {
+    use edaya_school::ports::finance::Finance;
+    use edaya_sqlite::partition::{Owner, SCHOOL_PROJECTIONS, WATCH};
+    let db = db(Owner::School.schema());
+    db.execute_batch(SCHOOL_PROJECTIONS).unwrap();
+    db.execute_batch(WATCH).unwrap();
     let fixtures: Vec<edaya_sqlite::InitialSchool> =
         serde_json::from_str(include_str!("../../backend/fixtures/schools.json")).unwrap();
     fixtures[0].initialize(&FixtureSql(&db))?;
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
+    for id in fees {
+        repo.save_service(
+            &serde_json::from_value(json!({
+                "id":id,"schoolId":"eden","academicYearId":"y1","name":id,"shortName":id,
+                "category":"general","autoBilling":{"mode":"all"},"billingKind":"one_time",
+                "defaultPrice":500,"currency":"USD","billingTerms":{"kind":"one_time"},
+                "status":"active","createdAt":clock()
+            }))
+            .unwrap(),
+        )?;
+    }
+    Ok(db)
+}
+
+fn place(db: &Database, cmd: Change) -> Result<Enrollment> {
     let school = SchoolId::new("eden")?;
-    Store::open(FixtureSql(&db),&school)?.save_service(&serde_json::from_value(json!({"id":"fee","schoolId":"eden","academicYearId":"y1","name":"Fee","shortName":"Fee","category":"general","autoBilling":{"mode":"all"},"billingKind":"one_time","defaultPrice":500,"currency":"USD","billingTerms":{"kind":"one_time"},"status":"active","createdAt":clock()})).unwrap())?;
-    let enroll = |db: &mut Database| {
-        transaction(db, |tx| {
-            let repo = Store::open(tx, &school)?;
-            let session = services::Scope {
-                school: &school,
-                policy: &common::policy(&school)?,
-                principal: &user("owner"),
-                selection: services::Selection {
-                    kind: Some(Kind::Staff),
-                    actor_id: Some(ActorId::new("staff-id")?),
-                    year: None,
-                },
-                now: clock(),
+    edaya_foundation::atomic(db, |tx| {
+        let repo = Store::open(FixtureSql(tx), &school)?;
+        let session = services::Scope {
+            school: &school,
+            policy: &common::policy(&school)?,
+            principal: &user("owner"),
+            selection: services::Selection {
+                kind: Some(Kind::Staff),
+                actor_id: Some(ActorId::new("staff-id")?),
+                year: None,
+            },
+            now: clock(),
+        }
+        .authorize(&repo)?;
+        services::enrollment::change(&repo, &session.actor, cmd, clock())
+    })
+}
+
+fn enroll(db: &Database) -> Result<Enrollment> {
+    place(
+        db,
+        Change::Enroll(
+            serde_json::from_value(json!({"studentId":"s1","classGroupId":"a","id":"e1"})).unwrap(),
+        ),
+    )
+}
+
+#[edaya_foundation::scenario]
+fn enrollment_replay_preserves_the_wake_and_a_new_transition_during_delivery() -> Result<()> {
+    use edaya_application::jobs::{BillingWake, JobOutcome, wake_billing};
+    use edaya_sqlite::Sql;
+    struct Host {
+        db: Database,
+        deliveries: std::cell::Cell<u32>,
+    }
+    impl BillingWake for Host {
+        type Error = Error;
+        fn pending(&self) -> Result<Option<String>> {
+            Ok(FixtureSql(&self.db)
+                .documents(
+                    "SELECT CAST(token AS TEXT) AS doc FROM object_jobs WHERE kind='billing'",
+                    &[],
+                )?
+                .pop())
+        }
+        async fn notify(&self) -> Result<bool> {
+            self.deliveries.set(self.deliveries.get() + 1);
+            if self.deliveries.get() == 1 {
+                // The original wake is in flight when the placement ends.
+                place(&self.db, Change::Close(serde_json::from_value(
+                    json!({"enrollmentId":"e1","endReason":"withdrawn","endedAt":"2026-11-01T08:30:00Z"})
+                ).unwrap()))?;
             }
-            .authorize(&repo)?;
-            change(
-                &repo,
-                &session.actor,
-                Change::Enroll(
-                    serde_json::from_value(json!({"studentId":"s1","classGroupId":"a","id":"e1"}))
-                        .unwrap(),
-                ),
-                clock(),
+            Ok(true)
+        }
+        fn acknowledge(&self, token: &str) -> Result<()> {
+            FixtureSql(&self.db).execute(
+                "DELETE FROM object_jobs WHERE kind='billing' AND token=?",
+                &[token],
             )
-        })
+        }
+    }
+    let host = Host {
+        db: billing_school(&["supplies", "meals"])?,
+        deliveries: Default::default(),
     };
+    let runs = || {
+        [
+            count(
+                &host.db,
+                "fee_runs WHERE fee='supplies' AND doc->>'$.trigger'='enrollment_changed'",
+            ),
+            count(
+                &host.db,
+                "fee_runs WHERE fee='meals' AND doc->>'$.trigger'='enrollment_changed'",
+            ),
+        ]
+    };
+    enroll(&host.db)?;
+    let original = host.pending()?.unwrap();
+    enroll(&host.db)?;
+    assert_eq!(runs(), [1, 1]);
+    assert_eq!(host.pending()?.as_ref(), Some(&original));
+    assert_eq!(block_on(wake_billing(&host))?, JobOutcome::Complete);
+    assert_ne!(host.pending()?.unwrap(), original);
+    assert_eq!(runs(), [2, 2]);
+    assert_eq!(block_on(wake_billing(&host))?, JobOutcome::Complete);
+    assert_eq!(host.pending()?, None);
+    assert_eq!(host.deliveries.get(), 2);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn failed_notification_rolls_back_placement_billing_and_wake_before_retry() -> Result<()> {
+    let db = billing_school(&["fee"])?;
+    // A pending guardian notice makes the last step of the placement transaction write.
+    db.execute_batch(r#"
+        INSERT INTO incidents(doc) VALUES('{"id":"event","schoolId":"eden","title":"Award",
+            "description":"Class award","date":"2026-10-30T10:00:00Z","kind":"positive",
+            "reporterId":"staff-id","status":"open","createdAt":"2026-10-30T10:00:00Z",
+            "updatedAt":"2026-10-30T10:00:00Z"}');
+        INSERT INTO incident_participants(doc) VALUES('{"id":"recipient","incidentId":"event",
+            "studentId":"s1","role":"subject","createdAt":"2026-10-30T10:00:00Z"}');
+        INSERT INTO command_receipts VALUES('notice','notice','{}');
+        INSERT INTO command_outbox(scope,event,resource) VALUES('notice','incident.recorded','recipient');
+        CREATE TRIGGER reject_notice AFTER UPDATE ON command_outbox
+            WHEN NEW.scope='notice' AND EXISTS(SELECT 1 FROM fee_runs)
+            AND EXISTS(SELECT 1 FROM notification_outbox)
+            BEGIN SELECT RAISE(ABORT,'stop'); END;
+    "#).unwrap();
+    let counts = || {
+        [
+            count(&db, "enrollments"),
+            count(&db, "fee_runs"),
+            count(&db, "object_jobs WHERE kind='billing'"),
+            count(&db, "message_deliveries"),
+            count(&db, "notification_outbox"),
+            count(&db, "command_outbox WHERE processed_at IS NOT NULL"),
+        ]
+    };
+    assert_eq!(enroll(&db).err(), Some(Error::Storage));
+    assert_eq!(counts(), [0; 6]);
+    db.execute_batch("DROP TRIGGER reject_notice").unwrap();
+    enroll(&db)?;
+    assert_eq!(counts(), [1; 6]);
+    enroll(&db)?;
+    assert_eq!(counts(), [1; 6]);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn failed_billing_rolls_back_placement() -> Result<()> {
+    let school = SchoolId::new("eden")?;
+    let db = billing_school(&["fee"])?;
     db.execute_batch("CREATE TRIGGER stop_billing BEFORE INSERT ON fee_runs BEGIN SELECT RAISE(ABORT,'stop'); END;").unwrap();
     let before = count(&db, "enrollments");
-    assert_eq!(enroll(&mut db).err(), Some(Error::Storage));
+    assert_eq!(enroll(&db).err(), Some(Error::Storage));
     assert_eq!(count(&db, "enrollments"), before);
     db.execute_batch("DROP TRIGGER stop_billing").unwrap();
-    enroll(&mut db)?;
+    enroll(&db)?;
     assert_eq!(count(&db, "enrollments"), before + 1);
     assert_eq!(count(&db, "fee_runs"), 1);
     // Fail after advancing the run, then record the failure in a fresh commit.

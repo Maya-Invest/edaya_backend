@@ -185,7 +185,15 @@ fn entity(
         ),
         _ => return Err(Error::Missing),
     };
-    filtering::resource(rows, method, action, input, fields)
+    let integer_order_fields: &[&str] = if name == "payments" { &["amount"] } else { &[] };
+    filtering::resource_with_integer_order(
+        rows,
+        method,
+        action,
+        input,
+        fields,
+        integer_order_fields,
+    )
 }
 
 pub(crate) fn handle(
