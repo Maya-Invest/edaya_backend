@@ -10,6 +10,35 @@ fn list() -> Result<SchoolRequest> {
     )
 }
 
+fn quiz_ids(n: u32) -> Vec<String> {
+    let mut ids = vec!["quiz".to_owned()];
+    ids.extend((1..n).map(|i| format!("quiz{i}")));
+    ids.sort();
+    ids
+}
+
+fn draft(id: &str) -> Value {
+    json!({
+        "id":id,"classGroupId":"a","classSubjectId":"literature-a","periodId":"p1","lessonSessionId":"lesson-1",
+        "title":"Quiz","kind":"quiz","maxScore":20.0,"coefficient":1.0,"attachments":[],
+        "createdAt":"2026-09-01T08:30:00.000Z","marksStatus":"draft","marksRevision":0,
+        "marksReview":{"rosterStudentIds":[],"markEditorSubjectIds":{},"editedBySubjectIds":[],"history":[]}
+    })
+}
+
+fn expected_editor(sheets: Vec<Value>, groups: Vec<Value>) -> Value {
+    json!({
+        "assessmentsRaw":sheets,"classSize":1,
+        "classSubjectsRaw":[{"id":"literature-a","classGroupId":"a","subjectId":"literature","isOffered":true,
+            "participationRevision":1,"completedPercentage":0.0,"chapterCount":0,"ongoingChapterCount":0,
+            "completedChapterCount":0,"coefficient":3.0,"createdAt":"2025-09-01T00:00:00.000Z"}],
+        "subjectsRaw":[{"academicYearId":"y1","categoryId":"languages","coefficient":3.0,"color":"mint",
+            "createdAt":"2025-09-01T00:00:00.000Z","gradeLevelId":"g0","id":"literature","isOptional":true,
+            "name":"Literature","reportOrder":0,"schoolId":"eden","shortName":"Lit"}],
+        "markResults":groups
+    })
+}
+
 #[test]
 fn empty_list_uses_the_selected_program_once_and_skips_marks() -> Result<()> {
     let db = marks_db();
@@ -62,10 +91,7 @@ fn teacher_evaluation_list() -> Result<()> {
         }
         previous = n;
         let (response, cost) = measure(&db, list()?, MARKS);
-        let mut ids = vec!["quiz".to_owned()];
-        ids.extend((1..n).map(|i| format!("quiz{i}")));
-        ids.sort();
-        let sheets:Vec<_> = ids.into_iter().map(|id|json!({
+        let sheets: Vec<_> = quiz_ids(n).into_iter().map(|id|json!({
             "coefficient":1.0,"gradedCount":1,"id":id,"kind":"quiz","maxScore":20.0,"title":"Quiz"
         })).collect();
         assert_eq!(
@@ -91,17 +117,22 @@ fn teacher_evaluation_list() -> Result<()> {
         json!({"classGroupId":"a","periodId":"p1"}),
     )?;
     let (response, cost) = measure(&db, req, MARKS);
-    let response = response?;
-    let groups = response["markResults"].as_array().unwrap();
-    let sheets = response["assessmentsRaw"].as_array().unwrap();
-    assert_eq!(groups.len(), 101);
-    assert_eq!(sheets.len(), 101);
-    for (group, sheet) in groups.iter().zip(sheets) {
-        assert_eq!(group["assessmentId"], sheet["id"]);
-        assert_eq!(group["rosterCount"], 1);
-        assert_eq!(group["results"].as_array().unwrap().len(), 1);
-        assert_eq!(group["results"][0]["assessmentId"], sheet["id"]);
+    let mut sheets = vec![];
+    let mut groups = vec![];
+    for id in quiz_ids(101) {
+        let mut sheet = draft(&id);
+        sheet["marksRevision"] = json!(1);
+        // The cloned sheets retain the original review metadata.
+        sheet["marksReview"]["markEditorSubjectIds"] = json!({"first":"t-account"});
+        sheet["marksReview"]["editedBySubjectIds"] = json!(["t-account"]);
+        sheets.push(sheet);
+        groups.push(json!({"assessmentId":id,"rosterCount":1,"results":[{
+            "id":id.replace("quiz","first"),"assessmentId":id,"studentId":"s1",
+            "createdAt":"2026-09-01T08:30:00.000Z","revision":0,"score":14.0,"designation":"scored",
+            "originalEntry":{"kind":"numeric","maximum":20.0,"value":14.0}
+        }]}));
     }
+    assert_eq!(response?, expected_editor(sheets, groups));
     // Drafts still resolve the lesson and dated roster per sheet.
     cost.check(
         "get-assessment-editor-context",
@@ -227,28 +258,14 @@ fn editor_batches_readable_sheets_and_preserves_rosters_and_mark_order() -> Resu
     );
     assert_eq!(cost.target_rows.get(), 4);
 
-    let sheet = |id: &str| {
-        json!({
-            "id":id,"classGroupId":"a","classSubjectId":"literature-a","periodId":"p1","lessonSessionId":"lesson-1",
-            "title":"Quiz","kind":"quiz","maxScore":20.0,"coefficient":1.0,"attachments":[],
-            "createdAt":"2026-09-01T08:30:00.000Z","marksStatus":"draft","marksRevision":0,
-            "marksReview":{"rosterStudentIds":[],"markEditorSubjectIds":{},"editedBySubjectIds":[],"history":[]}
-        })
-    };
-    let mut expected = json!({
-        "assessmentsRaw":[sheet("blank"),sheet("quiz"),sheet("second")],"classSize":1,
-        "classSubjectsRaw":[{"id":"literature-a","classGroupId":"a","subjectId":"literature","isOffered":true,
-            "participationRevision":1,"completedPercentage":0.0,"chapterCount":0,"ongoingChapterCount":0,
-            "completedChapterCount":0,"coefficient":3.0,"createdAt":"2025-09-01T00:00:00.000Z"}],
-        "subjectsRaw":[{"academicYearId":"y1","categoryId":"languages","coefficient":3.0,"color":"mint",
-            "createdAt":"2025-09-01T00:00:00.000Z","gradeLevelId":"g0","id":"literature","isOptional":true,
-            "name":"Literature","reportOrder":0,"schoolId":"eden","shortName":"Lit"}],
-        "markResults":[
-            {"assessmentId":"blank","rosterCount":1,"results":[]},
-            {"assessmentId":"quiz","rosterCount":3,"results":[absent,incomplete,scored]},
-            {"assessmentId":"second","rosterCount":1,"results":[exempt]}
-        ]
-    });
+    let mut expected = expected_editor(
+        vec![draft("blank"), draft("quiz"), draft("second")],
+        vec![
+            json!({"assessmentId":"blank","rosterCount":1,"results":[]}),
+            json!({"assessmentId":"quiz","rosterCount":3,"results":[absent,incomplete,scored]}),
+            json!({"assessmentId":"second","rosterCount":1,"results":[exempt]}),
+        ],
+    );
     let editor = "queries/get-assessment-editor-context";
     let input = json!({"classGroupId":"a","periodId":"p1"});
     let teacher_editor = || teacher("POST", editor, input.clone());
