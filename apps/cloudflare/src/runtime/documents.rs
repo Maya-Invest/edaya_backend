@@ -1,7 +1,8 @@
 use super::*;
+use crate::renderer::{RenderFailure, Step};
 use domain::documents::{Work, files::Attachment};
 use edaya_application::{
-    documents::{self as flow, Claim, RenderFailure, Rendered, UNAVAILABLE},
+    documents::{self as flow, Claim, Rendered, UNAVAILABLE},
     jobs::JobOutcome,
 };
 use edaya_school::services::documents::finish;
@@ -16,13 +17,10 @@ impl flow::DocumentRenderer for Documents<'_> {
     }
     async fn pdf(&self, packet: &Value) -> Rendered<Vec<u8>> {
         pdf(self.storage.0, packet).await.map_err(|failure| {
-            worker::console_error!(
-                "document.render_failed template={} {}",
-                packet["document"]["templateKey"]
-                    .as_str()
-                    .unwrap_or("unknown"),
-                failure
-            );
+            let template = packet["document"]["templateKey"]
+                .as_str()
+                .unwrap_or("unknown");
+            worker::console_error!("{}", failure.diagnostic(template));
             UNAVAILABLE
         })
     }
@@ -82,7 +80,7 @@ async fn pdf(env: &Env, data: &Value) -> std::result::Result<Vec<u8>, RenderFail
     }
     let bytes = read(&mut response, flow::MAX_PDF).await?;
     if !bytes.starts_with(b"%PDF-") {
-        return Err(RenderFailure::at("signature"));
+        return Err(RenderFailure::at(Step::Signature));
     }
     Ok(bytes)
 }
@@ -90,12 +88,14 @@ async fn read(
     response: &mut Response,
     limit: usize,
 ) -> std::result::Result<Vec<u8>, RenderFailure> {
-    let mut input = response.stream().map_err(|_| RenderFailure::at("body"))?;
+    let mut input = response
+        .stream()
+        .map_err(|_| RenderFailure::at(Step::Body))?;
     let mut bytes = vec![];
     while let Some(chunk) = input.next().await {
-        let data = chunk.map_err(|_| RenderFailure::at("body"))?;
+        let data = chunk.map_err(|_| RenderFailure::at(Step::Body))?;
         if bytes.len() + data.len() > limit {
-            return Err(RenderFailure::at("size"));
+            return Err(RenderFailure::at(Step::Size));
         }
         bytes.extend_from_slice(&data)
     }
@@ -125,7 +125,7 @@ async fn request(env: &Env, data: &Value) -> std::result::Result<Response, Rende
             RenderFailure::thrown(step, &message)
         }
     };
-    let html = edaya_formats::print::html(data).ok_or_else(|| RenderFailure::at("template"))?;
+    let html = edaya_formats::print::html(data).ok_or_else(|| RenderFailure::at(Step::Template))?;
     let landscape = matches!(
         data["document"]["templateKey"].as_str(),
         Some("class-timetable.v1" | "teacher-timetable.v1" | "annual-report-card.v1")
@@ -135,22 +135,22 @@ async fn request(env: &Env, data: &Value) -> std::result::Result<Response, Rende
     if env.service("TEST_TRANSPORT").is_ok() {
         return super::providers::fixture(env, "pdf", &options)
             .await
-            .map_err(|_| RenderFailure::at("fixture"));
+            .map_err(|_| RenderFailure::at(Step::Fixture));
     }
     let browser = Reflect::get(env, &"BROWSER".into())
-        .map_err(thrown("binding"))?
+        .map_err(thrown(Step::Binding))?
         .unchecked_into::<Browser>();
-    let params = JSON::parse(&options.to_string()).map_err(|_| RenderFailure::at("options"))?;
+    let params = JSON::parse(&options.to_string()).map_err(|_| RenderFailure::at(Step::Options))?;
     let answer = browser
         .quick_action("pdf", &params)
-        .map_err(thrown("call"))?;
+        .map_err(thrown(Step::Call))?;
     // An RPC call returns a thenable that is not an instance of Promise.
     let response = wasm_bindgen_futures::JsFuture::from(Promise::resolve(&answer))
         .await
-        .map_err(thrown("render"))?;
+        .map_err(thrown(Step::Render))?;
     Ok(Response::from(
         response
             .dyn_into::<worker::web_sys::Response>()
-            .map_err(|_| RenderFailure::at("result"))?,
+            .map_err(|_| RenderFailure::at(Step::Result))?,
     ))
 }
