@@ -277,7 +277,7 @@ pub(super) fn count_rows(db: &Database, name: &str) -> u32 {
         .unwrap()
 }
 
-pub(super) fn fee_school(automatic: bool) -> Database {
+pub(super) fn school_before_fee_enrollment(automatic: bool) -> Database {
     let mut db = school();
     db.execute_batch(
         "UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner','$.financeCurrency','USD')",
@@ -289,6 +289,11 @@ pub(super) fn fee_school(automatic: bool) -> Database {
             json!({"mode":"matching","gradeLevelIds":["g0"],"placementStatusIds":null})
     }
     post(&mut db, "commands/create-catalog-service", fee).unwrap();
+    db
+}
+
+pub(super) fn fee_school(automatic: bool) -> Database {
+    let mut db = school_before_fee_enrollment(automatic);
     enroll(&mut db);
     if !automatic {
         post(
