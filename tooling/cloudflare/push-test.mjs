@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
+import { checkAssertion } from './push-assertion.mjs'
 import { fixtureClass } from './fixture-classes.mjs'
 import { queueOptions } from './queues.mjs'
 
@@ -15,6 +16,7 @@ const build = process.argv[2] ?? '.local/worker'
 const origin = 'http://127.0.0.1:9999'
 const platform = load('testing/backend/fixtures/platform.json')
 platform.schools[0].policy.notifications = { enabled: ['push'], preferred: 'push' }
+const pair = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const bindings = {
   ...cfg.vars, PAUSE_API: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
   EDAYA_SIGNING_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' })
@@ -25,8 +27,7 @@ const bindings = {
   EDAYA_PLATFORM_FIXTURES: JSON.stringify(platform),
   FCM_SERVICE_ACCOUNT_JSON: JSON.stringify({
     project_id: 'fixture', client_email: 'service@example.test',
-    private_key: generateKeyPairSync('rsa', { modulusLength: 2048 })
-      .privateKey.export({ format: 'pem', type: 'pkcs8' }),
+    private_key: pair.privateKey.export({ format: 'pem', type: 'pkcs8' }),
   }),
 }
 // Only expose delivery metadata in this local harness. Advance the Worker's
@@ -87,9 +88,10 @@ const observe = `
     }
   }
 `
-let tokenStatus = 401
+let tokenStatus = 200
 let access = 'fixture-access'
 let sendStatus = 200
+let signatures = 0
 let tokens = 0
 let sends = 0
 const logs = []
@@ -111,6 +113,8 @@ const options = () => convertV4MiniflareOptions({
       assert.equal(req.method, 'POST')
       if (req.url === 'https://oauth2.googleapis.com/token') {
         tokens++
+        await checkAssertion(req, pair.publicKey, 'service@example.test')
+        signatures++
         return Response.json(tokenStatus === 200 ? { access_token: access } : {}, { status: tokenStatus })
       }
       assert.equal(req.url, 'https://fcm.googleapis.com/v1/projects/fixture/messages:send')
@@ -177,11 +181,14 @@ try {
   const install = () => command('register-push-device', { ...device, token: 'fixture-device' }, 'teacher')
   await install()
   let owner = await object('SCHOOL_NOTIFICATIONS', { schoolNotifications: 'eden' })
-  async function publish(id) {
-    tokens = sends = 0
+  async function announce(id) {
     await command('create-announcement', { id, schoolId: 'eden', title: 'Trip', content: 'Fixture body' })
     await command('add-target', { announcementId: id, id: 'class-' + id, targetKind: 'class_group', targetId: 'a' })
     await command('publish-announcement', { announcementId: id })
+  }
+  async function publish(id) {
+    signatures = tokens = sends = 0
+    await announce(id)
   }
   async function state(id, attempts, waitForCancellation = false) {
     for (let n = 0; n < 200; n++) {
@@ -217,6 +224,21 @@ try {
   owner = await object('SCHOOL_NOTIFICATIONS', { schoolNotifications: 'eden' })
   const limiter = await object('DELIVERY_LIMITERS', { deliveryLimiter: ['push', 'primary'] })
   const quota = async () => (await limiter.fetch('https://local.invalid/quota')).json()
+  // Count signed assertions at the provider boundary. Concurrent here means
+  // concurrent School requests. The real queue decides when to deliver them.
+  for (const [name, count] of [['cold', 1], ['warm', 4], ['concurrent', 4]]) {
+    signatures = tokens = sends = 0
+    const deliver = async i => {
+      const id = name + '-' + i
+      await announce(id)
+      assert.deepEqual(await state(id, 1), sent(1))
+    }
+    if (name === 'concurrent') await Promise.all(Array.from({ length: count }, (_, i) => deliver(i)))
+    else for (let i = 0; i < count; i++) await deliver(i)
+    assert.deepEqual([signatures, tokens, sends], [count, count, count])
+    console.log('Rust', name, { signatures, tokens, sends, sent: count })
+  }
+  tokenStatus = 401
   await publish('credentials')
   assert.deepEqual(await state('credentials', 1), permanentFailure)
   assert.deepEqual([tokens, sends], [1, 0])
