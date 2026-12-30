@@ -106,6 +106,32 @@ fn numbering_rollback_render_lease_recovery_and_late_acknowledgements() {
 }
 
 #[edaya_foundation::scenario]
+fn invalid_render_lease_is_a_storage_failure() {
+    use edaya_application::documents;
+    let mut db = school();
+    enroll(&mut db);
+    certificate(&mut db).unwrap();
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden").unwrap()).unwrap();
+    let now = "2026-09-01T08:31:00Z".parse().unwrap();
+    assert!(matches!(
+        documents::claim(&repo, now),
+        Ok(documents::Claim::Acquired(_))
+    ));
+
+    for sql in [
+        "UPDATE documents SET doc=json_remove(doc,'$.lease') WHERE id='cert'",
+        "UPDATE documents SET doc=json_set(doc,'$.lease',NULL) WHERE id='cert'",
+        "UPDATE documents SET doc=json_set(doc,'$.lease','invalid') WHERE id='cert'",
+    ] {
+        db.execute_batch(sql).unwrap();
+        assert!(
+            matches!(documents::claim(&repo, now), Err(Error::Storage)),
+            "{sql}"
+        );
+    }
+}
+
+#[edaya_foundation::scenario]
 fn stale_source_during_render_does_not_bind_a_pdf() {
     use edaya_school::{
         ports::documents::Documents,

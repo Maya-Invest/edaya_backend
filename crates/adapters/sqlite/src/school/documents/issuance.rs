@@ -176,12 +176,16 @@ impl<D: Sql> Documents for Store<D> {
         )
     }
     fn has_render_lease(&self) -> Result<bool> {
-        Ok(!self
-            .0
-            .documents(
-                "SELECT id AS doc FROM documents WHERE state='rendering' LIMIT 1",
-                &[],
-            )?
-            .is_empty())
+        // SQLite sorts NULL first, so an unreadable deadline precedes every live lease.
+        let leases = self.0.documents(
+            "SELECT CASE WHEN julianday(lease) IS NULL THEN 'invalid' ELSE 'valid' END AS doc
+             FROM documents WHERE state='rendering' ORDER BY julianday(lease) LIMIT 1",
+            &[],
+        )?;
+        match leases.first().map(String::as_str) {
+            None => Ok(false),
+            Some("valid") => Ok(true),
+            Some(_) => Err(Error::Storage),
+        }
     }
 }

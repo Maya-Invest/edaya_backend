@@ -26,10 +26,15 @@ fn payment_list_orders_amount_before_limiting_results() {
 
     for (direction, amount, id) in [("asc", 401, "r1"), ("desc", 500, "r100")] {
         let query = json!({"$orderBy":[{"field":"amount","direction":direction}],"$limit":1});
-        let page = post(&mut db, "entities/payments/list", query).unwrap();
+        let page = post(&mut db, "entities/payments/list", query.clone()).unwrap();
         assert_eq!(page.as_array().unwrap().len(), 1);
         assert_eq!(page[0]["amount"], amount, "{direction}");
         assert_eq!(page[0]["id"], id);
+        assert_eq!(
+            post(&mut db, "entities/payments/one", query).unwrap(),
+            page[0],
+            "{direction}"
+        );
         edaya_foundation::observe(
             json!({"direction":direction,"id":page[0]["id"],"amount":page[0]["amount"]}),
         );
