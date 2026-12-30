@@ -90,7 +90,7 @@ The reduced schema applies to fresh databases. Existing development databases cr
 
 ## W9 · Analytics and projection delivery
 
-SchoolAnalytics runs overview, history and composed reads against a local replica. The original domain queries apply actor filters before counting and paging. Each producer captures changes and queues them in its local transaction. School applies an ordered, deduplicated event to its [relational projections](../../crates/adapters/sqlite/src/partition/reference.rs). The command waits for pending row events before returning success. Alarms retry failed deliveries. A failed response can follow a durable local commit, so retries must retain the original command identity.
+SchoolAnalytics runs overview, history and composed reads against a local replica. The original domain queries apply actor filters before counting and paging. Each producer captures changes and queues them in its local transaction. School applies an ordered, deduplicated event to its [relational projections](../../crates/adapters/sqlite/src/partition/reference/publication.rs). The command waits for pending row events before returning success. Alarms retry failed deliveries. A failed response can follow a durable local commit, so retries must retain the original command identity.
 
 Readers request tables whose revisions have changed. A snapshot includes its target, base and resulting versions. Installation checks the base, pending owner writes, school and analytics row counts. The SQLite transaction exposes the new state together or retains the old one. The current rebuild uses the school projection and transactional replacement. It does not independently reconstruct that projection after complete loss of the School database.
 

@@ -41,7 +41,7 @@ Use the same short messages, recipients and warm shared databases as the [profil
 
 **Backend · Test before launch, fix any unbounded path before rollout**
 
-The [snapshot implementation](../../crates/adapters/sqlite/src/partition/reference.rs) tracks changes by table. A single reply can cause a later SchoolNotifications or SchoolAnalytics refresh to fetch a whole changed table. Unchanged rows can avoid rewrites while still costing reads, transfer and processing time. The six roster tests hold message history fixed.
+The [snapshot implementation](../../crates/adapters/sqlite/src/partition/reference/selection.rs) tracks changes by table. A single reply can cause a later SchoolNotifications or SchoolAnalytics refresh to fetch a whole changed table. Unchanged rows can avoid rewrites while still costing reads, transfer and processing time. The six roster tests hold message history fixed.
 
 1. Seed the same school with 100, 1,000 and 10,000 threads, ten notes each. Repeat an opening, reply, read marker and inbox refresh. Measure nested calls, rows read and written, bytes transferred and p95 latency. Include the next inbox and analytics refresh in the measurement.
 2. If routine refresh work grows with unrelated history, send changed thread IDs, notes and read positions in ordered batches. Persist a cursor per consumer, deduplicate retries and represent removals explicitly. Repair gaps from a bounded replay or a paged rebuild. Keep full rebuilds out of routine requests.

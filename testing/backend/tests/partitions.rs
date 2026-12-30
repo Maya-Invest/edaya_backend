@@ -1250,3 +1250,94 @@ fn foreground_delivery_only_waits_for_its_own_stream_heads() {
     assert_eq!(next.event.id, "later");
     assert_eq!(repo.claim(507).unwrap().unwrap().event.id, "elsewhere");
 }
+
+#[test]
+fn failed_publication_reopens_with_only_the_committed_change() -> edaya_school::domain::Result<()> {
+    use edaya_platform::{domain::projections::LanguageChange, services::projections::language};
+    use edaya_school::{
+        domain::{
+            Error, SchoolId, SubjectId, communications::Locale, notifications::messaging::Language,
+        },
+        ports::communications::Communications,
+    };
+    use edaya_sqlite::Store;
+    use edaya_sqlite_native::transaction;
+
+    let key = Key::SchoolNotifications("eden".into());
+    let school = SchoolId::new("eden")?;
+    let account = SubjectId::new("staff")?;
+    let path = std::env::temp_dir().join(format!("edaya-{}.sqlite", edaya_sqlite::generate_id()));
+    let reopen = || Connection::open(&path).unwrap();
+    let publish = |db: &mut Connection, version, locale| {
+        transaction(db, |sql| {
+            let changes = Partition::open(&sql, &key)?;
+            changes.start_changes()?;
+            language(
+                &Store::open(&sql, &school)?,
+                &account,
+                LanguageChange {
+                    account_id: account.clone(),
+                    version,
+                    locale: Some(locale),
+                },
+            )?;
+            changes.publish_or_pending(100)
+        })
+    };
+    let first = {
+        let mut db = reopen();
+        db.execute_batch(key.owner().schema()).unwrap();
+        db.execute(
+            "INSERT INTO school(slot,doc) VALUES(1,json_object('id','eden'))",
+            [],
+        )
+        .unwrap();
+        let first = publish(&mut db, 1, Language::Fr)?.unwrap();
+        // Fail after the second envelope is queued, before the recorder is drained.
+        db.execute_batch(
+            "CREATE TEMP TRIGGER stop_drain BEFORE DELETE ON object_changes
+             WHEN EXISTS (SELECT 1 FROM object_outbox WHERE stream='_rows' AND serial=2)
+             BEGIN SELECT RAISE(ABORT,'interrupted publication'); END;",
+        )
+        .unwrap();
+        assert_eq!(publish(&mut db, 2, Language::En), Err(Error::Storage));
+        first
+    };
+
+    let second = {
+        let mut db = reopen();
+        let sql = Native(&db);
+        let changes = Partition::open(&sql, &key)?;
+        assert_eq!(changes.latest_pending_change()?.as_ref(), Some(&first));
+        assert!(matches!(
+            Store::open(&sql, &school)?.preferred_locale(&account)?,
+            Some(Locale::Fr)
+        ));
+        let second = publish(&mut db, 2, Language::En)?.unwrap();
+        assert_ne!(second, first);
+        second
+    };
+    {
+        let mut db = reopen();
+        assert_eq!(publish(&mut db, 2, Language::En)?.as_ref(), Some(&second));
+        transaction(&mut db, |sql| {
+            let changes = Partition::open(&sql, &key)?;
+            assert!(matches!(
+                Store::open(&sql, &school)?.preferred_locale(&account)?,
+                Some(Locale::En)
+            ));
+            for (id, serial, locale) in [(first, 1, "fr"), (second, 2, "en")] {
+                let next = changes.claim(100)?.unwrap();
+                assert_eq!(next.event.id, id);
+                assert_eq!(next.event.serial, serial);
+                assert_eq!(next.event.payload.as_array().unwrap().len(), 1);
+                assert_eq!(next.event.payload[0][2], json!(["staff", locale, serial]));
+                changes.acknowledge(&next, 100)?;
+            }
+            assert!(!changes.pending_changes()?);
+            Ok(())
+        })?;
+    }
+    std::fs::remove_file(path).unwrap();
+    Ok(())
+}

@@ -45,7 +45,7 @@ pub(super) fn reviewed(path: &str, sql: &str, detail: &str) -> bool {
         }
         // Recovery runs once in an empty Conversation database. The source
         // seeks one unique id. Reject any other row before committing it.
-        "partition/reference.rs" => {
+        "partition/reference/installation.rs" => {
             source == "conversations"
                 && sql == "SELECT id AS doc FROM conversations WHERE id<>? OR school<>? LIMIT 1"
         }

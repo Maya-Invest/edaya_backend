@@ -26,7 +26,9 @@ fn generated(path: &str, sql: &str) -> bool {
     match path {
         // The partition adapter derives these statements from the writable
         // column and primary key lists of the concrete SQLite table.
-        "partition/reference.rs" => sql.contains("{}"),
+        "partition/reference/selection.rs"
+        | "partition/reference/installation.rs"
+        | "partition/reference/publication.rs" => sql.contains("{}"),
         "school/communications/conversation.rs" => {
             sql.contains("WITH facts AS") || sql.contains("FROM visible")
         }
