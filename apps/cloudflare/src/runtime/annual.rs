@@ -148,6 +148,21 @@ pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response>
     reply(Err(Error::Forbidden))
 }
 
+// Validate the request's own routing fields before contacting a source.
+// Resource selectors still need a live, transaction-bound directory lookup.
+pub(super) fn targets(req: &SchoolRequest, target: &Key) -> bool {
+    target.school() == Some(req.school.as_str())
+        && accepts(&req.method, &req.path)
+        && match target {
+            Key::SchoolYear(_, year) => {
+                direct(req).is_none()
+                    && req.year.as_ref().is_none_or(|y| y.as_str() == year)
+                    && !matches!(selector(req), Selector::Year(y) if y != *year)
+            }
+            other => direct(req).as_ref() == Some(other),
+        }
+}
+
 pub(super) async fn execute(
     state: &State,
     env: &Env,
@@ -158,21 +173,11 @@ pub(super) async fn execute(
     let Some(school) = target.school() else {
         return reply(Err(Error::Forbidden));
     };
-    if !accepts(&req.method, &req.path)
-        || req.school.as_str() != school
-        || match &target {
-            Key::SchoolYear(_, year) => {
-                direct(&req).is_some() || req.year.as_ref().is_some_and(|y| y.as_str() != year)
-            }
-            other => direct(&req).as_ref() != Some(other),
-        }
-    {
+    let solve = edaya_http::timetable_generation::accepts(&req.method, &req.path);
+    if !targets(&req, &target) || (commit.is_some() && !solve) {
         return reply(Err(Error::Forbidden));
     }
     if matches!(target, Key::Conversation(..)) {
-        if commit.is_some() {
-            return reply(Err(Error::Forbidden));
-        }
         return conversation::execute(state, env, target, req).await;
     }
     let operation = match req.path.as_str() {
@@ -198,10 +203,6 @@ pub(super) async fn execute(
     let notifications = matches!(target, Key::SchoolNotifications(_));
     let school_id = req.school.clone();
     let at = now();
-    let solve = edaya_http::timetable_generation::accepts(&req.method, &req.path);
-    if commit.is_some() && !solve {
-        return reply(Err(Error::Forbidden));
-    }
     // Only conflicting lesson times require a school-wide decision. A
     // single-year school already has the complete calendar in this object.
     if let Key::SchoolYear(_, year) = &target
@@ -219,7 +220,7 @@ pub(super) async fn execute(
             Key::School(school.into()),
             Command::ReserveSchedule {
                 year: year.clone(),
-                request: serde_json::to_value(req)?,
+                request: Box::new(req),
                 commit,
             },
         )

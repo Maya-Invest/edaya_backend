@@ -51,7 +51,7 @@ pub(super) enum Command {
     CommitTimetable(Value),
     ReserveSchedule {
         year: String,
-        request: Value,
+        request: Box<SchoolRequest>,
         commit: Option<timetable::Saved>,
     },
     Identity(identity::owner::Action),

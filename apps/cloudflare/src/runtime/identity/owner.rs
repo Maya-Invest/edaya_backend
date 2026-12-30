@@ -2,7 +2,7 @@
 //! synchronous domain service inside a single local transaction for bearer checks.
 use super::*;
 use edaya_sqlite::identity::plan::{Lookup, Patch, identifier};
-use edaya_sqlite::partition::{Decision, Partition, Prepare};
+use edaya_sqlite::partition::{Decision, Partition, Prepare, valid};
 
 #[derive(serde::Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -20,10 +20,17 @@ fn matches_key(key: &Key, cfg: &Config, lookup: &Lookup, value: Option<&Value>) 
     let Lookup(kind, row) = lookup;
     match key {
         Key::Account(id) => match kind.as_str() {
-            "account" | "security" | "language" | "sessions" | "contact_send" => row == id,
+            "account" => row == id && value.is_none_or(|v| v["id"] == *id),
+            "language" => row == id && value.is_none_or(|v| v["accountId"] == *id),
+            "security" | "sessions" | "contact_send" => row == id,
             "session" | "audit" => value.is_none_or(|v| v["accountId"] == *id),
-            "terms" => row.starts_with(&format!("{id}:")),
-            "outbox" => value.is_none_or(|v| v["accountId"] == *id || v["resourceId"] == *id),
+            "terms" => {
+                row.starts_with(&format!("{id}:")) && value.is_none_or(|v| v["accountId"] == *id)
+            }
+            "outbox" => value.is_none_or(|v| match v["id"].as_str() {
+                Some(event) => row == event && v["resourceId"] == *id,
+                None => row == &format!("language:{id}") && v["accountId"] == *id,
+            }),
             "sid" => true,
             _ => false,
         },
@@ -54,29 +61,58 @@ fn matches_key(key: &Key, cfg: &Config, lookup: &Lookup, value: Option<&Value>) 
         _ => false,
     }
 }
-fn valid_patch(db: &Driver, key: &Key, cfg: &Config, patch: &Patch) -> domain::Result<bool> {
-    if patch
+fn matches_patch(key: &Key, cfg: &Config, patch: &Patch) -> bool {
+    patch
         .reads
         .iter()
-        .any(|(k, v)| !matches_key(key, cfg, k, v.as_ref()))
-        || patch
+        .all(|(k, v)| matches_key(key, cfg, k, v.as_ref()))
+        && patch
             .updates
             .iter()
-            .any(|(k, v, _)| !matches_key(key, cfg, k, v.as_ref()) || k.0 == "sessions")
-    {
-        return Err(Error::Forbidden);
-    }
-    patch.current(db).map_err(|_| Error::Storage)
+            .all(|(k, v, _)| k.0 != "sessions" && matches_key(key, cfg, k, v.as_ref()))
 }
+
+fn identity_key(key: &Key) -> bool {
+    matches!(key, Key::Account(_) | Key::Identifier(..))
+}
+
+impl Action {
+    // Keep the decoded patch for the transaction. Only live state (including
+    // patch reads and decision receipts) can authorize a write or replay.
+    fn preflight(&self, key: &Key, cfg: &Config) -> domain::Result<Option<Patch>> {
+        let allowed = match self {
+            Self::Stage(plan) => {
+                plan.validate_for(key, now().timestamp_millis())?;
+                let patch = Patch::deserialize(&plan.patch).map_err(|_| Error::Forbidden)?;
+                if plan.owners.iter().all(identity_key) && matches_patch(key, cfg, &patch) {
+                    return Ok(Some(patch));
+                }
+                false
+            }
+            Self::Write(patch) => matches_patch(key, cfg, patch),
+            Self::Read(lookup, _) => matches_key(key, cfg, lookup, None),
+            Self::ClaimOtp(id, _, _) => *key == identifier(cfg, "otp", id),
+            Self::Session(body, _) => matches!(key, Key::Account(id) if body["sub"] == *id),
+            Self::SessionRows(_) => matches!(key, Key::Account(_)),
+            Self::Finish(id, _) | Self::Confirmed(id) => valid(id),
+        };
+        allowed.then_some(None).ok_or(Error::Forbidden)
+    }
+}
+
 pub(crate) fn apply(db: &Driver, patch: &Value) -> domain::Result<()> {
     let patch: Patch = serde_json::from_value(patch.clone()).map_err(|_| Error::Storage)?;
     patch.apply(db).map_err(|_| Error::Storage)
 }
 pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> Result<Response> {
-    if !matches!(key, Key::Account(_) | Key::Identifier(..)) {
+    if !identity_key(&key) {
         return reply(Err(Error::Forbidden));
     }
     let cfg = config(env)?;
+    let staged = match action.preflight(&key, &cfg) {
+        Ok(patch) => patch,
+        Err(error) => return reply(Err(error)),
+    };
     let finish = if let Action::Finish(id, _) = &action {
         Some(id.clone())
     } else {
@@ -93,13 +129,11 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
         let repo = Partition::open(&db, &target)?;
         let now = now().timestamp_millis();
         let value = match action {
-            Action::Stage(p) => json!(repo.stage(&p, now, |db, body| {
-                valid_patch(
-                    db,
-                    &target,
-                    &cfg,
-                    &serde_json::from_value(body.clone()).map_err(|_| Error::Forbidden)?,
-                )
+            Action::Stage(p) => json!(repo.stage(&p, now, |db, _| {
+                staged
+                    .ok_or(Error::Forbidden)?
+                    .current(db)
+                    .map_err(|_| Error::Storage)
             })?),
             Action::Finish(id, commit) => json!(repo.finish(&id, commit, now, apply)?),
             Action::Confirmed(id) => json!(
@@ -108,9 +142,6 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
             ),
             _ if !repo.available()? => return Ok(json!({"busy":true})),
             Action::ClaimOtp(id, transaction, at) => {
-                if target != identifier(&cfg, "otp", &id) {
-                    return Err(Error::Forbidden);
-                }
                 let service = Service {
                     config: &cfg,
                     store: &IdentityStore(&db),
@@ -123,9 +154,6 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
                 )
             }
             Action::Read(lookup, at) => {
-                if !matches_key(&target, &cfg, &lookup, None) {
-                    return Err(Error::Forbidden);
-                }
                 let store = IdentityStore(&db);
                 if lookup.0 == "sessions" {
                     json!(store.sessions(&lookup.1, at).map_err(|_| Error::Storage)?)
@@ -144,9 +172,6 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
                 flow::session_rows(&IdentityStore(&db), id, &digest)?
             }
             Action::Session(body, at) => {
-                if !matches!(&target,Key::Account(id) if body["sub"]==*id) {
-                    return Err(Error::Forbidden);
-                }
                 let store = IdentityStore(&db);
                 let svc = Service {
                     config: &cfg,
@@ -160,7 +185,7 @@ pub(crate) async fn run(state: &State, env: &Env, key: Key, action: Action) -> R
                 }
             }
             Action::Write(patch) => {
-                let current = valid_patch(&db, &target, &cfg, &patch)?;
+                let current = patch.current(&db).map_err(|_| Error::Storage)?;
                 if current {
                     patch.apply(&db).map_err(|_| Error::Storage)?;
                 }

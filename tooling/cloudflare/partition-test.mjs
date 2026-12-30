@@ -1,6 +1,7 @@
 // Run the compiled Rust classes in workerd with SQLite and synthetic data.
 import { fixtureClass } from './fixture-classes.mjs'
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -33,6 +34,16 @@ const observe = `
       this.report = env.REPORT
     }
     async fetch(request) {
+      if (request.url === 'https://fixture.invalid/effects') {
+        const sql = this.storage.sql
+        return Response.json({
+          armed: (await this.storage.getAlarm()) !== null,
+          owners: sql.exec('SELECT name FROM object_owner').toArray(),
+          prepared: sql.exec('SELECT operation FROM object_prepared').toArray(),
+          leases: sql.exec('SELECT scope FROM object_leases').toArray(),
+          subscriptions: sql.exec('SELECT scope FROM object_subscriptions').toArray(),
+        })
+      }
       if (request.url === 'https://fixture.invalid/status') {
         const sql = this.storage.sql
         return Response.json({
@@ -42,7 +53,7 @@ const observe = `
       }
       if (request.url !== 'https://edaya.internal/partition') return this.owner.fetch(request)
       const {request: command} = await request.clone().json()
-      if ((name === 'Platform' && command.subscribe) || (name === 'SchoolYear' && command.receive)) {
+      if (!request.headers.has('x-fixture-request')) {
         await this.report.fetch('https://fixture.invalid/peer')
       }
       if (name === 'School' && command.publish?.id === 'ack-failure') {
@@ -69,10 +80,16 @@ const observe = `
     }
     alarm() { return this.owner.alarm() }
   }
+  export const Account = watch('Account')
+  export const Identifier = watch('Identifier')
+  export const SchoolNotifications = watch('SchoolNotifications')
   export const Platform = watch('Platform')
   export const School = watch('School')
   export const SchoolYear = watch('SchoolYear')
   export const SchoolFinance = watch('SchoolFinance')
+  export const SchoolAnalytics = watch('SchoolAnalytics')
+  export const Conversation = watch('Conversation')
+  export const DeliveryLimiter = watch('DeliveryLimiter')
 `
 let peerCalls = 0
 const attempts = []
@@ -99,7 +116,11 @@ const options = (flags) =>
       name: cfg.name,
       compatibilityDate: cfg.compatibility_date,
       serviceBindings: { REPORT: report },
-      bindings: { ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', ...flags },
+      bindings: {
+        BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
+        ACCOUNT_SECURITY_KEYS: JSON.stringify({v1: randomBytes(32).toString('base64')}),
+        ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', ...flags,
+      },
       modules: [
         { type: 'ESModule', path: resolve(build, 'observe.mjs'), contents: observe },
         { type: 'ESModule', path: resolve(build, 'index.js') },
@@ -116,11 +137,96 @@ const call = async (binding, request, status = 200, address = addresses[binding]
   const ns = await mf.getDurableObjectNamespace(binding)
   const stub = ns.get(ns.idFromName('v1/' + JSON.stringify(address)))
   const result = await stub.fetch(url, {
-    method: 'POST', body: JSON.stringify({version, target, request}),
+    method: 'POST', headers: {'x-fixture-request': '1'}, body: JSON.stringify({version, target, request}),
   })
   const body = await result.text()
   assert.equal(result.status, status, binding + ' ' + JSON.stringify(request) + ' ' + body)
   return JSON.parse(body)
+}
+const rejectWithoutEffects = async (binding, request) => {
+  const ns = await mf.getDurableObjectNamespace(binding)
+  const stub = ns.get(ns.idFromName('v1/' + JSON.stringify(addresses[binding])))
+  await call(binding, request, 403)
+  const effects = await (await stub.fetch('https://fixture.invalid/effects')).json()
+  assert.deepEqual(effects, {
+    armed: false, owners: [], prepared: [], leases: [], subscriptions: [],
+  }, JSON.stringify(request))
+  assert.equal(peerCalls, 0)
+}
+async function checkPrivateTargets() {
+  // An Identity participant must be able to receive the leader's decision.
+  const owners = [addresses.ACCOUNTS, addresses.IDENTIFIERS]
+  const stage = {id: 'tx', owners, deadline: Date.now() + 30000, patch: {reads: [], updates: []}}
+  const account = addresses.ACCOUNTS.account
+  const wrongAccount = {reads: [], updates: [[['account', account], {id: 'other'}, 0]]}
+  for (const invalid of [
+    {owners: [addresses.PLATFORM, addresses.ACCOUNTS]},
+    {owners: [addresses.ACCOUNTS, addresses.SCHOOLS]},
+    {owners: owners.toReversed()},
+    {owners: [addresses.ACCOUNTS, addresses.ACCOUNTS]},
+    {owners: [addresses.ACCOUNTS, {identifier: ['otp', 'bad']}]},
+    {patch: wrongAccount},
+    {patch: {reads: [[['account', 'other'], null]], updates: []}},
+  ]) {
+    await rejectWithoutEffects('ACCOUNTS', {identity: {stage: {...stage, ...invalid}}})
+  }
+  for (const [lookup, document] of [
+    [['account', account], {id: 'other'}],
+    [['language', account], {accountId: 'other'}],
+    [['terms', account + ':v1'], {accountId: 'other'}],
+    [['outbox', 'language:other'], {accountId: account}],
+  ]) {
+    const write = {reads: [], updates: [[lookup, document, 0]]}
+    await rejectWithoutEffects('ACCOUNTS', {identity: {write}})
+  }
+  await rejectWithoutEffects('ACCOUNTS', {identity: {session: [{sub: 'other'}, Date.now()]}})
+  await rejectWithoutEffects('IDENTIFIERS', {identity: {sessionRows: 'digest'}})
+  for (const binding of ['ACCOUNTS', 'IDENTIFIERS']) {
+    await rejectWithoutEffects(binding, {identity: {claimOtp: ['challenge', 'tx', Date.now()]}})
+  }
+
+  // Wrong routes must not even request a policy lease or snapshot.
+  const schedule = {
+    method: 'POST', path: '/core/commands/generate-school-timetable',
+    principal: {subject: 'staff', assurance: 'verified'}, school: 's', year: '2026', body: {},
+  }
+  const rejectSchedule = (request, commit = null, year = '2026') =>
+    rejectWithoutEffects('SCHOOLS', {reserveSchedule: {year, request, commit}})
+  const cancel = {...schedule, path: '/core/commands/cancel-lesson-session'}
+  await rejectWithoutEffects('SCHOOL_YEARS', {commitTimetable: {request: cancel, revision: [], sessions: []}})
+  await rejectSchedule({...schedule, school: 'other'})
+  await rejectSchedule({...schedule, year: '2025'})
+  await rejectSchedule({...schedule, year: null}, null, '')
+  await rejectSchedule({...schedule, path: '/core/commands/create-schedule'})
+  await rejectSchedule(cancel, [[], []])
+  const wrongYear = {...schedule, year: null, body: {academicYearId: '2025'}}
+  await rejectSchedule(wrongYear)
+  await rejectWithoutEffects('SCHOOL_YEARS', {execute: wrongYear})
+  await rejectWithoutEffects('SCHOOL_YEARS', {execute: {...schedule, school: 'other'}})
+  await rejectWithoutEffects('SCHOOL_YEARS', {prime: {
+    year: '2025', classes: 0, periods: 0, teachers: 0, offerings: 0,
+  }})
+  const thread = {...schedule, path: '/core/queries/get-conversation', body: {conversationId: 'c'}}
+  for (const request of [schedule, {...thread, school: 'other'}]) {
+    await rejectWithoutEffects('SCHOOL_NOTIFICATIONS', {authorizeThread: {request, recover: true}})
+  }
+  console.log('Invalid Identity, annual and conversation requests left no owner, alarm, prepared row or lease')
+
+  // The same participants can still prepare, replay and complete valid work.
+  const language = ['language', account]
+  const update = {accountId: account, locale: 'fr', version: 1}
+  const patch = {reads: [[language, null]], updates: [[language, update, 0]]}
+  const tx = {identity: {stage: {...stage, patch}}}
+  assert.deepEqual(await call('ACCOUNTS', tx), {value: true})
+  await call('ACCOUNTS', {identity: {read: [['account', 'other'], Date.now()]}}, 403)
+  assert.deepEqual(await call('ACCOUNTS', tx), {value: true})
+  assert.deepEqual(await call('IDENTIFIERS', {identity: {stage}}), {value: true})
+  assert.deepEqual(await call('ACCOUNTS', {identity: {finish: ['tx', true]}}), {value: true})
+  assert.deepEqual(await call('ACCOUNTS', {identity: {confirmed: 'tx'}}), {value: true})
+  assert.deepEqual(await call('IDENTIFIERS', {identity: {stage}}), {value: false})
+  assert.deepEqual(await call('ACCOUNTS', {identity: {read: [language, Date.now()]}}), {value: update})
+  assert.deepEqual(await call('ACCOUNTS', {identity: {write: patch}}), {value: false})
+  assert.equal(peerCalls, 1, 'Only the valid decision reached a peer')
 }
 const schoolStatus = async () => {
   const ns = await mf.getDurableObjectNamespace('SCHOOLS')
@@ -159,6 +265,8 @@ try {
     await call('SCHOOL_NOTIFICATIONS', { [action]: ticket }, 403, fresh)
     await call('SCHOOL_NOTIFICATIONS', check, 200, fresh)
   }
+  await checkPrivateTargets()
+  const previousCalls = peerCalls
   for (const binding of Object.keys(addresses)) {
     await call(binding,check)
     await call(binding,{fence:scope})
@@ -198,7 +306,7 @@ try {
   await call('ACCOUNTS', 'candidates', 403, addresses.ACCOUNTS, {account: 'other'})
   await call('SCHOOLS',{publish:{...publish,destination:{schoolYear:['other','2026']}}},403)
   assert.deepEqual(await schoolStatus(), { armed: false, pending: [] })
-  assert.equal(peerCalls, 0)
+  assert.equal(peerCalls, previousCalls)
   console.log('Invalid version, target and owner rejected, no alarm, pending publication or peer call')
   await call('SCHOOLS',{publish})
   await call('SCHOOL_YEARS',view,403)

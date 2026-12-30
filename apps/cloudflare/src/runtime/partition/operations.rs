@@ -52,7 +52,7 @@ impl Validated {
                 year,
                 request,
                 commit,
-            } => timetable::reserve(state, env, recipient.0, year, request, commit).await,
+            } => timetable::reserve(state, env, recipient.0, year, *request, commit).await,
             Command::CommitTimetable(raw) => {
                 let batch: timetable::Commit = serde_json::from_value(raw)?;
                 annual::execute(

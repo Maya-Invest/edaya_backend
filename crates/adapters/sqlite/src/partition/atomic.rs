@@ -15,6 +15,27 @@ pub struct Prepare {
     pub patch: Value,
 }
 
+impl Prepare {
+    /// Check the participant list before the host schedules recovery.
+    pub fn validate_for(&self, participant: &Key, now: i64) -> Result<()> {
+        if self.owners.len() < 2
+            || self.owners.len() > 128
+            || !self.owners.contains(participant)
+            || self.owners.windows(2).any(|w| w[0] >= w[1])
+            || self.deadline > now + 60_000
+            || !valid(&self.id)
+        {
+            return Err(Error::Forbidden);
+        }
+        for peer in &self.owners {
+            if peer != participant {
+                participant.check_peer(peer)?;
+            }
+        }
+        Ok(())
+    }
+}
+
 impl<D: Sql> Partition<'_, D> {
     pub fn pending(&self) -> Result<Option<Prepare>> {
         self.one(
@@ -34,20 +55,7 @@ impl<D: Sql> Partition<'_, D> {
         now: i64,
         validate: impl FnOnce(&D, &Value) -> Result<bool>,
     ) -> Result<bool> {
-        if p.owners.len() < 2
-            || p.owners.len() > 128
-            || !p.owners.contains(self.key)
-            || p.owners.windows(2).any(|w| w[0] >= w[1])
-            || p.deadline > now + 60_000
-            || !valid(&p.id)
-        {
-            return Err(Error::Forbidden);
-        }
-        for peer in &p.owners {
-            if peer != self.key {
-                self.key.check_peer(peer)?;
-            }
-        }
+        p.validate_for(self.key, now)?;
         if now >= p.deadline || self.decision(&p.id)?.is_some() {
             return Ok(false);
         }

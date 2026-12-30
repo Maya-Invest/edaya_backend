@@ -2,7 +2,7 @@ use edaya_school::domain::{ActorId, Error, Kind, Principal, Result, SchoolId, Ye
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct SchoolRequest {
     pub policy: Option<Box<edaya_platform::domain::Effective>>,
     pub method: String,

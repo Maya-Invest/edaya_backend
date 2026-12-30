@@ -25,37 +25,39 @@ pub(super) async fn reserve(
     env: &Env,
     key: Key,
     year: String,
-    request: Value,
+    request: SchoolRequest,
     commit: Option<Saved>,
 ) -> Result<Response> {
     let Key::School(id) = &key else {
         return reply(Err(Error::Forbidden));
     };
     let target = Key::SchoolYear(id.clone(), year.clone());
+    let solve = edaya_http::timetable_generation::accepts(&request.method, &request.path);
+    if target.validate().is_err()
+        || !annual::targets(&request, &target)
+        || !reserves(&request)
+        || (commit.is_some() && !solve)
+    {
+        return reply(Err(Error::Forbidden));
+    }
     let policy = access::get(state, env, Key::Platform, "policy").await?;
     let channels = notifications::methods(env);
-    let school = SchoolId::new(id).map_err(|_| dispatch::unavailable())?;
-    let recipient = school.clone();
+    let recipient = request.school.clone();
     let at = now();
     wake_before(state, 1000).await?;
     let response = access::before_commit(state, env, Some(target), move |db| {
         access::check(&db, &policy.ticket)?;
-        let mut req: SchoolRequest =
-            serde_json::from_value(request.clone()).map_err(|_| Error::Storage)?;
-        if req.school != school
-            || !reserves(&req)
-            || !annual::accepts(&req.method, &req.path)
-            || req.year.as_ref().is_some_and(|y| y.as_str() != year)
-            || annual::selector(&req)
-                .resolve(&db)?
-                .is_some_and(|y| y != year)
+        if annual::selector(&request)
+            .resolve(&db)?
+            .is_some_and(|y| y != year)
         {
             return Err(Error::Forbidden);
         }
+        let mut req = request.clone();
         req.policy =
             Some(serde_json::from_value(policy.payload.clone()).map_err(|_| Error::Storage)?);
-        let repo = Store::open(&db, &school)?;
-        let value = if edaya_http::timetable_generation::accepts(&req.method, &req.path) {
+        let repo = Store::open(&db, &request.school)?;
+        let value = if solve {
             let Some((expected, sessions)) = &commit else {
                 return serde_json::to_value(edaya_http::timetable_generation::prepare(
                     &repo, req, at,
@@ -65,9 +67,6 @@ pub(super) async fn reserve(
             edaya_http::timetable_generation::commit(&repo, req, at, expected, sessions)?;
             Value::Null
         } else {
-            if commit.is_some() {
-                return Err(Error::Forbidden);
-            }
             let methods = domain::communications::DeliveryMethods {
                 email: channels.email,
                 business: channels.business.clone(),
