@@ -7,7 +7,7 @@ use edaya_school::{
             planning::{Input, Timetable},
         },
     },
-    ports::{notifications::Notifications, timetable::Scheduling},
+    ports::{notifications::Notifications, timetable::LessonReplacement},
     services::{notifications, timetable::scheduling::Generation},
 };
 use serde::{Deserialize, Serialize};
@@ -30,7 +30,7 @@ pub fn snapshot(generation: Generation) -> Result<Snapshot> {
     })
 }
 pub fn commit(
-    repo: &(impl Scheduling + Notifications),
+    repo: &(impl LessonReplacement + Notifications),
     current: &Generation,
     expected: &[u8],
     sessions: &[Vec<LessonSession>],

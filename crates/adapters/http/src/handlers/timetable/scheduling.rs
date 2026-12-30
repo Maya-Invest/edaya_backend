@@ -1,4 +1,3 @@
-use super::generation;
 use crate::handlers::academics::curriculum;
 use crate::request::body;
 use crate::response::render;
@@ -24,16 +23,15 @@ pub(crate) fn accepts(method: &str, path: &str) -> bool {
                 "schedules" | "teacher-unavailabilities" | "resources" | "resource-assignments"
             );
     }
-    generation::accepts(method, path)
-        || method == "POST"
-            && matches!(
-                path,
-                "/core/commands/create-schedule"
-                    | "/core/commands/save-schedule"
-                    | "/core/commands/materialize-schedule"
-                    | "/core/queries/get-class-timetable-workspace"
-                    | "/core/queries/resolve-timetable-space"
-            )
+    method == "POST"
+        && matches!(
+            path,
+            "/core/commands/create-schedule"
+                | "/core/commands/save-schedule"
+                | "/core/commands/materialize-schedule"
+                | "/core/queries/get-class-timetable-workspace"
+                | "/core/queries/resolve-timetable-space"
+        )
 }
 
 fn dates(v: &mut Value, at: Instant) -> Result<()> {
@@ -184,16 +182,6 @@ pub(crate) fn handle(
             at,
         )?),
         "/core/queries/resolve-timetable-space" => render(app::space(repo, a, body(q)?)?),
-        path if generation::accepts(method, path) => {
-            let c = generation::command(path, q)?;
-            let one = c.class_group_id.is_some();
-            let mut result = app::generate(repo, a, c, at)?;
-            if one {
-                render(result.class_groups.pop().ok_or(Error::Storage)?)
-            } else {
-                render(result)
-            }
-        }
         "/core/queries/get-class-timetable-workspace" => {
             let ws = app::workspace(repo, s, body(q)?, at)?;
             let mut out = curriculum::teaching_workspace(ws.base);

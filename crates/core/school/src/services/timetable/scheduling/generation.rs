@@ -1,4 +1,8 @@
 use super::*;
+use crate::ports::{
+    people::IdGenerator,
+    timetable::{GenerationInputs, LessonReplacement},
+};
 use std::collections::HashSet;
 
 pub struct Workspace {
@@ -134,7 +138,7 @@ pub fn space(repo: &impl Scheduling, a: &Actor, q: Query) -> Result<Vec<planning
 }
 
 pub fn generate(
-    repo: &impl Scheduling,
+    repo: &(impl GenerationInputs + LessonReplacement + IdGenerator),
     a: &Actor,
     q: planning::Generate,
     at: Instant,
@@ -160,7 +164,7 @@ impl Generation {
     /// The caller verifies the revision and applies the replacement in one transaction.
     pub fn apply<'a>(
         &self,
-        repo: &impl Scheduling,
+        repo: &impl LessonReplacement,
         groups: impl IntoIterator<Item = &'a [LessonSession]>,
     ) -> Result<()> {
         let mut groups = groups.into_iter();
@@ -186,16 +190,13 @@ impl Generation {
         if groups.next().is_some() {
             return Err(Error::Storage);
         }
-        if !self.replace.is_empty() {
-            let ids: Vec<_> = self.replace.iter().map(|v| v.id.clone()).collect();
-            repo.discard_generated(&ids)?;
-        }
-        repo.insert_generated(&rows)
+        let ids: Vec<_> = self.replace.iter().map(|v| v.id.clone()).collect();
+        repo.replace_generated(&ids, &rows)
     }
 }
 
 pub fn prepare_generation(
-    repo: &impl Scheduling,
+    repo: &impl GenerationInputs,
     a: &Actor,
     q: planning::Generate,
 ) -> Result<Generation> {
@@ -216,7 +217,7 @@ pub fn prepare_generation(
                 )
             }
         })?;
-    let mut groups = repo.classes()?;
+    let mut groups = repo.planning_classes()?;
     if let Some(id) = &q.class_group_id {
         groups.retain(|c| c.id == *id);
         if groups.is_empty() {
@@ -242,12 +243,8 @@ pub fn prepare_generation(
             return Err(Error::Forbidden);
         }
     }
-    let grid = planning::Grid::build(
-        repo.definitions()?,
-        repo.calendar_events(Some(&year.id))?,
-        &year,
-        settings.exclude_breaks,
-    );
+    let (periods, events) = repo.planning_calendar(&year.id)?;
+    let grid = planning::Grid::build(periods, events, &year, settings.exclude_breaks);
     let (start, end) = q.dates().utc()?;
     let lessons = repo.lessons_between(start, end)?;
     let targets: HashSet<_> = groups.iter().map(|c| &c.id).collect();
@@ -271,20 +268,21 @@ pub fn prepare_generation(
     let (replace, lessons) = lessons
         .into_iter()
         .partition(|v| replaceable.contains(&v.id));
+    let resources = repo.teaching_resources(&year.id)?;
     let input = planning::Input {
         grid,
         settings,
         command: q,
         groups,
-        program: repo.program(Some(&year.id))?,
-        assignments: repo.assignments(None, None)?,
-        active_teachers: repo
-            .teachers(None)?
+        program: resources.program,
+        assignments: resources.assignments,
+        active_teachers: resources
+            .teachers
             .into_iter()
             .filter(|v| v.is_active && v.school_id == school.id)
             .map(|v| v.id)
             .collect(),
-        absences: repo.absences()?,
+        absences: resources.absences,
         lessons,
         assessments: repo.assessments_between(start, end)?,
     };
