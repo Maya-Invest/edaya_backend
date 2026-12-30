@@ -6,6 +6,9 @@ use rusqlite::Connection;
 use serde_json::json;
 use std::collections::BTreeSet;
 
+#[path = "partitions/snapshot_costs.rs"]
+mod snapshot_costs;
+
 fn db(key: &Key) -> Connection {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(key.owner().schema()).unwrap();

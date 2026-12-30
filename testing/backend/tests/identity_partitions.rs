@@ -18,15 +18,22 @@ use std::collections::BTreeMap;
 struct Harness {
     cfg: Config,
     db: BTreeMap<Key, Connection>,
+    costs: Option<costs::Costs>,
+    owner_accesses: usize,
+    now: i64,
 }
 type Patches = BTreeMap<Key, Patch>;
 impl Harness {
     fn new() -> Self {
+        Self::configured(&edaya_crypto::Ring, edaya_crypto::token().unwrap())
+    }
+
+    fn configured(crypto: &'static dyn edaya_identity::ports::Crypto, secret: String) -> Self {
         Self {
             cfg: Config {
-                crypto: &edaya_crypto::Ring,
+                crypto,
                 origin: "https://example.test".into(),
-                secret: edaya_crypto::token().unwrap(),
+                secret,
                 version: "v1".into(),
                 keys: [(
                     "v1".into(),
@@ -41,9 +48,13 @@ impl Harness {
                 admin_emails: vec![],
             },
             db: BTreeMap::new(),
+            costs: None,
+            owner_accesses: 0,
+            now: 1000,
         }
     }
     fn store(&mut self, key: &Key) -> Native<'_> {
+        self.owner_accesses += 1;
         Native(self.db.entry(key.clone()).or_insert_with(|| {
             let db = Connection::open_in_memory().unwrap();
             db.execute_batch(key.owner().schema()).unwrap();
@@ -64,18 +75,24 @@ impl Harness {
             ..Default::default()
         };
         let mut cache = Reads::default();
-        for _ in 0..32 {
+        for execution in 0..32 {
+            if let Some(costs) = &mut self.costs {
+                costs.execution(execution);
+            }
             let plan = Plan::new(&self.cfg, &call, &cache, &Value::Null);
             let result = Service {
                 config: &self.cfg,
                 store: &plan,
-                now: 1000,
+                now: self.now,
             }
             .run(&call);
             if let Some((owner, lookup)) = plan.missing() {
                 let value = IdentityStore(self.store(&owner))
                     .get(&lookup.0, &lookup.1)
                     .unwrap();
+                if let Some(costs) = &mut self.costs {
+                    costs.read(&owner, &lookup, &value, self.now);
+                }
                 cache.insert(owner, lookup, value)
             } else {
                 return (result, plan.patches());
@@ -89,6 +106,9 @@ impl Harness {
             .all(|(key, p)| p.current(&self.store(key)).unwrap())
         {
             return false;
+        }
+        if let Some(costs) = &mut self.costs {
+            costs.commit(&batch);
         }
         for (key, patch) in batch {
             patch.apply(&self.store(&key)).unwrap()
@@ -205,3 +225,6 @@ fn provider_ownership_race_and_revocation_are_serialized() {
     assert!(h.plan("session", json!({}), &b).0.is_ok());
     assert!(h.plan("social-link", second, &b).0.is_err());
 }
+
+#[path = "identity_partitions/costs.rs"]
+mod costs;

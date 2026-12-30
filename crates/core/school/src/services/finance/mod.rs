@@ -13,10 +13,13 @@ use crate::{
     },
     services::people::require_student_in_year as access,
 };
+use std::collections::HashMap;
 
 mod billing;
 mod ledger;
 mod payments;
+#[cfg(feature = "query-cost")]
+pub mod profile;
 mod reads;
 mod subscriptions;
 pub mod views;
@@ -44,17 +47,23 @@ pub struct Reconciliation<'a> {
     pub balanced: bool,
 }
 pub fn reconcile(b: &Books) -> Result<Reconciliation<'_>> {
-    let mut accounts = Vec::new();
-    let mut charges = Vec::new();
+    let mut accounts = Vec::with_capacity(b.accounts.len());
+    let mut charges = Vec::with_capacity(b.charges.len());
     let mut balanced = true;
+    let mut balances = b
+        .accounts
+        .iter()
+        .map(|a| (&a.id, 0i128))
+        .collect::<HashMap<_, _>>();
+    for entry in &b.entries {
+        #[cfg(feature = "query-cost")]
+        profile::entry();
+        if let Some(total) = balances.get_mut(&entry.account_id) {
+            *total += entry.signed_amount();
+        }
+    }
     for row in &b.accounts {
-        let entries = b
-            .entries
-            .iter()
-            .filter(|e| e.account_id == row.id)
-            .cloned()
-            .collect::<Vec<_>>();
-        let actual = Entry::balance(&entries)?;
+        let actual = i64::try_from(balances[&row.id]).map_err(|_| Error::Storage)?;
         let difference = row.available_balance - actual;
         balanced &= difference == 0;
         accounts.push(Difference {
@@ -63,12 +72,24 @@ pub fn reconcile(b: &Books) -> Result<Reconciliation<'_>> {
             difference,
         });
     }
-    let active = Allocation::active(&b.allocations);
+    drop(balances);
+
+    // Charge visibility can be narrower than ledger access. Only validate
+    // amounts against charges included in this reconciliation.
+    let mut settlements = b
+        .charges
+        .iter()
+        .map(|c| (&c.id, 0i64))
+        .collect::<HashMap<_, _>>();
+    for allocation in Allocation::active(&b.allocations) {
+        #[cfg(feature = "query-cost")]
+        profile::allocation();
+        if let Some(total) = settlements.get_mut(&allocation.charge_id) {
+            *total = sum([*total, allocation.amount])?;
+        }
+    }
     for row in &b.charges {
-        let actual = sum(active
-            .iter()
-            .filter(|v| v.charge_id == row.id)
-            .map(|v| v.amount))?;
+        let actual = settlements[&row.id];
         let difference = row.allocated_amount - actual;
         balanced &= difference == 0;
         charges.push(Difference {

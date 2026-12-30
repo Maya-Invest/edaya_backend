@@ -90,3 +90,50 @@ fn administrative_pages_isolate_schools_and_usage_windows() -> Result<()> {
     assert!(usage < 500 && activity < 250 && diagnostics < 400 && retry < 250);
     Ok(())
 }
+
+#[test]
+fn invitation_filter_reads_settings_once_per_nonempty_list() -> Result<()> {
+    use edaya_platform::{domain::SchoolId, services::policies::active_schools};
+
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(platform::SCHEMA).unwrap();
+    let fixture: platform::InitialPlatform =
+        serde_json::from_str(include_str!("../../fixtures/platform.json")).unwrap();
+    fixture.initialize(&edaya_sqlite_native::Native(&db))?;
+    let cost = Cost {
+        target: Some("system_settings"),
+        ..Cost::default()
+    };
+    let repo = PlatformStore::new(Meter(&db, &cost));
+
+    for (label, inputs, expected) in [
+        ("empty", vec![], vec![]),
+        ("single", vec!["eden"], vec!["eden"]),
+        (
+            "mixed",
+            ["other", "paused", "missing", "eden"].repeat(25),
+            ["other", "missing", "eden"].repeat(25),
+        ),
+        ("repeated", vec!["eden"; 100], vec!["eden"; 100]),
+    ] {
+        let schools = inputs
+            .iter()
+            .map(|id| SchoolId::new(id))
+            .collect::<Result<_>>()?;
+        let active = active_schools(&repo, schools)?;
+        assert_eq!(
+            active.iter().map(SchoolId::as_str).collect::<Vec<_>>(),
+            expected
+        );
+        let settings = cost.targeted.get();
+        let tenants = cost.reads.get() - settings;
+        let rows = cost.rows.get();
+        let (reads, steps) = cost.take(label);
+        eprintln!("{settings} settings reads, {tenants} tenant reads, {rows} rows");
+        assert_eq!(settings, usize::from(!inputs.is_empty()));
+        assert!(tenants <= inputs.len() && rows <= reads);
+        // Allow up to 20 VM instructions for each indexed point lookup.
+        assert!(steps <= 20 * reads as i32);
+    }
+    Ok(())
+}
