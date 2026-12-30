@@ -65,8 +65,12 @@ pub enum IncidentCommand<'a> {
 
 pub trait Incidents: Logbook {
     fn incident(&self, id: &str) -> Result<Option<Incident>>;
-    fn incident_rows(&self, classes: &[ClassId], include_unassigned: bool)
-    -> Result<Vec<Incident>>;
+    fn incident_rows(
+        &self,
+        classes: &[ClassId],
+        include_unassigned: bool,
+        id: Option<&str>,
+    ) -> Result<Vec<Incident>>;
     fn store_incident(&self, row: &Incident) -> Result<()>;
     fn delete_incident(&self, id: &str) -> Result<()>;
     fn participants_of(&self, ids: &[String]) -> Result<Vec<Involvement>>;

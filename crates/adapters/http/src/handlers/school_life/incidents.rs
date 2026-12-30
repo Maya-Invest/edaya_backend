@@ -10,6 +10,7 @@ use edaya_school::{
     ports::{corrections::Corrections, school_life::Incidents},
     services::{Session, school_life::incidents as app},
 };
+use percent_encoding::percent_decode_str;
 use ring::digest::{SHA256, digest};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -186,8 +187,18 @@ fn entities(
         .and_then(|p| p.split_once('/'))
         .ok_or(Error::Missing)?;
     let (rows, fields): (Vec<Value>, &[&str]) = match name {
+        "incidents" if method == "GET" => {
+            let visible = app::visible(repo, actor)?;
+            if action.is_empty() || action.contains('/') {
+                return Err(Error::Missing);
+            }
+            let id = percent_decode_str(action)
+                .decode_utf8()
+                .map_err(|_| filtering::BAD)?;
+            return render(visible.get(&id)?);
+        }
         "incidents" => (
-            serialization::rows(app::incidents(repo, actor)?)?,
+            serialization::rows(app::visible(repo, actor)?.all()?)?,
             &[
                 "id",
                 "schoolId",

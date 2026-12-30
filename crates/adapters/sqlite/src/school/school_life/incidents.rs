@@ -19,8 +19,24 @@ impl<D: Sql> Incidents for Store<D> {
             .query("SELECT doc FROM incidents WHERE id=?", &[id])?
             .pop())
     }
-    fn incident_rows(&self, classes: &[ClassId], global: bool) -> Result<Vec<Incident>> {
-        self.query("SELECT doc FROM incidents WHERE class IN(SELECT value FROM json_each(?)) OR (class IS NULL AND ?='1') ORDER BY id",&[&encode(&classes)?,if global{"1"}else{"0"}])
+    fn incident_rows(
+        &self,
+        classes: &[ClassId],
+        include_unassigned: bool,
+        id: Option<&str>,
+    ) -> Result<Vec<Incident>> {
+        let classes = encode(&classes)?;
+        let global = if include_unassigned { "1" } else { "0" };
+        match id {
+            Some(id) => self.query(
+                concat!(include_str!("sql/visible_incidents.sql"), " AND id=?3"),
+                &[&classes, global, id],
+            ),
+            None => self.query(
+                concat!(include_str!("sql/visible_incidents.sql"), " ORDER BY id"),
+                &[&classes, global],
+            ),
+        }
     }
     fn store_incident(&self, row: &Incident) -> Result<()> {
         self.0.execute(
