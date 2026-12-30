@@ -25,6 +25,12 @@ A fresh meter wraps the School SQLite driver for each request, including store o
 
 The initial limits capture the existing costs at four sizes per request. Calls and returned rows have no extra allowance. VM limits allow roughly 10% for planner variation. A fixed lookup can cross its row limit without making any extra calls. Tighten the relevant fixture when improving its query.
 
+### Incident entities
+
+The [incident fixture](../testing/backend/tests/query_cost/requests/incident.rs) grows from 1 to 1,000 visible incidents at a fixed number of classes. A one-row page or count for incidents, involvements or applied actions uses six calls and returns nine rows including access checks. Counts and tied sorts still visit matching rows in SQLite. The point lookup has a separate fixed instruction budget.
+
+A nonempty `title.$contains` filter needs Unicode lowercasing. SQLite's `lower()` handles only ASCII, so the adapter also reads distinct non-ASCII titles within the same authorized scope and checks them in Rust. Nested terms share that read. The title fixture has one such title and uses seven calls and ten rows. Each additional distinct visible non-ASCII title adds one returned string for these searches. SQLite still selects the requested documents and applies the offset, limit or count.
+
 ## Interpreting a plan
 
 A whole catalog, unfiltered total, substring search, report aggregate or arbitrary sort may need every eligible row. Some settings contain arrays that require inspecting their members. Ordered queue reads can start at the head and stop at the requested limit. SQLite also reports scans of bound JSON lists, intermediate pages and materialized aggregates. Check the input to each step before changing the query.
