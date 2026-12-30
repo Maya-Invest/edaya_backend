@@ -171,30 +171,43 @@ pub fn related(repo: &impl Finance, a: &Actor, year: YearId) -> Result<Vec<State
         })
         .collect()
 }
-pub struct Person {
-    pub name: String,
-    pub class: Option<ClassId>,
-}
 pub struct Report {
     pub books: Books,
     pub currency: String,
     pub services: HashMap<String, String>,
-    pub people: HashMap<StudentId, Person>,
 }
 #[derive(PartialEq, Eq, Clone, Copy)]
 pub enum Purpose {
     Reconcile,
     Aging,
     Summary,
-    Pages,
 }
 fn report_scope(
     repo: &impl Finance,
     a: &Actor,
     q: &Filter,
-    use_case: Purpose,
+    permission: &str,
 ) -> Result<YearScopes> {
     a.require_staff(&q.school_id)?;
+    let mut rules = scope(repo, a, &[permission], false)?;
+    rules.retain(|(y, _)| q.academic_year_id.as_ref().is_none_or(|id| id == y));
+    Ok(rules)
+}
+
+pub(super) fn page_scope(repo: &impl Finance, a: &Actor, q: &Filter) -> Result<YearScopes> {
+    let rules = report_scope(repo, a, q, READ)?;
+    let unit = currency(repo)?;
+    if let Some(other) = repo.other_currency(&rules, &unit)? {
+        agreement(&unit, &other)?;
+    }
+    q.academic_year_id
+        .as_ref()
+        .ok_or(Error::Invalid("Year required"))?;
+    q.page_limit()?;
+    Ok(rules)
+}
+
+pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> Result<Report> {
     let permission = match use_case {
         Purpose::Reconcile => {
             if !a.school_grant("FINANCIAL_REPORT_READ") {
@@ -203,27 +216,9 @@ fn report_scope(
             "FINANCIAL_REPORT_READ"
         }
         Purpose::Aging => "OVERDUE_BALANCE_READ",
-        _ => READ,
+        Purpose::Summary => READ,
     };
-    let mut rules = scope(repo, a, &[permission], false)?;
-    rules.retain(|(y, _)| q.academic_year_id.as_ref().is_none_or(|id| id == y));
-    Ok(rules)
-}
-
-pub(super) fn page_scope(repo: &impl Finance, a: &Actor, q: &Filter) -> Result<YearScopes> {
-    let rules = report_scope(repo, a, q, Purpose::Pages)?;
-    let unit = currency(repo)?;
-    if let Some(other) = repo.other_currency(&rules, &unit)? {
-        agreement(&unit, &other)?;
-    }
-    q.academic_year_id
-        .as_ref()
-        .ok_or(Error::Invalid("Year required"))?;
-    Ok(rules)
-}
-
-pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> Result<Report> {
-    let rules = report_scope(repo, a, q, use_case)?;
+    let rules = report_scope(repo, a, q, permission)?;
     let mut books = repo.ledger(&rules)?;
     if use_case == Purpose::Reconcile {
         let mut allowed = crate::services::read_models::records::year_scopes(
@@ -238,14 +233,12 @@ pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> 
     let currency = currency(repo)?;
     books.validate(&currency)?;
     let mut services = HashMap::new();
-    let mut people = HashMap::new();
-    if matches!(use_case, Purpose::Summary | Purpose::Pages) {
+    if use_case == Purpose::Summary {
         let year = q
             .academic_year_id
             .as_ref()
             .ok_or(Error::Invalid("Year required"))?;
         if let Some(id) = &q.fee_id
-            && use_case == Purpose::Summary
             && !catalog(repo, a)?
                 .iter()
                 .any(|f| &f.id == id && &f.academic_year_id == year)
@@ -258,34 +251,10 @@ pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> 
         for r in repo.subscriptions(&rules)? {
             services.insert(r.id, r.catalog_service_id);
         }
-        if use_case == Purpose::Pages {
-            let students = books
-                .charges
-                .iter()
-                .map(|c| &c.student_id)
-                .chain(books.accounts.iter().map(|a| &a.student_id))
-                .collect::<HashSet<_>>();
-            for s in students {
-                let student = repo.student(s)?;
-                let class = repo
-                    .history(s)?
-                    .into_iter()
-                    .find(|e| e.active() && &e.academic_year_id == year)
-                    .map(|e| e.class_group_id);
-                people.insert(
-                    s.clone(),
-                    Person {
-                        name: format!("{} {}", student.first_name, student.last_name),
-                        class,
-                    },
-                );
-            }
-        }
     }
     Ok(Report {
         books,
         currency,
-        people,
         services,
     })
 }

@@ -18,6 +18,24 @@ pub(super) fn grow(db: &Database, n: u32) {
     }
 }
 
+fn expected_charge(id: &str, student: &str, enrollment: &str, class: Option<&str>) -> Value {
+    json!({
+        "id":id,"enrollmentId":enrollment,"studentId":student,"classId":class,
+        "studentName":"Ben Test","schoolId":"eden","academicYearId":"y1",
+        "accountId":null,"catalogServiceId":"fee","label":"Supplies","currency":"USD",
+        "status":"pending","expectedAmount":501,"netAmount":501,"remaining":501,"overdue":251,
+        "allocatedAmount":0,"availableCredit":0,"dueDate":"2026-12-01T00:00:00.000Z",
+        "installments":[
+            {"id":"fee:s1-installment-1","label":"A","dueDate":"2026-08-01T00:00:00.000Z","expectedAmount":251},
+            {"id":"fee:s1-installment-2","label":"B","dueDate":"2026-12-01T00:00:00.000Z","expectedAmount":250}
+        ],
+        "createdAt":"2026-09-01T08:30:00.000Z","updatedAt":null,
+        "adjustedAt":null,"adjustedById":null,"adjustmentAmount":0,"adjustmentReason":null,
+        "waivedAt":null,"waivedById":null,"waiverAmount":0,"waiverReason":null,
+        "cancellationReason":null,"cancelledAt":null,"cancelledById":null
+    })
+}
+
 #[test]
 fn billing_page_limit_one() -> Result<()> {
     let db = fee_school(false);
@@ -37,24 +55,8 @@ fn billing_page_limit_one() -> Result<()> {
         } else {
             ("charge10", "audit10", "subscription10", None)
         };
-        assert_eq!(
-            response?,
-            json!({"total":n,"rows":[{
-                "id":id,"enrollmentId":enrollment,"studentId":student,"classId":class,
-                "studentName":"Ben Test","schoolId":"eden","academicYearId":"y1",
-                "accountId":null,"catalogServiceId":"fee","label":"Supplies","currency":"USD",
-                "status":"pending","expectedAmount":501,"netAmount":501,"remaining":501,"overdue":251,
-                "allocatedAmount":0,"availableCredit":0,"dueDate":"2026-12-01T00:00:00.000Z",
-                "installments":[
-                    {"id":"fee:s1-installment-1","label":"A","dueDate":"2026-08-01T00:00:00.000Z","expectedAmount":251},
-                    {"id":"fee:s1-installment-2","label":"B","dueDate":"2026-12-01T00:00:00.000Z","expectedAmount":250}
-                ],
-                "createdAt":"2026-09-01T08:30:00.000Z","updatedAt":null,
-                "adjustedAt":null,"adjustedById":null,"adjustmentAmount":0,"adjustmentReason":null,
-                "waivedAt":null,"waivedById":null,"waiverAmount":0,"waiverReason":null,
-                "cancellationReason":null,"cancelledAt":null,"cancelledById":null
-            }]})
-        );
+        let expected = expected_charge(id, student, enrollment, class);
+        assert_eq!(response?, json!({"total":n,"rows":[expected]}));
         assert_eq!(cost.target_rows.get(), 1);
         cost.check(
             "billing-page-limit-1",
@@ -64,6 +66,30 @@ fn billing_page_limit_one() -> Result<()> {
                 targeted: 1,
                 rows: 13,
                 steps: 510 + 42 * n as i32,
+            },
+        );
+
+        let req = staff(
+            "POST",
+            "queries/get-finance-billing-detail",
+            json!({"schoolId":"eden","academicYearId":"y1","chargeId":"fee:s1"}),
+        )?;
+        let (detail, cost) = measure(&db, req, "JOIN fee_charges");
+        assert_eq!(
+            detail?,
+            expected_charge("fee:s1", "s1", "fee:s1", Some("a"))
+        );
+        assert_eq!(cost.target_rows.get(), 1);
+        // Only the visible currency check grows with the ledger. Allow
+        // about 15% above the measured 475 + 6 steps per charged student.
+        cost.check(
+            "billing-detail",
+            n,
+            Budget {
+                calls: 10,
+                targeted: 1,
+                rows: 13,
+                steps: 545 + 7 * n as i32,
             },
         );
     }

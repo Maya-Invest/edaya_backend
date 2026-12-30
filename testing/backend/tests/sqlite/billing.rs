@@ -293,6 +293,8 @@ fn finance_routes_only_schedule_recovery_for_writes() -> Result<()> {
         "commands/get-auto-billing-options",
         "commands/get-fee-auto-billing",
         "queries/get-finance-billing-detail",
+        "queries/get-finance-billing-page",
+        "queries/get-finance-payments-page",
         "entities/payments/list",
     ] {
         let operation = staff("POST", path, json!({}))?.operation();
@@ -685,3 +687,40 @@ fn ledger_ids_follow_collection_visibility_after_a_transfer() -> Result<()> {
 
 mod pages;
 mod payment_pages;
+
+fn page_context(
+    repo: &impl edaya_school::ports::access::Profiles,
+) -> Result<(edaya_school::services::Session, finance::Filter, Instant)> {
+    let at = "2026-09-01T08:30:00Z".parse().unwrap();
+    let school_id = SchoolId::new("eden")?;
+    let session = edaya_school::services::current_session(
+        repo,
+        &school_id,
+        &Principal {
+            subject: SubjectId::new("owner")?,
+            assurance: Assurance::Verified,
+            teacher_scope: None,
+        },
+        Default::default(),
+        at,
+    )?;
+    let filter = finance::Filter {
+        school_id,
+        academic_year_id: Some(YearId::new("y1")?),
+        student_id: Some(StudentId::new("s1")?),
+        payment_id: None,
+        fee_id: None,
+        charge_id: None,
+        class_group_id: None,
+        due_from: None,
+        due_to: None,
+        search: None,
+        status: None,
+        due: None,
+        sort: None,
+        direction: None,
+        offset: None,
+        limit: None,
+    };
+    Ok((session, filter, at))
+}
