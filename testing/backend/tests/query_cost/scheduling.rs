@@ -8,7 +8,7 @@ use edaya_school::{
         access::AccountLinks,
         enrollment::Selections,
         finance::Finance,
-        timetable::{Calendar, LessonScope, Scheduling},
+        timetable::{Calendar, GenerationInputs, LessonScope},
     },
 };
 use edaya_sqlite::Store;

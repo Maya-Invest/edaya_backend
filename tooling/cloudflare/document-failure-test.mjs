@@ -16,7 +16,9 @@ const origin = 'http://127.0.0.1:9999'
 const classes = cfg.durable_objects.bindings.map((b) => [b.name, fixtureClass(b.class_name)])
 const pdf = '%PDF-1.4\n%synthetic enrollment record\n%%EOF'
 
-// The document ID selects the simulated answer. It is not a document fact.
+const privateText = 'provider-canary https://files.invalid/fixture.pdf?signature=fixture-canary'
+const leaks = /phyrine|fict|<p>|provider-canary|files\.invalid|fixture-canary/i
+// The mode selects the answer independently of the document facts.
 const answers = `
   export async function answer(mode, action, options) {
     if (action !== 'pdf' || !options.html || options.pdfOptions.format !== 'a4')
@@ -28,6 +30,10 @@ const answers = `
     if (mode === 'options')
       return Response.json(
         {errors:[{code:2002,message:'Bad CSS'}],request:{gotoOptions:{timeout:30000}}},{status:400})
+    if (mode === 'malformed')
+      return new Response('{"request":{"timeout":30000},"errors":[{"message":"${privateText}', {status:400})
+    if (mode === 'oversized')
+      return new Response('Rate limit exceeded ${privateText}' + ' '.repeat(16384), {status:429})
     // Send part of an error and never finish it.
     if (mode === 'stalled')
       return new Response(new ReadableStream({start(c) {
@@ -37,12 +43,23 @@ const answers = `
     if (mode === 'private') throw Error('Cannot print ' + options.html.replace(/<[^>]*>/g, ' '))
     // Quote part of the name, as a parser does when it reports its position.
     const at = options.html.indexOf('phyrine')
+    if (mode === 'quoted' && at < 0) return new Response('missing fixture name')
     const quote = options.html.slice(at, at + 12)
     if (mode === 'quoted') throw Error('Unexpected token, "' + quote + '" is not valid')
     if (mode === 'refused')
-      return Response.json({success:false,errors:[{code:7,message:'Bad text ' + quote}]},{status:422})
-    if (mode === 'mixed') throw Error('Rate limit exceeded for ' + quote)
+      return Response.json({success:false,errors:[{code:7,message:'${privateText} ' + quote}]},{status:422})
+    if (mode === 'mixed') throw Error('Rate limit exceeded for ${privateText} ' + quote)
     if (mode === 'invalid') return new Response('not a document')
+    if (mode === 'large-pdf') {
+      let remaining = 25
+      return new Response(new ReadableStream({
+        start(c) { c.enqueue(new TextEncoder().encode('%PDF-1.4')) },
+        pull(c) {
+          c.enqueue(new Uint8Array(1024 * 1024))
+          if (--remaining === 0) c.close()
+        }
+      }))
+    }
     return new Response(${JSON.stringify(pdf)},{headers:{'Content-Type':'application/pdf'}})
   }
 `
@@ -58,15 +75,25 @@ const entry = `
       if (name === 'School' && env.BINDING === 'recovery')
         return new RecoverySchool(state, env, worker.School, answer)
       if (env.BINDING === 'recovery') this.control = env.MODE
+      if (name === 'School') this.sql = state.storage.sql
       const direct = {
         missing: undefined,
         method: {},
-        throws: {quickAction() { throw Error('Rate limit exceeded') }},
+        throws: {quickAction() { throw Error('Rate limit exceeded ${privateText}') }},
+        unknown: {quickAction() { throw Error('${privateText}') }},
       }
       const local = env.BINDING in direct ? direct[env.BINDING] : {quickAction: async (...args) => answer(await (await env.MODE.fetch('https://local.invalid')).text(), ...args)}
       this.receiver = new worker[name](state, env.BINDING === 'rpc' ? env : {...env, BROWSER: local})
     }
     async fetch(request) {
+      if (this.sql && request.url === 'https://local.invalid/failure') {
+        // The immutable facts retain the student name. Inspect the failure projection separately.
+        const { projection } = this.sql.exec(
+          "SELECT doc->'$.projection' AS projection FROM documents WHERE id=? AND state='failed'",
+          await request.text()
+        ).one()
+        return new Response(projection)
+      }
       if (this.control && request.url === 'https://edaya.internal/partition') {
         const {request: command} = await request.clone().json()
         if (name === 'SchoolFinance' && command === 'wakeBilling' &&
@@ -187,8 +214,11 @@ try {
   } = await account('access-token', { resource: origin }, credential)
 
   const [fixture] = load('testing/backend/fixtures/schools.json')
+  // The enrollment source version already includes the authorized student's name.
+  // The school name appears in the HTML but never belongs in the issuance response.
+  fixture.school.name = 'École Zéphyrine Fictive'
   const student = fixture.students.find((row) => row.id === 's1')
-  Object.assign(student, { firstName: 'Zéphyrine', lastName: 'Fictive' })
+  Object.assign(student, { firstName: 'StudentCanary', lastName: 'FamilyCanary' })
   bindings.EDAYA_FIXTURES = JSON.stringify([fixture]).replaceAll('"owner"', JSON.stringify(user.id))
   const ok = async (path, body) => {
     const response = await mf.dispatchFetch(origin + '/core/' + path, {
@@ -236,8 +266,15 @@ try {
     const document = await issue(id, answer)
     assert.equal(document.status, 'failed', id)
     assert.equal(document.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', id)
+    const ns = await mf.getDurableObjectNamespace('SCHOOLS')
+    const owner = ns.get(ns.idFromName('v1/{"school":"eden"}'))
+    const stored = await owner.fetch('https://local.invalid/failure', { method: 'POST', body: id })
+    const projection = await stored.json()
+    assert.equal(projection.failureCode, 'DOCUMENT_RENDER_UNAVAILABLE', id)
+    for (const [source, output] of Object.entries({ logs, projection, document }))
+      assert.ok(!leaks.test(JSON.stringify(output)), id + ' exposed private text in ' + source)
+    assert.ok(!/StudentCanary|FamilyCanary/i.test(logs.join('\n')), id)
     assert.deepEqual(failures(), [prefix + expected], id)
-    assert.doesNotMatch(logs.join('\n'), /phyrine|fict|<p>/i, id)
   }
 
   await mf.setOptions(options('local'))
@@ -315,6 +352,8 @@ try {
     for (const [answer, expected] of [
       ['limited', 'response status=429 codes=[2001] reason="Rate limit exceeded"'],
       ['options', 'response status=400 codes=[2002] reason="unrecognized"'],
+      ['malformed', 'response status=400 reason="unrecognized"'],
+      ['oversized', 'response status=429'],
       ['stalled', 'response status=500'],
       ['thrown', 'render reason="Unable to create new browser"'],
       ['private', 'render reason="unrecognized"'],
@@ -325,6 +364,8 @@ try {
     ]) {
       await fails(kind + answer, answer, expected)
     }
+    if (binding === 'local') await fails(kind + 'large', 'large-pdf', 'size')
+    assert.equal(await download('recovery'), pdf)
     const id = kind + 'ready'
     const document = await issue(id, 'ready')
     assert.equal(document.status, 'ready', JSON.stringify([document, failures()]))
@@ -335,6 +376,7 @@ try {
     ['missing', 'call reason="Browser binding missing"'],
     ['method', 'call reason="Browser method missing"'],
     ['throws', 'call reason="Rate limit exceeded"'],
+    ['unknown', 'call reason="unrecognized"'],
   ]) {
     await mf.setOptions(options(binding))
     await fails(binding, 'ready', expected)

@@ -35,35 +35,86 @@ const BINDING: [(&str, &str); 2] = [
     ),
 ];
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    Template,
+    Binding,
+    Options,
+    Call,
+    Render,
+    Fixture,
+    Result,
+    Body,
+    Size,
+    Signature,
+    Response,
+}
+
+impl fmt::Display for Step {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Template => "template",
+            Self::Binding => "binding",
+            Self::Options => "options",
+            Self::Call => "call",
+            Self::Render => "render",
+            Self::Fixture => "fixture",
+            Self::Result => "result",
+            Self::Body => "body",
+            Self::Size => "size",
+            Self::Signature => "signature",
+            Self::Response => "response",
+        })
+    }
+}
+
 /// The step that failed and a recognized explanation from the browser service.
 /// The service can echo names, amounts or images from the document. `reason`
 /// is static so that its own text can never be kept.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct RenderFailure {
-    step: &'static str,
+    step: Step,
     status: Option<u16>,
     codes: Vec<u32>,
     reason: Option<&'static str>,
 }
 impl RenderFailure {
-    pub fn at(step: &'static str) -> Self {
+    pub fn diagnostic(&self, template: &str) -> String {
+        // Only print keys accepted by the print adapter's template match.
+        let template = if self.step == Step::Template {
+            "unknown"
+        } else {
+            template
+        };
+        format!("document.render_failed template={template} {self}")
+    }
+    pub fn at(step: Step) -> Self {
         Self {
             step,
-            ..Self::default()
+            status: None,
+            codes: Vec::new(),
+            reason: None,
         }
     }
-    pub fn thrown(step: &'static str, message: &str) -> Self {
+    pub fn thrown(step: Step, message: &str) -> Self {
         Self {
             reason: recognize(step, message),
             ..Self::at(step)
         }
     }
     pub fn refused(status: u16, body: &str) -> Self {
-        const STEP: &str = "response";
+        const STEP: Step = Step::Response;
         let Ok(parsed) = serde_json::from_str::<Value>(body) else {
             return Self {
                 status: Some(status),
-                ..Self::thrown(STEP, body)
+                // A partial JSON envelope can echo the request's timeout option.
+                // Only recognize free text when the response is plain text.
+                reason: if body.trim_start().starts_with(['{', '[']) {
+                    Some(UNRECOGNIZED)
+                } else {
+                    recognize(STEP, body)
+                },
+                ..Self::at(STEP)
             };
         };
         let errors = parsed["errors"].as_array().map_or(&[][..], Vec::as_slice);
@@ -103,12 +154,16 @@ impl fmt::Display for RenderFailure {
     }
 }
 
-fn recognize(step: &str, message: &str) -> Option<&'static str> {
+fn recognize(step: Step, message: &str) -> Option<&'static str> {
     let message = message.trim().to_lowercase();
     if message.is_empty() {
         return None;
     }
-    let binding = if step == "call" { &BINDING[..] } else { &[] };
+    let binding = if step == Step::Call {
+        &BINDING[..]
+    } else {
+        &[]
+    };
     let known = binding
         .iter()
         .chain(&KNOWN)
@@ -120,6 +175,33 @@ fn recognize(step: &str, message: &str) -> Option<&'static str> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn rejected_templates_never_supply_the_log_label() {
+        let key = "https://example.invalid/synthetic.pdf?signature=fixture";
+        assert_eq!(
+            RenderFailure::at(Step::Template).diagnostic(key),
+            "document.render_failed template=unknown step=template"
+        );
+    }
+
+    #[test]
+    fn local_failures_log_only_the_template_and_step() {
+        for (step, label) in [
+            (Step::Binding, "binding"),
+            (Step::Options, "options"),
+            (Step::Fixture, "fixture"),
+            (Step::Result, "result"),
+            (Step::Body, "body"),
+            (Step::Size, "size"),
+            (Step::Signature, "signature"),
+        ] {
+            assert_eq!(
+                RenderFailure::at(step).diagnostic("invoice.v1"),
+                format!("document.render_failed template=invoice.v1 step={label}")
+            );
+        }
+    }
 
     #[test]
     fn refusal_keeps_status_codes_and_known_reason() {
@@ -141,6 +223,15 @@ mod tests {
     }
 
     #[test]
+    fn malformed_json_cannot_attribute_request_options_to_the_service() {
+        let body = r#"{"request":{"timeout":30000},"errors":[{"code":7,"message":"unknown""#;
+        assert_eq!(
+            RenderFailure::refused(400, body).to_string(),
+            r#"step=response status=400 reason="unrecognized""#
+        );
+    }
+
+    #[test]
     fn thrown_error_uses_the_most_specific_known_reason() {
         for (message, expected) in [
             (
@@ -158,12 +249,12 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                RenderFailure::thrown("render", message).to_string(),
+                RenderFailure::thrown(Step::Render, message).to_string(),
                 format!("step=render reason={expected:?}")
             );
         }
         assert_eq!(
-            RenderFailure::thrown("render", " ").to_string(),
+            RenderFailure::thrown(Step::Render, " ").to_string(),
             "step=render"
         );
     }
@@ -178,16 +269,16 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                RenderFailure::thrown("call", message).to_string(),
+                RenderFailure::thrown(Step::Call, message).to_string(),
                 format!("step=call reason={expected:?}")
             );
             assert_eq!(
-                RenderFailure::thrown("render", message).to_string(),
+                RenderFailure::thrown(Step::Render, message).to_string(),
                 r#"step=render reason="unrecognized""#
             );
         }
         assert_eq!(
-            RenderFailure::thrown("call", "Rate limit exceeded").to_string(),
+            RenderFailure::thrown(Step::Call, "Rate limit exceeded").to_string(),
             r#"step=call reason="Rate limit exceeded""#
         );
     }
@@ -224,7 +315,7 @@ mod tests {
             r"Could not parse \u00c9l\u00e8ve",
             "李",
         ] {
-            let failure = RenderFailure::thrown("render", private);
+            let failure = RenderFailure::thrown(Step::Render, private);
             assert_eq!(failure.to_string(), r#"step=render reason="unrecognized""#);
             let body = json!({"errors": [{"code": 7, "message": private}]}).to_string();
             assert_eq!(
@@ -234,7 +325,7 @@ mod tests {
             // A known message can carry private content on either side.
             let mixed = format!("{private}: Rate limit exceeded for {private}");
             assert_eq!(
-                RenderFailure::thrown("render", &mixed).to_string(),
+                RenderFailure::thrown(Step::Render, &mixed).to_string(),
                 r#"step=render reason="Rate limit exceeded""#
             );
         }

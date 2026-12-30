@@ -364,3 +364,5 @@ fn student_history_uses_the_requested_year_even_with_a_stale_class_filter() -> R
     edaya_foundation::observe(json!([year, daily["attendance"]["status"]]));
     Ok(())
 }
+
+mod generation;
