@@ -112,7 +112,7 @@ pub fn build(
         level.policy(&p.academic_year_id).map(|p| p.revision),
     )?;
     let aggregation = sources.capture(repo)?;
-    let mut data = sources.evaluations(repo, &c.student_id, class)?;
+    let mut data = sources.for_grade(repo, &c.student_id, class, &level)?;
     let policy = data.policy.as_mut().ok_or_else(|| {
         conflict(
             "GRADING_POLICY_REQUIRED",

@@ -83,21 +83,15 @@ fn transfer_keeps_prior_marks_in_source_order_without_mixing_live_cohorts() -> R
         json!({"enrollmentId":"e1","nextClassGroupId":"parallel",
         "nextEnrollmentId":"e2","effectiveAt":"2027-01-01T00:00:00Z","acknowledgeSubjectChanges":true}),
     )?;
-    let report = json!({"id":"annual-draft","version":1,"sourceMarks":[],"pendingCorrectionIds":[],"sourceAssessments":[],
-        "pendingAssessmentIds":[],"calculationStale":false,"gradeLevelId":"g0","academicYearId":"y1",
-        "reportConfigurationRevision":0,"studentId":"s1","classGroupId":"parallel","periodId":"annual",
-        "attendanceSummary":{"presentCount":0,"absenceCount":0,"excusedAbsenceCount":0,"lateCount":0,"total":0,"attendanceRate":0},
-        "assessmentResultCount":0,"status":"draft","generatedAt":"2027-08-31T00:00:00.000Z","sectionResults":[],
-        "aggregation":{"source":"assessments","sourcePeriodIds":["p2","p1"]}});
-    db.execute(
-        "INSERT INTO report_cards(doc) VALUES(?)",
-        [report.to_string()],
-    )
-    .unwrap();
+    annual_draft(&db, "parallel", json!(["p2", "p1"]));
     let summary = dispatch_request(&db, summary()?)?;
     let teacher = &summary["students"][0]["contributions"];
     assert_eq!(teacher[0]["assessmentId"], "quiz002");
     assert_eq!(teacher[1]["assessmentId"], "quiz");
+    let before = dispatch_request(&db, family("p1")?)?;
+    let after = dispatch_request(&db, family("p2")?)?;
+    assert_eq!(before["classGroupId"], "a");
+    assert_eq!(after["classGroupId"], "parallel");
     let result = dispatch_request(&db, family("annual")?)?;
     assert_eq!(result["classGroupId"], "parallel");
     assert_eq!(result["sections"][0]["classSubjectId"], "literature-next");
@@ -131,5 +125,94 @@ fn mark_order_and_sheet_order_remain_distinct_across_subjects() -> Result<()> {
     assert_eq!(sections[1]["grading"]["value"], 0.20000000000000004);
     assert_eq!(sections[1]["rank"], 8);
     assert_eq!(sections[1]["participantCount"], 8);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn family_pages_keep_focus_and_check_access_again_after_the_cursor() -> Result<()> {
+    let db = roster(8, 4);
+    db.execute_batch("UPDATE assessment_events SET doc=json_set(doc,'$.startsAt','2026-11-02T10:00:00.000Z') WHERE id IN ('quiz001','quiz002')").unwrap();
+    let subject = |body| family_read(&db, "guardian/results/subject", body, "y1");
+    let mut query = json!({"studentId":"s1","periodId":"p1","subjectId":"literature","limit":"1","focusMarkId":"s1-quiz"});
+    for (id, date) in [
+        ("s1-quiz001", Some("2026-11-02T10:00:00.000Z")),
+        ("s1-quiz002", Some("2026-11-02T10:00:00.000Z")),
+        ("s1-quiz", None),
+        ("s1-quiz003", None),
+    ] {
+        let page = subject(query.clone())?;
+        let items = page["marks"].as_array().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["id"], id);
+        if id == "s1-quiz" {
+            assert!(page["focusedMark"].is_null());
+        } else {
+            assert_eq!(page["focusedMark"]["id"], "s1-quiz");
+        }
+        if id == "s1-quiz003" {
+            assert!(page["nextCursor"].is_null());
+        } else {
+            assert_eq!(page["nextCursor"], json!([date, id]).to_string());
+            query["cursor"] = page["nextCursor"].clone();
+        }
+    }
+    let mut other = query.clone();
+    other["studentId"] = json!("peer002");
+    assert_eq!(subject(other), Err(Error::Forbidden));
+    assert_eq!(
+        family_read(&db, "guardian/results/subject", query.clone(), "y2"),
+        Err(Error::Forbidden)
+    );
+    let valid = query.clone();
+    for token in [
+        "bad",
+        r#"[null,""]"#,
+        r#"["2026-11-02T10:00:00Z","s1-quiz001"]"#,
+    ] {
+        query["cursor"] = json!(token);
+        assert_eq!(
+            subject(query.clone()),
+            Err(Error::Invalid("Invalid subject marks cursor"))
+        );
+    }
+    db.execute("DELETE FROM guardian_links WHERE student='s1'", [])
+        .unwrap();
+    assert_eq!(subject(valid), Err(Error::Forbidden));
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn annual_family_results_recheck_source_school_and_policy_on_each_request() -> Result<()> {
+    let db = roster(8, 2);
+    db.execute_batch("
+        INSERT INTO academic_periods(doc) SELECT json_set(doc,'$.id','p2') FROM academic_periods WHERE id='p1';
+        INSERT INTO academic_periods(doc) SELECT json_set(doc,'$.id','annual') FROM academic_periods WHERE id='p1';
+        UPDATE assessment_events SET doc=json_set(doc,'$.periodId','p2') WHERE id='quiz001';
+    ").unwrap();
+    annual_draft(&db, "a", json!(["p1", "p2"]));
+    db.execute("UPDATE assessment_results SET doc=json_set(doc,'$.calculation',json(?)) WHERE id='s1-quiz001'",[grade().to_string()]).unwrap();
+    let result = dispatch_request(&db, family("annual")?)?;
+    assert_eq!(result["average"], 14.0);
+    db.execute(
+        "UPDATE grade_levels SET doc=json_set(doc,'$.gradingPolicies[0].revision',3) WHERE id='g0'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        dispatch_request(&db, family("p1")?)?["calculationReady"],
+        true
+    );
+    let stale = dispatch_request(&db, family("annual")?)?;
+    assert_eq!(stale["calculationReady"], false);
+    assert!(stale["average"].is_null());
+    db.execute(
+        "UPDATE academic_periods SET doc=json_set(doc,'$.schoolId','other') WHERE id='p2'",
+        [],
+    )
+    .unwrap();
+    assert!(matches!(
+        dispatch_request(&db, family("annual")?),
+        Err(Error::Conflict("AGGREGATED_REPORT_CARD_PERIODS_INVALID", _))
+    ));
     Ok(())
 }

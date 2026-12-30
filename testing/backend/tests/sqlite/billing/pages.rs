@@ -56,6 +56,7 @@ fn billing_filters_use_the_current_class_and_match_full_details() -> Result<()> 
         json!({"studentId":"s2","classGroupId":"a","id":"e3"}),
     )?;
     restrict_payment_read_to_class_a(&db);
+    assert_eq!(detail(&mut db, "fee:s1")?, Value::Null);
     let visible = detail(&mut db, "fee:s2")?;
     assert_eq!(visible["classId"], "a");
     assert_eq!(
@@ -258,6 +259,13 @@ fn billing_validates_visible_money_even_on_an_empty_page() -> Result<()> {
                 "{table}"
             );
         }
+        assert!(
+            matches!(
+                detail(&mut db, "fee:s1"),
+                Err(Error::Conflict("CURRENCY_MISMATCH", _))
+            ),
+            "{table}"
+        );
         db.execute_batch(&format!(
             "UPDATE {table} SET doc=json_set(doc,'$.currency','USD'){target}"
         ))
@@ -335,6 +343,71 @@ fn paying_the_first_installment_clears_overdue_but_preserves_future_dues() -> Re
     assert_eq!(
         page(&mut db, json!({"sort":"net","direction":"asc"}))?,
         json!({"total":2,"rows":[cancelled,paid]})
+    );
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn billing_caps_overdue_at_the_reduced_balance_and_keeps_unapplied_credit() -> Result<()> {
+    let mut db = fee_school(false);
+    post(
+        &mut db,
+        "commands/adjust-student-charge",
+        json!({"requestId":"adjust","chargeId":"fee:s1","adjustmentAmount":491,"reason":"reduced"}),
+    )?;
+    let mut payment = receipt_cmd("partial");
+    payment["amount"] = json!(17);
+    payment["allocation"] = json!({"mode":"targeted","targets":[{"chargeId":"fee:s1","amount":2}]});
+    post(&mut db, "commands/record-payment", payment)?;
+
+    let repo = Store::open(FixtureSql(&db), &SchoolId::new("eden")?)?;
+    let (session, filter, at) = page_context(&repo)?;
+    let page = edaya_school::services::finance::billing_page(&repo, &session.actor, &filter, at)?;
+    assert_eq!(page.total, 1);
+    let row = &page.rows[0];
+    assert_eq!(row.account_id.as_deref(), Some("sya:eden:s1:y1:USD"));
+    assert_eq!(row.available_credit, 15);
+    assert_eq!(row.net_amount, 10);
+    assert_eq!(row.remaining, 8);
+    assert_eq!(row.overdue, 8);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn undated_billing_detail_and_page_omit_only_the_installment_date() -> Result<()> {
+    let mut db = fee_school(false);
+    extra(&mut db, "two", "Books", 2, None)?;
+    let expected = json!({
+        "id":"two","enrollmentId":"two","studentId":"s1","classId":"a",
+        "studentName":"Ben Test","schoolId":"eden","academicYearId":"y1",
+        "accountId":null,"catalogServiceId":"two","label":"Books","currency":"USD",
+        "status":"pending","expectedAmount":2,"netAmount":2,"remaining":2,"overdue":0,
+        "allocatedAmount":0,"availableCredit":0,"dueDate":null,
+        "installments":[{"id":"two-installment-1","label":"Due","expectedAmount":2}],
+        "createdAt":"2026-09-01T08:30:00.000Z","updatedAt":null,
+        "adjustedAt":null,"adjustedById":null,"adjustmentAmount":0,"adjustmentReason":null,
+        "waivedAt":null,"waivedById":null,"waiverAmount":0,"waiverReason":null,
+        "cancellationReason":null,"cancelledAt":null,"cancelledById":null
+    });
+    assert_eq!(
+        page(&mut db, json!({"chargeId":"two"}))?,
+        json!({"total":1,"rows":[expected]})
+    );
+    let mut query = json!({"schoolId":"eden","academicYearId":"y1","chargeId":"two","offset":4});
+    let route = "queries/get-finance-billing-detail";
+    assert_eq!(post(&mut db, route, query.clone())?, expected);
+    query["dueFrom"] = json!("2026-01-01");
+    assert_eq!(post(&mut db, route, query.clone())?, Value::Null);
+    query["offset"] = json!(-1);
+    assert_eq!(
+        post(&mut db, route, query.clone()),
+        Err(Error::Invalid("Invalid request body"))
+    );
+    query["offset"] = json!(0);
+    query["limit"] = json!(0);
+    assert_eq!(
+        post(&mut db, route, query),
+        Err(Error::Invalid("Invalid page"))
     );
     Ok(())
 }
