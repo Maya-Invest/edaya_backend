@@ -82,9 +82,7 @@ fn import_validation_blocks_the_entire_over_capacity_cohort() {
 }
 #[edaya_foundation::scenario]
 fn import_row_failure_reverts_registration_before_retry() {
-    let mut db = school();
-    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
-        .unwrap();
+    let mut db = school_before_fee_enrollment(true);
     let id = create(&mut db);
     upload(
         &mut db,
@@ -112,6 +110,11 @@ fn import_row_failure_reverts_registration_before_retry() {
     assert_eq!(count(&db), 1);
     step(&mut db).unwrap();
     assert_eq!(confirm(&mut db, &d).unwrap()["state"], "completed");
+    // Imported placements do not request automatic billing like a Staff command.
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.trigger'='enrollment_changed'"),
+        0
+    );
     let replay = preview(&mut db, &id);
     assert_eq!(
         replay["counts"],
