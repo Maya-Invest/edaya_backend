@@ -10,8 +10,8 @@ mod queries;
 mod sanctions;
 
 pub use queries::{
-    LessonOptions, actions, catalog, detail, incidents, lesson_options, lessons, links, page,
-    review, sanctions,
+    LessonOptions, VisibleIncidents, actions, catalog, detail, lesson_options, lessons, links,
+    page, review, sanctions, visible,
 };
 pub use sanctions::{assign, configure, delete_action, outcomes, resolve, status};
 
