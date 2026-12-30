@@ -29,6 +29,10 @@ The initial limits capture the existing costs at four sizes per request. Calls a
 
 The [incident fixture](../testing/backend/tests/query_cost/requests/incident.rs) grows from 1 to 1,000 visible incidents at a fixed number of classes. A one-row page or count for incidents, involvements or applied actions uses six calls and returns nine rows including access checks. Counts and tied sorts still visit matching rows in SQLite. The point lookup has a separate fixed instruction budget.
 
+At 1,000 rows tied on the requested sort key, the first and last incident pages use 24,135 and 23,136 VM instructions. For both child collections the pages use 22,123 and 25,120. Equalities on one field under `$or` share one bound list. Looking up one match among 1,000 alternative IDs uses 8,134 instructions at every fixture size.
+
+The incident handler validates every sort term and keeps the first direction for each field. It budgets 48 objects, keys and operators for SQL translation. For larger mixed filters it reads ordered batches of 128 authorized records and checks the original predicate in Rust. Only the requested page is retained between batches. This path scans all visible records because even a late row can invalidate an operand. Calls and returned rows grow with visible history, and each offset can repeat sorting work.
+
 A nonempty `title.$contains` filter needs Unicode lowercasing. SQLite's `lower()` handles only ASCII, so the adapter also reads distinct non-ASCII titles within the same authorized scope and checks them in Rust. Nested terms share that read. The title fixture has one such title and uses seven calls and ten rows. Each additional distinct visible non-ASCII title adds one returned string for these searches. SQLite still selects the requested documents and applies the offset, limit or count.
 
 ### Billing pages
