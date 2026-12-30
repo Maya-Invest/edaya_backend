@@ -153,6 +153,19 @@ fn billing(repo: &Store<Driver<'_>>) -> Result<()> {
     let scope = vec![(YearId::new("y")?, all())];
     let at = "2026-09-01T00:00:00Z".parse().unwrap();
     repo.other_currency(&scope, "USD")?;
+    for sort in ["paymentDate", "amount", "student", "status"] {
+        for mut filter in [
+            json!({}),
+            json!({"studentId":"s"}),
+            json!({"paymentId":"id"}),
+            json!({"classGroupId":"a","status":"recorded","search":"é","direction":"asc"}),
+        ] {
+            filter["schoolId"] = json!("eden");
+            filter["academicYearId"] = json!("y");
+            filter["sort"] = json!(sort);
+            repo.payment_page(&scope, &serde_json::from_value(filter).unwrap())?;
+        }
+    }
     for sort in [
         "dueDate",
         "student",

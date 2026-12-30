@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, HashSet};
 mod calculation;
 pub mod grading;
 mod marks;
+#[cfg(feature = "query-cost")]
+pub mod profile;
 mod revisions;
 mod sheets;
 mod validation;
@@ -13,6 +15,7 @@ mod validation;
 use catalog::{GradeScale, GradingPolicy};
 use validation::{nullable, one};
 
+pub(crate) use calculation::MarksBySheet;
 pub use calculation::{average, competition, rankings, round};
 pub use marks::{Batch, Calculation, Entry, Input, Mark, Mention, Single, Submit};
 pub use revisions::{

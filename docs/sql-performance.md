@@ -19,7 +19,7 @@ cargo xtask verify
 
 ## School request budgets
 
-Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify billing details or distinct Unicode labels, fee tables for payment, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
+Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify billing details or distinct Unicode labels, fee tables for payment IDs, count and sort for payment pages, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
 
 A fresh meter wraps the School SQLite driver for each request, including store opening, authorization and dispatch. It counts calls to `Sql::documents`, rows returned to Rust (one JSON aggregate still counts as one row), and SQLite `VmStep` instructions for those statements. It rejects writes. It excludes fixture setup, Platform policy lookup, transaction boundaries, statement preparation, Rust CPU and memory, serialization outside SQLite, Worker routing, replication, network and provider costs. Neither rows visited inside SQLite nor elapsed time are measured.
 
@@ -45,6 +45,22 @@ Students have a Unicode search key. SQLite's `lower()` only folds ASCII, so none
 | Offset two rows from the end | 510 | 814 | 2,334 | 4,234 |
 | Past the end | 439 | 743 | 2,263 | 4,163 |
 | Distinct non-ASCII labels | 653 | 1,149 | 3,629 | 6,729 |
+
+### Payment pages
+
+The [payment page fixture](../testing/backend/tests/query_cost/requests/payment.rs) adds one Enrollment and one receipt per unrelated student. All amounts tie. A one-row request at offset N always selects the original payment with one settlement. The total is N + 1. The baseline at `179f217` loaded every visible posting and read each student's Enrollment history.
+
+| Native measurement | 1 added | 10 added | 50 added | 100 added |
+| --- | ---: | ---: | ---: | ---: |
+| Previous calls | 19 | 37 | 117 | 217 |
+| Previous returned rows | 28 | 73 | 273 | 523 |
+| Previous VM instructions | 696 | 1,731 | 6,331 | 12,081 |
+| Current calls | 11 | 11 | 11 | 11 |
+| Current returned rows | 14 | 14 | 14 | 14 |
+| Current VM instructions | 623 | 1,253 | 4,053 | 7,553 |
+| Of which, selection VM instructions | 164 | 497 | 1,977 | 3,827 |
+
+The `payment-page-selection` line reports N and the VM instructions for the scoped count, sort and page of IDs. Checking currency across the authorized ledger also scales with history. Both VM ceilings allow about 15% headroom. Payment details use one batch, then a second batch reads the selected settlements and their reversals through `allocations_by_payment` and `reversed_settlement`. Each additional settlement for a selected payment adds one row. As with billing labels, searching reads distinct non-ASCII reference strings among authorized candidates.
 
 ## Interpreting a plan
 
