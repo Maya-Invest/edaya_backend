@@ -2,8 +2,13 @@
 use crate::domain::school_life::attendance;
 use crate::{
     domain::{
+        academics::{
+            catalog::PeriodDefinition,
+            teaching::{Assignment, Program, Teacher},
+        },
         assessments::Sheet,
         read_models::home::Event,
+        school_life::CalendarEntry,
         timetable::{
             calendar::{Dates, LessonSession, Summary},
             scheduling::{Absence, Allocation, Resource, Schedule},
@@ -12,18 +17,39 @@ use crate::{
     },
     ports::{
         academics::Curriculum,
-        people::Families,
+        people::{Catalog, Families},
         read_models::Home,
         school_life::{Attendance, SchoolLife},
     },
 };
 
-pub trait Scheduling: Curriculum + SchoolLife {
+pub struct TeachingResources {
+    pub program: Program,
+    pub assignments: Vec<Assignment>,
+    pub teachers: Vec<Teacher>,
+    pub absences: Vec<Absence>,
+}
+
+/// Generation reads the selected year's program, but teacher conflicts can
+/// come from any overlapping academic year.
+pub trait GenerationInputs: Catalog {
+    fn planning_classes(&self) -> Result<Vec<Class>>;
+    fn planning_calendar(
+        &self,
+        year: &YearId,
+    ) -> Result<(Vec<PeriodDefinition>, Vec<CalendarEntry>)>;
+    fn teaching_resources(&self, year: &YearId) -> Result<TeachingResources>;
     fn lessons_between(&self, start: Instant, end: Instant) -> Result<Vec<LessonSession>>;
     fn assessments_between(&self, start: Instant, end: Instant) -> Result<Vec<Sheet>>;
     fn protected_sessions(&self, ids: &[LessonId]) -> Result<Vec<LessonId>>;
-    fn discard_generated(&self, ids: &[LessonId]) -> Result<()>;
-    fn insert_generated(&self, rows: &[&LessonSession]) -> Result<()>;
+}
+
+/// Replace only the validated plan's eligible lessons in the caller's transaction.
+pub trait LessonReplacement {
+    fn replace_generated(&self, ids: &[LessonId], rows: &[&LessonSession]) -> Result<()>;
+}
+
+pub trait Scheduling: Curriculum + SchoolLife {
     fn schedules(&self) -> Result<Vec<Schedule>>;
     fn schedule(&self, id: &str) -> Result<Option<Schedule>>;
     fn save_schedule(&self, v: &Schedule) -> Result<()>;

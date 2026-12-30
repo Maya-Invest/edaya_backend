@@ -14,7 +14,7 @@ use crate::{
         platform, read_models,
         reporting::{reports, results},
         school_life::{self, attendance, incidents, logbook, register},
-        timetable::{self, scheduling, student},
+        timetable::{self, generation, scheduling, student},
     },
     invitation, quick_code,
     response::render,
@@ -104,6 +104,9 @@ fn handle(
         ("POST", "/core/commands/promote-student") => placement::promote(repo, actor, input, now),
         (method, path) if access::accepts(method, path) => {
             access::handle(repo, session, method, path, input, now)
+        }
+        (method, path) if generation::accepts(method, path) => {
+            generation::handle(repo, actor, path, input, now)
         }
         (method, path) if scheduling::accepts(method, path) => {
             scheduling::handle(repo, session, method, path, input, now)

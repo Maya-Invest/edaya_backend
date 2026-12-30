@@ -40,6 +40,19 @@ const observe = `
       if (name === 'SchoolAnalytics' && trace.status === 503) {
         throw Error('Simulated analytics dispatch failure')
       }
+      if (name === 'SchoolNotifications' && new URL(request.url).pathname === '/partition') {
+        const {request:command} = await request.clone().json()
+        if (command.authorizeThread) {
+          const response = await this.receiver.fetch(request)
+          if (response.status !== 200) return response
+          const fault = await this.trace.fetch('https://local.invalid/expire-thread')
+          if (fault.status !== 200) return response
+          // Expire the real approval after issue, before the thread resumes it.
+          const approval = await response.json()
+          approval.ticket.until = 0
+          return Response.json(approval)
+        }
+      }
       if (name === 'School' && new URL(request.url).pathname === '/partition') {
         const {request:command} = await request.clone().json()
         if (command.receive?.source.schoolFinance) {
@@ -364,6 +377,32 @@ try {
   const beforeRead=await inspectThread()
   assert.equal(beforeRead.conversation.unread,true)
   assert.deepEqual(beforeRead.messages.map(m=>m.sequence),[1,2])
+  {
+    let expire=false
+    await mf.setOptions(options({OBSERVE:req=>{
+      if (expire && new URL(req.url).pathname==='/expire-thread') {
+        expire=false
+        return new Response(null,{status:200})
+      }
+      return new Response(null,{status:204})
+    }}))
+    const expired=async (path,body)=>{
+      expire=true
+      const result=await send(path,body,teacherHeaders)
+      assert.equal(expire,false,'the inbox must have issued an approval for '+path)
+      assert.equal(result.status,403,JSON.stringify(result.data))
+    }
+    const read='queries/get-conversation'
+    const current=await ok(read,{conversationId},teacherHeaders)
+    await expired(read,{conversationId})
+    await expired('commands/reply-conversation',{
+      conversationId,expectedVersion:current.conversation.version,requestId:randomUUID(),body:'Late reply'
+    })
+    assert.deepEqual(await ok(read,{conversationId},teacherHeaders),current)
+    assert.deepEqual(await inspectThread(),beforeRead)
+    await mf.setOptions(options())
+    console.log('Expired Teacher approvals refused before read or reply and fresh reads unchanged')
+  }
   await ok('commands/mark-conversation-read',{conversationId,throughSequence:2},guardian)
   await ok('commands/mark-conversation-read',{conversationId,throughSequence:1},guardian)
   assert.equal((await inspectThread()).conversation.unread,false)
