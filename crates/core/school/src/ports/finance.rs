@@ -38,6 +38,8 @@ pub trait Finance: Registry {
     fn save_charge(&self, v: &Charge) -> Result<()>;
     fn charges(&self, scope: &YearScopes) -> Result<Vec<Charge>>;
     fn ledger(&self, scope: &YearScopes) -> Result<Books>;
+    fn visible_account(&self, scope: &YearScopes, id: &str) -> Result<Option<Account>>;
+    fn visible_payment(&self, scope: &YearScopes, id: &str) -> Result<Option<Payment>>;
     fn account(&self, id: &str) -> Result<Option<Account>>;
     fn save_account(&self, v: &Account) -> Result<()>;
     fn payment(&self, id: &str) -> Result<Option<Payment>>;

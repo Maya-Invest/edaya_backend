@@ -160,6 +160,13 @@ fn list(
     }
 }
 
+pub(crate) fn resource_id(action: &str) -> Result<std::borrow::Cow<'_, str>> {
+    if action.is_empty() || action.contains('/') {
+        return Err(Error::Missing);
+    }
+    percent_decode_str(action).decode_utf8().map_err(|_| BAD)
+}
+
 pub(crate) fn resource(
     rows: Vec<Value>,
     method: &str,
@@ -178,12 +185,9 @@ pub(crate) fn resource_with_integer_order(
     fields: &[&str],
     integer_order_fields: &[&str],
 ) -> Result<Value> {
-    if action.is_empty() || action.contains('/') {
-        return Err(Error::Missing);
-    }
     match method {
         "GET" => {
-            let id = percent_decode_str(action).decode_utf8().map_err(|_| BAD)?;
+            let id = resource_id(action)?;
             rows.into_iter()
                 .find(|row| row["id"] == id.as_ref())
                 .ok_or(Error::Missing)
