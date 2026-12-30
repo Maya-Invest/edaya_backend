@@ -11,10 +11,6 @@ mod reports;
 pub use family::{FamilyView, family};
 pub use reports::{ReportView, report};
 
-fn render(value: impl serde::Serialize) -> Result<Value> {
-    serde_json::to_value(value).map_err(|_| Error::Storage)
-}
-
 fn present(mut v: Value) -> Value {
     if let Some(obj) = v.as_object_mut() {
         obj.retain(|_, item| !item.is_null())
