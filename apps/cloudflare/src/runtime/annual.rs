@@ -230,6 +230,16 @@ pub(super) async fn execute(
         && !req.operation().query
         && (!solve || commit.is_some());
     if write {
+        // Keep these lease checks and the retry lookup synchronous. A lease
+        // can expire during scheduling, so the transaction must check again.
+        if let Err(error) = req.preflight_billing_retry(at, || {
+            let db = Driver(state.storage().sql());
+            access::check(&db, &policy.ticket)?;
+            access::check(&db, &reference.ticket)?;
+            Store::open(db, &req.school)
+        }) {
+            return reply(Err(error));
+        }
         wake_before(state, 1000)
             .await
             .inspect_err(|_| partition::failure(operation, "schedule"))?

@@ -30,4 +30,11 @@ CREATE TABLE IF NOT EXISTS report_replacements(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS report_pending ON report_replacements(report) WHERE status='requested';
 
-CREATE INDEX IF NOT EXISTS reports_by_grade ON report_cards(doc->>'$.gradeLevelId',doc->>'$.academicYearId',id);
+-- Keep grade work ordered by id after a transfer. Older revisions can omit scope fields.
+CREATE INDEX IF NOT EXISTS reports_by_current_grade ON report_cards(
+    coalesce(doc->>'$.revisedDraft.gradeLevelId',doc->>'$.gradeLevelId'),
+    coalesce(doc->>'$.revisedDraft.academicYearId',doc->>'$.academicYearId'),id
+);
+CREATE INDEX IF NOT EXISTS reports_by_current_class ON report_cards(
+    coalesce(doc->>'$.revisedDraft.classGroupId',class),id
+);

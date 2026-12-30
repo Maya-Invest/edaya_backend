@@ -104,11 +104,15 @@ pub fn runs(repo: &impl Finance, a: &Actor, id: &str) -> Result<Vec<Run>> {
     get(repo, id)?;
     repo.fee_runs(id)
 }
-pub fn retry(repo: &impl Finance, a: &Actor, q: Retry, at: Instant) -> Result<String> {
-    let mut r = repo.run_by_id(&q.run_id)?.ok_or(Error::Forbidden)?;
+pub fn authorized_retry_run(repo: &impl Finance, a: &Actor, q: &Retry) -> Result<Run> {
+    let r = repo.run_by_id(&q.run_id)?.ok_or(Error::Forbidden)?;
     if !a.auto_billing(Some(&r.academic_year_id)) {
         return Err(Error::Forbidden);
     }
+    Ok(r)
+}
+pub fn retry(repo: &impl Finance, a: &Actor, q: Retry, at: Instant) -> Result<String> {
+    let mut r = authorized_retry_run(repo, a, &q)?;
     required_request(&q.request_id)?;
     let cmd = Command::Retry(&q);
     if repo.prior_finance(a.profile(), cmd)?.is_none() {

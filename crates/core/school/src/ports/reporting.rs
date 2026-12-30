@@ -31,6 +31,8 @@ pub enum Command<'a> {
 pub trait Reports: Results + Rosters {
     fn report(&self, id: &str) -> Result<Option<Report>>;
     fn report_rows(&self, classes: &[ClassId], period: Option<&str>) -> Result<Vec<Report>>;
+    /// Rank the active revision in its own class while the publication remains in its original class.
+    fn ranking_rows(&self, class: &ClassId, period: Option<&str>) -> Result<Vec<Report>>;
     fn store_report(&self, value: &Report) -> Result<()>;
     fn report_attendance(&self, student: &StudentId, periods: &[Period]) -> Result<Attendance>;
     fn prior_report_command(&self, p: &Profile, c: Command<'_>) -> Result<Option<String>>;

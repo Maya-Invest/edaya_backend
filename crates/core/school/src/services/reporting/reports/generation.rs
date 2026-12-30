@@ -49,8 +49,7 @@ pub(super) fn updating() -> Error {
 }
 pub fn rank(repo: &impl Reports, row: &Report) -> Result<Report> {
     let r = row.current();
-    let mut cohort =
-        repo.report_rows(std::slice::from_ref(&r.class_group_id), Some(&r.period_id))?;
+    let mut cohort = repo.ranking_rows(&r.class_group_id, Some(&r.period_id))?;
     cohort.retain(|other| {
         other.id != r.id
             && other.current().grading_policy_revision == r.grading_policy_revision
