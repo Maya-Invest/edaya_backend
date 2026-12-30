@@ -288,6 +288,96 @@ fn finance_rejects_duplicate_targets_and_other_students_allocations() {
 }
 
 #[edaya_foundation::scenario]
+fn finance_routes_only_schedule_recovery_for_writes() -> Result<()> {
+    for path in [
+        "commands/get-auto-billing-options",
+        "commands/get-fee-auto-billing",
+        "queries/get-finance-billing-detail",
+        "entities/payments/list",
+    ] {
+        let operation = staff("POST", path, json!({}))?.operation();
+        assert!(operation.public && operation.query, "{path}");
+        assert_eq!(operation.recovery_ms(true), None, "{path}");
+    }
+    for (path, billing_wake) in [
+        ("commands/retry-auto-billing", Some(2000)),
+        ("commands/update-catalog-service", Some(2000)),
+        ("commands/record-payment", None),
+    ] {
+        let operation = staff("POST", path, json!({}))?.operation();
+        assert!(operation.public && !operation.query, "{path}");
+        assert_eq!(operation.recovery_ms(false), billing_wake, "{path}");
+        assert_eq!(operation.recovery_ms(true), Some(200), "{path}");
+    }
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn billing_reads_leave_notification_work_for_the_authorized_retry() -> Result<()> {
+    use edaya_school::{
+        ports::{finance::Finance, notifications::Notifications},
+        services::finance,
+    };
+    let db = school_before_fee_enrollment(true);
+    let school = SchoolId::new("eden")?;
+    let run = edaya_foundation::atomic(&db, |tx| {
+        let repo = Store::open(FixtureSql(tx), &school)?;
+        let run = repo.next_run()?.unwrap();
+        finance::mark_failed(&repo, &run.id, "2026-09-01T08:30:00Z".parse().unwrap())?;
+        tx.execute_batch(
+            "INSERT INTO reminder_changes VALUES('calendar.event_reminder','removed')",
+        )
+        .unwrap();
+        Ok(run.id)
+    })?;
+    let pending = || Store::open(FixtureSql(&db), &school)?.pending_notices();
+    let notices = pending()?;
+    assert_eq!(notices.len(), 1);
+    let options = "commands/get-auto-billing-options";
+    let runs = "commands/get-fee-auto-billing";
+    let retry = "commands/retry-auto-billing";
+    let fee = json!({"catalogServiceId":"fee"});
+    let command = json!({"runId":run,"requestId":"retry"});
+    let call = |path, body| dispatch_request(&db, staff("POST", path, body)?);
+
+    assert_eq!(call(options, json!({}))?["canConfigureAutomatic"], true);
+    assert_eq!(pending()?, notices);
+    let failed = call(runs, fee.clone())?;
+    assert_eq!(failed["runs"][0]["status"], "failed");
+    assert_eq!(failed["runs"][0]["failureCode"], "AUTO_BILLING_FAILED");
+    assert_eq!(pending()?, notices);
+    assert_eq!(
+        call(runs, json!({})),
+        Err(Error::Invalid("Missing finance identifier"))
+    );
+
+    for (path, body) in [
+        (options, json!({})),
+        (runs, fee.clone()),
+        (retry, command.clone()),
+    ] {
+        let mut denied = staff("POST", path, body)?;
+        denied.actor = Some(ActorId::new("missing")?);
+        assert_eq!(dispatch_request(&db, denied), Err(Error::Forbidden));
+    }
+    assert_eq!(call(runs, fee.clone())?, failed);
+    assert_eq!(pending()?, notices);
+
+    assert_eq!(call(retry, command.clone())?, json!({"id":run}));
+    assert!(pending()?.is_empty());
+    let retried = call(runs, fee.clone())?;
+    assert_eq!(retried["runs"][0]["id"], run);
+    assert_eq!(retried["runs"][0]["status"], "pending");
+    assert!(retried["runs"][0].get("failureCode").is_none());
+
+    restrict_payment_read_to_class_a(&db);
+    for (path, body) in [(options, json!({})), (runs, fee), (retry, command)] {
+        assert_eq!(call(path, body), Err(Error::Forbidden));
+    }
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
 fn finance_automatic_billing_recovers_and_skips_duplicate_candidates() {
     use edaya_school::{ports::finance::Finance, services::finance};
     let mut db = fee_school(true);
