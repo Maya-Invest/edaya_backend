@@ -5,7 +5,7 @@ use crate::school::read_models::records::year_grants;
 use crate::school::receipts::Receipt;
 use edaya_school::domain::finance::{Change, *};
 use edaya_school::ports::{
-    finance::{Books, Command, Finance},
+    finance::{BillingRow, Books, Command, Finance, Page},
     read_models::YearScopes,
 };
 use serde_json::json;
@@ -164,6 +164,26 @@ impl<D: Sql> Finance for Store<D> {
             &format!("SELECT r.doc FROM fee_charges r {VISIBLE} ORDER BY r.id"),
             &[&encode(&year_grants(scope))?],
         )
+    }
+    fn other_currency(&self, scope: &YearScopes, expected: &str) -> Result<Option<String>> {
+        // As in ledger(), the account controls visibility of every posting.
+        let sql = format!("SELECT r.doc->'$.currency' AS doc FROM fee_charges r {VISIBLE} AND r.doc->>'$.currency' IS NOT ?2
+            UNION ALL SELECT r.doc->'$.currency' FROM fee_accounts r {VISIBLE} AND r.doc->>'$.currency' IS NOT ?2
+            UNION ALL SELECT b.doc->'$.currency' FROM fee_payments b JOIN fee_accounts r ON r.id=b.account {VISIBLE} AND b.doc->>'$.currency' IS NOT ?2
+            UNION ALL SELECT b.doc->'$.currency' FROM fee_entries b JOIN fee_accounts r ON r.id=b.account {VISIBLE} AND b.doc->>'$.currency' IS NOT ?2
+            UNION ALL SELECT b.doc->'$.currency' FROM fee_allocations b JOIN fee_accounts r ON r.id=b.account {VISIBLE} AND b.doc->>'$.currency' IS NOT ?2
+            LIMIT 1");
+        Ok(self
+            .query(&sql, &[&encode(&year_grants(scope))?, expected])?
+            .pop())
+    }
+    fn billing_page(
+        &self,
+        scope: &YearScopes,
+        q: &Filter,
+        at: Instant,
+    ) -> Result<Page<BillingRow>> {
+        super::pages::billing(self, scope, q, at)
     }
     fn ledger(&self, scope: &YearScopes) -> Result<Books> {
         let rules = encode(&year_grants(scope))?;

@@ -149,6 +149,12 @@ fn generated(sql: &str, source: &str, detail: &str) -> bool {
         "page" | "candidate" if sql.contains("WITH allowed_placements AS") => true,
         "m" | "matched" | "page" => sql.contains("WITH links AS"),
         "r" => sql.contains("WITH links AS") || record_scan(sql),
+        // Count and sort only the scoped IDs and their sort keys.
+        "finance_matches" => {
+            sql.starts_with("WITH finance_matches AS MATERIALIZED")
+                && sql.contains("ORDER BY sort_key")
+                && sql.contains(" LIMIT ")
+        }
         // Complete exports of non-annual catalogs.
         _ => {
             sql.contains(&format!("FROM {source} WHERE true ORDER BY id"))
