@@ -68,7 +68,10 @@ fn billing_school(fees: &[&str]) -> Result<Database> {
     use edaya_sqlite::partition::{Owner, SCHOOL_PROJECTIONS, WATCH};
     let db = db(Owner::School.schema());
     db.execute_batch(SCHOOL_PROJECTIONS).unwrap();
-    db.execute_batch(WATCH).unwrap();
+    // WATCH emits one trigger per line. The full batch exceeds Miniflare's SQL size limit.
+    for trigger in WATCH.lines() {
+        db.execute_batch(trigger).unwrap();
+    }
     let fixtures: Vec<edaya_sqlite::InitialSchool> =
         serde_json::from_str(include_str!("../../backend/fixtures/schools.json")).unwrap();
     fixtures[0].initialize(&FixtureSql(&db))?;
