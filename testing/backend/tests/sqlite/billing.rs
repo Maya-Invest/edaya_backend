@@ -497,3 +497,100 @@ fn owner_job_records_only_the_rolled_back_billing_run_then_drains_the_retry() ->
     );
     Ok(())
 }
+
+#[edaya_foundation::scenario]
+fn ledger_ids_follow_collection_visibility_after_a_transfer() -> Result<()> {
+    let mut db = fee_school(false);
+    for (id, student, year) in [
+        ("moved", "s1", "y1"),
+        ("current", "s2", "y1"),
+        ("next", "s2", "y2"),
+        ("outside", "s3", "y1"),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["studentId"] = json!(student);
+        receipt["academicYearId"] = json!(year);
+        post(&mut db, "commands/record-payment", receipt)?;
+    }
+    copy_class(&db, "parallel", "Other section");
+    post(
+        &mut db,
+        "commands/transfer-student",
+        json!({
+            "enrollmentId":"e1","nextClassGroupId":"parallel","nextEnrollmentId":"e2",
+            "effectiveAt":"2026-10-05T00:00:00Z"
+        }),
+    )?;
+    post(
+        &mut db,
+        "commands/enroll-student",
+        json!({"studentId":"s2","classGroupId":"a","id":"e3"}),
+    )?;
+
+    let missing = (404, json!({"message":"Not found"}));
+    let forbidden = (
+        403,
+        json!({"code":"forbidden","message":"Operation is not permitted"}),
+    );
+    let resources = [
+        ("payments", "current"),
+        ("student-year-accounts", "sya:eden:s2:y1:USD"),
+    ];
+    let mut school_rows = vec![];
+    for (name, current) in resources {
+        let rows = post(&mut db, &format!("entities/{name}/list"), json!({}))?;
+        let rows = rows.as_array().unwrap();
+        assert_eq!(rows.len(), 4);
+        for row in rows {
+            let path = format!("entities/{name}/{}", row["id"].as_str().unwrap());
+            assert_eq!(request(&mut db, "GET", &path, json!({}))?, *row);
+        }
+        let path = format!("entities/{name}/{current}");
+        let mut other = staff("GET", &path, json!({}))?;
+        let repo = Store::open(FixtureSql(&db), &other.school)?;
+        other.school = SchoolId::new("another")?;
+        let result = dispatch(&repo, other, "2026-09-01T08:30:00Z".parse().unwrap());
+        assert_eq!(edaya_http::response(result), forbidden);
+        school_rows.push(rows.clone());
+    }
+
+    restrict_payment_read_to_class_a(&db);
+    for ((name, current), all) in resources.into_iter().zip(school_rows) {
+        let rows = post(&mut db, &format!("entities/{name}/list"), json!({}))?;
+        assert_eq!(rows.as_array().unwrap().len(), 1);
+        assert_eq!(rows[0]["id"], current);
+        for row in all {
+            let id = row["id"].as_str().unwrap();
+            let path = format!("entities/{name}/{}", id.replace(':', "%3A"));
+            let response = edaya_http::response(request(&mut db, "GET", &path, json!({})));
+            if id == current {
+                assert_eq!(row, rows[0]);
+                assert_eq!(response, (200, row));
+            } else {
+                assert_eq!(response, missing, "{path}");
+            }
+        }
+        let path = format!("entities/{name}/absent");
+        assert_eq!(
+            edaya_http::response(request(&mut db, "GET", &path, json!({}))),
+            missing
+        );
+    }
+
+    db.execute_batch(
+        "UPDATE profiles SET doc=json_set(doc,'$.grants',json('[]')) WHERE kind='staff'",
+    )
+    .unwrap();
+    for (name, current) in resources {
+        for id in [current, "absent", "%FF"] {
+            let path = format!("entities/{name}/{id}");
+            assert_eq!(
+                edaya_http::response(request(&mut db, "GET", &path, json!({}))),
+                forbidden
+            );
+        }
+    }
+    Ok(())
+}
+
+mod pages;

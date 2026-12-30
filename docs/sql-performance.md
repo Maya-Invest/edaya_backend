@@ -19,11 +19,26 @@ cargo xtask verify
 
 ## School request budgets
 
-Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify enrollment history for billing, fee tables for payment, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
+Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify billing details or distinct Unicode labels, fee tables for payment, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
 
 A fresh meter wraps the School SQLite driver for each request, including store opening, authorization and dispatch. It counts calls to `Sql::documents`, rows returned to Rust (one JSON aggregate still counts as one row), and SQLite `VmStep` instructions for those statements. It rejects writes. It excludes fixture setup, Platform policy lookup, transaction boundaries, statement preparation, Rust CPU and memory, serialization outside SQLite, Worker routing, replication, network and provider costs. Neither rows visited inside SQLite nor elapsed time are measured.
 
 The initial limits capture the existing costs at four sizes per request. Calls and returned rows have no extra allowance. VM limits allow roughly 10% for planner variation. A fixed lookup can cross its row limit without making any extra calls. Tighten the relevant fixture when improving its query.
+
+### Billing pages
+
+The [billing fixture](../testing/backend/tests/query_cost/requests/billing.rs) keeps the limit at one row as the school grows from 2 to 100 charged students. The first and deep pages use 10 document calls and return 13 SQL rows, including one charge detail. A past-end offset returns the same total and no charge detail. Previously the first page used 17 to 213 calls and returned 18 to 312 rows.
+
+The [selector](../crates/adapters/sqlite/src/school/finance/pages.rs) reads the authorized year through `student_charges`. A student filter can seek `fee_charges_by_student`. SQLite materializes matching IDs and sort keys for the count and ordered limit, then looks up the selected charges by ID. This keeps the response batch bounded while VM work still grows with the candidates for sorting and the visible ledger for currency validation. The fixture allows about 15% VM headroom.
+
+Students have a Unicode search key. SQLite's `lower()` only folds ASCII, so nonempty searches use one additional read for the distinct non-ASCII labels among authorized candidates. Rust checks those strings before ordering and limiting. The separate search fixture deliberately uses a different non-ASCII label on each charge. At 100 students it returns 100 candidate strings in addition to the 13 rows for the regular request.
+
+| Native VM instructions | 2 students | 10 students | 50 students | 100 students |
+| --- | ---: | ---: | ---: | ---: |
+| First page | 510 | 791 | 2,231 | 4,031 |
+| Offset two rows from the end | 510 | 814 | 2,334 | 4,234 |
+| Past the end | 439 | 743 | 2,263 | 4,163 |
+| Distinct non-ASCII labels | 653 | 1,149 | 3,629 | 6,729 |
 
 ## Interpreting a plan
 

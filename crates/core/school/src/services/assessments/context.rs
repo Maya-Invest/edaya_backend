@@ -16,6 +16,7 @@ pub(super) const VISIBLE: &[&str] = &[
 pub(super) struct Context {
     pub(super) class: Class,
     pub(super) offer: ClassSubject,
+    pub(super) subject_name: Option<String>,
     pub(super) policy: Option<GradingPolicy>,
 }
 impl Context {
@@ -25,8 +26,8 @@ impl Context {
         id: &OfferingId,
         period: &str,
     ) -> Result<Self> {
-        let offer = repo
-            .program(actor.year())?
+        let program = repo.program(actor.year())?;
+        let offer = program
             .offerings
             .into_iter()
             .find(|s| s.id == *id)
@@ -42,6 +43,11 @@ impl Context {
         {
             return Err(Error::Forbidden);
         }
+        let subject_name = program
+            .subjects
+            .into_iter()
+            .find(|s| s.id == offer.subject_id && s.academic_year_id == class.academic_year_id)
+            .map(|s| s.name);
         let policy = repo
             .grades()?
             .into_iter()
@@ -50,6 +56,7 @@ impl Context {
         Ok(Self {
             class,
             offer,
+            subject_name,
             policy,
         })
     }

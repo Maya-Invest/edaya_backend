@@ -1,36 +1,37 @@
 use super::*;
 
+fn grow(db: &Database, n: u32) {
+    for i in count_rows(db, "fee_charges") + 1..=n {
+        db.execute("INSERT INTO students(sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,doc)
+                SELECT sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,json_set(doc,'$.id','audit'||?1)
+                FROM students WHERE id='s1'",[i]).unwrap();
+        db.execute(
+            "INSERT INTO fee_enrollments(doc)
+                SELECT json_set(doc,'$.id','subscription'||?1,'$.studentId','audit'||?1)
+                FROM fee_enrollments WHERE student='s1' LIMIT 1",
+            [i],
+        )
+        .unwrap();
+        db.execute("INSERT INTO fee_charges(doc)
+                SELECT json_set(doc,'$.id','charge'||?1,'$.studentId','audit'||?1,'$.enrollmentId','subscription'||?1)
+                FROM fee_charges WHERE student='s1' LIMIT 1",[i]).unwrap();
+    }
+}
+
 #[test]
 fn billing_page_limit_one() -> Result<()> {
     let db = fee_school(false);
-    for (n, calls, rows, steps) in [
-        (2, 17, 18, 500),
-        (10, 33, 42, 1120),
-        (50, 113, 162, 4200),
-        (100, 213, 312, 8050),
-    ] {
-        for i in count_rows(&db, "fee_charges") + 1..=n {
-            db.execute("INSERT INTO students(sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,doc)
-                SELECT sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,json_set(doc,'$.id','audit'||?1)
-                FROM students WHERE id='s1'",[i]).unwrap();
-            db.execute(
-                "INSERT INTO fee_enrollments(doc)
-                SELECT json_set(doc,'$.id','subscription'||?1,'$.studentId','audit'||?1)
-                FROM fee_enrollments WHERE student='s1' LIMIT 1",
-                [i],
-            )
-            .unwrap();
-            db.execute("INSERT INTO fee_charges(doc)
-                SELECT json_set(doc,'$.id','charge'||?1,'$.studentId','audit'||?1,'$.enrollmentId','subscription'||?1)
-                FROM fee_charges WHERE student='s1' LIMIT 1",[i]).unwrap();
-        }
+    // About 15% VM headroom for the visible currency check and count/sort.
+    // Both inspect year candidates, regardless of how few details we return.
+    for n in [2, 10, 50, 100] {
+        grow(&db, n);
         let req = staff(
             "POST",
             "queries/get-finance-billing-page",
             json!({"schoolId":"eden","academicYearId":"y1","limit":1}),
         )?;
-        let (response, cost) = measure(&db, req, "FROM enrollments WHERE student=");
-        // Tied student names sort by charge ID. The first synthetic charge is charge10.
+        let (response, cost) = measure(&db, req, "JOIN fee_charges");
+        // Tied due dates sort by charge ID. The first synthetic charge is charge10.
         let (id, student, enrollment, class) = if n == 2 {
             ("fee:s1", "s1", "fee:s1", Some("a"))
         } else {
@@ -54,16 +55,82 @@ fn billing_page_limit_one() -> Result<()> {
                 "cancellationReason":null,"cancelledAt":null,"cancelledById":null
             }]})
         );
+        assert_eq!(cost.target_rows.get(), 1);
         cost.check(
             "billing-page-limit-1",
             n,
             Budget {
-                calls,
-                targeted: n as usize,
-                rows,
-                steps,
+                calls: 10,
+                targeted: 1,
+                rows: 13,
+                steps: 510 + 42 * n as i32,
             },
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn billing_deep_offset_and_distinct_unicode_candidates() -> Result<()> {
+    let mut db = fee_school(false);
+    for n in [2, 10, 50, 100] {
+        grow(&db, n);
+        db.execute_batch(
+            "UPDATE fee_charges SET doc=json_set(doc,'$.label',printf('ÉCOLE %03d',rowid))",
+        )
+        .unwrap();
+        let first = post(
+            &mut db,
+            "queries/get-finance-billing-detail",
+            json!({
+                "schoolId":"eden","academicYearId":"y1","chargeId":"fee:s1"
+            }),
+        )?;
+        let req = staff(
+            "POST",
+            "queries/get-finance-billing-page",
+            json!({
+                "schoolId":"eden","academicYearId":"y1","limit":1,"search":"école 001"
+            }),
+        )?;
+        let (response, cost) = measure(&db, req, "SELECT DISTINCT");
+        assert_eq!(response?, json!({"total":1,"rows":[first]}));
+        // Separate the growth of distinct non-ASCII candidate strings from
+        // the fixed-size detail batch. No other request returns these keys.
+        assert_eq!(cost.target_rows.get(), n as usize);
+        cost.check(
+            "billing-unicode-labels",
+            n,
+            Budget {
+                calls: 11,
+                targeted: 1,
+                rows: 13 + n as usize,
+                steps: 620 + 72 * n as i32,
+            },
+        );
+        for offset in [n - 2, n + 1] {
+            let req = staff(
+                "POST",
+                "queries/get-finance-billing-page",
+                json!({
+                    "schoolId":"eden","academicYearId":"y1","limit":1,"offset":offset
+                }),
+            )?;
+            let (response, cost) = measure(&db, req, "JOIN fee_charges");
+            let rows = if offset < n { vec![&first] } else { vec![] };
+            assert_eq!(response?, json!({"total":n,"rows":rows}));
+            assert_eq!(cost.target_rows.get(), rows.len());
+            cost.check(
+                "billing-deep",
+                n,
+                Budget {
+                    calls: 10,
+                    targeted: 1,
+                    rows: 13,
+                    steps: 510 + 44 * n as i32,
+                },
+            );
+        }
     }
     Ok(())
 }

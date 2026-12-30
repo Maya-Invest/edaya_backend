@@ -72,12 +72,44 @@ pub fn subscriptions(repo: &impl Finance, a: &Actor) -> Result<Vec<Subscription>
 pub fn charges(repo: &impl Finance, a: &Actor) -> Result<Vec<Charge>> {
     repo.charges(&scope(repo, a, &[READ], true)?)
 }
+
+fn ledger_scope(repo: &impl Finance, a: &Actor) -> Result<YearScopes> {
+    scope(repo, a, &[READ], false)
+}
+
 pub fn accounts(repo: &impl Finance, a: &Actor) -> Result<Vec<Account>> {
-    Ok(repo.ledger(&scope(repo, a, &[READ], false)?)?.accounts)
+    Ok(repo.ledger(&ledger_scope(repo, a)?)?.accounts)
 }
 pub fn payments(repo: &impl Finance, a: &Actor) -> Result<Vec<Payment>> {
-    Ok(repo.ledger(&scope(repo, a, &[READ], false)?)?.payments)
+    Ok(repo.ledger(&ledger_scope(repo, a)?)?.payments)
 }
+
+pub struct LedgerLookup<'a, R> {
+    repo: &'a R,
+    scope: YearScopes,
+}
+
+pub fn ledger_lookup<'a, R: Finance>(repo: &'a R, a: &Actor) -> Result<LedgerLookup<'a, R>> {
+    Ok(LedgerLookup {
+        repo,
+        scope: ledger_scope(repo, a)?,
+    })
+}
+
+impl<R: Finance> LedgerLookup<'_, R> {
+    pub fn account(&self, id: &str) -> Result<Account> {
+        self.repo
+            .visible_account(&self.scope, id)?
+            .ok_or(Error::Missing)
+    }
+
+    pub fn payment(&self, id: &str) -> Result<Payment> {
+        self.repo
+            .visible_payment(&self.scope, id)?
+            .ok_or(Error::Missing)
+    }
+}
+
 pub struct Statement {
     pub student: StudentId,
     pub year: YearId,
@@ -156,7 +188,12 @@ pub enum Purpose {
     Summary,
     Pages,
 }
-pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> Result<Report> {
+fn report_scope(
+    repo: &impl Finance,
+    a: &Actor,
+    q: &Filter,
+    use_case: Purpose,
+) -> Result<YearScopes> {
     a.require_staff(&q.school_id)?;
     let permission = match use_case {
         Purpose::Reconcile => {
@@ -170,6 +207,23 @@ pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> 
     };
     let mut rules = scope(repo, a, &[permission], false)?;
     rules.retain(|(y, _)| q.academic_year_id.as_ref().is_none_or(|id| id == y));
+    Ok(rules)
+}
+
+pub(super) fn page_scope(repo: &impl Finance, a: &Actor, q: &Filter) -> Result<YearScopes> {
+    let rules = report_scope(repo, a, q, Purpose::Pages)?;
+    let unit = currency(repo)?;
+    if let Some(other) = repo.other_currency(&rules, &unit)? {
+        agreement(&unit, &other)?;
+    }
+    q.academic_year_id
+        .as_ref()
+        .ok_or(Error::Invalid("Year required"))?;
+    Ok(rules)
+}
+
+pub fn report(repo: &impl Finance, a: &Actor, q: &Filter, use_case: Purpose) -> Result<Report> {
+    let rules = report_scope(repo, a, q, use_case)?;
     let mut books = repo.ledger(&rules)?;
     if use_case == Purpose::Reconcile {
         let mut allowed = crate::services::read_models::records::year_scopes(

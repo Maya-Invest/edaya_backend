@@ -46,6 +46,10 @@ pub fn marks(repo: &impl Assessments, actor: &Actor) -> Result<Vec<Mark>> {
     }
     Ok(results)
 }
+// Limit transient mark documents to 100 rosters. The editor still returns every
+// readable mark, while the list keeps only the counts between batches.
+const SHEETS_PER_BATCH: usize = 100;
+
 pub struct Evaluations {
     pub class: ClassId,
     pub name: Option<String>,
@@ -78,23 +82,23 @@ pub fn evaluations(
     if c.class.academic_year_id != *year {
         return Err(Error::Forbidden);
     }
-    let name = repo
-        .program(Some(year))?
-        .subjects
+    let mut sheets = repo
+        .evaluations(std::slice::from_ref(&c.class.id))?
         .into_iter()
-        .find(|s| s.id == c.offer.subject_id)
-        .map(|s| s.name);
-    let mut sheets = vec![];
-    for row in repo.evaluations(std::slice::from_ref(&c.class.id))? {
-        if row.class_subject_id != *id || row.period_id != period {
-            continue;
+        .filter(|s| s.class_subject_id == *id && s.period_id == period)
+        .map(|s| (s, 0))
+        .collect::<Vec<_>>();
+    for batch in sheets.chunks_mut(SHEETS_PER_BATCH) {
+        let ids = batch.iter().map(|(s, _)| s.id.clone()).collect::<Vec<_>>();
+        let mut counts = BTreeMap::new();
+        for mark in repo.assessment_results(&ids)? {
+            if mark.complete() {
+                *counts.entry(mark.assessment_id).or_default() += 1;
+            }
         }
-        let graded = repo
-            .assessment_results(std::slice::from_ref(&row.id))?
-            .iter()
-            .filter(|r| r.complete())
-            .count();
-        sheets.push((row, graded));
+        for (sheet, count) in batch {
+            *count = counts.remove(&sheet.id).unwrap_or_default();
+        }
     }
     let total = if sheets.is_empty() {
         0
@@ -103,7 +107,7 @@ pub fn evaluations(
     };
     Ok(Evaluations {
         class: c.class.id,
-        name,
+        name: c.subject_name,
         total,
         sheets,
     })
@@ -145,7 +149,7 @@ pub fn editor(
         .subjects
         .retain(|s| program.offerings.iter().any(|o| o.subject_id == s.id));
     let mut sheets = vec![];
-    let mut marks = vec![];
+    let mut readable = vec![];
     for row in repo.evaluations(std::slice::from_ref(id))? {
         if row.period_id != period {
             continue;
@@ -158,11 +162,31 @@ pub fn editor(
             continue;
         };
         if actor.assessment_access(READ, &class, o, Some(&row)) {
-            let results = repo.assessment_results(std::slice::from_ref(&row.id))?;
-            let count = roster_with_marks(repo, &row, &results)?.len();
-            marks.push((row.id.clone(), count, results))
+            readable.push(sheets.len());
         }
         sheets.push(row)
+    }
+    let mut marks = Vec::with_capacity(readable.len());
+    for batch in readable.chunks(SHEETS_PER_BATCH) {
+        let ids = batch
+            .iter()
+            .map(|&i| sheets[i].id.clone())
+            .collect::<Vec<_>>();
+        let mut grouped = ids
+            .iter()
+            .map(|id| (id.as_str(), Vec::new()))
+            .collect::<BTreeMap<_, _>>();
+        for mark in repo.assessment_results(&ids)? {
+            if let Some(results) = grouped.get_mut(mark.assessment_id.as_str()) {
+                results.push(mark);
+            }
+        }
+        for &i in batch {
+            let row = &sheets[i];
+            let results = grouped.remove(row.id.as_str()).unwrap_or_default();
+            let count = roster_with_marks(repo, row, &results)?.len();
+            marks.push((row.id.clone(), count, results));
+        }
     }
     Ok(Editor {
         sheets,
