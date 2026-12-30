@@ -105,6 +105,12 @@ const observe = `
         this.sql.exec("INSERT INTO reminder_changes VALUES('assessment.due_soon','removed')")
         return Response.json(true)
       }
+      if (request.url === 'https://local.invalid/billing-state') {
+        const tables=['fee_runs','reminder_changes','message_deliveries','notification_outbox',
+          'command_receipts','object_outbox']
+        return Response.json(Object.fromEntries(tables.map(table=>
+          [table,this.sql.exec('SELECT * FROM '+table+' ORDER BY rowid').toArray()])))
+      }
       if (request.url === 'https://local.invalid/billing-trace') {
         return Response.json({
           ...this.sql.exec("SELECT recordings,(SELECT count(*) FROM reminder_changes WHERE resource='removed') AS notices FROM billing_trace").one(),
@@ -639,9 +645,16 @@ try {
     assert.deepEqual(await trace(),withNotice)
     assert.deepEqual(await readRuns(),failed)
     assert.deepEqual(await trace(),withNotice)
-    hold=true
     const retryPath='commands/retry-auto-billing'
     const command={runId:id,requestId:'retry'}
+    const beforeDenial=await probe('billing-state')
+    for (const headers of [guardian,{'X-Actor-Id':'missing'}]) {
+      assert.equal((await send(retryPath,command,headers)).status,403)
+      assert.deepEqual(await probe('billing-state'),beforeDenial)
+      assert.deepEqual(await trace(),withNotice,'denied retry on idle finance owner')
+    }
+    console.log('Guardian and missing actor retries returned 403, preserved billing state and left the idle alarm off')
+    hold=true
     const retry=ok(retryPath,command)
     try {
       assert.equal(await Promise.race([projecting.promise,retry]),'pending')
