@@ -37,6 +37,7 @@ jobs:
           cargo xtask build fixtures
           node tooling/cloudflare/dispatch-test.mjs
           node tooling/cloudflare/push-test.mjs
+          node tooling/cloudflare/social-test.mjs
           node tooling/cloudflare/document-failure-test.mjs
           node tooling/cloudflare/whatsapp-test.mjs
           node tooling/cloudflare/otp-alarm-overlap-test.mjs
