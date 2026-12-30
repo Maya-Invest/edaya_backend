@@ -90,6 +90,9 @@ fn handle(
         let max = policy.profile_photo_max_bytes;
         return route.handle(repo, session, input, max, now);
     }
+    if let Some(route) = finance::billing::route(method, path) {
+        return route.handle(repo, actor, input, now);
+    }
     if let Some(route) = imports::route(method, path) {
         return route.handle(repo, session, input, now);
     }

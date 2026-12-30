@@ -145,20 +145,6 @@ impl Report {
         self.version = self.version.checked_add(1).ok_or(Error::Storage)?;
         Ok(())
     }
-    pub fn invalidate(&mut self) -> Result<bool> {
-        let draft = if self.published() {
-            let Some(value) = self.revised_draft.as_deref_mut() else {
-                return Ok(false);
-            };
-            value
-        } else {
-            self
-        };
-        draft.calculation_stale = true;
-        draft.rank = None;
-        draft.revise()?;
-        Ok(true)
-    }
     pub fn patch(
         &mut self,
         input: &Comments,

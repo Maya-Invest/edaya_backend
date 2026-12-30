@@ -9,6 +9,11 @@ use crate::{
     ports::{assessments::Assessments, enrollment::Rosters, school_life::Register},
 };
 
+/// Apply School's checked draft changes in the source transaction.
+pub trait ReportInvalidation {
+    fn invalidate_reports(&self, change: reporting::results::ReportChange<'_>) -> Result<()>;
+}
+
 pub trait Results: Assessments + Register {
     fn academic_version(&self, row: &Report) -> Result<String>;
     fn results_in_class(&self, id: &ClassId, periods: &[String]) -> Result<Vec<Report>>;

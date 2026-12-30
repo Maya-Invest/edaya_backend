@@ -19,6 +19,9 @@ impl SchoolRequest {
     pub fn operation(&self) -> edaya_application::school::Operation {
         use edaya_application::school::{Action::*, Operation};
         let path = self.path.as_str();
+        if let Some(route) = crate::handlers::finance::billing::route(&self.method, path) {
+            return route.operation();
+        }
         let action = match path {
             "internal-provision"
             | "/core/onboarding/invite-staff-members"
@@ -46,7 +49,6 @@ impl SchoolRequest {
             | "/core/commands/promote-student"
             | "/core/commands/transfer-student"
             | "/core/commands/graduate-student" => Placement,
-            "/core/commands/retry-auto-billing" => ChangeBilling,
             "/core/imports/confirm" | "internal-import-authorization" => Import,
             "/core/commands/update-teacher-self-profile"
             | "/core/commands/update-teacher-profile" => EditTeacher,

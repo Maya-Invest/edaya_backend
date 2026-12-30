@@ -5,7 +5,6 @@ use crate::shared::filtering;
 use crate::shared::serialization;
 use edaya_school::domain::{
     Error, Instant, Result, YearId,
-    documents::iso,
     finance::{Action, Change},
 };
 use edaya_school::{
@@ -14,6 +13,7 @@ use edaya_school::{
 };
 use serde_json::{Value, json};
 mod accounts;
+pub(crate) mod billing;
 mod family;
 mod reports;
 
@@ -40,9 +40,6 @@ pub(crate) fn accepts(method: &str, path: &str) -> bool {
                 path,
                 "/core/commands/record-payment"
                     | "/core/commands/reverse-payment"
-                    | "/core/commands/get-auto-billing-options"
-                    | "/core/commands/get-fee-auto-billing"
-                    | "/core/commands/retry-auto-billing"
                     | "/core/commands/create-catalog-service"
                     | "/core/commands/update-catalog-service"
                     | "/core/commands/activate-catalog-service"
@@ -81,13 +78,6 @@ fn required<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
         .as_str()
         .filter(|v| !v.trim().is_empty())
         .ok_or(Error::Invalid("Missing finance identifier"))
-}
-
-fn present(mut v: Value) -> Value {
-    if let Some(obj) = v.as_object_mut() {
-        obj.retain(|_, item| !item.is_null())
-    }
-    v
 }
 
 fn entity(
@@ -257,23 +247,6 @@ pub(crate) fn handle(
             }
             render(app::edit(repo, a, verb, body(q)?, at)?)
         }
-        "get-auto-billing-options" => {
-            let opt = app::options(repo, a)?;
-            let grades = opt
-                .grades
-                .into_iter()
-                .map(|g| json!({"id":g.id,"label":g.short_name.unwrap_or(g.name)}))
-                .collect::<Vec<_>>();
-            Ok(
-                json!({"canConfigureAutomatic":opt.automatic,"gradeLevels":grades,"placementStatuses":opt.statuses}),
-            )
-        }
-        "get-fee-auto-billing" => {
-            let rows=app::runs(repo,a,required(&q,"catalogServiceId")?)?.into_iter().map(|r|present(json!({"id":r.id,"status":r.status,"createdCount":r.created_count,"skippedCount":r.skipped_count,
-                "failureCode":r.failure_code,"createdAt":iso(r.created_at),"updatedAt":iso(r.updated_at)}))).collect::<Vec<_>>();
-            Ok(json!({"runs":rows}))
-        }
-        "retry-auto-billing" => Ok(json!({"id":app::retry(repo,a,body(q)?,at)?})),
         "enroll-student-in-service" | "enroll-students-in-service" => {
             let single = key == "enroll-student-in-service";
             if single {

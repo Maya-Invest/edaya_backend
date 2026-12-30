@@ -22,6 +22,7 @@ const observe = `
   const count = name => class {
     constructor(state, env) {
       this.receiver = new worker[name](state, env)
+      this.storage = state.storage
       this.sql = state.storage.sql
       this.trace = env.OBSERVE
       this.analytics = env.SCHOOL_ANALYTICS
@@ -41,6 +42,9 @@ const observe = `
       }
       if (name === 'School' && new URL(request.url).pathname === '/partition') {
         const {request:command} = await request.clone().json()
+        if (command.receive?.source.schoolFinance) {
+          await this.trace.fetch('https://local.invalid/finance-project')
+        }
         if (command.receive?.source.schoolNotifications) {
           const projection = await this.trace.fetch('https://local.invalid/project')
           if (projection.status !== 204) return projection
@@ -70,6 +74,34 @@ const observe = `
   export const SchoolAnalytics = count('SchoolAnalytics')
   export const SchoolYear = count('SchoolYear')
   export const SchoolNotifications = count('SchoolNotifications')
+  export class SchoolFinance extends count('SchoolFinance') {
+    async fetch(request) {
+      if (request.url === 'https://local.invalid/prepare-billing') {
+        // Seed a failed job. Distinguish
+        // entering change recording from actually publishing a changed row.
+        this.storage.transactionSync(() => {
+          this.sql.exec("UPDATE fee_runs SET doc=json_set(doc,'$.status','failed','$.failureCode','AUTO_BILLING_FAILED') WHERE fee='supplies'")
+          this.sql.exec("CREATE TABLE billing_trace(recordings INTEGER)")
+          this.sql.exec("INSERT INTO billing_trace VALUES(0)")
+          this.sql.exec("CREATE TRIGGER billing_record AFTER INSERT ON object_recording BEGIN UPDATE billing_trace SET recordings=recordings+1; END;")
+        })
+        await this.storage.deleteAlarm()
+        return Response.json(this.sql.exec("SELECT id FROM fee_runs WHERE fee='supplies'").one())
+      }
+      if (request.url === 'https://local.invalid/billing-reminder') {
+        this.sql.exec("INSERT INTO reminder_changes VALUES('assessment.due_soon','removed')")
+        return Response.json(true)
+      }
+      if (request.url === 'https://local.invalid/billing-trace') {
+        return Response.json({
+          ...this.sql.exec("SELECT recordings,(SELECT count(*) FROM reminder_changes WHERE resource='removed') AS notices FROM billing_trace").one(),
+          pending:this.sql.exec("SELECT serial,attempt FROM object_outbox WHERE stream='_rows' AND delivered IS NULL").toArray(),
+          armed:(await this.storage.getAlarm()) !== null,
+        })
+      }
+      return super.fetch(request)
+    }
+  }
 `
 const bindings = {
   ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
@@ -527,6 +559,75 @@ try {
   assert.equal(student.id,registration.id)
   assert.ok(Date.now()<earliestExpiry,'subscriptions must still be live')
   assert.deepEqual(await ok('commands/register-student',registration),student)
+  // Jobs are paused. Block delivery of the retry projection after local
+  // commit, while the finance owner's School reference is still valid.
+  {
+    const projecting=Promise.withResolvers()
+    const release=Promise.withResolvers()
+    let hold=false
+    await mf.setOptions(options({OBSERVE:async req=>{
+      if (hold && new URL(req.url).pathname==='/finance-project') {
+        projecting.resolve('pending')
+        await release.promise
+      }
+      return new Response(null,{status:204})
+    }}))
+    await ok('commands/create-catalog-service',{
+      id:'supplies',name:'Supplies',currency:'XOF',defaultPrice:500,academicYearId:'y1',status:'active',
+      billingTerms:{kind:'one_time',installments:[{label:'Supplies',percentage:100,dueDate:'2026-09-01'}]},
+      autoBilling:{mode:'matching',gradeLevelIds:['g0']},
+    })
+    const finance=await mf.getDurableObjectNamespace('SCHOOL_FINANCE')
+    const owner=finance.get(finance.idFromName('v1/{"schoolFinance":"eden"}'))
+    const probe=async path=>(await owner.fetch('https://local.invalid/'+path)).json()
+    const trace=()=>probe('billing-trace')
+    const {id}=await probe('prepare-billing')
+    const readOptions=()=>ok('commands/get-auto-billing-options',{})
+    const readRuns=()=>ok('commands/get-fee-auto-billing',{catalogServiceId:'supplies'})
+    const warm={recordings:0,notices:0,pending:[],armed:false}
+    assert.deepEqual(await trace(),warm)
+    const optionsBefore=await readOptions()
+    assert.equal(optionsBefore.canConfigureAutomatic,true)
+    assert.deepEqual(await trace(),warm,'warm billing options')
+    const failed=await readRuns()
+    assert.equal(failed.runs[0].id,id)
+    assert.equal(failed.runs[0].status,'failed')
+    assert.deepEqual(await trace(),warm,'warm billing runs')
+
+    await probe('billing-reminder')
+    const withNotice={...warm,notices:1}
+    assert.deepEqual(await readOptions(),optionsBefore)
+    assert.deepEqual(await trace(),withNotice)
+    assert.deepEqual(await readRuns(),failed)
+    assert.deepEqual(await trace(),withNotice)
+    hold=true
+    const retryPath='commands/retry-auto-billing'
+    const command={runId:id,requestId:'retry'}
+    const retry=ok(retryPath,command)
+    try {
+      assert.equal(await Promise.race([projecting.promise,retry]),'pending')
+      const committed=await trace()
+      assert.equal(committed.recordings,1)
+      assert.equal(committed.notices,0)
+      assert.equal(committed.armed,true)
+      assert.equal(committed.pending.length,1)
+      assert.deepEqual(await readOptions(),optionsBefore)
+      assert.deepEqual(await trace(),committed,'pending billing options')
+      const {runs}=await readRuns()
+      assert.equal(runs.length,1)
+      assert.equal(runs[0].id,id)
+      assert.equal(runs[0].status,'pending')
+      assert.deepEqual(await trace(),committed,'pending billing runs')
+    } finally {
+      release.resolve()
+    }
+    assert.deepEqual(await retry,{id})
+    const delivered=await trace()
+    assert.deepEqual(delivered.pending,[])
+    assert.equal((await send(retryPath,command,{'X-Actor-Id':'missing'})).status,403)
+    assert.deepEqual(await trace(),delivered)
+    console.log('Billing POST reads each recorded 0 changes and left reminders untouched. Warm alarm off, one retry projection preserved until release. Retry recorded once, processed one reminder and armed recovery. Denied replay left state unchanged')
+  }
   await account('sign-out',{},user.credential)
   assert.equal((await send(roster,a)).status,401)
   console.log('Annual routing, promotion, revocation, thread race, finance, analytics, issuance, R2 import, preferences, eviction and sign-out passed')
