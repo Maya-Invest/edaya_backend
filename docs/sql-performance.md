@@ -17,6 +17,14 @@ cargo xtask verify
 - [Reference checks](../testing/backend/tests/query_cost/references.rs) also explain a delete for each parent table. This caught 53 school and 3 platform child scans inside foreign-key enforcement. All now use indexed lookups.
 - [Cost tests](../testing/backend/tests/query_cost.rs) use SQLite's VM instruction counter with populated histories. They catch expensive index walks even when the plan says `SEARCH`. A new index can change join order in seemingly unrelated reads. Run the whole suite when changing the schema.
 
+## School request budgets
+
+Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify enrollment history for billing, fee tables for payment, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
+
+A fresh meter wraps the School SQLite driver for each request, including store opening, authorization and dispatch. It counts calls to `Sql::documents`, rows returned to Rust (one JSON aggregate still counts as one row), and SQLite `VmStep` instructions for those statements. It rejects writes. It excludes fixture setup, Platform policy lookup, transaction boundaries, statement preparation, Rust CPU and memory, serialization outside SQLite, Worker routing, replication, network and provider costs. Neither rows visited inside SQLite nor elapsed time are measured.
+
+The initial limits capture the existing costs at four sizes per request. Calls and returned rows have no extra allowance. VM limits allow roughly 10% for planner variation. A fixed lookup can cross its row limit without making any extra calls. Tighten the relevant fixture when improving its query.
+
 ## Interpreting a plan
 
 A whole catalog, unfiltered total, substring search, report aggregate or arbitrary sort may need every eligible row. Some settings contain arrays that require inspecting their members. Ordered queue reads can start at the head and stop at the requested limit. SQLite also reports scans of bound JSON lists, intermediate pages and materialized aggregates. Check the input to each step before changing the query.

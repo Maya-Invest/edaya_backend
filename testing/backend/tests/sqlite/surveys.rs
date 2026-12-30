@@ -17,16 +17,7 @@ fn survey_tick(db: &Database, at: &str) -> Option<i64> {
     next
 }
 
-pub(super) fn survey() -> Database {
-    let mut db = school();
-    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
-        .unwrap();
-    enroll(&mut db);
-    choose_subject(&db, "literature-a", "e1");
-    post(&mut db,"commands/create-family-feedback-template",json!({"requestId":"f","id":"f","title":"Feedback","allowComment":true,"questions":[{"id":"q","order":1,"label":"Pace"}]})).unwrap();
-    post(&mut db,"commands/create-family-feedback-campaign",json!({"requestId":"c","id":"c","title":"Autumn","templateId":"f","academicPeriodId":"p1","academicYearId":"y1","classGroupIds":["a","a"],"opensAt":"2026-09-01T08:30:00Z","closesAt":"2026-09-09T08:30:00Z"})).unwrap();
-    db
-}
+pub(super) use helpers::survey;
 
 #[edaya_foundation::scenario]
 fn feedback_launch_and_publication_are_atomic_and_moderation_excludes_own_subject() {

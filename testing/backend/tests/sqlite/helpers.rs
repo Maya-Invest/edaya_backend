@@ -22,28 +22,31 @@ pub(super) fn request(
     payload: Value,
 ) -> Result<Value> {
     edaya_foundation::atomic(db, |tx| {
-        let school = SchoolId::new("eden")?;
-        let repo = Store::open(FixtureSql(tx), &school)?;
-        let request = SchoolRequest {
-            policy: school_policy(),
-            school,
-            method: method.into(),
-            path: if path.starts_with("internal-") {
-                path.into()
-            } else {
-                format!("/core/{path}")
-            },
-            principal: Principal {
-                subject: SubjectId::new("owner")?,
-                assurance: Assurance::Verified,
-                teacher_scope: None,
-            },
-            actor: Some(ActorId::new("staff-id")?),
-            kind: Some(Kind::Staff),
-            year: None,
-            body: payload,
-        };
+        let request = staff(method, path, payload)?;
+        let repo = Store::open(FixtureSql(tx), &request.school)?;
         dispatch(&repo, request, "2026-09-01T08:30:00.000Z".parse().unwrap())
+    })
+}
+
+pub(super) fn staff(method: &str, path: &str, payload: Value) -> Result<SchoolRequest> {
+    Ok(SchoolRequest {
+        policy: school_policy(),
+        school: SchoolId::new("eden")?,
+        method: method.into(),
+        path: if path.starts_with("internal-") {
+            path.into()
+        } else {
+            format!("/core/{path}")
+        },
+        principal: Principal {
+            subject: SubjectId::new("owner")?,
+            assurance: Assurance::Verified,
+            teacher_scope: None,
+        },
+        actor: Some(ActorId::new("staff-id")?),
+        kind: Some(Kind::Staff),
+        year: None,
+        body: payload,
     })
 }
 
@@ -211,28 +214,31 @@ pub(super) fn teacher_request(
     body: Value,
 ) -> Result<Value> {
     edaya_foundation::atomic(db, |tx| {
-        let school = SchoolId::new("eden")?;
-        let store = Store::open(FixtureSql(tx), &school)?;
-        let req = SchoolRequest {
-            policy: school_policy(),
-            school,
-            method: method.into(),
-            path: if path.starts_with("internal-") {
-                path.into()
-            } else {
-                format!("/core/{path}")
-            },
-            principal: Principal {
-                subject: SubjectId::new("t-account")?,
-                assurance: Assurance::Standard,
-                teacher_scope: None,
-            },
-            actor: Some(ActorId::new("teacher-id")?),
-            kind: Some(Kind::Teacher),
-            year: Some(YearId::new("y1")?),
-            body,
-        };
+        let req = teacher(method, path, body)?;
+        let store = Store::open(FixtureSql(tx), &req.school)?;
         dispatch(&store, req, "2026-09-01T08:30:00Z".parse().unwrap())
+    })
+}
+
+pub(super) fn teacher(method: &str, path: &str, body: Value) -> Result<SchoolRequest> {
+    Ok(SchoolRequest {
+        policy: school_policy(),
+        school: SchoolId::new("eden")?,
+        method: method.into(),
+        path: if path.starts_with("internal-") {
+            path.into()
+        } else {
+            format!("/core/{path}")
+        },
+        principal: Principal {
+            subject: SubjectId::new("t-account")?,
+            assurance: Assurance::Standard,
+            teacher_scope: None,
+        },
+        actor: Some(ActorId::new("teacher-id")?),
+        kind: Some(Kind::Teacher),
+        year: Some(YearId::new("y1")?),
+        body,
     })
 }
 
@@ -363,4 +369,26 @@ pub(super) fn run_job(
         },
     ))?;
     Ok(delay)
+}
+
+pub(super) fn restrict_payment_read_to_class_a(db: &Database) {
+    db.execute_batch(
+        r#"UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');
+           UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{
+               "permission":"PAYMENT_READ","source":"manual","academicYearId":"y1",
+               "scopes":[{"kind":"class_group","classGroupId":"a"}]
+           }]')) WHERE kind='staff';"#,
+    )
+    .unwrap();
+}
+
+pub(super) fn survey() -> Database {
+    let mut db = school();
+    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
+        .unwrap();
+    enroll(&mut db);
+    choose_subject(&db, "literature-a", "e1");
+    post(&mut db,"commands/create-family-feedback-template",json!({"requestId":"f","id":"f","title":"Feedback","allowComment":true,"questions":[{"id":"q","order":1,"label":"Pace"}]})).unwrap();
+    post(&mut db,"commands/create-family-feedback-campaign",json!({"requestId":"c","id":"c","title":"Autumn","templateId":"f","academicPeriodId":"p1","academicYearId":"y1","classGroupIds":["a","a"],"opensAt":"2026-09-01T08:30:00Z","closesAt":"2026-09-09T08:30:00Z"})).unwrap();
+    db
 }

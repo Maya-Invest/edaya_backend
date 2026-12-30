@@ -91,17 +91,6 @@ fn payment_list_respects_secondary_order_and_pages_through_ties() {
     }
 }
 
-fn restrict_payment_read_to_class_a(db: &Database) {
-    db.execute_batch(
-        r#"UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');
-           UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{
-               "permission":"PAYMENT_READ","source":"manual","academicYearId":"y1",
-               "scopes":[{"kind":"class_group","classGroupId":"a"}]
-           }]')) WHERE kind='staff';"#,
-    )
-    .unwrap();
-}
-
 #[edaya_foundation::scenario]
 fn payment_list_only_orders_visible_receipts_and_keeps_query_validation() {
     let mut db = fee_school(false);
