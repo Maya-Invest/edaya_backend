@@ -548,3 +548,234 @@ fn involvement_protects_the_incident_and_rejects_a_student_from_outside_the_clas
     ));
     assert_eq!(count_rows(&db, "incident_participants"), 1);
 }
+
+#[edaya_foundation::scenario]
+fn incident_lists_preserve_literal_title_search_missing_fields_and_tied_order() {
+    let mut db = curriculum_school();
+    let list = "entities/incidents/list";
+    let count = "entities/incidents/count";
+    assert_eq!(
+        post(&mut db, list, json!({"unknown":true})).unwrap(),
+        json!([])
+    );
+    for (id, title, class) in [
+        ("z", "ÉCOLE %_!", Some("a")),
+        ("a", "École %_!", None),
+        ("b", "École 12!", Some("a")),
+    ] {
+        post(&mut db,"commands/record-incident",json!({
+            "id":id,"schoolId":"eden","classGroupId":class,"title":title,"description":"Details",
+            "date":"2026-11-10T09:15:00Z","kind":"major_infraction"
+        })).unwrap();
+    }
+    let mut query = json!({
+        "$and":[{"title":{"$contains":"école %_"}},{"$or":[{"classGroupId":"a"},{"$not":{"classGroupId":{"$in":["a","b"]}}}]}],
+        "$orderBy":[{"field":"date","direction":"desc"}],"$offset":1,"$limit":1
+    });
+    assert_eq!(
+        post(&mut db, count, query.clone()).unwrap(),
+        json!({"count":2})
+    );
+    let page = post(&mut db, list, query.clone()).unwrap();
+    assert_eq!(page.as_array().unwrap().len(), 1);
+    assert_eq!(page[0]["id"], "z");
+    query["$offset"] = json!(2);
+    assert_eq!(post(&mut db, list, query.clone()).unwrap(), json!([]));
+    assert_eq!(
+        post(&mut db, "entities/incidents/one", query),
+        Err(Error::Missing)
+    );
+    let rows = post(&mut db, list, json!({"$not":{"classGroupId":{"$ne":"b"}}})).unwrap();
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!(rows[0]["id"], "a");
+    assert_eq!(
+        post(
+            &mut db,
+            count,
+            json!({"classGroupId":{"$nin":["b"]},"$limit":0,"$offset":-1})
+        )
+        .unwrap(),
+        json!({"count":2})
+    );
+    assert_eq!(
+        post(&mut db, count, json!({"resolutionNotes":null})).unwrap(),
+        json!({"count":3})
+    );
+    assert_eq!(
+        post(&mut db, count, json!({"resolutionNotes":{"$ne":"x"}})).unwrap(),
+        json!({"count":0})
+    );
+    assert_eq!(
+        post(&mut db, count, json!({"$or":[]})).unwrap(),
+        json!({"count":0})
+    );
+    for invalid in [
+        json!({"classGroupId":null}),
+        json!({"title":{"$contains":"é".repeat(201)}}),
+        json!({"description":{"$contains":"Details"}}),
+        json!({"$limit":0}),
+        json!({"$not":{"$orderBy":[]}}),
+        json!({"$orderBy":[{"field":"other","direction":"asc"}]}),
+    ] {
+        assert_eq!(
+            post(&mut db, list, invalid),
+            Err(Error::Invalid("Invalid entity query"))
+        );
+    }
+}
+
+fn incident_entities() -> Database {
+    let mut db = curriculum_school();
+    copy_class(&db, "parallel", "Other section");
+    post(
+        &mut db,
+        "commands/configure-disciplinary-action",
+        json!({"id":"warning","name":"Warning"}),
+    )
+    .unwrap();
+    for (id, class) in [
+        ("case", Some("a")),
+        ("hidden", Some("parallel")),
+        ("unassigned", None),
+    ] {
+        post(&mut db,"commands/record-incident",json!({
+            "id":id,"schoolId":"eden","classGroupId":class,"title":"Incident","description":"Details",
+            "date":"2026-11-10T09:15:00Z","kind":"major_infraction"
+        })).unwrap();
+    }
+    // Two participants on one visible incident, with hidden rows sorting
+    // before and between them. IDs deliberately differ from insertion order.
+    for (id, incident, student, notes) in [
+        ("d", "case", "s1", Some("Seen")),
+        ("a", "hidden", "s1", None),
+        ("b", "case", "s2", None),
+        ("c", "unassigned", "s2", None),
+    ] {
+        let row = json!({"id":id,"incidentId":incident,"studentId":student,"notes":notes,
+            "createdAt":"2026-09-01T08:30:00.000Z","role":"subject"});
+        db.execute(
+            "INSERT INTO incident_participants(doc) VALUES(?)",
+            [row.to_string()],
+        )
+        .unwrap();
+        let action = json!({"id":id,"schoolId":"eden","incidentId":incident,"studentId":student,
+            "notes":notes,"status":"active","disciplinaryActionId":"warning","assignedByStaffId":"staff-id",
+            "createdAt":"2026-09-01T08:30:00.000Z","updatedAt":"2026-09-01T08:30:00.000Z"});
+        db.execute(
+            "INSERT INTO applied_discipline(doc) VALUES(?)",
+            [action.to_string()],
+        )
+        .unwrap();
+    }
+    db
+}
+
+fn check_incident_children(db: &mut Database, entity: &str) {
+    let path = |key: &str| format!("entities/{entity}/{key}");
+    let list = path("list");
+    let count = path("count");
+    assert_eq!(post(db, &count, json!({})).unwrap(), json!({"count":4}));
+    assert_eq!(
+        post(db, &count, json!({"incidentId":"unassigned"})).unwrap(),
+        json!({"count":1})
+    );
+    db.execute_batch(
+        r#"UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');
+        UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{
+            "permission":"DISCIPLINE_READ","source":"manual","academicYearId":"y1",
+            "scopes":[{"kind":"class_group","classGroupId":"a"}]
+        }]')) WHERE kind='staff';"#,
+    )
+    .unwrap();
+    let mut query = json!({
+        "$orderBy":[{"field":"createdAt","direction":"desc"}],"$limit":1,
+        "$or":[{"studentId":"s2"},{"studentId":{"$in":["s1"]}}]
+    });
+    assert_eq!(post(db, &count, query.clone()).unwrap(), json!({"count":2}));
+    let first = post(db, &list, query.clone()).unwrap();
+    assert_eq!(first.as_array().unwrap().len(), 1);
+    assert_eq!(first[0]["id"], "b");
+    assert_eq!(
+        request(db, "GET", &path("%62"), json!({})).unwrap(),
+        first[0]
+    );
+    query["$offset"] = json!(1);
+    let second = post(db, &path("one"), query).unwrap();
+    assert_eq!(second["id"], "d");
+    assert_eq!(second["incidentId"], first[0]["incidentId"]);
+    assert_eq!(
+        post(db, &list, json!({"notes":{"$exists":false}})).unwrap(),
+        first
+    );
+    assert_eq!(
+        post(db, &list, json!({"notes":{"$gt":"A","$lt":"Z"}})).unwrap(),
+        json!([second])
+    );
+    for (id, incident) in [("a", "hidden"), ("c", "unassigned")] {
+        assert_eq!(
+            request(db, "GET", &path(id), json!({})),
+            Err(Error::Missing)
+        );
+        assert_eq!(
+            post(db, &count, json!({"incidentId":incident})).unwrap(),
+            json!({"count":0})
+        );
+        assert_eq!(
+            post(db, &list, json!({"incidentId":incident})).unwrap(),
+            json!([])
+        );
+    }
+}
+
+#[edaya_foundation::scenario]
+fn incident_involvements_page_individual_students_within_visible_incidents() {
+    let mut db = incident_entities();
+    check_incident_children(&mut db, "student-incident-involvements");
+    assert_eq!(
+        teacher_request(
+            &mut db,
+            "POST",
+            "entities/student-incident-involvements/count",
+            json!({"role":"subject"})
+        )
+        .unwrap(),
+        json!({"count":2})
+    );
+}
+
+#[edaya_foundation::scenario]
+fn incident_applied_actions_require_staff_and_keep_catalog_access_separate() {
+    let mut db = incident_entities();
+    let catalog = "entities/disciplinary-actions/count";
+    assert_eq!(
+        post(&mut db, catalog, json!({})).unwrap(),
+        json!({"count":1})
+    );
+    check_incident_children(&mut db, "student-disciplinary-actions");
+    assert_eq!(post(&mut db, catalog, json!({})), Err(Error::Forbidden));
+    for (method, key) in [
+        ("GET", "d"),
+        ("POST", "list"),
+        ("POST", "one"),
+        ("POST", "count"),
+    ] {
+        assert_eq!(
+            teacher_request(
+                &mut db,
+                method,
+                &format!("entities/student-disciplinary-actions/{key}"),
+                json!({"$limit":0})
+            ),
+            Err(Error::Forbidden)
+        );
+    }
+    assert_eq!(
+        post(
+            &mut db,
+            "queries/get-incident-sanctions",
+            json!({"incidentId":"hidden"})
+        )
+        .unwrap(),
+        json!({"sanctions":[],"actions":[]})
+    );
+}

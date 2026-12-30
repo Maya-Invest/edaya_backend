@@ -33,6 +33,7 @@ struct Cost {
     target: Option<&'static str>,
     targeted: Cell<usize>,
     target_rows: Cell<usize>,
+    target_steps: Cell<i32>,
 }
 
 impl Cost {
@@ -40,6 +41,7 @@ impl Cost {
         self.rows.take();
         self.targeted.take();
         self.target_rows.take();
+        self.target_steps.take();
         let reads = self.reads.take();
         let steps = self.steps.take();
         eprintln!("{operation}: {reads} reads, {steps} VM steps");
@@ -68,6 +70,9 @@ impl Sql for Meter<'_> {
         self.1.rows.set(self.1.rows.get() + rows.len());
         if self.1.target.is_some_and(|fragment| sql.contains(fragment)) {
             self.1.targeted.set(self.1.targeted.get() + 1);
+            self.1
+                .target_steps
+                .set(self.1.target_steps.get() + stmt.get_status(StatementStatus::VmStep));
             self.1
                 .target_rows
                 .set(self.1.target_rows.get() + rows.len());

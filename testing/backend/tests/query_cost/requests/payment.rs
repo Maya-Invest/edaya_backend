@@ -121,3 +121,62 @@ fn account_by_id() -> Result<()> {
     cost.check("account-hidden", 100, HIDDEN);
     Ok(())
 }
+
+#[test]
+fn payment_page_deep_offset() -> Result<()> {
+    let mut db = fee_school(false);
+    receipt(&mut db, "z", "s1", 401)?;
+    let mut previous = 0;
+    for n in [1, 10, 50, 100] {
+        for i in previous + 1..=n {
+            db.execute("INSERT INTO students(sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,doc)
+                SELECT sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,json_set(doc,'$.id','audit'||?1)
+                FROM students WHERE id='s1'", [i]).unwrap();
+            db.execute(
+                "INSERT INTO enrollments(doc)
+                SELECT json_set(doc,'$.id','placement'||?1,'$.studentId','audit'||?1)
+                FROM enrollments WHERE id='e1'",
+                [i],
+            )
+            .unwrap();
+            receipt(&mut db, &format!("r{i}"), &format!("audit{i}"), 401)?;
+        }
+        previous = n;
+        // All amounts tie. The original payment sorts last by ID at every size.
+        let req = staff(
+            "POST",
+            "queries/get-finance-payments-page",
+            json!({
+                "schoolId":"eden","academicYearId":"y1","sort":"amount","limit":1,"offset":n
+            }),
+        )?;
+        let (response, cost) = measure(&db, req, "WITH finance_matches");
+        assert_eq!(
+            response?,
+            json!({"total":n+1,"rows":[{
+                "academicYearId":"y1","accountId":"sya:eden:s1:y1:USD","amount":401,
+                "createdAt":"2026-09-01T08:30:00.000Z","currency":"USD","id":"z","kind":"receipt",
+                "method":"cash","paymentDate":"2026-09-01T00:00:00.000Z","recordedById":"staff-id",
+                "schoolId":"eden","status":"recorded","studentId":"s1","studentName":"Ben Test",
+                "classId":"a","hasActiveAllocations":true,"notes":null,"reference":null,"reversedAt":null,
+                "reversedById":null,"reversesPaymentId":null,"reversedByPaymentId":null
+            }]})
+        );
+        // Allow about 15% VM headroom. Count and sort grow independently
+        // of the two detail batches and the ledger-wide currency check.
+        eprintln!("payment-page-selection,{n},{}", cost.target_steps.get());
+        assert!(cost.target_steps.get() <= 150 + 43 * n as i32);
+        assert_eq!(cost.target_rows.get(), 1);
+        cost.check(
+            "payment-page-deep",
+            n,
+            Budget {
+                calls: 11,
+                targeted: 1,
+                rows: 14,
+                steps: 650 + 81 * n as i32,
+            },
+        );
+    }
+    Ok(())
+}

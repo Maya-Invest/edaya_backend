@@ -103,14 +103,17 @@ fn evaluations(data: app::Evaluations) -> Value {
 }
 
 fn summary(data: app::Summary, offer: &OfferingId, period: &str) -> Result<Value> {
+    let sheets = data
+        .sheets
+        .iter()
+        .map(|s| (s.id.as_str(), s))
+        .collect::<std::collections::HashMap<_, _>>();
     let mut students = vec![];
     for row in data.students {
         let mut contributions = vec![];
         for mark in row.results {
-            let s = data
-                .sheets
-                .iter()
-                .find(|s| s.id == mark.assessment_id)
+            let s = sheets
+                .get(mark.assessment_id.as_str())
                 .ok_or(Error::Storage)?;
             contributions.push(ranked(json!({"assessmentId":s.id,"title":s.title,"coefficient":s.coefficient,"maxScore":s.max_score,"score":mark.score,"designation":mark.designation,"grading":mark.calculation}),data.ranks.get(&mark.id).copied()))
         }

@@ -13,7 +13,7 @@ use crate::{
     ports::timetable::LessonScope,
     services::{assessments as exams, school_life::register},
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 mod occurrences;
 mod sources;
@@ -125,12 +125,11 @@ impl EvaluationSet {
             .collect::<Vec<_>>();
         let results =
             repo.assessment_results(&candidates.iter().map(|s| s.id.clone()).collect::<Vec<_>>())?;
+        let indexed = grades::MarksBySheet::new(&results);
         let mut rows = vec![];
         let mut marks = vec![];
         for sheet in candidates {
-            let mark = results
-                .iter()
-                .find(|m| m.assessment_id == sheet.id && m.student_id == *student);
+            let mark = indexed.mark(&sheet, student);
             if mark.is_some_and(|m| m.score.is_some()) {
                 chosen.insert(sheet.class_subject_id.clone());
             }
@@ -163,7 +162,7 @@ impl EvaluationSet {
                     .iter()
                     .find(|o| o.id == sheet.class_subject_id)
                     .ok_or(Error::Storage)?;
-                let rank = grades::rankings(&sheet, &results).get(&mark.id).copied();
+                let rank = indexed.rankings(&sheet).get(&mark.id).copied();
                 marks.push(Contribution {
                     sheet: sheet.clone(),
                     mark: mark.clone(),
@@ -382,28 +381,46 @@ impl EvaluationSet {
             .collect::<Vec<_>>();
         let marks =
             repo.assessment_results(&sheets.iter().map(|s| s.id.clone()).collect::<Vec<_>>())?;
+        // Join in mark order, even when assessment IDs and mark IDs sort differently.
+        let by_sheet = sheets
+            .iter()
+            .map(|sheet| {
+                let roster = sheet
+                    .marks_review
+                    .roster_student_ids
+                    .iter()
+                    .collect::<HashSet<_>>();
+                (sheet.id.as_str(), (sheet, roster))
+            })
+            .collect::<HashMap<_, _>>();
+        let mut by_offer = HashMap::new();
+        for mark in &marks {
+            #[cfg(feature = "query-cost")]
+            {
+                grades::profile::join();
+                grades::profile::sheet();
+            }
+            if let Some((sheet, roster)) = by_sheet.get(mark.assessment_id.as_str())
+                && roster.contains(&mark.student_id)
+            {
+                by_offer
+                    .entry(&sheet.class_subject_id)
+                    .or_insert_with(HashMap::new)
+                    .entry(&mark.student_id)
+                    .or_insert_with(Vec::new)
+                    .push((*sheet, mark));
+            }
+        }
+        drop(by_sheet);
         Section::visit(sections, &mut |s| {
-            let Some(id) = s.class_subject_id.as_ref() else {
+            let Some(groups) = s.class_subject_id.as_ref().and_then(|id| by_offer.get(id)) else {
                 return;
             };
-            let mut groups = std::collections::HashMap::new();
-            for mark in &marks {
-                if let Some(sheet) = sheets.iter().find(|r| {
-                    r.id == mark.assessment_id
-                        && r.class_subject_id == *id
-                        && r.marks_review.roster_student_ids.contains(&mark.student_id)
-                }) {
-                    groups
-                        .entry(mark.student_id.to_string())
-                        .or_insert_with(Vec::new)
-                        .push((sheet, mark))
-                }
-            }
             let values = groups
-                .into_iter()
+                .iter()
                 .filter_map(|(id, pairs)| {
-                    grades::average(&pairs, Some(policy))
-                        .map(|v| (id, grades::round(v, Some(&policy.scale))))
+                    grades::average(pairs, Some(policy))
+                        .map(|v| (id.to_string(), grades::round(v, Some(&policy.scale))))
                 })
                 .collect::<Vec<_>>();
             if values
