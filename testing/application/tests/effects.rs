@@ -174,10 +174,6 @@ impl AccountAccess for Provider {
                 projection: Some(json!({"id":"event"})),
                 ..Default::default()
             }),
-            "maintenance" => Ok(Output {
-                body: json!([{"projection":1}]),
-                ..Default::default()
-            }),
             "ack" => Ok(Output::default()),
             _ => panic!("unexpected command"),
         }
@@ -192,29 +188,14 @@ impl AccountAccess for Provider {
     }
 }
 #[edaya_foundation::scenario]
-fn a_lost_identity_delivery_is_recorded_and_only_published_projections_are_acknowledged() {
-    let mut host = Provider::default();
+fn a_lost_identity_delivery_is_recorded_as_uncertain() {
+    let host = Provider::default();
     let call = Call {
         action: "otp/start".into(),
         ..Default::default()
     };
     block_on(identity::execute(&host, &call)).unwrap();
-    assert_eq!(block_on(identity::maintain(&host)), Err(STORAGE));
-    host.retryable = true;
-    block_on(identity::maintain(&host)).unwrap();
-    assert_eq!(
-        *host.events.borrow(),
-        [
-            "otp/start",
-            "send",
-            "delivery",
-            "maintenance",
-            "project",
-            "maintenance",
-            "project",
-            "ack"
-        ]
-    );
+    assert_eq!(*host.events.borrow(), ["otp/start", "send", "delivery"]);
 }
 
 struct Storage {
@@ -466,19 +447,33 @@ fn maintenance_arms_recovery_and_keeps_independent_work_running() {
     );
     assert_eq!(wakes, [1000, 60000, 30000]);
     assert_eq!(deadline, 1_000);
+}
 
+#[edaya_foundation::scenario]
+fn scheduled_recovery_attempts_ownership_and_enabled_mail_independently() {
     use jobs::Recovery::*;
-    let mut ran = vec![];
-    let failed = block_on(jobs::recover(false, async |task| {
-        ran.push(task);
-        if task == Identity {
-            Err(Error::Storage)
+    for (mail_enabled, interrupted, expected) in [
+        (true, Ownership, vec![Ownership]),
+        (true, Invitations, vec![Invitations]),
+        (false, Ownership, vec![Ownership]),
+        (false, Invitations, vec![]),
+    ] {
+        let mut ran = vec![];
+        let failed = block_on(jobs::recover(mail_enabled, async |task| {
+            ran.push(task);
+            if task == interrupted {
+                Err(Error::Storage)
+            } else {
+                Ok(())
+            }
+        }));
+        assert_eq!(failed, expected);
+        if mail_enabled {
+            assert_eq!(ran, [Ownership, Invitations]);
         } else {
-            Ok(())
+            assert_eq!(ran, [Ownership]);
         }
-    }));
-    assert_eq!(failed, [Identity]);
-    assert_eq!(ran, [Identity, Ownership]);
+    }
 }
 
 #[edaya_foundation::scenario]
