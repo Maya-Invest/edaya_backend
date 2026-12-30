@@ -107,7 +107,7 @@ pub fn publish(
             "Regenerate the report after the configuration change",
         ));
     }
-    let data = sources.evaluations(repo, &c.student_id, &class)?;
+    let data = sources.for_grade(repo, &c.student_id, &class, &level)?;
     if !data.policy.as_ref().is_some_and(|policy| {
         Some(policy.revision) == draft.grading_policy_revision
             && policy.status.as_deref() == Some("completed")

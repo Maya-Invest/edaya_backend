@@ -62,3 +62,17 @@ pub(super) fn across_subjects() -> Database {
     ").unwrap();
     db
 }
+
+pub(super) fn annual_draft(db: &Database, class: &str, sources: Value) {
+    let report = json!({"id":"annual-draft","version":1,"sourceMarks":[],"pendingCorrectionIds":[],"sourceAssessments":[],
+        "pendingAssessmentIds":[],"calculationStale":false,"gradeLevelId":"g0","academicYearId":"y1",
+        "reportConfigurationRevision":0,"studentId":"s1","classGroupId":class,"periodId":"annual",
+        "attendanceSummary":{"presentCount":0,"absenceCount":0,"excusedAbsenceCount":0,"lateCount":0,"total":0,"attendanceRate":0},
+        "assessmentResultCount":0,"status":"draft","generatedAt":"2027-08-31T00:00:00.000Z","sectionResults":[],
+        "aggregation":{"source":"assessments","sourcePeriodIds":sources}});
+    db.execute(
+        "INSERT INTO report_cards(doc) VALUES(?)",
+        [report.to_string()],
+    )
+    .unwrap();
+}
