@@ -123,6 +123,7 @@ pub enum Condition {
     Not(Box<Condition>),
     Compare(&'static str, Comparison, String),
     In(&'static str, Vec<String>),
+    Contains(&'static str, String),
     Exists(&'static str),
 }
 

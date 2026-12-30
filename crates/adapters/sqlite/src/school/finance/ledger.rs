@@ -5,7 +5,7 @@ use crate::school::read_models::records::year_grants;
 use crate::school::receipts::Receipt;
 use edaya_school::domain::finance::{Change, *};
 use edaya_school::ports::{
-    finance::{BillingRow, Books, Command, Finance, Page},
+    finance::{BillingRow, Books, Command, Finance, Page, PaymentRow},
     read_models::YearScopes,
 };
 use serde_json::json;
@@ -184,6 +184,9 @@ impl<D: Sql> Finance for Store<D> {
         at: Instant,
     ) -> Result<Page<BillingRow>> {
         super::pages::billing(self, scope, q, at)
+    }
+    fn payment_page(&self, scope: &YearScopes, q: &Filter) -> Result<Page<PaymentRow>> {
+        super::pages::payments(self, scope, q)
     }
     fn ledger(&self, scope: &YearScopes) -> Result<Books> {
         let rules = encode(&year_grants(scope))?;

@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::HashMap;
 
 pub fn sheets(repo: &impl Assessments, actor: &Actor) -> Result<Vec<Sheet>> {
     if actor.profile().kind != Kind::Guardian {
@@ -229,13 +230,31 @@ pub fn summary(
         .collect::<Vec<_>>();
     let results =
         repo.assessment_results(&sheets.iter().map(|s| s.id.clone()).collect::<Vec<_>>())?;
-    let ranks = sheets.iter().flat_map(|s| rankings(s, &results)).collect();
+    let ranks = {
+        let indexed = MarksBySheet::new(&results);
+        sheets.iter().flat_map(|s| indexed.rankings(s)).collect()
+    };
     let mut ids = repo.participants(&c.class.id, now, Some(offer))?;
-    for mark in &results {
-        if !ids.contains(&mark.student_id) {
-            ids.push(mark.student_id.clone())
+    let mut by_student = ids
+        .iter()
+        .cloned()
+        .map(|id| (id, Vec::new()))
+        .collect::<HashMap<_, _>>();
+    for mark in results {
+        #[cfg(feature = "query-cost")]
+        profile::join();
+        // Append former participants on first appearance, preserving stable name ties.
+        if let Some(rows) = by_student.get_mut(&mark.student_id) {
+            rows.push(mark);
+        } else {
+            ids.push(mark.student_id.clone());
+            by_student.insert(mark.student_id.clone(), vec![mark]);
         }
     }
+    let by_id = sheets
+        .iter()
+        .map(|s| (s.id.as_str(), s))
+        .collect::<HashMap<_, _>>();
     let mut members = repo.students(&ids)?;
     members.sort_by(|a, b| {
         a.last_name
@@ -246,14 +265,14 @@ pub fn summary(
     let mut students = vec![];
     let mut scores = vec![];
     for student in members {
-        let rows = results
-            .iter()
-            .filter(|m| m.student_id == student.id)
-            .cloned()
-            .collect::<Vec<_>>();
+        let rows = by_student.remove(&student.id).unwrap_or_default();
         let pairs = rows
             .iter()
-            .filter_map(|r| Some((sheets.iter().find(|s| s.id == r.assessment_id)?, r)))
+            .filter_map(|r| {
+                #[cfg(feature = "query-cost")]
+                profile::sheet();
+                Some((*by_id.get(r.assessment_id.as_str())?, r))
+            })
             .collect::<Vec<_>>();
         let average = average(&pairs, policy);
         if let Some(value) = average {

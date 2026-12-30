@@ -1,6 +1,6 @@
 use super::*;
 
-fn grow(db: &Database, n: u32) {
+pub(super) fn grow(db: &Database, n: u32) {
     for i in count_rows(db, "fee_charges") + 1..=n {
         db.execute("INSERT INTO students(sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,doc)
                 SELECT sort_key,name_key,reverse_key,identifier_key,compact_key,global_key,json_set(doc,'$.id','audit'||?1)
