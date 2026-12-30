@@ -481,7 +481,9 @@ fn incident_pages(repo: &Store<Driver<'_>>) -> Result<()> {
         }
         for count in [false, true] {
             if entity == IncidentEntity::Incidents {
-                run(Contains("title", "école".into()), vec![], count)?;
+                for text in ["école", "ΟΣ", "àáâãäåæçèéêëìíîï"] {
+                    run(Contains("title", text.into()), vec![], count)?;
+                }
             }
             run(All(vec![]), vec![], count)?;
             run(

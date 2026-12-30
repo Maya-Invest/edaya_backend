@@ -39,6 +39,12 @@ struct Budget {
 }
 
 impl Cost {
+    fn check_bytes(&self, label: &str, size: u32, limit: usize) {
+        let bytes = self.bytes.get();
+        eprintln!("{label}-bytes,{size},{bytes}");
+        assert!(bytes <= limit, "{label} at {size}: {bytes} bytes > {limit}");
+    }
+
     fn check(&self, label: &str, size: u32, limit: Budget) {
         let (calls, targeted, rows, steps) = (
             self.reads.get(),

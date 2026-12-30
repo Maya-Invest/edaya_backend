@@ -80,14 +80,7 @@ impl<D: Sql> Incidents for Store<D> {
             "{table} WHERE ({parent}.class IN (SELECT value FROM json_each(?1,'$.classes')) OR ({parent}.class IS NULL AND ?1->>'$.unassigned'))"
         );
         let count = query.count;
-        let (sql, values) = page_sql(
-            &self.0,
-            &source,
-            &scope,
-            |f| column(entity, f),
-            "r.id",
-            query,
-        )?;
+        let (sql, values) = page_sql(&source, |f| column(entity, f), "r.id", query)?;
         let params = [scope.as_str(), values.as_str()];
         if count {
             return self

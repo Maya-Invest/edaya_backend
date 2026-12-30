@@ -95,12 +95,12 @@ fn incident_pages() -> Result<()> {
     for n in [1, 10, 100, 1000] {
         db.execute("WITH RECURSIVE nums(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM nums WHERE i+1<?1)
             INSERT OR IGNORE INTO incidents(doc)
-            SELECT json_set(doc,'$.id','case'||i,'$.title','Unrelated '||i) FROM incidents CROSS JOIN nums WHERE id='case' AND i<?1", [n]).unwrap();
+            SELECT json_set(doc,'$.id','case'||i,'$.title','Événement '||i) FROM incidents CROSS JOIN nums WHERE id='case' AND i<?1", [n]).unwrap();
         assert_eq!(count_rows(&db, "incidents"), n);
         let mut last = expected.clone();
         if n > 1 {
             last["id"] = json!(format!("case{}", n - 1));
-            last["title"] = json!(format!("Unrelated {}", n - 1));
+            last["title"] = json!(format!("Événement {}", n - 1));
         }
         for (label, action, offset, response) in [
             ("list", "list", 0, json!([expected])),
@@ -156,25 +156,31 @@ fn incident_pages() -> Result<()> {
                 steps: 9000,
             },
         );
-        // One distinct non-ASCII title is needed for both nested terms.
         let search = json!({"$or":[{"title":{"$contains":"école %_"}},{"title":{"$contains":"missing"}}],"$limit":1});
-        let (result, cost) = measure(
-            &db,
-            staff("POST", "entities/incidents/list", search)?,
-            "FROM incidents ",
-        );
-        assert_eq!(result?, json!([expected]));
-        cost.check(
-            "incident-title",
-            n,
-            Budget {
-                calls: 7,
-                targeted: 2,
-                rows: 10,
-                // Two title terms cost 56 steps per extra incident.
-                steps: 248 + 62 * n as i32,
-            },
-        );
+        for (action, expected) in [("list", json!([expected])), ("count", json!({"count":1}))] {
+            let (result, cost) = measure(
+                &db,
+                staff(
+                    "POST",
+                    &format!("entities/incidents/{action}"),
+                    search.clone(),
+                )?,
+                "FROM incidents ",
+            );
+            assert_eq!(result?, expected);
+            let label = format!("incident-title-{action}");
+            cost.check_bytes(&label, n, if action == "list" { 3433 } else { 3161 });
+            cost.check(
+                &label,
+                n,
+                Budget {
+                    calls: 6,
+                    targeted: 1,
+                    rows: 9,
+                    steps: 203 + 28 * n as i32,
+                },
+            );
+        }
     }
     Ok(())
 }

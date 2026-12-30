@@ -624,6 +624,62 @@ fn incident_lists_preserve_literal_title_search_missing_fields_and_tied_order() 
     }
 }
 
+#[edaya_foundation::scenario]
+fn incident_title_search_preserves_unicode_context_and_literal_punctuation() {
+    let mut db = curriculum_school();
+    post(
+        &mut db,
+        "commands/record-incident",
+        json!({
+            "id":"case","schoolId":"eden","classGroupId":"a",
+            "title":"ΟΣ ΟΣΑ Α\u{301}Σ ΣΣ ΙΣ\u{301}Α İZ K ẞ %_[]*? ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏ",
+            "description":"Details","date":"2026-11-10T09:15:00Z","kind":"major_infraction"
+        }),
+    )
+    .unwrap();
+    for (needle, count) in [
+        ("ος οσα", 1),
+        ("οσ οσα", 0),
+        ("α\u{301}ς", 1),
+        ("σς", 1),
+        ("ισ\u{301}α", 1),
+        ("ις\u{301}α", 0),
+        ("i\u{307}z", 1),
+        ("\u{307}z", 1),
+        ("iz", 0),
+        ("k ß", 1),
+        ("k ss", 0),
+        ("%_[]*?", 1),
+        ("%_[]??", 0),
+        ("àáâãäåæçèéêëìíîï", 1),
+    ] {
+        assert_eq!(
+            post(
+                &mut db,
+                "entities/incidents/count",
+                json!({"title":{"$contains":needle}})
+            )
+            .unwrap(),
+            json!({"count":count}),
+            "{needle}"
+        );
+    }
+    // Exercise the largest disjunction within the incident SQL budget.
+    let alphabet: String = ('À'..).filter(|c| c.is_uppercase()).take(199).collect();
+    let alternatives: Vec<_> = (0..15)
+        .map(|_| json!({"title":{"$contains":format!("Σ{alphabet}")}}))
+        .collect();
+    assert_eq!(
+        post(
+            &mut db,
+            "entities/incidents/count",
+            json!({"$or":alternatives})
+        )
+        .unwrap(),
+        json!({"count":0})
+    );
+}
+
 fn incident_entities() -> Database {
     let mut db = curriculum_school();
     copy_class(&db, "parallel", "Other section");

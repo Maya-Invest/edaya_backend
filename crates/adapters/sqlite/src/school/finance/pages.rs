@@ -220,20 +220,16 @@ fn select(
         .map(|s| s.trim().to_lowercase())
         .filter(|s| !s.is_empty())
     {
-        // SQLite lower() is ASCII-only. Names already have a Rust search key.
-        // Only search requests read additional strings, one per distinct
-        // non-ASCII candidate label or payment reference, never the associated documents.
-        let unicode = format!(
-            "SELECT DISTINCT {text} AS doc FROM {source}
-            AND ?2 IS NOT NULL AND length(cast({text} AS blob))>length({text})"
-        );
-        let mut matches = repo.0.documents(&unicode, &[&grants, &encode(&args)?])?;
-        matches.retain(|s| s.to_lowercase().contains(&needle));
+        let mut substitutions = vec![];
+        let folded = crate::school::search::lowercase(text, &needle, |value| {
+            let i = substitutions.len();
+            substitutions.push(value);
+            format!("(?2->>'$.substitutions[{i}]')")
+        });
         args["search"] = json!(needle);
-        args["matches"] = json!(matches);
+        args["substitutions"] = json!(substitutions);
         source.push_str(&format!(
-            " AND (instr(s.name_key,?2->>'$.search') OR instr(lower({text}),?2->>'$.search')
-            OR {text} IN (SELECT value FROM json_each(?2,'$.matches')))"
+            " AND (instr(s.name_key,?2->>'$.search') OR instr({folded},?2->>'$.search'))"
         ));
     }
     let dir = if q.direction.as_deref() == Some("asc") {

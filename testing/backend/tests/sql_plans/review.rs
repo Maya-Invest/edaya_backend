@@ -155,6 +155,9 @@ fn generated(sql: &str, source: &str, detail: &str) -> bool {
                 && sql.contains("ORDER BY sort_key")
                 && sql.contains(" LIMIT ")
         }
+        // Each scalar search CTE walks a single value within one candidate.
+        "sigmas" => sql.contains("WITH RECURSIVE sigmas(done,rest) AS"),
+        "substitutions" => sql.contains("WITH RECURSIVE substitutions(i,txt) AS"),
         // Complete exports of non-annual catalogs.
         _ => {
             sql.contains(&format!("FROM {source} WHERE true ORDER BY id"))

@@ -32,7 +32,6 @@ fn generated(path: &str, sql: &str) -> bool {
         }
         "school/finance/pages.rs" => {
             sql.starts_with("WITH finance_matches AS MATERIALIZED")
-                || sql.starts_with("SELECT DISTINCT {text} AS doc FROM {source}")
                 || sql.contains("f.fee,{NAME},placement.class")
                 || sql.contains("r.student,{NAME},placement.class")
         }

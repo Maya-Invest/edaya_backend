@@ -1,0 +1,67 @@
+//! Literal substring search inside the authorized SQLite selection.
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+
+include!(concat!(env!("OUT_DIR"), "/lowercase.rs"));
+
+/// SQLite handles ASCII. A non-ASCII substitution can influence a match
+/// only if its output occurs in the lowercased needle.
+pub(super) fn lowercase(key: &str, needle: &str, mut bind: impl FnMut(Value) -> String) -> String {
+    let mut text = if needle.contains(['σ', 'ς']) {
+        sigma(key, bind(json!(CASED)), bind(json!(IGNORABLE)))
+    } else {
+        key.to_owned()
+    };
+    text = format!("lower({text})");
+    // A match may begin or end inside the expansion of a dotted capital I.
+    if needle.contains(['i', '\u{307}']) {
+        text = format!("replace({text},'İ','i\u{307}')");
+    }
+    let mut pairs = Vec::new();
+    for ch in needle.chars().collect::<BTreeSet<_>>() {
+        let start = LOWERCASE.partition_point(|&(target, _)| target < ch);
+        pairs.extend(
+            LOWERCASE[start..]
+                .iter()
+                .copied()
+                .take_while(|&(target, _)| target == ch),
+        );
+    }
+    // Cap expression depth even for a whole alphabet or many nested terms.
+    if pairs.len() > 8 {
+        let n = pairs.len();
+        let (to, from): (String, String) = pairs.into_iter().unzip();
+        let from = bind(json!(from));
+        let to = bind(json!(to));
+        return format!(
+            "(WITH RECURSIVE substitutions(i,txt) AS (
+            VALUES(0,{text}) UNION ALL
+            SELECT i+1,replace(txt,substr({from},i+1,1),substr({to},i+1,1))
+            FROM substitutions WHERE i<{n})
+            SELECT txt FROM substitutions WHERE i={n})"
+        );
+    }
+    for (target, source) in pairs {
+        let from = bind(json!(source));
+        let to = bind(json!(target));
+        text = format!("replace({text},{from},{to})");
+    }
+    text
+}
+
+// Rust's only contextual lowercase mapping. Process one capital sigma at
+// a time. Skip case-ignorable neighbors on both sides before testing whether
+// a cased letter precedes it and no cased letter follows it.
+fn sigma(key: &str, cased: String, ignorable: String) -> String {
+    format!("CASE WHEN instr({key},'Σ') THEN (
+        WITH RECURSIVE sigmas(done,rest) AS (
+            VALUES('',{key}) UNION ALL
+            SELECT done||substr(rest,1,instr(rest,'Σ')-1)||
+                CASE WHEN instr({cased},nullif(substr(rtrim(done||substr(rest,1,instr(rest,'Σ')-1),{ignorable}),-1),''))
+                    AND instr({cased},nullif(substr(ltrim(substr(rest,instr(rest,'Σ')+1),{ignorable}),1,1),'')) IS NOT TRUE
+                THEN 'ς' ELSE 'σ' END,
+                substr(rest,instr(rest,'Σ')+1)
+            FROM sigmas WHERE instr(rest,'Σ'))
+        SELECT done||rest FROM sigmas WHERE instr(rest,'Σ')=0)
+        ELSE {key} END")
+}

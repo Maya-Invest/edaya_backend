@@ -19,7 +19,7 @@ cargo xtask verify
 
 ## School request budgets
 
-Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify billing details or distinct Unicode labels, fee tables for payment IDs, count and sort for payment pages, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
+Run `cargo test --locked -p edaya-tests --test query_cost requests:: -- --nocapture --test-threads=1`. Each [fixture](../testing/backend/tests/query_cost/requests) checks the complete dispatch response before checking the cost. Output columns are request, fixture size, document calls, targeted calls, returned rows, VM instructions and targeted rows. The targeted columns are subsets of the corresponding totals. They identify billing details or page selection, fee tables for payment IDs, count and sort for payment pages, incidents, feedback tallies and assessment marks by SQL fragment. Keep each fragment and its expected call count in sync with the query it identifies.
 
 A fresh meter wraps the School SQLite driver for each request, including store opening, authorization and dispatch. It counts calls to `Sql::documents`, rows returned to Rust (one JSON aggregate still counts as one row), and SQLite `VmStep` instructions for those statements. It rejects writes. It excludes fixture setup, Platform policy lookup, transaction boundaries, statement preparation, Rust CPU and memory, serialization outside SQLite, Worker routing, replication, network and provider costs. Neither rows visited inside SQLite nor elapsed time are measured.
 
@@ -33,7 +33,18 @@ At 1,000 rows tied on the requested sort key, the first and last incident pages 
 
 The incident handler validates every sort term and keeps the first direction for each field. It budgets 48 objects, keys and operators for SQL translation. For larger mixed filters it reads ordered batches of 128 authorized records and checks the original predicate in Rust. Only the requested page is retained between batches. This path scans all visible records because even a late row can invalidate an operand. Calls and returned rows grow with visible history, and each offset can repeat sorting work.
 
-A nonempty `title.$contains` filter needs Unicode lowercasing. SQLite's `lower()` handles only ASCII, so the adapter also reads distinct non-ASCII titles within the same authorized scope and checks them in Rust. Nested terms share that read. The title fixture has one such title and uses seven calls and ten rows. Each additional distinct visible non-ASCII title adds one returned string for these searches. SQLite still selects the requested documents and applies the offset, limit or count.
+### Literal search
+
+[Billing labels, payment references and incident titles](../crates/adapters/sqlite/src/school/search.rs) use the same SQLite expression before counting or paging. SQLite handles ASCII with `lower()`. The [build script](../crates/adapters/sqlite/build.rs) indexes Rust lowercase mappings by their output. Each query binds just the substitutions that could contribute to its lowercased search term. Literal `instr` preserves punctuation. A dotted capital I can contribute either part of its two-character expansion. Queries involving sigma also bind Rust's cased and case-ignorable characters to distinguish final sigma in context.
+
+SQLite still visits eligible candidates. Each substitution can traverse the string. Beyond eight substitutions, a recursive expression applies them to one value at a time to cap SQL depth. Resolving capital sigmas can revisit the surrounding text for each occurrence. VM counts exclude work inside SQLite functions. The following fixtures keep one match, add distinct unmatched accented strings and cap the total UTF-8 bytes returned by `Sql::documents`, including access checks. The `-bytes` lines report fixture size and bytes. Calls, rows and bytes have no headroom. VM ceilings allow roughly 10–15%.
+
+| Search | Sizes | Calls | Rows | Bytes | Native VM instructions |
+| --- | --- | ---: | ---: | ---: | --- |
+| Billing label | 2, 10, 50, 100 charges | 10 | 13 | 4,688 | 530, 730, 1,730, 2,980 |
+| Payment reference | 1, 10, 50, 100 added receipts | 11 | 14 | 4,767 | 642, 1,155, 3,435, 6,285 |
+| Incident title, list | 1, 10, 100, 1,000 incidents | 6 | 9 | 3,433 | 206, 434, 2,684, 25,184 |
+| Incident title, count | 1, 10, 100, 1,000 incidents | 6 | 9 | 3,161 | 195, 423, 2,673, 25,173 |
 
 ### Billing pages
 
@@ -41,14 +52,13 @@ The [billing fixture](../testing/backend/tests/query_cost/requests/billing.rs) k
 
 The [selector](../crates/adapters/sqlite/src/school/finance/pages.rs) reads the authorized year through `student_charges`. A student filter can seek `fee_charges_by_student`. SQLite materializes matching IDs and sort keys for the count and ordered limit, then looks up the selected charges by ID. This keeps the response batch bounded while VM work still grows with the candidates for sorting and the visible ledger for currency validation. The fixture allows about 15% VM headroom.
 
-Students have a Unicode search key. SQLite's `lower()` only folds ASCII, so nonempty searches use one additional read for the distinct non-ASCII labels among authorized candidates. Rust checks those strings before ordering and limiting. The separate search fixture deliberately uses a different non-ASCII label on each charge. At 100 students it returns 100 candidate strings in addition to the 13 rows for the regular request.
+Student names use their existing Unicode search key. Previously, a search of 100 distinct accented labels returned 100 extra candidate strings and took 6,729 VM instructions.
 
 | Native VM instructions | 2 students | 10 students | 50 students | 100 students |
 | --- | ---: | ---: | ---: | ---: |
 | First page | 510 | 791 | 2,231 | 4,031 |
 | Offset two rows from the end | 510 | 814 | 2,334 | 4,234 |
 | Past the end | 439 | 743 | 2,263 | 4,163 |
-| Distinct non-ASCII labels | 653 | 1,149 | 3,629 | 6,729 |
 
 ### Payment pages
 
@@ -64,7 +74,7 @@ The [payment page fixture](../testing/backend/tests/query_cost/requests/payment.
 | Current VM instructions | 623 | 1,253 | 4,053 | 7,553 |
 | Of which, selection VM instructions | 164 | 497 | 1,977 | 3,827 |
 
-The `payment-page-selection` line reports N and the VM instructions for the scoped count, sort and page of IDs. Checking currency across the authorized ledger also scales with history. Both VM ceilings allow about 15% headroom. Payment details use one batch, then a second batch reads the selected settlements and their reversals through `allocations_by_payment` and `reversed_settlement`. Each additional settlement for a selected payment adds one row. As with billing labels, searching reads distinct non-ASCII reference strings among authorized candidates.
+The `payment-page-selection` line reports N and the VM instructions for the scoped count, sort and page of IDs. Checking currency across the authorized ledger also scales with history. Both VM ceilings allow about 15% headroom. Payment details use one batch, then a second batch reads the selected settlements and their reversals through `allocations_by_payment` and `reversed_settlement`. Each additional settlement for a selected payment adds one row.
 
 ## Interpreting a plan
 

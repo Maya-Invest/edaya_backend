@@ -93,19 +93,18 @@ fn billing_deep_offset_and_distinct_unicode_candidates() -> Result<()> {
                 "schoolId":"eden","academicYearId":"y1","limit":1,"search":"école 001"
             }),
         )?;
-        let (response, cost) = measure(&db, req, "SELECT DISTINCT");
+        let (response, cost) = measure(&db, req, "WITH finance_matches");
         assert_eq!(response?, json!({"total":1,"rows":[first]}));
-        // Separate the growth of distinct non-ASCII candidate strings from
-        // the fixed-size detail batch. No other request returns these keys.
-        assert_eq!(cost.target_rows.get(), n as usize);
+        cost.check_bytes("billing-unicode-labels", n, 4688);
+        assert_eq!(cost.target_rows.get(), 1);
         cost.check(
             "billing-unicode-labels",
             n,
             Budget {
-                calls: 11,
+                calls: 10,
                 targeted: 1,
-                rows: 13 + n as usize,
-                steps: 620 + 72 * n as i32,
+                rows: 13,
+                steps: 552 + 29 * n as i32,
             },
         );
         for offset in [n - 2, n + 1] {

@@ -36,8 +36,45 @@ fn identifier(text: &str) -> &str {
     text.split(['(', ' ', '\n']).next().unwrap()
 }
 
+// Use the same Unicode version as str::to_lowercase on both drivers.
+// Index by lowercase output so a query only needs its own substitutions.
+fn lowercase_table() -> String {
+    let mut pairs = Vec::new();
+    let mut cased = String::new();
+    let mut ignorable = String::new();
+    for ch in char::MIN..=char::MAX {
+        // Probe Rust's context rule: a cased neighbor makes sigma final,
+        // and an ignorable neighbor passes through the preceding A.
+        let sample = format!("A{ch}Σ");
+        if sample.to_lowercase().ends_with('ς') {
+            if sample[1..].to_lowercase().ends_with('ς') {
+                cased.push(ch);
+            } else {
+                ignorable.push(ch);
+            }
+        }
+        if ch.is_ascii() || ch == 'Σ' {
+            continue;
+        }
+        let mut lower = ch.to_lowercase();
+        let first = lower.next().unwrap();
+        if lower.next().is_some() {
+            assert_eq!(ch, 'İ', "new multi-character lowercase mapping");
+        } else if first != ch {
+            pairs.push((first, ch));
+        }
+    }
+    pairs.sort_unstable();
+    format!(
+        "const LOWERCASE: &[(char, char)] = &{pairs:?};
+        const CASED: &str = {cased:?};
+        const IGNORABLE: &str = {ignorable:?};"
+    )
+}
+
 fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    fs::write(out.join("lowercase.rs"), lowercase_table()).unwrap();
     // The upload manifest is local recovery state in both storage layouts.
     const UPLOADS: &str = "CREATE TABLE IF NOT EXISTS object_uploads(revision TEXT PRIMARY KEY,batch TEXT NOT NULL,due INTEGER NOT NULL,removing INTEGER NOT NULL DEFAULT 0);CREATE INDEX IF NOT EXISTS uploads_due ON object_uploads(due);\n";
     fs::write(

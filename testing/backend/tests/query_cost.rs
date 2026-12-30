@@ -30,6 +30,7 @@ struct Cost {
     reads: Cell<usize>,
     steps: Cell<i32>,
     rows: Cell<usize>,
+    bytes: Cell<usize>,
     target: Option<&'static str>,
     targeted: Cell<usize>,
     target_rows: Cell<usize>,
@@ -39,6 +40,7 @@ struct Cost {
 impl Cost {
     fn take(&self, operation: &str) -> (usize, i32) {
         self.rows.take();
+        self.bytes.take();
         self.targeted.take();
         self.target_rows.take();
         self.target_steps.take();
@@ -68,6 +70,9 @@ impl Sql for Meter<'_> {
             .steps
             .set(self.1.steps.get() + stmt.get_status(StatementStatus::VmStep));
         self.1.rows.set(self.1.rows.get() + rows.len());
+        self.1
+            .bytes
+            .set(self.1.bytes.get() + rows.iter().map(String::len).sum::<usize>());
         if self.1.target.is_some_and(|fragment| sql.contains(fragment)) {
             self.1.targeted.set(self.1.targeted.get() + 1);
             self.1

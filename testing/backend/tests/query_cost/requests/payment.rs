@@ -151,17 +151,15 @@ fn payment_page_deep_offset() -> Result<()> {
             }),
         )?;
         let (response, cost) = measure(&db, req, "WITH finance_matches");
-        assert_eq!(
-            response?,
-            json!({"total":n+1,"rows":[{
-                "academicYearId":"y1","accountId":"sya:eden:s1:y1:USD","amount":401,
-                "createdAt":"2026-09-01T08:30:00.000Z","currency":"USD","id":"z","kind":"receipt",
-                "method":"cash","paymentDate":"2026-09-01T00:00:00.000Z","recordedById":"staff-id",
-                "schoolId":"eden","status":"recorded","studentId":"s1","studentName":"Ben Test",
-                "classId":"a","hasActiveAllocations":true,"notes":null,"reference":null,"reversedAt":null,
-                "reversedById":null,"reversesPaymentId":null,"reversedByPaymentId":null
-            }]})
-        );
+        let mut expected = json!({
+            "academicYearId":"y1","accountId":"sya:eden:s1:y1:USD","amount":401,
+            "createdAt":"2026-09-01T08:30:00.000Z","currency":"USD","id":"z","kind":"receipt",
+            "method":"cash","paymentDate":"2026-09-01T00:00:00.000Z","recordedById":"staff-id",
+            "schoolId":"eden","status":"recorded","studentId":"s1","studentName":"Ben Test",
+            "classId":"a","hasActiveAllocations":true,"notes":null,"reference":null,"reversedAt":null,
+            "reversedById":null,"reversesPaymentId":null,"reversedByPaymentId":null
+        });
+        assert_eq!(response?, json!({"total":n+1,"rows":[expected]}));
         // Allow about 15% VM headroom. Count and sort grow independently
         // of the two detail batches and the ledger-wide currency check.
         eprintln!("payment-page-selection,{n},{}", cost.target_steps.get());
@@ -177,6 +175,30 @@ fn payment_page_deep_offset() -> Result<()> {
                 steps: 650 + 81 * n as i32,
             },
         );
+
+        db.execute_batch("UPDATE fee_payments SET doc=json_set(doc,'$.reference','REÇU '||id)")
+            .unwrap();
+        let req = staff(
+            "POST",
+            "queries/get-finance-payments-page",
+            json!({"schoolId":"eden","academicYearId":"y1","limit":1,"search":"reçu z"}),
+        )?;
+        let (response, cost) = measure(&db, req, "WITH finance_matches");
+        expected["reference"] = json!("REÇU z");
+        assert_eq!(response?, json!({"total":1,"rows":[expected]}));
+        cost.check_bytes("payment-unicode-references", n, 4767);
+        cost.check(
+            "payment-unicode-references",
+            n,
+            Budget {
+                calls: 11,
+                targeted: 1,
+                rows: 14,
+                steps: 673 + 66 * n as i32,
+            },
+        );
+        db.execute_batch("UPDATE fee_payments SET doc=json_remove(doc,'$.reference')")
+            .unwrap();
     }
     Ok(())
 }
