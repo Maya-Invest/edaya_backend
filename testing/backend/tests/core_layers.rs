@@ -233,6 +233,7 @@ fn private_command_inventory_covers_worker_and_http() {
         }
     }
     let mut expected = BTreeSet::new();
+    let mut workflows = std::collections::BTreeMap::new();
     for row in include_str!("../../../crates/application/private.tsv")
         .lines()
         .skip(1)
@@ -240,12 +241,27 @@ fn private_command_inventory_covers_worker_and_http() {
         let cells: Vec<_> = row.split('\t').collect();
         assert_eq!(cells.len(), 3);
         for key in cells[1].split_whitespace() {
+            assert!(workflows.insert(key, cells[1]).is_none(), "duplicate {key}");
             if key != "scheduled" && !key.starts_with("queue.") && !key.starts_with("alarm.") {
-                assert!(expected.insert(key.to_owned()));
+                expected.insert(key.to_owned());
             }
         }
     }
     assert_eq!(actual, expected);
+    // A complete command list can still assign recovery to the wrong owner.
+    for (command, trigger) in [
+        ("project-revocation", "alarm.Account"),
+        ("language-copy", "alarm.Account"),
+        ("school-changes", "alarm.School"),
+        ("operation-retry", "alarm.Platform"),
+        ("transfer-resume", "scheduled"),
+        ("queue.recover", "scheduled"),
+    ] {
+        assert_eq!(
+            workflows[command], workflows[trigger],
+            "{command} needs {trigger}"
+        );
+    }
 }
 
 /// Drivers can pass transaction-scoped stores to use cases. Reading a

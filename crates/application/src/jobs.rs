@@ -80,10 +80,10 @@ pub async fn wake_billing<W: BillingWake>(host: &W) -> std::result::Result<JobOu
     Ok(JobOutcome::Complete)
 }
 
-/// Independent recovery tasks. An interrupted task must not starve the others.
+/// Scheduled work is independent of the per-Account projection alarms.
+/// An interrupted transfer must not starve invitation delivery.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Recovery {
-    Identity,
     Ownership,
     Invitations,
 }
@@ -93,7 +93,7 @@ pub async fn recover<E>(
 ) -> Vec<Recovery> {
     use Recovery::*;
     let mut failed = vec![];
-    for task in [Identity, Ownership, Invitations] {
+    for task in [Ownership, Invitations] {
         if (task != Invitations || mail_enabled) && run(task).await.is_err() {
             failed.push(task);
         }
