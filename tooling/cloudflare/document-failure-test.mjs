@@ -49,11 +49,15 @@ const answers = `
 // Durable Objects receive the environment directly, so substitute it there.
 const entry = `
   import * as worker from './index.js'
+  import { RecoverySchool } from './recovery.mjs'
   import { answer } from './answers.mjs'
   export * from './index.js'
   export { default } from './index.js'
   const wrap = name => class {
     constructor(state, env) {
+      if (name === 'School' && env.BINDING === 'recovery')
+        return new RecoverySchool(state, env, worker.School, answer)
+      if (env.BINDING === 'recovery') this.control = env.MODE
       const direct = {
         missing: undefined,
         method: {},
@@ -62,7 +66,17 @@ const entry = `
       const local = env.BINDING in direct ? direct[env.BINDING] : {quickAction: async (...args) => answer(await (await env.MODE.fetch('https://local.invalid')).text(), ...args)}
       this.receiver = new worker[name](state, env.BINDING === 'rpc' ? env : {...env, BROWSER: local})
     }
-    fetch(request) { return this.receiver.fetch(request) }
+    async fetch(request) {
+      if (this.control && request.url === 'https://edaya.internal/partition') {
+        const {request: command} = await request.clone().json()
+        if (name === 'SchoolFinance' && command === 'wakeBilling' &&
+            (await this.control.fetch('https://local.invalid')).status === 503)
+          return new Response(null, {status: 503})
+        if (name === 'SchoolAnalytics' && command.invalidate?.scope.startsWith('fixture-'))
+          await this.control.fetch('https://local.invalid/' + command.invalidate.scope)
+      }
+      return this.receiver.fetch(request)
+    }
     alarm() { return this.receiver.alarm() }
   }
   ${classes.map(([, name]) => `export const ${name} = wrap('${name}')`).join('\n')}
@@ -78,7 +92,12 @@ const remote = `
   export default { fetch() { return new Response(null, {status: 404}) } }
 `
 let mode = 'ready'
-const MODE = () => new Response(mode)
+const invalidations = []
+const MODE = (request) => {
+  const path = new URL(request.url).pathname
+  if (path.startsWith('/fixture-')) invalidations.push(path)
+  return new Response(mode, { status: mode === 'billing' ? 503 : 200 })
+}
 const logs = []
 const bindings = {
   ...cfg.vars,
@@ -120,6 +139,7 @@ const options = (binding) =>
         queueProducers: queueOptions(cfg).queueProducers,
         modules: [
           module('entry.mjs', entry),
+          module('recovery.mjs', readFileSync(new URL('./document-recovery.mjs', import.meta.url), 'utf8')),
           module('answers.mjs', answers),
           { type: 'ESModule', path: resolve(build, 'index.js') },
           { type: 'CompiledWasm', path: resolve(build, 'index_bg.wasm') },
@@ -186,16 +206,18 @@ try {
     assert.equal(response.status, 200, path + ' ' + JSON.stringify(data))
     return data
   }
-  const issue = async (id, answer) => {
-    mode = answer
-    logs.length = 0
-    await ok('commands/request-document-issuance', {
+  const request = (id) =>
+    ok('commands/request-document-issuance', {
       id,
       locale: 'fr',
       requestId: randomUUID(),
       sourceId: 'enrolled',
       templateKey: 'enrollment-record.v1',
     })
+  const issue = async (id, answer) => {
+    mode = answer
+    logs.length = 0
+    await request(id)
     for (let n = 0; n < 100; n++) {
       const document = await ok('queries/get-document-issuance', { id })
       if (!['requested', 'rendering'].includes(document.status)) {
@@ -225,6 +247,66 @@ try {
     classGroupId: 'a',
     enrolledAt: '2026-09-01T00:00:00Z',
   })
+  await mf.setOptions(options('recovery'))
+  const schools = await mf.getDurableObjectNamespace('SCHOOLS')
+  const school = schools.get(schools.idFromName('v1/{"school":"eden"}'))
+  const files = await mf.getR2Bucket('FILES')
+  const tick = async (fault) => {
+    mode = fault
+    const response = await school.fetch('https://local.invalid/tick', { method: 'POST', body: fault })
+    const { start, end, wake, beforeRender, attachments, cleanup, ...trace } = await response.json()
+    // Match deadlines set at any point in this tick without a latency limit.
+    const deadline = (due) => {
+      if (due === null) return null
+      return [1000, 61000].find(ms => due >= start + ms && due <= end + ms) ?? 'unexpected'
+    }
+    trace.wake = deadline(wake)
+    if (beforeRender.length) trace.beforeRender = beforeRender.map(deadline)
+    // Every generated object is either bound once or still queued for cleanup.
+    const blobs = (await files.list()).objects.map(object => object.key)
+    const tracked = [...attachments, ...cleanup].map(key => 'rust/documents/' + key)
+    assert.deepEqual(tracked.sort(), blobs.sort())
+    trace.attachments = attachments.length
+    trace.cleanup = cleanup.length
+    console.log(fault, trace)
+    return trace
+  }
+  const empty = { renders: 0, attachments: 0, cleanup: 0 }
+  assert.deepEqual(await tick('idle'), { ...empty, failed: false, wake: null })
+  const id = 'recovery'
+  const issuance = () => ok('queries/get-document-issuance', { id })
+  await request(id)
+  assert.deepEqual(await tick('claim'), { ...empty, failed: true, wake: null })
+  assert.equal((await issuance()).status, 'requested')
+  // The same interruption must preserve a continuation requested by Billing.
+  assert.deepEqual(await tick('billing'), { ...empty, failed: true, wake: 1000 })
+  assert.equal((await issuance()).status, 'requested')
+
+  assert.deepEqual(await tick('finish'), {
+    failed: true, renders: 1, beforeRender: [61000], wake: 61000, attachments: 0, cleanup: 1,
+  })
+  assert.equal((await issuance()).status, 'rendering')
+  assert.deepEqual(await tick('live lease'), {
+    failed: false, renders: 1, wake: 1000, attachments: 0, cleanup: 1,
+  })
+  assert.deepEqual(await tick('retry'), {
+    failed: false, renders: 2, beforeRender: [61000], wake: 1000, attachments: 1, cleanup: 1,
+  })
+  // Both guarded operations replayed SQL. The retry added only one browser call.
+  assert.deepEqual(invalidations, ['/fixture-rendering', '/fixture-ready'])
+  assert.equal((await issuance()).status, 'ready')
+  const download = async (id) => {
+    const { downloadUrl } = await ok('queries/grant-document-download', { id })
+    return (await mf.dispatchFetch(downloadUrl)).text()
+  }
+  assert.equal(await download(id), pdf)
+
+  await request('late')
+  assert.deepEqual(await tick('overtaken'), {
+    failed: false, renders: 4, beforeRender: [61000, 61000], wake: 1000, attachments: 2, cleanup: 2,
+  })
+  assert.equal(await download('late'), pdf)
+
   // A local binding returns a Promise. An RPC binding returns a thenable that
   // is not an instance of Promise. Both must behave the same way.
   for (const binding of ['local', 'rpc']) {
@@ -247,8 +329,7 @@ try {
     const document = await issue(id, 'ready')
     assert.equal(document.status, 'ready', JSON.stringify([document, failures()]))
     assert.deepEqual(failures(), [])
-    const { downloadUrl } = await ok('queries/grant-document-download', { id })
-    assert.equal(await (await mf.dispatchFetch(downloadUrl)).text(), pdf)
+    assert.equal(await download(id), pdf)
   }
   for (const [binding, expected] of [
     ['missing', 'call reason="Browser binding missing"'],

@@ -33,34 +33,25 @@ impl flow::DocumentProcessing for Documents<'_> {
         &self.storage
     }
     async fn claim(&self) -> Result<Claim> {
-        let (id, state, env) = (self.id, self.state, self.storage.0);
-        let school = id.clone();
-        let mut result = access::guarded(state, env, move |db| {
-            let repo = Store::open(db, &school)?;
-            serde_json::to_value(flow::claim(&repo, now())?).map_err(|_| Error::Storage)
+        let school = self.id.clone();
+        access::commit(self.state, self.storage.0, None, move |db| {
+            flow::claim(&Store::open(db, &school)?, now())
         })
-        .await?;
-        if result.status_code() != 200 {
-            return Ok(Claim::Pending);
-        }
-        result.json().await
+        .await?
+        .map_err(|_| dispatch::unavailable())
     }
     async fn ensure_recovery(&self) -> Result<()> {
         wake_before(self.state, 61_000).await
     }
     async fn finish(&self, job: Work, output: Rendered<Attachment>) -> Result<()> {
-        let (id, state, env) = (self.id, self.state, self.storage.0);
-        let school = id.clone();
-        let mut committed = access::guarded(state, env, move |db| {
+        let school = self.id.clone();
+        access::commit(self.state, self.storage.0, None, move |db| {
             let repo = Store::open(db, &school)?;
-            finish(&repo, job.clone(), output.clone(), now())?;
-            Ok(Value::Bool(true))
+            // A stale attempt or a recorded render failure can commit without a ready PDF.
+            finish(&repo, job.clone(), output.clone(), now()).map(|_| ())
         })
-        .await?;
-        if committed.status_code() != 200 || !committed.json::<bool>().await? {
-            worker::console_error!("Document job commit interrupted")
-        }
-        Ok(())
+        .await?
+        .map_err(|_| dispatch::unavailable())
     }
 }
 pub(super) async fn advance(env: &Env, state: &State, id: &SchoolId) -> Result<bool> {
