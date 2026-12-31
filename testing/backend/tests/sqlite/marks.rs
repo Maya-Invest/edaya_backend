@@ -609,6 +609,7 @@ fn family_occurrence_exposes_only_the_linked_students_submitted_grade() {
 }
 
 mod invalidation;
+mod split_publication;
 
 #[edaya_foundation::scenario]
 fn family_keeps_the_publication_while_staff_recalculate_a_revision() -> Result<()> {

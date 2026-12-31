@@ -292,7 +292,7 @@ fn main() {
                 match owner {
                     "SchoolYear" => add(
                         "school",
-                        "resource_allocations document_numbers family_papers incidents incident_participants disciplinary_actions applied_discipline dashboard_incidents dashboard_discipline notification_settings notification_outbox message_deliveries dispatch_leases account_languages reminder_changes push_devices academic_disciplines subject_categories grade_levels grade_scales student_annual_profiles placement_statuses school_resources feedback_forms period_definitions academic_periods dashboard_grading dashboard_reports dashboard_events grade_scores",
+                        "attachments detached_files resource_allocations document_numbers family_papers incidents incident_participants disciplinary_actions applied_discipline dashboard_incidents dashboard_discipline notification_settings notification_outbox message_deliveries dispatch_leases account_languages reminder_changes push_devices academic_disciplines subject_categories grade_levels grade_scales student_annual_profiles placement_statuses school_resources feedback_forms period_definitions academic_periods dashboard_grading dashboard_reports dashboard_events grade_scores",
                     ),
                     "SchoolFinance" => add(
                         "school",
@@ -349,8 +349,21 @@ fn main() {
             })
             .collect::<Vec<_>>()
             .join(" ");
-        fs::write(out.join(format!("{owner}.tables")), names).unwrap();
         let mut schema = INFRA.to_owned();
+        if matches!(
+            owner,
+            "SchoolYear" | "SchoolFinance" | "SchoolNotifications" | "SchoolAnalytics"
+        ) {
+            // A reader copies every School version, even for tables it lacks.
+            // Before adding one to an existing database, forget its version
+            // and expire the lease so the next request loads the rows.
+            let missing = format!(
+                "resource IN ('{}') AND resource NOT IN (SELECT name FROM sqlite_master WHERE type='table')",
+                names.replace(' ', "','")
+            );
+            schema.push_str(&format!("UPDATE object_leases SET until_ms=0,payload=NULL WHERE scope='school' AND EXISTS (SELECT 1 FROM object_versions WHERE {missing});\nDELETE FROM object_versions WHERE {missing};\n"));
+        }
+        fs::write(out.join(format!("{owner}.tables")), names).unwrap();
         for (store, name, sql) in &inputs {
             if selected.contains(&(*store, name.clone())) {
                 schema.push_str(sql);

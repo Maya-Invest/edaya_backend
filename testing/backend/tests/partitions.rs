@@ -699,6 +699,85 @@ fn annual_roster_uses_the_grant_and_placement_visible_at_the_same_revision() {
     );
 }
 
+/// A year created before it stored images already records their version, because
+/// a reader copies every version it receives. Without a reset on wake it would
+/// keep an empty table, and publishing would report a missing signature.
+#[test]
+fn a_reader_that_gains_a_table_loads_only_its_rows_on_the_next_refresh() {
+    use edaya_sqlite::{
+        InitialSchool, Sql,
+        partition::{Lease, SCHOOL_PROJECTIONS, WATCH},
+    };
+    let (key, target) = (
+        Key::School("eden".into()),
+        Key::SchoolYear("eden".into(), "y1".into()),
+    );
+    let base = db(&key);
+    base.execute_batch(SCHOOL_PROJECTIONS).unwrap();
+    base.execute_batch(WATCH).unwrap();
+    let source = Native(&base);
+    let fixtures: Vec<InitialSchool> =
+        serde_json::from_str(include_str!("../fixtures/schools.json")).unwrap();
+    fixtures[0].initialize(&source).unwrap();
+    let origin = Partition::open(&source, &key).unwrap();
+    for (id, purpose) in [
+        ("portrait", "student.portrait"),
+        ("signature", "teacher.signature"),
+        ("finished-pdf", "document.issuance"),
+    ] {
+        let doc = json!({"id":id,"purpose":purpose,"storageKey":id}).to_string();
+        source
+            .execute("INSERT INTO attachments(id,doc) VALUES(?,?)", &[id, &doc])
+            .unwrap();
+    }
+
+    let replica = db(&target);
+    let driver = Native(&replica);
+    let year = Partition::open(&driver, &target).unwrap();
+    let refresh = || {
+        let initial = !year.initialized().unwrap();
+        let mut lease = origin
+            .subscribe_school(&target, initial, &year.versions().unwrap(), 0)
+            .unwrap()
+            .unwrap();
+        let data = std::mem::replace(&mut lease.payload, json!(true));
+        assert!(year.install(&lease as &Lease, 0).unwrap());
+        year.install_school(&data).unwrap();
+        let names: Vec<String> = data["tables"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        names
+    };
+    let leased = || year.lease(&key, "school", 0).unwrap().is_some();
+    let images = || {
+        driver
+            .documents("SELECT id AS doc FROM attachments ORDER BY id", &[])
+            .unwrap()
+    };
+    refresh();
+    replica
+        .execute_batch("DROP TABLE attachments; DROP TABLE detached_files;")
+        .unwrap();
+    let current = origin.versions().unwrap();
+    assert_eq!(year.versions().unwrap(), current);
+    assert!(leased());
+
+    replica.execute_batch(target.owner().schema()).unwrap();
+    assert!(!leased(), "a valid lease would hide the missing rows");
+    assert_eq!(refresh(), ["attachments"]);
+    assert_eq!(images(), ["portrait", "signature"]);
+    assert_eq!(year.versions().unwrap(), current);
+
+    // Later wakes keep the lease, the versions and the rows.
+    replica.execute_batch(target.owner().schema()).unwrap();
+    assert!(leased());
+    assert_eq!(year.versions().unwrap(), current);
+    assert_eq!(images(), ["portrait", "signature"]);
+}
+
 #[test]
 fn quota_reservations_are_stable_across_retries_and_independent_per_provider() {
     let key = Key::DeliveryLimiter("email".into(), "primary".into());

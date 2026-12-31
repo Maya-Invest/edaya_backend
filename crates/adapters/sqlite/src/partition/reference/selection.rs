@@ -2,6 +2,12 @@
 use super::*;
 use serde_json::json;
 
+macro_rules! printed_images {
+    () => {
+        "('school.logo','school.crest','school.stamp','school.signature','teacher.signature','student.portrait')"
+    };
+}
+
 pub(super) fn conversation_tables() -> impl Iterator<Item = &'static Table> {
     TABLES.iter().filter(|t| t.authority == Owner::Conversation)
 }
@@ -50,6 +56,14 @@ impl Table {
             "report_replacements" => {
                 "report IN (SELECT id FROM report_cards WHERE class IN (SELECT id FROM classes WHERE year=?1))"
             }
+            // Bulletins print these images. Leave out finished PDFs, which only
+            // School reads and which grow with every issued document.
+            "attachments" => concat!("doc->>'$.purpose' IN ", printed_images!()),
+            "detached_files" => concat!(
+                "id IN (SELECT id FROM attachments WHERE doc->>'$.purpose' IN ",
+                printed_images!(),
+                ")"
+            ),
             "dashboard_reports" => "period IN (SELECT id FROM academic_periods WHERE year=?1)",
             "class_subject_progress" => {
                 "lesson IN (SELECT id FROM lessons WHERE class IN (SELECT id FROM classes WHERE year=?1))"
@@ -144,7 +158,9 @@ impl Table {
         if let (Key::SchoolYear(_, year), Some(filter)) = (dest, self.select(dest)) {
             sql.push_str(" WHERE ");
             sql.push_str(filter);
-            args.push(year.as_str())
+            if filter.contains("?1") {
+                args.push(year.as_str())
+            }
         }
         if matches!(
             self.name,
