@@ -405,6 +405,8 @@ fn people_are_found_without_accents_in_either_name_order() {
         ("p1", "Zoé", "Abélard"),
         ("p2", "Anaïs", "Œuvrard"),
         ("p3", "Bruno", "Zadi"),
+        ("p4", "Ama", "Tchéouina"),
+        ("p5", "Ama", "Tchéouéli"),
     ] {
         post(&mut db, "commands/register-student", json!({"schoolId":"eden","id":id,"firstName":first,"lastName":last,"requestId":id,"identifier":format!("LY-{id}")})).unwrap();
         post(
@@ -436,7 +438,7 @@ fn people_are_found_without_accents_in_either_name_order() {
     }
     let code = request(&mut db, "GET", "directory/students", json!({"q":"LY p1"})).unwrap();
     assert_eq!(code["rows"][0]["id"], "p1");
-    // A class list follows family names, like the list of all students.
+    // A class list follows family names, with accents where French puts them.
     let class = request(
         &mut db,
         "GET",
@@ -450,7 +452,7 @@ fn people_are_found_without_accents_in_either_name_order() {
         .iter()
         .filter_map(|r| r["id"].as_str().filter(|id| id.starts_with('p')))
         .collect();
-    assert_eq!(order, ["p1", "p3", "p2"]);
+    assert_eq!(order, ["p1", "p2", "p5", "p4", "p3"]);
 }
 
 #[edaya_foundation::scenario]

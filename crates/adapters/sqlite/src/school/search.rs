@@ -17,6 +17,13 @@ pub(super) fn plain(key: &str, words: &[String]) -> String {
     text
 }
 
+/// Remove every accent from a stored lowercase key, to put names in order.
+pub(super) fn unaccented(key: &str) -> String {
+    PLAIN.iter().fold(key.to_owned(), |text, (from, to)| {
+        format!("replace({text},'{from}','{}')", to.replace('\'', "''"))
+    })
+}
+
 /// SQLite handles ASCII. A non-ASCII substitution can influence a match
 /// only if its output occurs in the lowercased needle.
 pub(super) fn lowercase(key: &str, needle: &str, mut bind: impl FnMut(Value) -> String) -> String {

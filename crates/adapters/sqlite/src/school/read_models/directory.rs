@@ -1,5 +1,5 @@
 use super::records;
-use crate::school::search::plain;
+use crate::school::search::{plain, unaccented};
 use crate::{Sql, Store, common::encode};
 use edaya_school::domain::{Class, Error, Result, Student, StudentId};
 
@@ -124,6 +124,11 @@ impl<D: Sql> Directory for Store<D> {
         };
         // Only fixed, typed expressions can be interpolated. User values stay bound.
         let ordering = match q.sort {
+            // A class is small enough to order without its accents. The whole
+            // school pages through an index instead.
+            Sort::Roster if q.class_group_id.is_some() => {
+                format!("{},id", unaccented("reverse_key"))
+            }
             Sort::Roster => "doc->>'$.lastName',doc->>'$.firstName',id".to_owned(),
             Sort::Name => format!("sort_key {dir},id"),
             Sort::Status => format!("doc->>'$.status' {dir},sort_key,id"),
