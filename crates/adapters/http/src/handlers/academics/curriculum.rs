@@ -120,7 +120,16 @@ pub(crate) fn handle(
         "create-class-group" => class(app::create_class(repo, a, body(input)?, at)?),
         "update-class-group-configuration" => class(app::update_class(repo, a, body(input)?)?),
         "remove-class-group" => {
-            app::remove_class(repo, a, &body(input["classGroupId"].clone())?)?;
+            let with_subjects = match input.get("withSubjects") {
+                Some(v) => body(v.clone())?,
+                None => false,
+            };
+            app::remove_class(
+                repo,
+                a,
+                &body(input["classGroupId"].clone())?,
+                with_subjects,
+            )?;
             Ok(json!({"message":"remove-class-group completed"}))
         }
         "configure-subject-category" => render(app::category(repo, a, body(input)?, at)?),

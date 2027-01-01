@@ -212,6 +212,37 @@ fn existing_enrollments_and_offerings_prevent_destructive_catalog_changes() {
 }
 
 #[edaya_foundation::scenario]
+fn a_class_that_was_never_used_goes_with_the_subjects_of_its_level() {
+    let mut db = curriculum_school();
+    let remove = "commands/remove-class-group";
+    let mut class = request(&mut db, "GET", "entities/class-groups/a", json!({})).unwrap();
+    class["id"] = json!("spare");
+    class["name"] = json!("Spare");
+    post(&mut db, "commands/create-class-group", class).unwrap();
+    let given = count_rows(&db, "class_subjects WHERE class='spare'");
+    assert!(given > 0);
+    let code = "CLASS_GROUP_HAS_DEPENDENCIES";
+    denied(&mut db, remove, json!({"classGroupId":"spare"}), code);
+    // A class in use keeps every subject, the unused ones too.
+    let used = count_rows(&db, "class_subjects WHERE class='a'");
+    denied(
+        &mut db,
+        remove,
+        json!({"classGroupId":"a","withSubjects":true}),
+        code,
+    );
+    assert_eq!(count_rows(&db, "class_subjects WHERE class='a'"), used);
+    post(
+        &mut db,
+        remove,
+        json!({"classGroupId":"spare","withSubjects":true}),
+    )
+    .unwrap();
+    assert_eq!(count_rows(&db, "class_subjects WHERE class='spare'"), 0);
+    assert_eq!(count_rows(&db, "classes WHERE id='spare'"), 0);
+}
+
+#[edaya_foundation::scenario]
 fn making_an_optional_subject_required_updates_the_whole_roster_or_rolls_back() -> Result<()> {
     let mut db = curriculum_school();
     let edit = "commands/update-subject";

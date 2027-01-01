@@ -25,6 +25,26 @@ paths:
       responses:
         '200': {description: The relationship as it was. The guardian no longer sees this student.}
         '404': {description: There is no relationship between them.}
+  /core/commands/remove-class-group:
+    post:
+      summary: Delete a class that was never used
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: The fields of the baseline command, and
+              type: object
+              properties:
+                withSubjects:
+                  type: boolean
+                  default: false
+                  description: >
+                    Also remove the subjects that the class got from its level.
+                    A subject with a teacher, lessons, marks or students still
+                    keeps the class.
+      responses:
+        '200': {description: The baseline answer.}
+        '409': {description: CLASS_GROUP_HAS_DEPENDENCIES. Nothing was removed.}
   /core/commands/generate-school-timetable:
     post:
       summary: Propose a timetable, then write the accepted proposal

@@ -214,10 +214,25 @@ pub fn update_class(repo: &impl Curriculum, a: &Actor, q: EditClass) -> Result<C
     repo.write_class(&v)?;
     Ok(v)
 }
-pub fn remove_class(repo: &impl Curriculum, a: &Actor, id: &ClassId) -> Result<()> {
+/// A class gets the subjects of its level when it is made. `with_subjects`
+/// removes them too, as long as none of them was used.
+pub fn remove_class(
+    repo: &impl Curriculum,
+    a: &Actor,
+    id: &ClassId,
+    with_subjects: bool,
+) -> Result<()> {
     let row = repo.class(id)?;
     year(repo, a, &row.academic_year_id)?;
     allow(a.class_access("SCHOOL_CONFIGURE", &row))?;
+    if with_subjects {
+        for offering in repo.offerings(id)? {
+            if !repo.offering_in_use(&offering.id)? {
+                repo.delete_offering(&offering.id)?;
+            }
+        }
+    }
+    // A subject in use is still there, and the refusal undoes the rest.
     if repo.class_in_use(id)? {
         return Err(Error::Conflict(
             "CLASS_GROUP_HAS_DEPENDENCIES",
