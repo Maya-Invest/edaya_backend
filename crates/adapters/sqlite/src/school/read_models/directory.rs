@@ -1,4 +1,5 @@
 use super::records;
+use crate::school::search::plain;
 use crate::{Sql, Store, common::encode};
 use edaya_school::domain::{Class, Error, Result, Student, StudentId};
 
@@ -55,10 +56,9 @@ pub(in crate::school) fn write_student(db: &impl Sql, s: &Student, update: bool)
 }
 
 fn bindings(q: &Query, a: &Visibility) -> String {
-    let search = if q.view.is_some() { &q.q } else { q.q.trim() }.to_lowercase();
     json!({
-        "search": search,
-        "compact": compact(&search),
+        "words": words(&q.q),
+        "compact": compact(&q.q.to_lowercase()),
         "class": q.class_group_id,
         "period": q.period_id,
         "view": q.view.is_some(),
@@ -89,9 +89,27 @@ fn matching(q: &Query) -> String {
     } else {
         ""
     };
+    let words = words(&q.q);
+    let search_filter = if words.is_empty() {
+        String::new()
+    } else {
+        let (keys, identifier) = if q.view.is_some() {
+            ("name_key", "")
+        } else {
+            (
+                "(name_key||' '||identifier_key||' '||global_key||' '||compact_key)",
+                " OR (?1->>'$.compact'<>'' AND instr(compact_key,?1->>'$.compact'))",
+            )
+        };
+        format!(
+            "AND (NOT EXISTS(SELECT 1 FROM json_each(?1,'$.words') w WHERE instr({},w.value)=0){identifier})",
+            plain(keys, &words)
+        )
+    };
     format!(
         include_str!("sql/matching_students.sql"),
-        class_filter = class_filter
+        class_filter = class_filter,
+        search_filter = search_filter
     )
 }
 
@@ -106,7 +124,6 @@ impl<D: Sql> Directory for Store<D> {
         };
         // Only fixed, typed expressions can be interpolated. User values stay bound.
         let ordering = match q.sort {
-            Sort::Roster if q.class_group_id.is_some() => "id".to_owned(),
             Sort::Roster => "doc->>'$.lastName',doc->>'$.firstName',id".to_owned(),
             Sort::Name => format!("sort_key {dir},id"),
             Sort::Status => format!("doc->>'$.status' {dir},sort_key,id"),

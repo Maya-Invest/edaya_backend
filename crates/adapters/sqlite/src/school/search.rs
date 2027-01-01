@@ -1,8 +1,21 @@
 //! Literal substring search inside the authorized SQLite selection.
+use edaya_school::domain::read_models::directory::PLAIN;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 include!(concat!(env!("OUT_DIR"), "/lowercase.rs"));
+
+/// Remove accents from a stored lowercase key. Only letters that occur in the
+/// searched words can change a match, which keeps the expression shallow.
+pub(super) fn plain(key: &str, words: &[String]) -> String {
+    let mut text = key.to_owned();
+    for (from, to) in PLAIN {
+        if words.iter().any(|word| word.contains(|c| to.contains(c))) {
+            text = format!("replace({text},'{from}','{}')", to.replace('\'', "''"));
+        }
+    }
+    text
+}
 
 /// SQLite handles ASCII. A non-ASCII substitution can influence a match
 /// only if its output occurs in the lowercased needle.

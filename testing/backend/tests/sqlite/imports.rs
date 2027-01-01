@@ -218,6 +218,55 @@ fn import_reviewed_curriculum_offering_and_chapter() {
     assert_eq!(found, 1);
 }
 #[edaya_foundation::scenario]
+fn import_can_make_a_taught_optional_subject_required() {
+    let mut db = curriculum_school();
+    for (optional, outcome) in [(true, "created"), (false, "updated")] {
+        let id = create(&mut db);
+        upload(
+            &mut db,
+            &id,
+            "subjects",
+            &["grade_id", "name", "category_id", "is_optional"],
+            json!([["g0", "Spanish", "languages", optional]]),
+        );
+        upload(
+            &mut db,
+            &id,
+            "class_offerings",
+            &["class_id", "subject_name", "is_offered"],
+            json!([["a", "Spanish", true]]),
+        );
+        let mut d = preview(&mut db, &id);
+        if !optional {
+            // The school confirms that this row is the subject it already has.
+            let rows = d["rows"].as_array().unwrap();
+            let row = rows.iter().find(|r| r["type"] == "subjects").unwrap();
+            let mut query = json!({"batchId":id["batchId"],"rowId":row["id"],"field":"target"});
+            let choices = post(&mut db, "imports/candidates", query.clone()).unwrap();
+            query["revision"] = choices["revision"].clone();
+            query["decision"] = json!("update");
+            query["targetId"] = choices["candidates"][0]["id"].clone();
+            post(&mut db, "imports/resolve", query).unwrap();
+            d = preview(&mut db, &id);
+        }
+        assert_eq!(d["counts"], json!({"pending":2}), "{d}");
+        confirm(&mut db, &d).unwrap();
+        for _ in 0..5 {
+            if !step(&mut db).unwrap() {
+                break;
+            }
+        }
+        let done = post(&mut db, "imports/detail", id).unwrap();
+        let rows = done["rows"].as_array().unwrap();
+        assert!(rows.iter().all(|r| r["issues"] == json!([])), "{done}");
+        assert!(
+            rows.iter()
+                .any(|r| r["type"] == "subjects" && r["outcome"] == outcome),
+            "{done}"
+        );
+    }
+}
+#[edaya_foundation::scenario]
 fn import_annual_references_reject_another_year() {
     let mut db = curriculum_school();
     let id = create(&mut db);

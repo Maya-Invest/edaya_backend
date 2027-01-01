@@ -84,6 +84,10 @@ impl<D: Sql> Families for Store<D> {
               WHERE m.sheet=s.id AND l.guardian=?) ORDER BY s.rowid LIMIT ? OFFSET ?",
             &[year.as_str(),&encode(&ids)?,guardian.as_str(),&page.limit.to_string(),&page.offset.to_string()])
     }
+    fn drop_link(&self, row: &GuardianLink) -> Result<()> {
+        self.0
+            .execute("DELETE FROM guardian_links WHERE id=?", &[&row.id])
+    }
     fn save_guardian(&self, g: &Guardian) -> Result<()> {
         profiles::save_guardian(&self.0, g, true)
     }

@@ -43,6 +43,8 @@ pub struct Window {
     pub start: Instant,
     pub end: Instant,
     pub now: Instant,
+    /// The start of the school day that contains `now`.
+    pub today: Instant,
 }
 
 pub trait Home: Catalog {

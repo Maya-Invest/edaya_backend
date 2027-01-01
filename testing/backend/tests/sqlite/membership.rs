@@ -322,6 +322,45 @@ fn teacher_registration_waits_for_an_explicit_invitation() -> Result<()> {
 }
 
 #[edaya_foundation::scenario]
+fn inviting_an_imported_guardian_opens_the_access_until_staff_close_it() -> Result<()> {
+    use edaya_sqlite::platform::PlatformStore;
+
+    let platform = platform_db();
+    let index = PlatformStore::new(FixtureSql(&platform));
+    let db = school();
+    db.execute_batch(
+        "UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner');
+        UPDATE guardians SET doc=json_remove(json_set(doc,'$.hasAccess',json('false')),'$.subjectId') WHERE id='guardian-id';",
+    )
+    .unwrap();
+    let school = SchoolId::new("eden")?;
+    let now: Instant = "2026-09-01T08:30:00.000Z".parse().unwrap();
+    let command =
+        |path: &str, body: Value| invitation_command(&db, &index, &school, now, path, body);
+    let access = || {
+        db.query_row(
+            "SELECT doc->>'$.hasAccess' FROM guardians WHERE id='guardian-id'",
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+    };
+    let invite = json!({"kind":"guardian","targetId":"guardian-id","contactChannel":"email","contactValue":"parent@example.test"});
+    let mut refused = invite.clone();
+    refused["contactValue"] = json!("not an address");
+    assert!(command("send-account-invitation", refused).is_err());
+    assert_eq!(access(), 0);
+    command("send-account-invitation", invite)?;
+    assert_eq!(access(), 1);
+    command(
+        "update-guardian-profile",
+        json!({"guardianId":"guardian-id","hasAccess":false}),
+    )?;
+    assert_eq!(access(), 0);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
 fn staff_and_guardian_registration_keep_automatic_invitations() -> Result<()> {
     use edaya_school::ports::onboarding::Local;
     use edaya_sqlite::platform::PlatformStore;

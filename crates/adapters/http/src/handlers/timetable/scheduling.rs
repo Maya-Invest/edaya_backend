@@ -7,7 +7,7 @@ use crate::shared::serialization;
 use edaya_school::domain::timetable::scheduling::{Materialize, Save};
 use edaya_school::domain::{Error, Instant, Result};
 use edaya_school::{
-    ports::timetable::Scheduling,
+    ports::timetable::{GenerationInputs, Scheduling},
     services::{Session, timetable::scheduling as app},
 };
 use serde_json::{Value, json};
@@ -54,7 +54,7 @@ fn dates(v: &mut Value, at: Instant) -> Result<()> {
 }
 
 pub(crate) fn handle(
-    repo: &impl Scheduling,
+    repo: &(impl Scheduling + GenerationInputs),
     s: &Session,
     method: &str,
     path: &str,
@@ -141,7 +141,7 @@ pub(crate) fn handle(
         };
         return match kind {
             "schedules" => entities::mutation("schedules", key, q, save, |id| {
-                app::delete_schedule(repo, a, id)
+                app::delete_schedule(repo, a, id, at)
             }),
             "teacher-unavailabilities" => {
                 entities::mutation("teacherUnavailabilities", key, q, save, |id| {

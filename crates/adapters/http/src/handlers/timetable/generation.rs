@@ -36,6 +36,10 @@ fn command(path: &str, mut q: Value) -> Result<planning::Generate> {
     if one != c.class_group_id.is_some() || one && c.class_group_ids.is_some() {
         return Err(Error::Invalid("Invalid timetable target"));
     }
+    // Only the school command answers with the revision that an acceptance needs.
+    if one && (c.preview || c.expected_revision.is_some()) {
+        return Err(Error::Invalid("Propose a class with the school command"));
+    }
     Ok(c)
 }
 
@@ -49,7 +53,7 @@ pub(crate) fn handle(
 ) -> Result<Value> {
     let command = command(path, body)?;
     let one = command.class_group_id.is_some();
-    let mut result = app::generate(repo, actor, command, now)?;
+    let mut result = edaya_application::timetable::run(repo, actor, command, now)?;
     if one {
         render(result.class_groups.pop().ok_or(Error::Storage)?)
     } else {

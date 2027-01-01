@@ -164,6 +164,21 @@ pub fn link(
     repo.store_link(&row)?;
     Ok(row)
 }
+/// End one relationship. The guardian loses this child at once and keeps the others.
+pub fn unlink(
+    repo: &impl Families,
+    actor: &Actor,
+    guardian: &ActorId,
+    student: &StudentId,
+) -> Result<GuardianLink> {
+    actor.manage_guardian()?;
+    let row = repo
+        .relationship(guardian, student)?
+        .filter(|row| row.school_id == actor.profile().school_id)
+        .ok_or(Error::Missing)?;
+    repo.drop_link(&row)?;
+    Ok(row)
+}
 pub fn update(
     repo: &impl crate::ports::documents::Files,
     actor: &Actor,

@@ -18,7 +18,6 @@ pub fn advance(repo: &impl Grading, now: Instant) -> Result<bool> {
             y.id == *year
                 && y.school_id == level.school_id
                 && y.status == "published"
-                && now >= y.start_date
                 && now <= y.end_date
         }) {
             policy.status = Some("failed".into());

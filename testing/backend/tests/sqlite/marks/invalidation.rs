@@ -430,6 +430,39 @@ fn rescale(db: &mut Database, grade: &str) -> Result<()> {
 }
 
 #[edaya_foundation::scenario]
+fn a_scale_can_be_chosen_before_the_year_starts_but_not_after_it_ends() -> Result<()> {
+    let (mut db, _, _) = transferred_revision()?;
+    scale_to_ten(&mut db)?;
+    let grade: String = db
+        .query_row(
+            "SELECT grade FROM (SELECT doc->>'$.gradeLevelId' AS grade FROM classes WHERE id='a')",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    db.execute_batch("UPDATE years SET doc=json_set(doc,'$.startDate','2020-09-01T00:00:00.000Z','$.endDate','2021-07-01T00:00:00.000Z') WHERE id='y1'").unwrap();
+    let closed = rescale(&mut db, &grade);
+    assert!(
+        matches!(
+            closed,
+            Err(Error::Conflict("GRADING_CURRENT_YEAR_REQUIRED", _))
+        ),
+        "{closed:?}"
+    );
+    db.execute_batch("UPDATE years SET doc=json_set(doc,'$.startDate','2090-09-01T00:00:00.000Z','$.endDate','2091-07-01T00:00:00.000Z') WHERE id='y1'").unwrap();
+    rescale(&mut db, &grade)?;
+    let policy: String = db
+        .query_row(
+            "SELECT doc->>'$.gradingPolicies[0].status' FROM grade_levels WHERE id=?",
+            [&grade],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_ne!(policy, "failed");
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
 fn grading_rebuilds_only_the_transferred_revision_and_keeps_its_sources() -> Result<()> {
     let (mut db, _, row) = transferred_revision()?;
     scale_to_ten(&mut db)?;

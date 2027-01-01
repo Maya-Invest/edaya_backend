@@ -267,18 +267,15 @@ pub fn project(
     if q.q.encode_utf16().count() > 240 || q.limit.is_some_and(|v| !(1..=100).contains(&v)) {
         return Err(Error::Invalid("Invalid staff directory query"));
     }
-    let needle = q.q.trim().to_lowercase();
+    let words = crate::domain::read_models::directory::words(&q.q);
     let name = |m: &StaffMember| format!("{} {}", m.first_name, m.last_name).to_lowercase();
     staff.retain(|m| {
         m.account_kind == "human"
             && profile.is_none_or(|id| m.id == *id)
-            && (needle.is_empty()
-                || format!(
-                    "{} {}",
-                    name(m),
-                    m.email.as_deref().unwrap_or("").to_lowercase()
-                )
-                .contains(&needle))
+            && crate::domain::read_models::directory::found(
+                &words,
+                &format!("{} {}", name(m), m.email.as_deref().unwrap_or("")),
+            )
     });
     let school = repo.school_info()?;
     let mut assignments = assignments(repo, actor)?;

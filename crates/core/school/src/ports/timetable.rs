@@ -71,6 +71,9 @@ pub trait Scheduling: Curriculum + SchoolLife {
     fn drop_absence(&self, id: &str) -> Result<()>;
     fn scheduled_lesson(&self, id: &LessonId) -> Result<Option<LessonSession>>;
     fn insert_session(&self, row: &LessonSession) -> Result<()>;
+    /// Lessons of a weekly schedule that have not started or been cancelled.
+    fn upcoming_lessons(&self, schedule: &Schedule, now: Instant) -> Result<Vec<LessonSession>>;
+    fn drop_lessons(&self, ids: &[LessonId]) -> Result<()>;
 }
 
 pub struct LessonScope {

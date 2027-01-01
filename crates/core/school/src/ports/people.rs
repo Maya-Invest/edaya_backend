@@ -68,6 +68,7 @@ pub trait Families: Profiles + Catalog {
     -> Result<Option<GuardianLink>>;
     fn priority_taken(&self, row: &GuardianLink) -> Result<bool>;
     fn store_link(&self, row: &GuardianLink) -> Result<()>;
+    fn drop_link(&self, row: &GuardianLink) -> Result<()>;
     fn children(&self, guardian: &ActorId) -> Result<Vec<Student>>;
     fn placements(&self, guardian: &ActorId) -> Result<Vec<(Enrollment, String)>>;
     fn marks(

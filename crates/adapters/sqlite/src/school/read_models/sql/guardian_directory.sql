@@ -2,7 +2,7 @@
 WITH links AS (SELECT r.* FROM {links}),
 children AS (SELECT r.id,r.name_key FROM {children}),
 matched AS MATERIALIZED (
-    SELECT r.rowid AS rid FROM {guardians} AND (?2='' OR instr(r.search_key,?2)>0)
+    SELECT r.rowid AS rid FROM {guardians} AND NOT EXISTS(SELECT 1 FROM json_each(?2) w WHERE instr({key},w.value)=0)
 ), page AS (
     SELECT r.doc FROM matched m JOIN guardians r ON r.rowid=m.rid
     ORDER BY {order} LIMIT ?4 OFFSET ?5

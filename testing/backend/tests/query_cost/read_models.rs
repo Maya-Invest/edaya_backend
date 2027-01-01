@@ -39,6 +39,7 @@ fn dashboard_and_family_home_skip_unrelated_history() -> Result<()> {
         start: "2026-01-06T00:00:00Z".parse().unwrap(),
         end: "2026-01-07T00:00:00Z".parse().unwrap(),
         now: "2026-01-06T08:00:00Z".parse().unwrap(),
+        today: "2026-01-06T08:00:00Z".parse().unwrap(),
     };
     cost.take("open");
     let snapshot = repo.snapshot(

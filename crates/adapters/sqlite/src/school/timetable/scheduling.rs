@@ -98,6 +98,22 @@ impl<D: Sql> Scheduling for Store<D> {
             &[&encode(v)?],
         )
     }
+    fn upcoming_lessons(&self, schedule: &Schedule, now: Instant) -> Result<Vec<LessonSession>> {
+        self.query(
+            "SELECT doc FROM lessons WHERE class=? AND doc->>'$.scheduleId'=? AND doc->>'$.status'='pending'
+             AND julianday(doc->>'$.startsAt')>julianday(?) ORDER BY id",
+            &[schedule.class_group_id.as_str(), &schedule.id, &now.to_rfc3339()],
+        )
+    }
+    fn drop_lessons(&self, ids: &[LessonId]) -> Result<()> {
+        for chunk in ids.chunks(BATCH) {
+            self.0.execute(
+                "DELETE FROM lessons WHERE id IN (SELECT value FROM json_each(?))",
+                &[&encode(&chunk)?],
+            )?;
+        }
+        Ok(())
+    }
     fn drop_schedule(&self, id: &str) -> Result<()> {
         self.0.execute("DELETE FROM schedules WHERE id=?", &[id])
     }

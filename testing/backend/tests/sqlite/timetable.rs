@@ -151,6 +151,55 @@ fn recurring_schedules_skip_closures_and_keep_cancelled_exceptions() {
 }
 
 #[edaya_foundation::scenario]
+fn deleting_a_weekly_lesson_removes_coming_lessons_and_keeps_used_ones() {
+    let mut db = school();
+    let schedule = json!({"id":"weekly","classGroupId":"a","classSubjectId":"literature-a","schoolId":"eden","title":"Reading","isRecurring":true,"dayOfWeek":"monday","startTime":"14:00","endTime":"15:00"});
+    post(&mut db, "commands/create-schedule", schedule).unwrap();
+    let rows = post(
+        &mut db,
+        "commands/materialize-schedule",
+        json!({"scheduleId":"weekly"}),
+    )
+    .unwrap();
+    assert!(rows.as_array().unwrap().len() > 20);
+    db.execute("UPDATE lessons SET doc=json_set(doc,'$.sessionNote','Bring the atlas') WHERE id='weekly:2027-03-08'", []).unwrap();
+    let past = count_rows(
+        &db,
+        "lessons WHERE julianday(doc->>'$.startsAt')<=julianday('2026-09-02T12:00:00Z')",
+    );
+    post(&mut db, "entities/schedules/delete", json!({"id":"weekly"})).unwrap();
+    assert_eq!(count_rows(&db, "schedules WHERE id='weekly'"), 0);
+    assert_eq!(count_rows(&db, "lessons WHERE id='weekly:2027-03-08'"), 1);
+    assert_eq!(
+        count_rows(&db, "lessons WHERE doc->>'$.scheduleId'='weekly'"),
+        past + 1
+    );
+}
+
+#[edaya_foundation::scenario]
+fn a_strict_school_refuses_a_weekly_lesson_when_the_teacher_is_taken() {
+    let mut db = school();
+    copy_class(&db, "b2", "b2");
+    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.enforceScheduleConflicts',json('true'));
+        INSERT INTO class_subjects(doc) SELECT json_set(doc,'$.id','literature-b2','$.classGroupId','b2') FROM class_subjects WHERE id='literature-a';
+        INSERT INTO teacher_assignments(doc) SELECT json_set(doc,'$.id','lit-b2','$.classSubjectId','literature-b2') FROM teacher_assignments WHERE id='lit-a'").unwrap();
+    let mut weekly = |id: &str, class: &str, start: &str, end: &str| {
+        post(&mut db, "commands/create-schedule", json!({"id":id,"classGroupId":class,"classSubjectId":format!("literature-{class}"),"schoolId":"eden","title":"Reading","isRecurring":true,"dayOfWeek":"monday","startTime":start,"endTime":end})).unwrap();
+        post(
+            &mut db,
+            "commands/materialize-schedule",
+            json!({"scheduleId":id}),
+        )
+    };
+    assert!(weekly("one", "a", "14:00", "15:00").is_ok());
+    assert!(matches!(
+        weekly("two", "b2", "14:30", "15:30"),
+        Err(Error::Conflict("SCHEDULE_CONFLICT", _))
+    ));
+    assert!(weekly("three", "b2", "15:00", "16:00").is_ok());
+}
+
+#[edaya_foundation::scenario]
 fn crowded_school_week_preserves_shared_teacher_and_reports_shortfalls() {
     let mut db = school();
     for day in ["monday", "tuesday", "wednesday", "thursday"] {

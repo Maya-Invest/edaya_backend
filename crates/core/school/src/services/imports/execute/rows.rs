@@ -55,6 +55,14 @@ pub(super) fn apply(
             if edit {
                 remove(&mut fields, &["id", "academicYearId", "gradeLevelId"]);
                 fields["subjectId"] = json!(id);
+                // The review compared this subject with what the school has now. A
+                // file that makes it required or optional uses the current rosters.
+                fields["expectedParticipationRevisions"] = repo
+                    .subject_offerings(&crate::domain::AcademicSubjectId::new(id)?)?
+                    .into_iter()
+                    .map(|row| (row.id.to_string(), json!(row.participation_revision)))
+                    .collect::<serde_json::Map<_, _>>()
+                    .into();
             }
             curriculum::subject(repo, a, decode!(fields), edit, at)?;
         }

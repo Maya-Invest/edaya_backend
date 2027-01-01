@@ -92,10 +92,11 @@ pub fn policy(
         return Err(Error::Invalid("Invalid grading configuration"));
     }
     let (mut level, y) = scope(repo, actor, &c.grade_level_id, &c.academic_year_id, true)?;
-    if y.status != "published" || now < y.start_date || now > y.end_date {
+    // A school chooses its scales while it prepares the year, before day one.
+    if y.status != "published" || now > y.end_date {
         return Err(conflict(
             "GRADING_CURRENT_YEAR_REQUIRED",
-            "Grading changes apply only to the current published academic year",
+            "Grading changes apply only to a published academic year that has not ended",
         ));
     }
     let edit = Edit::Policy(&c);

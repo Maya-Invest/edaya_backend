@@ -132,6 +132,16 @@ impl Issuer<'_> {
                 "Selected invitation delivery method is unavailable".into(),
             ));
         }
+        // Imported guardians start without access. Inviting one is the decision to
+        // open it, otherwise the accepted account could not enter. Access that is
+        // closed again after the invitation stays closed.
+        if let Person::Guardian(guardian) = &who
+            && !guardian.has_access
+        {
+            let mut open = guardian.clone();
+            open.has_access = true;
+            repo.save_guardian(&open)?;
+        }
         if let Some(mut previous) = repo.latest(kind, &cmd.target_id)?
             && matches!(previous.status, Status::Pending | Status::ReissueRequired)
         {

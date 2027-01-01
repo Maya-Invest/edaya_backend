@@ -25,6 +25,13 @@ pub fn day_start(date: Instant, zone: &str, following: bool) -> Result<Instant> 
         .ok_or(Error::Invalid("No local midnight for school day"))
 }
 
+/// The printed date of the school day that contains this moment.
+pub fn school_day(now: Instant, zone: &str) -> Result<chrono::NaiveDate> {
+    zone.parse::<Tz>()
+        .map(|zone| now.with_timezone(&zone).date_naive())
+        .map_err(|_| Error::Invalid("Invalid school time zone"))
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum SelectionScope {

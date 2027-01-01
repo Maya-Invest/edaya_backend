@@ -44,6 +44,13 @@ pub struct Generate {
     pub placement_parameters: Parameters,
     #[serde(default)]
     pub options: Options,
+    /// Show the proposal and write nothing. Neither of these two fields is part
+    /// of the planning inputs, so a proposal and its acceptance share a revision.
+    #[serde(default, skip_serializing)]
+    pub preview: bool,
+    /// The revision of the proposal being accepted.
+    #[serde(default, skip_serializing)]
+    pub expected_revision: Option<String>,
 }
 #[derive(Serialize, Deserialize)]
 pub struct Settings {

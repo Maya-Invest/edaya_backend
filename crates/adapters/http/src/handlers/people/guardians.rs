@@ -2,7 +2,7 @@ use crate::SchoolStore;
 use crate::request::body;
 use crate::response::render;
 use edaya_school::domain::access::authorization::Actor;
-use edaya_school::domain::{ActorId, Instant, Result};
+use edaya_school::domain::{ActorId, Instant, Result, StudentId};
 use edaya_school::services::onboarding::link::Issuer;
 use edaya_school::services::people;
 use serde::Deserialize;
@@ -12,6 +12,15 @@ use serde_json::{Value, json};
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct GuardianQuery {
     pub(crate) guardian_id: ActorId,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Ended {
+    guardian_id: ActorId,
+    student_id: StudentId,
+    #[serde(rename = "ended")]
+    _ended: bool,
 }
 
 pub(crate) fn register(
@@ -51,11 +60,21 @@ pub(crate) fn link(
     input: Value,
     now: Instant,
 ) -> Result<Value> {
-    render(edaya_school::services::people::family::link(
+    let create = path.ends_with("/link-guardian-to-student");
+    if !create && input["ended"] == true {
+        let input: Ended = body(input)?;
+        return render(people::family::unlink(
+            repo,
+            actor,
+            &input.guardian_id,
+            &input.student_id,
+        )?);
+    }
+    render(people::family::link(
         repo,
         actor,
         body(input)?,
-        path.ends_with("/link-guardian-to-student"),
+        create,
         now,
     )?)
 }

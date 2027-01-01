@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info:
+  title: Edaya school additions
+  version: 1.0.0
+  description: >
+    Optional fields outside the frozen cutover baseline. Every path, existing
+    field and existing answer keeps the meaning given in openapi.json. A client
+    that does not send these fields sees no difference. An older server refuses
+    an unknown field and writes nothing.
+paths:
+  /core/commands/update-guardian-student-link:
+    post:
+      summary: End the relationship between a guardian and a student
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [guardianId, studentId, ended]
+              properties:
+                guardianId: {type: string}
+                studentId: {type: string}
+                ended: {type: boolean, enum: [true]}
+      responses:
+        '200': {description: The relationship as it was. The guardian no longer sees this student.}
+        '404': {description: There is no relationship between them.}
+  /core/commands/generate-school-timetable:
+    post:
+      summary: Propose a timetable, then write the accepted proposal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: The fields of the baseline command, and
+              type: object
+              properties:
+                preview:
+                  type: boolean
+                  default: false
+                  description: >
+                    Return the lessons and the workloads that do not fit, and
+                    write nothing.
+                expectedRevision:
+                  type: string
+                  description: >
+                    The revision of the proposal. Nothing is written if the
+                    timetable or what it depends on changed since.
+      responses:
+        '200':
+          description: The baseline answer. A proposal also has its revision.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revision: {type: string}
+        '409': {description: TIMETABLE_INPUT_CHANGED or a baseline conflict.}

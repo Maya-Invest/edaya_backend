@@ -37,6 +37,7 @@ impl<D: Sql> Home for Store<D> {
                 &q.start.to_rfc3339(),
                 &q.end.to_rfc3339(),
                 &q.now.to_rfc3339(),
+                &q.today.to_rfc3339(),
             ],
         )
     }
