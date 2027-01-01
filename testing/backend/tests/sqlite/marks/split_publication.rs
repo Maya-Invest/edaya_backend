@@ -123,6 +123,30 @@ impl Split {
         reply.payload["tables"].clone()
     }
 
+    fn track_publication(&self) {
+        let (_, target) = keys();
+        let driver = FixtureSql(&self.year);
+        Partition::open(&driver, &target)
+            .unwrap()
+            .start_changes()
+            .unwrap();
+    }
+
+    fn send_to_school(&self) {
+        let (source, target) = keys();
+        let event = atomic(&self.year, |tx| {
+            let driver = FixtureSql(tx);
+            let year = Partition::open(&driver, &target)?;
+            year.publish_changes(0)?;
+            Ok(year.claim(0)?.unwrap().event)
+        })
+        .unwrap();
+        atomic(&self.school, |tx| {
+            Partition::open(&FixtureSql(tx), &source)?.project_changes(&event)
+        })
+        .unwrap();
+    }
+
     fn publish(&mut self) -> Result<Value> {
         post(
             &mut self.year,
@@ -161,7 +185,6 @@ fn files(db: &Database) -> Vec<String> {
 
 #[edaya_foundation::scenario]
 fn a_year_publishes_a_bulletin_with_images_stored_by_the_school() {
-    let (source, target) = keys();
     let mut split = Split::ready();
     // Finished PDFs outnumber images. A year has no use for them.
     store_file(&split.school, "old-pdf", "old", "document.issuance");
@@ -178,11 +201,7 @@ fn a_year_publishes_a_bulletin_with_images_stored_by_the_school() {
         .unwrap();
     split.refresh();
 
-    let driver = FixtureSql(&split.year);
-    Partition::open(&driver, &target)
-        .unwrap()
-        .start_changes()
-        .unwrap();
+    split.track_publication();
     let published = split.publish().unwrap();
     assert_eq!(published["status"], "published");
     let images = json!({"photoUrl":"files/portrait","teacher:teacher-id":"files/signature"});
@@ -221,19 +240,109 @@ fn a_year_publishes_a_bulletin_with_images_stored_by_the_school() {
     assert_eq!(Split::queued_images(&split.year, reprint), images);
 
     // The school renders the queued bulletin from the change the year sends back.
-    let event = atomic(&split.year, |tx| {
-        let driver = FixtureSql(tx);
-        let year = Partition::open(&driver, &target)?;
-        year.publish_changes(0)?;
-        Ok(year.claim(0)?.unwrap().event)
-    })
-    .unwrap();
-    atomic(&split.school, |tx| {
-        Partition::open(&FixtureSql(tx), &source)?.project_changes(&event)
-    })
-    .unwrap();
+    split.send_to_school();
     for document in [&bulletin, reprint] {
         assert_eq!(Split::queued_images(&split.school, document), images);
     }
     assert_eq!(count_rows(&split.school, "attachments"), 4);
+}
+
+#[edaya_foundation::scenario]
+fn retrying_a_failed_bulletin_keeps_the_published_result_and_all_images() -> Result<()> {
+    use edaya_school::services::documents::{claim, finish};
+
+    let mut split = Split::ready();
+    let grant =
+        json!({"permission":"REPORT_CARD_EXPORT","source":"manual","scopes":[{"kind":"school"}]});
+    split
+        .school
+        .execute(
+            "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE actor='staff-id'",
+            [grant.to_string()],
+        )
+        .unwrap();
+    for (id, purpose) in [
+        ("crest", "school.crest"),
+        ("stamp", "school.stamp"),
+        ("head", "school.signature"),
+    ] {
+        store_file(&split.school, id, "eden", purpose);
+    }
+    split.school.execute_batch(
+        "UPDATE school SET doc=json_set(doc,'$.crestAttachmentId','crest','$.stampAttachmentId','stamp','$.signatureAttachmentId','head');",
+    ).unwrap();
+    split.refresh();
+    split.track_publication();
+    let published = split.publish()?;
+    assert_eq!(split.publish()?, published);
+    split.send_to_school();
+
+    let db = &mut split.school;
+    let now = "2026-09-01T08:31:00Z".parse().unwrap();
+    let school = SchoolId::new("eden")?;
+    let take = |db: &Database| atomic(db, |tx| claim(&Store::open(FixtureSql(tx), &school)?, now));
+    let first = take(db)?.unwrap();
+    let id = first.packet.projection.id.clone();
+    assert_eq!(first.packet.projection.source_id, "report");
+    assert!(!atomic(db, |tx| finish(
+        &Store::open(FixtureSql(tx), &school)?,
+        first,
+        Err("DOCUMENT_ASSET_MISSING"),
+        now
+    ))?);
+    let history = |db: &mut Database| {
+        post(
+            db,
+            "queries/list-document-issuances",
+            json!({"sourceId":"report"}),
+        )
+    };
+    let failed = history(db)?;
+    assert_eq!(failed[0]["status"], "failed");
+    assert_eq!(failed[0]["familyDownload"], false);
+    assert_eq!(failed[0]["failureCode"], "DOCUMENT_ASSET_MISSING");
+    assert!(failed[0].get("artifactAttachmentId").is_none());
+    let retry = json!({"requestId":"retry","issuanceId":id});
+    for _ in 0..2 {
+        let queued = post(db, "commands/retry-document-issuance", retry.clone())?;
+        assert_eq!(queued["status"], "requested");
+        assert_eq!(queued["id"], id);
+    }
+
+    let work = take(db)?.unwrap();
+    let images: serde_json::Map<String, Value> = work
+        .packet
+        .assets
+        .iter()
+        .map(|(slot, file)| (slot.clone(), json!(file.storage_key)))
+        .collect();
+    assert_eq!(
+        Value::Object(images),
+        json!({
+            "logoUrl":"files/logo","crestUrl":"files/crest","stampUrl":"files/stamp",
+            "signatureUrl":"files/head","photoUrl":"files/portrait","teacher:teacher-id":"files/signature"
+        })
+    );
+    let mut file = work.file.clone();
+    assert_eq!(file.mime_type, "application/pdf");
+    file.size_bytes = 235;
+    file.checksum = Some("a".repeat(64));
+    assert!(atomic(db, |tx| finish(
+        &Store::open(FixtureSql(tx), &school)?,
+        work,
+        Ok(file.clone()),
+        now
+    ))?);
+    let ready = history(db)?;
+    assert_eq!(ready.as_array().unwrap().len(), 1);
+    assert_eq!(ready[0]["id"], id);
+    assert_eq!(ready[0]["status"], "ready");
+    assert_eq!(ready[0]["familyDownload"], true);
+    assert_eq!(ready[0]["artifactAttachmentId"], file.id);
+    assert!(ready[0].get("failureCode").is_none());
+    assert!(take(db)?.is_none());
+    let result = post(db, "entities/results/one", json!({"id":"report"}))?;
+    assert_eq!(result["status"], "published");
+    assert_eq!(result["overallAverage"], 70.0);
+    Ok(())
 }

@@ -332,6 +332,25 @@ fn guardian_keeps_seeing_a_started_lesson_before_its_roll_exists() {
 }
 
 #[edaya_foundation::scenario]
+fn guardian_link_edits_and_endings_cannot_be_combined() {
+    let mut db = school();
+    enroll(&mut db);
+    let update = "commands/update-guardian-student-link";
+    let edit = json!({"guardianId":"guardian-id","studentId":"s1","canPickup":true});
+    let saved = post(&mut db, update, edit).unwrap();
+    assert_eq!(saved["canPickup"], true);
+
+    let end = json!({"guardianId":"guardian-id","studentId":"s1","ended":true});
+    let mut mixed = end.clone();
+    mixed["canPickup"] = json!(false);
+    assert!(matches!(
+        post(&mut db, update, mixed),
+        Err(Error::Invalid(_))
+    ));
+    assert_eq!(post(&mut db, update, end).unwrap(), saved);
+}
+
+#[edaya_foundation::scenario]
 fn ending_a_relationship_hides_one_child_and_allows_removal() {
     let mut db = school();
     enroll(&mut db);

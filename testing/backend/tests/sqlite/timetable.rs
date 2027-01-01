@@ -442,4 +442,44 @@ fn student_history_uses_the_requested_year_even_with_a_stale_class_filter() -> R
     Ok(())
 }
 
+#[edaya_foundation::scenario]
+fn only_accepting_the_current_school_proposal_adds_a_lesson() -> Result<()> {
+    let mut db = school();
+    let lessons = |db: &mut Database| post(db, "entities/lesson-sessions/list", json!({}));
+    let before = lessons(&mut db)?;
+    let run = "commands/generate-school-timetable";
+    let mut input = json!({
+        "academicYearId":"y1","startDate":"2027-03-01","endDate":"2027-03-05",
+        "placementParameters":{"periodsPerWeekByClassSubjectId":{"literature-a":1}},
+        "preview":true
+    });
+    let mut class = input.clone();
+    class["classGroupId"] = json!("a");
+    assert!(matches!(
+        post(&mut db, "commands/generate-class-group-timetable", class),
+        Err(Error::Invalid(_))
+    ));
+    let proposal = post(&mut db, run, input.clone())?;
+    assert!(proposal["revision"].as_str().is_some_and(|v| !v.is_empty()));
+    let proposed = &proposal["classGroups"][0]["sessions"][0];
+    assert_eq!(proposed["classSubjectId"], "literature-a");
+    input.as_object_mut().unwrap().remove("preview");
+    input["expectedRevision"] = json!("stale");
+    assert!(matches!(
+        post(&mut db, run, input.clone()),
+        Err(Error::Conflict("TIMETABLE_INPUT_CHANGED", _))
+    ));
+    assert_eq!(lessons(&mut db)?, before);
+    input["expectedRevision"] = proposal["revision"].clone();
+    let accepted = post(&mut db, run, input)?;
+    let id = &accepted["classGroups"][0]["sessions"][0]["id"];
+    let after = lessons(&mut db)?;
+    let rows = after.as_array().unwrap();
+    assert_eq!(rows.len(), before.as_array().unwrap().len() + 1);
+    let stored = rows.iter().find(|row| row["id"] == *id).unwrap();
+    assert_eq!(stored["classSubjectId"], "literature-a");
+    assert_eq!(stored["startsAt"], proposed["startsAt"]);
+    Ok(())
+}
+
 mod generation;

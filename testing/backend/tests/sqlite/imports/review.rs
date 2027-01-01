@@ -99,6 +99,20 @@ fn several_rows_are_settled_together_or_not_at_all() {
         Err(Error::Invalid(_))
     ));
 
+    // A newer client cannot silently apply only the understood part of a batch.
+    let mut unsupported = query(&rows);
+    unsupported["rows"][1]["overwrite"] = json!(true);
+    assert!(matches!(
+        post(&mut db, "imports/resolve", unsupported),
+        Err(Error::Invalid(_))
+    ));
+    let after_rejections = post(&mut db, "imports/detail", id.clone()).unwrap();
+    assert_eq!(after_rejections["rows"], draft["rows"]);
+    assert_eq!(
+        after_rejections["batch"]["revision"],
+        draft["batch"]["revision"]
+    );
+
     let settled = post(&mut db, "imports/resolve", query(&rows)).unwrap();
     assert_eq!(settled["counts"], json!({"pending":2}), "{settled}");
     assert!(matches!(
