@@ -82,7 +82,6 @@ impl Generate {
             || [
                 &p.min_period_span_by_class_subject_id,
                 &p.max_period_span_by_class_subject_id,
-                &p.periods_per_week_by_class_subject_id,
             ]
             .iter()
             .any(|m| m.values().any(|&v| v == 0))

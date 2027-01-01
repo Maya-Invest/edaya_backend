@@ -244,6 +244,34 @@ fn crowded_school_week_preserves_shared_teacher_and_reports_shortfalls() {
 }
 
 #[edaya_foundation::scenario]
+fn a_subject_with_no_weekly_lesson_is_left_out_and_needs_no_teacher() {
+    let mut db = school();
+    db.execute_batch("INSERT INTO subjects(doc) SELECT json_set(doc,'$.id','music','$.name','Music') FROM subjects WHERE id='literature';
+        INSERT INTO class_subjects(doc) SELECT json_set(doc,'$.id','music-a','$.subjectId','music') FROM class_subjects WHERE id='literature-a'").unwrap();
+    let mut plan = |music: Option<u32>| {
+        let mut weekly = json!({"literature-a":1});
+        if let Some(n) = music {
+            weekly["music-a"] = json!(n);
+        }
+        post(
+            &mut db,
+            "commands/generate-school-timetable",
+            json!({"academicYearId":"y1","classGroupIds":["a"],"startDate":"2027-03-01","endDate":"2027-03-05","placementParameters":{"periodsPerWeekByClassSubjectId":weekly}}),
+        )
+    };
+    for music in [None, Some(1)] {
+        assert!(matches!(
+            plan(music),
+            Err(Error::Conflict("TIMETABLE_TEACHER_ASSIGNMENT_REQUIRED", _))
+        ));
+    }
+    let made = plan(Some(0)).unwrap();
+    let sessions = made["classGroups"][0]["sessions"].as_array().unwrap();
+    assert_eq!(sessions.len(), 1);
+    assert_eq!(sessions[0]["classSubjectId"], "literature-a");
+}
+
+#[edaya_foundation::scenario]
 fn worker_plan_rechecks_access_and_rejects_stale_replacements() -> Result<()> {
     use edaya_application::timetable::Snapshot;
     use edaya_http::timetable_generation::{commit, prepare};

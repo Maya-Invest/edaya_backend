@@ -41,6 +41,15 @@ paths:
                   description: >
                     Return the lessons and the workloads that do not fit, and
                     write nothing.
+                placementParameters:
+                  type: object
+                  properties:
+                    periodsPerWeekByClassSubjectId:
+                      type: object
+                      additionalProperties:
+                        type: integer
+                        minimum: 0
+                        description: With 0 the subject gets no lesson in this run and needs no teacher.
                 expectedRevision:
                   type: string
                   description: >
