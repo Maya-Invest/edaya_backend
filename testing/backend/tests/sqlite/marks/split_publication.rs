@@ -39,7 +39,17 @@ fn bootstrap(db: &Database, mut ddl: &str) {
     db.execute_batch(ddl).unwrap();
 }
 
-fn store_file(db: &Database, id: &str, owner: &str, purpose: &str) {
+fn grant_staff(db: &Database, permission: &str) -> Result<()> {
+    let grant = json!({"permission":permission,"source":"manual","scopes":[{"kind":"school"}]});
+    db.execute(
+        "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE actor='staff-id'",
+        [grant.to_string()],
+    )
+    .map_err(|_| Error::Storage)?;
+    Ok(())
+}
+
+fn store_file(db: &Database, id: &str, owner: &str, purpose: &str) -> Result<()> {
     let doc = json!({
         "id":id,"schoolId":"eden","ownerKind":"any","ownerId":owner,"purpose":purpose,
         "fileName":"image.png","storageKey":format!("files/{id}"),"mimeType":"image/png",
@@ -49,7 +59,8 @@ fn store_file(db: &Database, id: &str, owner: &str, purpose: &str) {
         "INSERT INTO attachments(id,doc) VALUES(?,?)",
         [id, &doc.to_string()],
     )
-    .unwrap();
+    .map_err(|_| Error::Storage)?;
+    Ok(())
 }
 
 fn queued(db: &Database) -> String {
@@ -71,23 +82,19 @@ impl Split {
             json!({"studentId":"s1","periodId":"p1","id":"report"}),
         )
         .unwrap();
-        let review = json!({"permission":"REPORT_CARD_REVIEW_COMMENTS","source":"manual","scopes":[{"kind":"school"}]});
-        school
-            .execute(
-                "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE actor='staff-id'",
-                [review.to_string()],
-            )
-            .unwrap();
-        for (id, owner, purpose) in IMAGES {
-            store_file(&school, id, owner, purpose);
-        }
-        school
-            .execute_batch(
+        atomic(&school, |tx| {
+            grant_staff(tx, "REPORT_CARD_REVIEW_COMMENTS")?;
+            for (id, owner, purpose) in IMAGES {
+                store_file(tx, id, owner, purpose)?;
+            }
+            tx.execute_batch(
                 "UPDATE school SET doc=json_set(doc,'$.logoAttachmentId','logo');
                  UPDATE students SET doc=json_set(doc,'$.photoAttachmentId','portrait') WHERE id='s1';
                  UPDATE teachers SET doc=json_set(doc,'$.signatureAttachmentId','signature') WHERE id='teacher-id';",
             )
-            .unwrap();
+            .map_err(|_| Error::Storage)
+        })
+        .unwrap();
         let year = Database::open_in_memory().unwrap();
         year.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
         bootstrap(&year, target.owner().schema());
@@ -125,11 +132,10 @@ impl Split {
 
     fn track_publication(&self) {
         let (_, target) = keys();
-        let driver = FixtureSql(&self.year);
-        Partition::open(&driver, &target)
-            .unwrap()
-            .start_changes()
-            .unwrap();
+        atomic(&self.year, |tx| {
+            Partition::open(&FixtureSql(tx), &target)?.start_changes()
+        })
+        .unwrap();
     }
 
     fn send_to_school(&self) {
@@ -187,18 +193,23 @@ fn files(db: &Database) -> Vec<String> {
 fn a_year_publishes_a_bulletin_with_images_stored_by_the_school() {
     let mut split = Split::ready();
     // Finished PDFs outnumber images. A year has no use for them.
-    store_file(&split.school, "old-pdf", "old", "document.issuance");
+    atomic(&split.school, |tx| {
+        store_file(tx, "old-pdf", "old", "document.issuance")
+    })
+    .unwrap();
     split.refresh();
     assert_eq!(files(&split.year), ["logo", "portrait", "signature"]);
 
     // A retired image stays listed until its file is gone, and is never printed.
-    split
-        .school
-        .execute(
+    atomic(&split.school, |tx| {
+        tx.execute(
             "INSERT INTO detached_files(id,purge_after) VALUES('logo','2026-10-01T00:00:00Z')",
             [],
         )
-        .unwrap();
+        .map_err(|_| Error::Storage)?;
+        Ok(())
+    })
+    .unwrap();
     split.refresh();
 
     split.track_publication();
@@ -252,25 +263,20 @@ fn retrying_a_failed_bulletin_keeps_the_published_result_and_all_images() -> Res
     use edaya_school::services::documents::{claim, finish};
 
     let mut split = Split::ready();
-    let grant =
-        json!({"permission":"REPORT_CARD_EXPORT","source":"manual","scopes":[{"kind":"school"}]});
-    split
-        .school
-        .execute(
-            "UPDATE profiles SET doc=json_insert(doc,'$.grants[#]',json(?)) WHERE actor='staff-id'",
-            [grant.to_string()],
+    atomic(&split.school, |tx| {
+        grant_staff(tx, "REPORT_CARD_EXPORT")?;
+        for (id, purpose) in [
+            ("crest", "school.crest"),
+            ("stamp", "school.stamp"),
+            ("head", "school.signature"),
+        ] {
+            store_file(tx, id, "eden", purpose)?;
+        }
+        tx.execute_batch(
+            "UPDATE school SET doc=json_set(doc,'$.crestAttachmentId','crest','$.stampAttachmentId','stamp','$.signatureAttachmentId','head');",
         )
-        .unwrap();
-    for (id, purpose) in [
-        ("crest", "school.crest"),
-        ("stamp", "school.stamp"),
-        ("head", "school.signature"),
-    ] {
-        store_file(&split.school, id, "eden", purpose);
-    }
-    split.school.execute_batch(
-        "UPDATE school SET doc=json_set(doc,'$.crestAttachmentId','crest','$.stampAttachmentId','stamp','$.signatureAttachmentId','head');",
-    ).unwrap();
+        .map_err(|_| Error::Storage)
+    })?;
     split.refresh();
     split.track_publication();
     let published = split.publish()?;
