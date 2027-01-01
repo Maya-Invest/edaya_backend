@@ -147,7 +147,7 @@ pub fn occurrence(
                     }
             })
     }
-    if !(selected && (history || event.starts_at >= now) || evidence && event.starts_at < now) {
+    if !(selected || evidence && event.starts_at < now) {
         return Ok(None);
     }
     let mut chapters = vec![];

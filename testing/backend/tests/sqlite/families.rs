@@ -269,7 +269,7 @@ fn guardian_keeps_seeing_a_started_lesson_before_its_roll_exists() {
     let mut db = school();
     enroll(&mut db);
     let lesson = |id: &str, hour: u32, offering: &str| {
-        json!({"id":id,"classGroupId":"a","classSubjectId":offering,"displayLabel":id,"status":"pending",
+        json!({"id":id,"schoolId":"eden","createdAt":"2026-09-01T00:00:00Z","classGroupId":"a","classSubjectId":offering,"displayLabel":id,"status":"pending",
             "startsAt":format!("2026-09-03T{hour:02}:00:00Z"),"endsAt":format!("2026-09-03T{:02}:00:00Z",hour+1)})
         .to_string()
     };
@@ -300,6 +300,17 @@ fn guardian_keeps_seeing_a_started_lesson_before_its_roll_exists() {
     for now in ["2026-09-01T08:30:00Z", "2026-09-03T12:00:00Z"] {
         assert_eq!(day(&db, now), ["morning", "evening"]);
     }
+    // It opens before, during and after the lesson.
+    let opened = |db: &Database, now: &str| {
+        let lesson = json!({"studentId":"s1","academicYearId":"y1","occurrenceId":"morning","kind":"lesson"});
+        let path = "guardian/calendar/occurrence";
+        let found = family_read_at(db, path, lesson, "y1", now.parse().unwrap()).unwrap();
+        found["occurrence"]["id"].clone()
+    };
+    for hour in ["07", "08", "12"] {
+        let now = format!("2026-09-03T{hour}:30:00Z");
+        assert_eq!(opened(&db, &now), "morning", "{now}");
+    }
     // The room of the class is shown, unless the lesson has its own.
     let rooms = |db: &Database| {
         let days = json!({"studentId":"s1","startDate":"2026-09-03","endDate":"2026-09-03"});
@@ -317,6 +328,7 @@ fn guardian_keeps_seeing_a_started_lesson_before_its_roll_exists() {
     // A subject that the child does not take stays out of view.
     db.execute("DELETE FROM subject_enrollments", []).unwrap();
     assert!(day(&db, "2026-09-03T12:00:00Z").is_empty());
+    assert_eq!(opened(&db, "2026-09-03T08:30:00Z"), json!(null));
 }
 
 #[edaya_foundation::scenario]
