@@ -227,6 +227,12 @@ pub fn remove_class(
     allow(a.class_access("SCHOOL_CONFIGURE", &row))?;
     if with_subjects {
         for offering in repo.offerings(id)? {
+            // Chapters come with the subject. They count once a lesson is on them.
+            for link in repo.chapter_links(from_ref(&offering.id))? {
+                if repo.chapter_events(&link.id)?.is_empty() {
+                    repo.unlink_chapter(&link.id)?;
+                }
+            }
             if !repo.offering_in_use(&offering.id)? {
                 repo.delete_offering(&offering.id)?;
             }

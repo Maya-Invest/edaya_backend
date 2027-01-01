@@ -215,12 +215,15 @@ fn existing_enrollments_and_offerings_prevent_destructive_catalog_changes() {
 fn a_class_that_was_never_used_goes_with_the_subjects_of_its_level() {
     let mut db = curriculum_school();
     let remove = "commands/remove-class-group";
+    db.execute_batch("INSERT INTO subject_matters(doc) VALUES(json_object('id','verbs','subjectId','literature','name','Verbs','shortName','Verbs','sequenceOrder',1,'progressWeight',1,'createdAt','2026-09-01T00:00:00Z'))").unwrap();
     let mut class = request(&mut db, "GET", "entities/class-groups/a", json!({})).unwrap();
     class["id"] = json!("spare");
     class["name"] = json!("Spare");
     post(&mut db, "commands/create-class-group", class).unwrap();
     let given = count_rows(&db, "class_subjects WHERE class='spare'");
     assert!(given > 0);
+    let chapters = "class_subject_matters m JOIN class_subjects s ON s.id=m.doc->>'$.classSubjectId' WHERE s.class='spare'";
+    assert!(count_rows(&db, chapters) > 0);
     let code = "CLASS_GROUP_HAS_DEPENDENCIES";
     denied(&mut db, remove, json!({"classGroupId":"spare"}), code);
     // A class in use keeps every subject, the unused ones too.
@@ -232,12 +235,16 @@ fn a_class_that_was_never_used_goes_with_the_subjects_of_its_level() {
         code,
     );
     assert_eq!(count_rows(&db, "class_subjects WHERE class='a'"), used);
-    post(
-        &mut db,
-        remove,
-        json!({"classGroupId":"spare","withSubjects":true}),
-    )
-    .unwrap();
+    // So does a class in which a lesson was given on a chapter.
+    db.execute_batch("INSERT INTO class_subject_progress(doc) SELECT json_object('id','p1','lessonSessionId',(SELECT id FROM lessons LIMIT 1),'classSubjectMatterId',m.id,'completed',json('true')) FROM class_subject_matters m JOIN class_subjects s ON s.id=m.doc->>'$.classSubjectId' WHERE s.class='spare' LIMIT 1").unwrap();
+    assert_eq!(count_rows(&db, "class_subject_progress WHERE id='p1'"), 1);
+    let whole = json!({"classGroupId":"spare","withSubjects":true});
+    denied(&mut db, remove, whole.clone(), code);
+    assert_eq!(count_rows(&db, "class_subjects WHERE class='spare'"), given);
+    assert!(count_rows(&db, chapters) > 0);
+    db.execute_batch("DELETE FROM class_subject_progress WHERE id='p1'")
+        .unwrap();
+    post(&mut db, remove, whole).unwrap();
     assert_eq!(count_rows(&db, "class_subjects WHERE class='spare'"), 0);
     assert_eq!(count_rows(&db, "classes WHERE id='spare'"), 0);
 }
