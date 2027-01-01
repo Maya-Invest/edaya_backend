@@ -24,17 +24,43 @@ pub(super) fn candidates(repo: &impl Imports, a: &Actor, q: Fields) -> Result<Va
 }
 
 pub(super) fn resolve(repo: &impl Imports, a: &Actor, q: Fields, at: Instant) -> Result<Value> {
-    let id = q.batch(&["rowId", "field", "targetId", "revision", "decision"])?;
+    let many = q.0.get("rows").is_some();
+    let id = q.batch(if many {
+        &["revision", "rows"]
+    } else {
+        &["rowId", "field", "targetId", "revision", "decision"]
+    })?;
+    let choices = if many {
+        let rows: Vec<Value> = q.read("rows")?;
+        if rows.is_empty() || rows.len() > MAX_CHOICES {
+            return Err(Error::Invalid("Invalid rows"));
+        }
+        rows.iter()
+            .map(|row| {
+                let q = Fields(row);
+                q.check(&["rowId", "field", "targetId", "decision"])?;
+                choice(&q)
+            })
+            .collect::<Result<_>>()?
+    } else {
+        vec![choice(&q)?]
+    };
+    render(app::resolve(repo, a, id, q.read("revision")?, choices, at)?)
+}
+
+/// Keeps the request below the 1 MB that the Worker reads. A larger import
+/// sends its choices in several requests.
+const MAX_CHOICES: usize = 5_000;
+
+fn choice(q: &Fields) -> Result<app::Resolution> {
     let decision = q.optional("decision")?;
     if !matches!(decision, None | Some("create" | "update")) {
         return Err(Error::Invalid("Invalid decision"));
     }
-    let resolution = app::Resolution {
+    Ok(app::Resolution {
         row_id: q.string("rowId")?.into(),
         field: q.string("field")?.into(),
-        revision: q.read("revision")?,
         target: q.optional("targetId")?.map(String::from),
         decision: decision.map(String::from),
-    };
-    render(app::resolve(repo, a, id, resolution, at)?)
+    })
 }

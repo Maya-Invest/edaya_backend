@@ -47,6 +47,67 @@ fn a_matching_discipline_requires_an_explicit_revision_bound_decision() {
     );
 }
 
+#[edaya_foundation::scenario]
+fn several_rows_are_settled_together_or_not_at_all() {
+    let mut db = curriculum_school();
+    for (id, name) in [("dance", "Dance"), ("song", "Song")] {
+        post(
+            &mut db,
+            "commands/configure-academic-discipline",
+            json!({"id":id,"name":name}),
+        )
+        .unwrap();
+    }
+    let id = create(&mut db);
+    upload(
+        &mut db,
+        &id,
+        "academic_disciplines",
+        &["name", "short_name", "on_existing"],
+        json!([["Dance", "DNC", "M"], ["Song", "SNG", "M"]]),
+    );
+    let draft = preview(&mut db, &id);
+    // Each row already names the only record it can be about.
+    let rows: Vec<Value> = draft["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            let found = &row["issues"][0]["candidates"];
+            assert_eq!(found.as_array().unwrap().len(), 1, "{row}");
+            json!({"rowId":row["id"],"field":"target","decision":"update","targetId":found[0]})
+        })
+        .collect();
+    let query = |rows: &[Value]| json!({"batchId":id["batchId"],"revision":draft["batch"]["revision"],"rows":rows});
+    let mut wrong = rows.clone();
+    wrong[1]["targetId"] = json!("missing");
+    assert!(matches!(
+        post(&mut db, "imports/resolve", query(&wrong)),
+        Err(Error::Conflict("IMPORT_TARGET_RESTRICTED_OR_MISSING", _))
+    ));
+    let untouched = post(&mut db, "imports/detail", id.clone()).unwrap();
+    assert_eq!(untouched["rows"], draft["rows"]);
+    assert_eq!(untouched["batch"]["revision"], draft["batch"]["revision"]);
+    assert!(matches!(
+        post(&mut db, "imports/resolve", query(&[])),
+        Err(Error::Invalid("Invalid rows"))
+    ));
+    let mut mixed = query(&rows);
+    mixed["rowId"] = rows[0]["rowId"].clone();
+    assert!(matches!(
+        post(&mut db, "imports/resolve", mixed),
+        Err(Error::Invalid(_))
+    ));
+
+    let settled = post(&mut db, "imports/resolve", query(&rows)).unwrap();
+    assert_eq!(settled["counts"], json!({"pending":2}), "{settled}");
+    assert!(matches!(
+        post(&mut db, "imports/resolve", query(&rows)),
+        Err(Error::Conflict("IMPORT_PREVIEW_STALE", _))
+    ));
+    assert_eq!(apply_batch(&mut db, &id, 2)["updated"], 2);
+}
+
 fn links(db: &Database) -> Vec<String> {
     let values: String = db.query_row("SELECT json_group_array(student) FROM (SELECT student FROM guardian_links WHERE guardian='guardian-id' ORDER BY student)", [], |r| r.get(0)).unwrap();
     serde_json::from_str(&values).unwrap()
