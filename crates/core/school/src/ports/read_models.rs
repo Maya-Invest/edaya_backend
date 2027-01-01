@@ -55,6 +55,8 @@ pub trait Home: Catalog {
         class: Option<&ClassId>,
     ) -> Result<Highlights>;
     fn timetable(&self, range: &Window) -> Result<Vec<Event>>;
+    /// Say where each event takes place. Only the store of a school year knows it.
+    fn place(&self, events: &mut [Event]) -> Result<()>;
 }
 
 use std::collections::BTreeMap;

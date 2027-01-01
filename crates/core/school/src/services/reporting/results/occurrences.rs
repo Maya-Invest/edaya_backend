@@ -73,6 +73,7 @@ pub fn occurrence(
             ends_at: end,
             lesson_session_id: linked,
             assessment_id: Some(s.id.clone()),
+            room: None,
             subject_label: None,
             teacher_name: None,
             timetable_teacher_ids: vec![],

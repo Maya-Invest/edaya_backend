@@ -56,3 +56,22 @@ paths:
                 properties:
                   revision: {type: string}
         '409': {description: TIMETABLE_INPUT_CHANGED or a baseline conflict.}
+  /core/queries/get-student-timetable:
+    post:
+      summary: Say where a student's lessons take place
+      responses:
+        '200':
+          description: The baseline answer. An event with a known place also has its room.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        room:
+                          type: string
+                          description: The room booked for the event, otherwise the room of its class.

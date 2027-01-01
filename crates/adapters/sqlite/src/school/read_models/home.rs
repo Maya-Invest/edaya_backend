@@ -1,4 +1,6 @@
-use crate::{Sql, Store};
+use std::collections::BTreeMap;
+
+use crate::{Sql, Store, common::encode};
 use edaya_school::domain::{ClassId, Error, Profile, Result};
 
 use edaya_school::domain::read_models::home::{Event, Highlights};
@@ -40,5 +42,17 @@ impl<D: Sql> Home for Store<D> {
                 &q.today.to_rfc3339(),
             ],
         )
+    }
+    fn place(&self, events: &mut [Event]) -> Result<()> {
+        if events.is_empty() {
+            return Ok(());
+        }
+        let rows: Vec<(String, Option<String>)> =
+            self.query(include_str!("sql/rooms.sql"), &[&encode(&events)?])?;
+        let mut rooms: BTreeMap<_, _> = rows.into_iter().collect();
+        for event in events {
+            event.room = rooms.remove(&event.id).flatten();
+        }
+        Ok(())
     }
 }

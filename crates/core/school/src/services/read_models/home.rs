@@ -86,7 +86,9 @@ pub fn today(
     Ok((highlights, events))
 }
 pub fn timetable(repo: &impl Home, actor: &Actor, q: Schedule, now: Instant) -> Result<Vec<Event>> {
-    repo.timetable(&authorize(repo, actor, q, None, now)?)
+    let mut events = repo.timetable(&authorize(repo, actor, q, None, now)?)?;
+    repo.place(&mut events)?;
+    Ok(events)
 }
 pub(crate) fn timetable_for_year(
     repo: &impl Home,

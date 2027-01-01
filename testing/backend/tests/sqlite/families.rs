@@ -300,6 +300,18 @@ fn guardian_keeps_seeing_a_started_lesson_before_its_roll_exists() {
     for now in ["2026-09-01T08:30:00Z", "2026-09-03T12:00:00Z"] {
         assert_eq!(day(&db, now), ["morning", "evening"]);
     }
+    // The room of the class is shown, unless the lesson has its own.
+    let rooms = |db: &Database| {
+        let days = json!({"studentId":"s1","startDate":"2026-09-03","endDate":"2026-09-03"});
+        let now = "2026-09-03T12:00:00Z".parse().unwrap();
+        let week = family_read_at(db, "queries/get-student-timetable", days, "y1", now).unwrap();
+        [0, 1].map(|n| week["events"][n]["room"].clone())
+    };
+    assert_eq!(rooms(&db), [json!(null), json!(null)]);
+    db.execute_batch(r#"INSERT INTO school_resources(doc) VALUES('{"id":"r1","schoolId":"eden","name":"Room 1","kind":"location"}'),('{"id":"lab","schoolId":"eden","name":"Lab","kind":"location"}'),('{"id":"kit","schoolId":"eden","name":"A kit","kind":"equipment"}');
+        INSERT INTO resource_allocations(doc) VALUES('{"id":"x1","resourceId":"r1","classGroupId":"a"}'),('{"id":"x2","resourceId":"lab","lessonSessionId":"evening"}'),('{"id":"x3","resourceId":"kit","classGroupId":"a"}')"#)
+        .unwrap();
+    assert_eq!(rooms(&db), [json!("Room 1"), json!("Lab")]);
     // History still needs evidence that the child took part.
     assert!(day(&db, "2026-09-05T12:00:00Z").is_empty());
     // A subject that the child does not take stays out of view.
