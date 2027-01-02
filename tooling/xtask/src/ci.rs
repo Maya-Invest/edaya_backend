@@ -249,7 +249,7 @@ fn maintenance(target: &str) -> Result<()> {
         if op == "recover" {
             seed::remote(&["seed"])?
         } else {
-            seed::remote(&["reset", "--confirm", "edaya-staging-rs"])?
+            seed::remote(&["reset", "--confirm", "edaya-staging-api"])?
         }
         seed::remote(&["verify"])
     })();

@@ -10,7 +10,7 @@ The [reference capture](../../contracts/cutover/README.md) records the original 
 
 ## W1 · Runtime
 
-Staging reuses `edaya-staging-rs`, its queues and its bucket. It preserves migration `v1` and adds ten new SQLite namespaces in `v2`. The staging entrypoint exports the active Platform and School implementations as `PlatformV2` and `SchoolV2`. The original three classes remain unbound, with inert handlers. Staging files use `rust/v2/` to protect older files. Production uses a separate Worker, initial migration, bucket and queues. The [release validator](../../tooling/xtask/src/release.rs) checks all ten local bindings and the entire migration list.
+Staging reuses `edaya-staging-api`, its queues and its bucket. It preserves migration `v1` and adds ten new SQLite namespaces in `v2`. The staging entrypoint exports the active Platform and School implementations as `PlatformV2` and `SchoolV2`. The original three classes remain unbound, with inert handlers. Staging files use `rust/v2/` to protect older files. Production uses a separate Worker, initial migration, bucket and queues. The [release validator](../../tooling/xtask/src/release.rs) checks all ten local bindings and the entire migration list.
 
 The [operation inventory](operations.csv) compiles to a method and path resolver. Each [family](families.csv) defines authorization and replay expectations. The destination checks the private message version, its binding, the structured object name and the tenant. Ordinary HTTP requests cannot invoke the private command protocol.
 

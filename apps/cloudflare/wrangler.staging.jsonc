@@ -1,5 +1,5 @@
 {
-  "name": "edaya-staging-rs",
+  "name": "edaya-staging-api",
   "main": "staging/index.js",
   "compatibility_date": "2026-10-23",
   "workers_dev": false,

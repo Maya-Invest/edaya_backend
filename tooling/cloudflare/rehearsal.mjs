@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const environments = {
-  staging: ['https://staging.api.edayaplus.com', 'edaya-staging-rs', 'edaya-staging'],
+  staging: ['https://staging.api.edayaplus.com', 'edaya-staging-api', 'edaya-staging'],
   production: ['https://api.edayaplus.com', 'edaya-production-rs-v2', 'edaya-production-rs-v2'],
 }
 

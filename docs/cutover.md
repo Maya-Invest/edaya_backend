@@ -32,7 +32,7 @@ verify that a complete repeat creates nothing.
 | Item | Staging | Production |
 | --- | --- | --- |
 | Canonical API, issuer and audience | `https://staging.api.edayaplus.com` | `https://api.edayaplus.com` |
-| Worker | Retain `edaya-staging-rs` | Create `edaya-production-rs-v2` |
+| Worker | Retain `edaya-staging-api` | Create `edaya-production-rs-v2` |
 | FILES | Retain private shared `edaya-staging` and all contents | Create private `edaya-production-rs-v2` |
 | DLQ | Retain `edaya-staging-rs-notifications-dlq` | Create `edaya-production-rs-v2-notifications-dlq` |
 | NOTIFICATION_JOBS | Retain `edaya-staging-rs-notifications` | Create `edaya-production-rs-v2-notifications` |
@@ -170,7 +170,7 @@ using the actual environment, Worker, origin and full commit.
 {
   "predecessor": {
     "environment": "staging",
-    "worker": "edaya-staging-rs",
+    "worker": "edaya-staging-api",
     "sourceCommit": "<full source commit>",
     "canonicalOrigin": "https://staging.api.edayaplus.com",
     "phase": "paused",

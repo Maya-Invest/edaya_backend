@@ -13,7 +13,7 @@ pub const KEYS: [&str; 10] = [
     "EDAYA_SIGNING_KEY",
 ];
 pub const SOCIAL: [&str; 2] = ["EDAYA_SOCIAL_CLIENTS", "EDAYA_APPLE_CLIENT_SECRETS"];
-const TARGET: &str = "edaya-staging-rs";
+const TARGET: &str = "edaya-staging-api";
 const ADMIN: &str = "PLATFORM_BOOTSTRAP_EMAILS";
 const FCM: &str = "FCM_SERVICE_ACCOUNT_JSON";
 const DIR: &str = ".local/staging";
@@ -196,7 +196,7 @@ fn action(args: &[&str]) -> Result<&'static str> {
         [] | ["seed"] => Ok("seed"),
         ["verify"] => Ok("verify"),
         ["reset", "--confirm", TARGET] => Ok("reset"),
-        _ => bail!("Expected seed, verify or reset --confirm edaya-staging-rs"),
+        _ => bail!("Expected seed, verify or reset --confirm edaya-staging-api"),
     }
 }
 pub fn command(action: &str, data: &V) -> Result<V> {
@@ -324,7 +324,8 @@ mod tests {
     fn guarded_reset() {
         assert!(action(&["reset"]).is_err());
         assert!(action(&["reset", "--confirm", "edaya-production-rs"]).is_err());
-        assert!(action(&["reset", "--confirm", "edaya-staging-rs-v2"]).is_err());
+        assert!(action(&["reset", "--confirm", "edaya-staging-api-v2"]).is_err());
+        assert!(action(&["reset", "--confirm", "edaya-staging-rs"]).is_err());
         assert!(action(&["reset", "--confirm", "edaya-production-rs-v2"]).is_err());
         assert!(action(&["seed", "--url", "x"]).is_err());
         assert_eq!(action(&["reset", "--confirm", TARGET]).unwrap(), "reset");

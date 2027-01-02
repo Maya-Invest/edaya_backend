@@ -1,7 +1,7 @@
 # EDaya Rust staging
 
 The [staging configuration](../apps/cloudflare/wrangler.staging.jsonc) targets
-`edaya-staging-rs` at `https://staging.api.edayaplus.com`. The initial package
+`edaya-staging-api` at `https://staging.api.edayaplus.com`. The initial package
 pauses API, scheduler and jobs. [Provisioning and recovery](cutover.md)
 covers the separate approved domain transfer and reopening steps.
 
@@ -67,7 +67,7 @@ cargo xtask seed staging verify
 
 5. Select **Staging** in each client and sign in again with the corresponding address. The apps use normal verification and MFA. The local demo addresses and test mailbox are never used for staging.
 
-The CLI uses [Wrangler's platform proxy](https://developers.cloudflare.com/workers/wrangler/api/) and a [named service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) to `edaya-staging-rs`. The CLI needs permission to use remote bindings. It accepts no alternative URL. A staging-only check pins the origin, issuer, audience, bucket name and SHA-256 of the contact-free dataset. The seed command reuses the standalone demo data in this repository. No TypeScript backend checkout or database is involved.
+The CLI uses [Wrangler's platform proxy](https://developers.cloudflare.com/workers/wrangler/api/) and a [named service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) to `edaya-staging-api`. The CLI needs permission to use remote bindings. It accepts no alternative URL. A staging-only check pins the origin, issuer, audience, bucket name and SHA-256 of the contact-free dataset. The seed command reuses the standalone demo data in this repository. No TypeScript backend checkout or database is involved.
 
 Seeding creates the two missing demo schools, publishes memberships and restores any missing sample portraits. Repeating it preserves school edits. Verification checks the three active accounts, tenant owners, memberships, profiles, minimum row counts and 30 portrait objects. It never repairs missing data.
 
@@ -76,7 +76,7 @@ Seeding creates the two missing demo schools, publishes memberships and restores
 The following command discards edits to the **two marked demo schools** and reloads their sample records. It can also change the three linked accounts after editing the mapping. Run it while the demo is idle.
 
 ```sh
-cargo xtask seed staging reset --confirm edaya-staging-rs
+cargo xtask seed staging reset --confirm edaya-staging-api
 cargo xtask seed staging verify
 ```
 

@@ -79,7 +79,7 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
         "api.edayaplus.com"
     };
     let (worker, bucket) = if staging {
-        ("edaya-staging-rs", "edaya-staging")
+        ("edaya-staging-api", "edaya-staging")
     } else {
         ("edaya-production-rs-v2", "edaya-production-rs-v2")
     };
@@ -116,7 +116,12 @@ fn package_config(target: &str, mut cfg: V) -> Result<V> {
     ] {
         ensure!(cfg.get(k).is_none(), "Unexpected binding {k}");
     }
-    let queue = format!("{worker}-notifications");
+    // Staging queues predate the Worker rename. Keep their existing messages and consumer.
+    let queue = if staging {
+        "edaya-staging-rs-notifications".to_owned()
+    } else {
+        format!("{worker}-notifications")
+    };
     ensure!(
         cfg["queues"]
             == json!({
@@ -667,6 +672,26 @@ mod topology_tests {
     }
 
     #[test]
+    fn staging_worker_rename_preserves_existing_queues() -> Result<()> {
+        let source: V = serde_json::from_str(include_str!(
+            "../../../apps/cloudflare/wrangler.staging.jsonc"
+        ))?;
+        assert_eq!(source["name"], "edaya-staging-api");
+        package_config("staging", source.clone())?;
+        let mut old = source.clone();
+        old["name"] = json!("edaya-staging-rs");
+        assert!(package_config("staging", old).is_err());
+
+        let mut drift = source;
+        drift["queues"]["producers"][0]["queue"] = json!("edaya-staging-api-notifications");
+        drift["queues"]["consumers"][0]["queue"] = json!("edaya-staging-api-notifications");
+        drift["queues"]["consumers"][0]["dead_letter_queue"] =
+            json!("edaya-staging-api-notifications-dlq");
+        assert!(package_config("staging", drift).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn staging_stores_worker_logs_without_request_urls() -> Result<()> {
         let source: V = serde_json::from_str(include_str!(
             "../../../apps/cloudflare/wrangler.staging.jsonc"
@@ -692,7 +717,7 @@ mod topology_tests {
             include_str!("../../../apps/cloudflare/wrangler.production.jsonc"),
         ] {
             let valid: V = serde_json::from_str(config).unwrap();
-            let staging = valid["name"] == "edaya-staging-rs";
+            let staging = valid["name"] == "edaya-staging-api";
             topology(&valid, staging).unwrap();
             assert!(topology(&valid, !staging).is_err());
             if staging {
