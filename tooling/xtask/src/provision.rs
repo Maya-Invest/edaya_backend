@@ -219,7 +219,7 @@ mod tests {
         let check = |phase, evidence: &V| transition("staging", &cfg, "candidate", phase, evidence);
         check("paused", &V::Null)?;
         let mut evidence = json!({
-            "environment":"staging","worker":"edaya-staging-rs","sourceCommit":"candidate",
+            "environment":"staging","worker":"edaya-staging-api","sourceCommit":"candidate",
             "phase":"paused","canonicalOrigin":"https://staging.api.edayaplus.com",
             "verified":true
         });

@@ -228,6 +228,6 @@ async fn apply(object: &Platform, command: Command) -> Result<Response> {
     let portraits = photos.len();
     access::guarded(&object.state,&object.env,move |db| {
         plan.platform(&db,&tenants,&subjects,false)?;
-        Ok(json!({"target":"edaya-staging-rs","action":action,"schools":results,"portraits":portraits}))
+        Ok(json!({"target":"edaya-staging-api","action":action,"schools":results,"portraits":portraits}))
     }).await
 }

@@ -33,7 +33,7 @@ cannot prove provider receipt or authorize a route transfer.
 
 ## Prerequisites for each window
 
-- **Staging.** Retain `edaya-staging-rs`, signing and encryption keys, Rust
+- **Staging.** Retain `edaya-staging-api`, signing and encryption keys, Rust
   namespaces, queues and shared files. Record account, school, enrollment
   and file checks for after sign-in. Verify the owner of each alternative
   route. Keep Spark offline pending separate qualification. Verify no

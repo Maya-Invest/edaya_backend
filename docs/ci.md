@@ -10,7 +10,7 @@ PostgreSQL server, local credentials or live provider is needed for validation.
 | Push to `dev` or another non-release branch | Run workspace Clippy, WebAssembly Clippy and unit tests in parallel. |
 | PR into `staging` or `main` | Run quality, units, the target build, three integration groups and full validation. |
 | Manual `pr_validation` | Select staging or production and optionally a source revision. Stops after full validation. |
-| Push to `staging` | Qualify the commit and check migrations without releasing `edaya-staging-rs`. |
+| Push to `staging` | Qualify the commit and check migrations without releasing `edaya-staging-api`. |
 | Push to `main` | Qualify the commit and check migrations without releasing `edaya-production-rs-v2`. |
 | Manual `deploy` | Qualify the destination branch SHA. Leave `publish` off for a dry run. |
 | Manual `staging maintenance` | Preview or perform a guarded reset or recovery of the two Rust demo schools. |

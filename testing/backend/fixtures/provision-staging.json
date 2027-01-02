@@ -1,7 +1,7 @@
 {
   "fixture": true,
   "environment": "staging",
-  "worker": "edaya-staging-rs",
+  "worker": "edaya-staging-api",
   "verified": {
     "account": true,
     "privateStorage": true,
@@ -35,14 +35,14 @@
     },
     "DLQ": {
       "name": "edaya-staging-rs-notifications-dlq",
-      "owner": "edaya-staging-rs"
+      "owner": "edaya-staging-api"
     },
     "NOTIFICATION_JOBS": {
       "name": "edaya-staging-rs-notifications",
-      "owner": "edaya-staging-rs"
+      "owner": "edaya-staging-api"
     },
     "WORKER": {
-      "name": "edaya-staging-rs",
+      "name": "edaya-staging-api",
       "owner": "staging",
       "namespaces": [
         "School",

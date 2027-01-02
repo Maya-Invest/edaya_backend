@@ -6,7 +6,7 @@
   "services": [
     {
       "binding": "DEMO",
-      "service": "edaya-staging-rs",
+      "service": "edaya-staging-api",
       "entrypoint": "DemoSeed",
       "remote": true
     }
