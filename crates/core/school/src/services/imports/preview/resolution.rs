@@ -47,27 +47,46 @@ pub fn candidates(
 pub struct Resolution {
     pub row_id: String,
     pub field: String,
-    pub revision: u32,
     pub target: Option<String>,
     pub decision: Option<String>,
 }
+/// Saves one or many choices, then checks the whole import once. Every choice is
+/// made on the revision the person saw. If one is refused, none is saved.
 pub fn resolve(
     repo: &impl Imports,
     a: &Actor,
     id: &str,
-    q: Resolution,
+    revision: u32,
+    choices: Vec<Resolution>,
     at: Instant,
 ) -> Result<Detail> {
     let mut b = batch(repo, a, id, true)?;
     b.mutable()?;
-    if b.revision != q.revision {
+    if b.revision != revision {
         return Err(violation("IMPORT_PREVIEW_STALE"));
     }
-    let mut r = repo
-        .import_row(id, &q.row_id)?
-        .filter(|r| !r.outcome.done())
-        .ok_or(violation("IMPORT_ROW_ID_UNKNOWN"))?;
-    auth::write(a, r.kind)?;
+    let mut facts = Facts::new(repo, &b);
+    let mut rows: Vec<Row> = Vec::with_capacity(choices.len());
+    for q in choices {
+        // One row can have a choice to make for several of its columns.
+        let seen = rows.iter().position(|r| r.id == q.row_id);
+        let mut r = match seen {
+            Some(i) => rows.swap_remove(i),
+            None => repo
+                .import_row(id, &q.row_id)?
+                .filter(|r| !r.outcome.done())
+                .ok_or(violation("IMPORT_ROW_ID_UNKNOWN"))?,
+        };
+        auth::write(a, r.kind)?;
+        choose(repo, &mut facts, &mut r, q)?;
+        rows.push(r);
+    }
+    repo.save_rows(&rows, at)?;
+    b.invalidate(at);
+    repo.save_batch(&b)?;
+    validate(repo, a, id, false, at)
+}
+fn choose<R: Imports>(repo: &R, facts: &mut Facts<R>, r: &mut Row, q: Resolution) -> Result<()> {
     let invalid = violation("IMPORT_RESOLUTION_INVALID");
     if q.field == "target" {
         if !r.kind.named() {
@@ -87,7 +106,7 @@ pub fn resolve(
                 }
             }
             (Some("update"), Some(target)) => {
-                if Facts::new(repo, &b).get(r.kind.name(), &target)?.is_none() {
+                if facts.get(r.kind.name(), &target)?.is_none() {
                     return Err(violation("IMPORT_TARGET_RESTRICTED_OR_MISSING"));
                 }
                 r.target_id = target;
@@ -109,8 +128,5 @@ pub fn resolve(
             .get_or_insert_default()
             .insert(q.field, target);
     }
-    repo.save_rows(&[r], at)?;
-    b.invalidate(at);
-    repo.save_batch(&b)?;
-    validate(repo, a, id, false, at)
+    Ok(())
 }

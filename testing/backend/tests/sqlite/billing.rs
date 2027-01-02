@@ -15,6 +15,115 @@ fn receipt_cmd(id: &str) -> Value {
     json!({"id":id,"method":"cash","amount":400,"studentId":"s1","academicYearId":"y1","paymentDate":"2026-09-01","allocation":{"mode":"fifo"}})
 }
 
+#[edaya_foundation::scenario]
+fn payment_list_orders_amount_before_limiting_results() {
+    let mut db = fee_school(false);
+    for i in 1..=100 {
+        let mut receipt = receipt_cmd(&format!("r{i}"));
+        receipt["amount"] = json!(400 + i);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+
+    for (direction, amount, id) in [("asc", 401, "r1"), ("desc", 500, "r100")] {
+        let query = json!({"$orderBy":[{"field":"amount","direction":direction}],"$limit":1});
+        let page = post(&mut db, "entities/payments/list", query.clone()).unwrap();
+        assert_eq!(page.as_array().unwrap().len(), 1);
+        assert_eq!(page[0]["amount"], amount, "{direction}");
+        assert_eq!(page[0]["id"], id);
+        assert_eq!(
+            post(&mut db, "entities/payments/one", query).unwrap(),
+            page[0],
+            "{direction}"
+        );
+        edaya_foundation::observe(
+            json!({"direction":direction,"id":page[0]["id"],"amount":page[0]["amount"]}),
+        );
+    }
+}
+
+fn payment_ids(db: &mut Database, query: Value) -> Vec<String> {
+    let rows = post(db, "entities/payments/list", query).unwrap();
+    rows.as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[edaya_foundation::scenario]
+fn payment_list_respects_secondary_order_and_pages_through_ties() {
+    let mut db = fee_school(false);
+    for (id, amount, date) in [
+        ("2", 10, "2026-08-01"),
+        ("11", 2, "2026-09-01"),
+        ("30", 10, "2026-09-01"),
+        ("10", 10, "2026-08-01"),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["amount"] = json!(amount);
+        receipt["paymentDate"] = json!(date);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+    assert_eq!(payment_ids(&mut db, json!({})), ["10", "11", "2", "30"]);
+    let by_id = json!({"$orderBy":[{"field":"id","direction":"desc"}]});
+    assert_eq!(payment_ids(&mut db, by_id), ["30", "2", "11", "10"]);
+
+    for (direction, expected) in [
+        ("asc", ["11", "30", "10", "2"]),
+        ("desc", ["30", "10", "2", "11"]),
+    ] {
+        let order = json!([
+            {"field":"amount","direction":direction},
+            {"field":"paymentDate","direction":"desc"}
+        ]);
+        let full = payment_ids(&mut db, json!({"$orderBy":order}));
+        assert_eq!(full, expected);
+        for offset in [0, 2] {
+            let query = json!({"$orderBy":order,"$limit":2,"$offset":offset});
+            let page = payment_ids(&mut db, query.clone());
+            assert_eq!(page, full[offset..offset + 2]);
+            assert_eq!(
+                post(&mut db, "entities/payments/count", query).unwrap(),
+                json!({"count":4})
+            );
+            edaya_foundation::observe(json!({"direction":direction,"offset":offset,"ids":page}));
+        }
+    }
+}
+
+#[edaya_foundation::scenario]
+fn payment_list_only_orders_visible_receipts_and_keeps_query_validation() {
+    let mut db = fee_school(false);
+    for (id, student, amount) in [
+        ("small", "s1", 2),
+        ("large", "s1", 10),
+        ("outside", "s2", 20),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["studentId"] = json!(student);
+        receipt["amount"] = json!(amount);
+        post(&mut db, "commands/record-payment", receipt).unwrap();
+    }
+    let query = json!({"$orderBy":[{"field":"amount","direction":"desc"}],"$limit":1});
+    assert_eq!(payment_ids(&mut db, query.clone()), ["outside"]);
+    restrict_payment_read_to_class_a(&db);
+    assert_eq!(payment_ids(&mut db, query.clone()), ["large"]);
+    assert_eq!(
+        post(&mut db, "entities/payments/count", query).unwrap(),
+        json!({"count":2})
+    );
+
+    for invalid in [
+        json!({"$orderBy":[{"field":"unsupported","direction":"asc"}]}),
+        json!({"amount":{"$eq":10}}),
+    ] {
+        assert_eq!(
+            post(&mut db, "entities/payments/list", invalid),
+            Err(Error::Invalid("Invalid entity query"))
+        );
+    }
+}
+
 fn recent_payments(db: &mut Database, date: Option<&str>) -> (u64, u64) {
     let mut query = json!({"schoolId":"eden","academicYearId":"y1"});
     if let Some(date) = date {
@@ -159,7 +268,7 @@ fn finance_rejects_duplicate_targets_and_other_students_allocations() {
         Err(Error::Forbidden)
     );
     assert_eq!(count_rows(&db, "fee_entries"), 3);
-    db.execute_batch("UPDATE school SET doc=json_remove(doc,'$.ownerSubjectId');UPDATE profiles SET doc=json_set(doc,'$.grants',json('[{\"permission\":\"PAYMENT_READ\",\"source\":\"manual\",\"academicYearId\":\"y1\",\"scopes\":[{\"kind\":\"class_group\",\"classGroupId\":\"a\"}]}]')) WHERE kind='staff'").unwrap();
+    restrict_payment_read_to_class_a(&db);
     let scoped = post(
         &mut db,
         "queries/get-finance-billing-page",
@@ -176,6 +285,98 @@ fn finance_rejects_duplicate_targets_and_other_students_allocations() {
         ),
         Err(Error::Forbidden)
     );
+}
+
+#[edaya_foundation::scenario]
+fn finance_routes_only_schedule_recovery_for_writes() -> Result<()> {
+    for path in [
+        "commands/get-auto-billing-options",
+        "commands/get-fee-auto-billing",
+        "queries/get-finance-billing-detail",
+        "queries/get-finance-billing-page",
+        "queries/get-finance-payments-page",
+        "entities/payments/list",
+    ] {
+        let operation = staff("POST", path, json!({}))?.operation();
+        assert!(operation.public && operation.query, "{path}");
+        assert_eq!(operation.recovery_ms(true), None, "{path}");
+    }
+    for (path, billing_wake) in [
+        ("commands/retry-auto-billing", Some(2000)),
+        ("commands/update-catalog-service", Some(2000)),
+        ("commands/record-payment", None),
+    ] {
+        let operation = staff("POST", path, json!({}))?.operation();
+        assert!(operation.public && !operation.query, "{path}");
+        assert_eq!(operation.recovery_ms(false), billing_wake, "{path}");
+        assert_eq!(operation.recovery_ms(true), Some(200), "{path}");
+    }
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn billing_reads_leave_notification_work_for_the_authorized_retry() -> Result<()> {
+    use edaya_school::{
+        ports::{finance::Finance, notifications::Notifications},
+        services::finance,
+    };
+    let db = school_before_fee_enrollment(true);
+    let school = SchoolId::new("eden")?;
+    let run = edaya_foundation::atomic(&db, |tx| {
+        let repo = Store::open(FixtureSql(tx), &school)?;
+        let run = repo.next_run()?.unwrap();
+        finance::mark_failed(&repo, &run.id, "2026-09-01T08:30:00Z".parse().unwrap())?;
+        tx.execute_batch(
+            "INSERT INTO reminder_changes VALUES('calendar.event_reminder','removed')",
+        )
+        .unwrap();
+        Ok(run.id)
+    })?;
+    let pending = || Store::open(FixtureSql(&db), &school)?.pending_notices();
+    let notices = pending()?;
+    assert_eq!(notices.len(), 1);
+    let options = "commands/get-auto-billing-options";
+    let runs = "commands/get-fee-auto-billing";
+    let retry = "commands/retry-auto-billing";
+    let fee = json!({"catalogServiceId":"fee"});
+    let command = json!({"runId":run,"requestId":"retry"});
+    let call = |path, body| dispatch_request(&db, staff("POST", path, body)?);
+
+    assert_eq!(call(options, json!({}))?["canConfigureAutomatic"], true);
+    assert_eq!(pending()?, notices);
+    let failed = call(runs, fee.clone())?;
+    assert_eq!(failed["runs"][0]["status"], "failed");
+    assert_eq!(failed["runs"][0]["failureCode"], "AUTO_BILLING_FAILED");
+    assert_eq!(pending()?, notices);
+    assert_eq!(
+        call(runs, json!({})),
+        Err(Error::Invalid("Missing finance identifier"))
+    );
+
+    for (path, body) in [
+        (options, json!({})),
+        (runs, fee.clone()),
+        (retry, command.clone()),
+    ] {
+        let mut denied = staff("POST", path, body)?;
+        denied.actor = Some(ActorId::new("missing")?);
+        assert_eq!(dispatch_request(&db, denied), Err(Error::Forbidden));
+    }
+    assert_eq!(call(runs, fee.clone())?, failed);
+    assert_eq!(pending()?, notices);
+
+    assert_eq!(call(retry, command.clone())?, json!({"id":run}));
+    assert!(pending()?.is_empty());
+    let retried = call(runs, fee.clone())?;
+    assert_eq!(retried["runs"][0]["id"], run);
+    assert_eq!(retried["runs"][0]["status"], "pending");
+    assert!(retried["runs"][0].get("failureCode").is_none());
+
+    restrict_payment_read_to_class_a(&db);
+    for (path, body) in [(options, json!({})), (runs, fee), (retry, command)] {
+        assert_eq!(call(path, body), Err(Error::Forbidden));
+    }
+    Ok(())
 }
 
 #[edaya_foundation::scenario]
@@ -387,4 +588,139 @@ fn owner_job_records_only_the_rolled_back_billing_run_then_drains_the_retry() ->
         2
     );
     Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn ledger_ids_follow_collection_visibility_after_a_transfer() -> Result<()> {
+    let mut db = fee_school(false);
+    for (id, student, year) in [
+        ("moved", "s1", "y1"),
+        ("current", "s2", "y1"),
+        ("next", "s2", "y2"),
+        ("outside", "s3", "y1"),
+    ] {
+        let mut receipt = receipt_cmd(id);
+        receipt["studentId"] = json!(student);
+        receipt["academicYearId"] = json!(year);
+        post(&mut db, "commands/record-payment", receipt)?;
+    }
+    copy_class(&db, "parallel", "Other section");
+    post(
+        &mut db,
+        "commands/transfer-student",
+        json!({
+            "enrollmentId":"e1","nextClassGroupId":"parallel","nextEnrollmentId":"e2",
+            "effectiveAt":"2026-10-05T00:00:00Z"
+        }),
+    )?;
+    post(
+        &mut db,
+        "commands/enroll-student",
+        json!({"studentId":"s2","classGroupId":"a","id":"e3"}),
+    )?;
+
+    let missing = (404, json!({"message":"Not found"}));
+    let forbidden = (
+        403,
+        json!({"code":"forbidden","message":"Operation is not permitted"}),
+    );
+    let resources = [
+        ("payments", "current"),
+        ("student-year-accounts", "sya:eden:s2:y1:USD"),
+    ];
+    let mut school_rows = vec![];
+    for (name, current) in resources {
+        let rows = post(&mut db, &format!("entities/{name}/list"), json!({}))?;
+        let rows = rows.as_array().unwrap();
+        assert_eq!(rows.len(), 4);
+        for row in rows {
+            let path = format!("entities/{name}/{}", row["id"].as_str().unwrap());
+            assert_eq!(request(&mut db, "GET", &path, json!({}))?, *row);
+        }
+        let path = format!("entities/{name}/{current}");
+        let mut other = staff("GET", &path, json!({}))?;
+        let repo = Store::open(FixtureSql(&db), &other.school)?;
+        other.school = SchoolId::new("another")?;
+        let result = dispatch(&repo, other, "2026-09-01T08:30:00Z".parse().unwrap());
+        assert_eq!(edaya_http::response(result), forbidden);
+        school_rows.push(rows.clone());
+    }
+
+    restrict_payment_read_to_class_a(&db);
+    for ((name, current), all) in resources.into_iter().zip(school_rows) {
+        let rows = post(&mut db, &format!("entities/{name}/list"), json!({}))?;
+        assert_eq!(rows.as_array().unwrap().len(), 1);
+        assert_eq!(rows[0]["id"], current);
+        for row in all {
+            let id = row["id"].as_str().unwrap();
+            let path = format!("entities/{name}/{}", id.replace(':', "%3A"));
+            let response = edaya_http::response(request(&mut db, "GET", &path, json!({})));
+            if id == current {
+                assert_eq!(row, rows[0]);
+                assert_eq!(response, (200, row));
+            } else {
+                assert_eq!(response, missing, "{path}");
+            }
+        }
+        let path = format!("entities/{name}/absent");
+        assert_eq!(
+            edaya_http::response(request(&mut db, "GET", &path, json!({}))),
+            missing
+        );
+    }
+
+    db.execute_batch(
+        "UPDATE profiles SET doc=json_set(doc,'$.grants',json('[]')) WHERE kind='staff'",
+    )
+    .unwrap();
+    for (name, current) in resources {
+        for id in [current, "absent", "%FF"] {
+            let path = format!("entities/{name}/{id}");
+            assert_eq!(
+                edaya_http::response(request(&mut db, "GET", &path, json!({}))),
+                forbidden
+            );
+        }
+    }
+    Ok(())
+}
+
+mod pages;
+mod payment_pages;
+
+fn page_context(
+    repo: &impl edaya_school::ports::access::Profiles,
+) -> Result<(edaya_school::services::Session, finance::Filter, Instant)> {
+    let at = "2026-09-01T08:30:00Z".parse().unwrap();
+    let school_id = SchoolId::new("eden")?;
+    let session = edaya_school::services::current_session(
+        repo,
+        &school_id,
+        &Principal {
+            subject: SubjectId::new("owner")?,
+            assurance: Assurance::Verified,
+            teacher_scope: None,
+        },
+        Default::default(),
+        at,
+    )?;
+    let filter = finance::Filter {
+        school_id,
+        academic_year_id: Some(YearId::new("y1")?),
+        student_id: Some(StudentId::new("s1")?),
+        payment_id: None,
+        fee_id: None,
+        charge_id: None,
+        class_group_id: None,
+        due_from: None,
+        due_to: None,
+        search: None,
+        status: None,
+        due: None,
+        sort: None,
+        direction: None,
+        offset: None,
+        limit: None,
+    };
+    Ok((session, filter, at))
 }

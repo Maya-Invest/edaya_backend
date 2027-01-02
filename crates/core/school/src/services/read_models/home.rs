@@ -1,5 +1,9 @@
 use crate::domain::access::authorization::Actor;
-use crate::domain::{enrollment::participation::day_start, read_models::home::*, *};
+use crate::domain::{
+    enrollment::participation::{day_start, school_day},
+    read_models::home::*,
+    *,
+};
 use crate::ports::read_models::{Home, Window};
 
 fn authorize(
@@ -45,6 +49,11 @@ fn authorize(
         now,
         start: day_start(midnight(q.start_date)?, &school.time_zone, false)?,
         end: day_start(midnight(q.end_date)?, &school.time_zone, true)?,
+        today: day_start(
+            midnight(school_day(now, &school.time_zone)?)?,
+            &school.time_zone,
+            false,
+        )?,
     })
 }
 pub fn highlights(
@@ -77,7 +86,9 @@ pub fn today(
     Ok((highlights, events))
 }
 pub fn timetable(repo: &impl Home, actor: &Actor, q: Schedule, now: Instant) -> Result<Vec<Event>> {
-    repo.timetable(&authorize(repo, actor, q, None, now)?)
+    let mut events = repo.timetable(&authorize(repo, actor, q, None, now)?)?;
+    repo.place(&mut events)?;
+    Ok(events)
 }
 pub(crate) fn timetable_for_year(
     repo: &impl Home,

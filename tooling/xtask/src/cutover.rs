@@ -393,7 +393,7 @@ pub fn parity() -> Result<()> {
     ensure!(
         archived_config == "502fec497c0407694608e91230b5ea3567304e36e19ba4cd7822f9115b4bb39e"
             && candidate_config
-                == "d244d9ad4c748c0c173e511f9f5adb22f1377144ee3b03650ee8cb83ba9dbde8",
+                == "bd1a5ea757e8d6de4b56d3c93447fa05c9164d810e29a0cefa392c011c3da0af",
         "Review fixture configuration changes before comparing Workers"
     );
     execute(

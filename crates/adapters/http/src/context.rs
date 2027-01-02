@@ -17,6 +17,8 @@ pub trait SchoolStore:
     + edaya_school::ports::documents::Documents
     + edaya_school::ports::finance::Finance
     + edaya_school::ports::people::Intake
+    + edaya_school::ports::timetable::GenerationInputs
+    + edaya_school::ports::timetable::LessonReplacement
     + edaya_school::ports::timetable::Scheduling
     + edaya_school::ports::imports::Imports
     + edaya_school::ports::access::Access
@@ -43,6 +45,8 @@ impl<
         + edaya_school::ports::documents::Documents
         + edaya_school::ports::finance::Finance
         + edaya_school::ports::people::Intake
+        + edaya_school::ports::timetable::GenerationInputs
+        + edaya_school::ports::timetable::LessonReplacement
         + edaya_school::ports::timetable::Scheduling
         + edaya_school::ports::imports::Imports
         + edaya_school::ports::access::Access

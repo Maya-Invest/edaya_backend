@@ -34,6 +34,9 @@ pub struct Timetable {
     pub academic_year_id: YearId,
     pub class_groups: Vec<Planned>,
     pub skipped_class_group_ids: Vec<ClassId>,
+    /// Present on a proposal. Send it back to write exactly these lessons.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
 }
 struct ClassPlan {
     id: ClassId,
@@ -273,6 +276,7 @@ impl Input {
             academic_year_id: self.command.academic_year_id.clone(),
             class_groups: vec![],
             skipped_class_group_ids: vec![],
+            revision: None,
         };
         if self.groups.is_empty() {
             return Ok(result);

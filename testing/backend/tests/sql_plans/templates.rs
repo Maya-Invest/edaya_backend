@@ -26,9 +26,16 @@ fn generated(path: &str, sql: &str) -> bool {
     match path {
         // The partition adapter derives these statements from the writable
         // column and primary key lists of the concrete SQLite table.
-        "partition/reference.rs" => sql.contains("{}"),
+        "partition/reference/selection.rs"
+        | "partition/reference/installation.rs"
+        | "partition/reference/publication.rs" => sql.contains("{}"),
         "school/communications/conversation.rs" => {
             sql.contains("WITH facts AS") || sql.contains("FROM visible")
+        }
+        "school/finance/pages.rs" => {
+            sql.starts_with("WITH finance_matches AS MATERIALIZED")
+                || sql.contains("f.fee,{NAME},placement.class")
+                || sql.contains("r.student,{NAME},placement.class")
         }
         "school/read_models/directory.rs" => {
             sql.contains("FROM matching") || sql.contains("{class_filter}")
@@ -86,7 +93,7 @@ pub(super) fn collect(src: &Inventory, school: &Plans, platform: &Plans, identit
             if matches!(
                 path.as_str(),
                 "partition/quota.rs" | "partition/whatsapp.rs"
-            ) || (path == "runtime/partition.rs" && sql.contains("system_settings"))
+            ) || (path == "runtime/partition/leases.rs" && sql.contains("system_settings"))
                 || path == "runtime/access.rs" && sql.contains("membership_index")
             {
                 platform.add(path, sql);

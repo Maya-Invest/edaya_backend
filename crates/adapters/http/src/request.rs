@@ -2,7 +2,7 @@ use edaya_school::domain::{ActorId, Error, Kind, Principal, Result, SchoolId, Ye
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct SchoolRequest {
     pub policy: Option<Box<edaya_platform::domain::Effective>>,
     pub method: String,
@@ -19,6 +19,9 @@ impl SchoolRequest {
     pub fn operation(&self) -> edaya_application::school::Operation {
         use edaya_application::school::{Action::*, Operation};
         let path = self.path.as_str();
+        if let Some(route) = crate::handlers::finance::billing::route(&self.method, path) {
+            return route.operation();
+        }
         let action = match path {
             "internal-provision"
             | "/core/onboarding/invite-staff-members"
@@ -46,7 +49,6 @@ impl SchoolRequest {
             | "/core/commands/promote-student"
             | "/core/commands/transfer-student"
             | "/core/commands/graduate-student" => Placement,
-            "/core/commands/retry-auto-billing" => ChangeBilling,
             "/core/imports/confirm" | "internal-import-authorization" => Import,
             "/core/commands/update-teacher-self-profile"
             | "/core/commands/update-teacher-profile" => EditTeacher,

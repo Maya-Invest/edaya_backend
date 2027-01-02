@@ -175,6 +175,12 @@ pub fn create_class(
                 "A class with subject offerings cannot move to another grade or academic year",
             ));
         }
+        if prior.academic_year_id != v.academic_year_id && repo.class_in_use(&v.id)? {
+            return Err(denied(
+                "CLASS_GROUP_HAS_DEPENDENCIES",
+                "A class with dependent records cannot move to another academic year",
+            ));
+        }
     }
     repo.write_class(&v)?;
     let subjects = repo.program(Some(&v.academic_year_id))?.subjects;
@@ -208,10 +214,31 @@ pub fn update_class(repo: &impl Curriculum, a: &Actor, q: EditClass) -> Result<C
     repo.write_class(&v)?;
     Ok(v)
 }
-pub fn remove_class(repo: &impl Curriculum, a: &Actor, id: &ClassId) -> Result<()> {
+/// A class gets the subjects of its level when it is made. `with_subjects`
+/// removes them too, as long as none of them was used.
+pub fn remove_class(
+    repo: &impl Curriculum,
+    a: &Actor,
+    id: &ClassId,
+    with_subjects: bool,
+) -> Result<()> {
     let row = repo.class(id)?;
     year(repo, a, &row.academic_year_id)?;
     allow(a.class_access("SCHOOL_CONFIGURE", &row))?;
+    if with_subjects {
+        for offering in repo.offerings(id)? {
+            // Chapters come with the subject. They count once a lesson is on them.
+            for link in repo.chapter_links(from_ref(&offering.id))? {
+                if repo.chapter_events(&link.id)?.is_empty() {
+                    repo.unlink_chapter(&link.id)?;
+                }
+            }
+            if !repo.offering_in_use(&offering.id)? {
+                repo.delete_offering(&offering.id)?;
+            }
+        }
+    }
+    // A subject in use is still there, and the refusal undoes the rest.
     if repo.class_in_use(id)? {
         return Err(Error::Conflict(
             "CLASS_GROUP_HAS_DEPENDENCIES",
@@ -258,7 +285,7 @@ fn check_labels(repo: &impl Curriculum, s: &Subject, old: Option<&Subject>) -> R
 fn reports(repo: &impl Curriculum, mut grade: Grade, y: &YearId) -> Result<()> {
     grade.revise_settings(grade.settings(y))?;
     repo.update_grade(&grade)?;
-    repo.invalidate_drafts(&grade.id, y)
+    crate::services::reporting::invalidation::configuration_changed(repo, &grade.id, y)
 }
 pub fn subject(
     repo: &impl Curriculum,

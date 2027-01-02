@@ -93,9 +93,16 @@ impl<R: Administration> Platform<'_, R> {
 /// Only the school adapter may consume this projection, after verifying the school
 /// name on the selected object. The platform has no access to school records.
 pub fn capabilities(repo: &(impl Tenants + Policies), id: &SchoolId) -> Result<Effective> {
-    let settings = repo.settings()?;
+    capabilities_with_settings(repo, id, &repo.settings()?)
+}
+
+fn capabilities_with_settings(
+    repo: &impl Tenants,
+    id: &SchoolId,
+    settings: &SystemSettings,
+) -> Result<Effective> {
     match repo.tenant(id)? {
-        Some(tenant) => Ok(tenant.effective(&settings)),
+        Some(tenant) => Ok(tenant.effective(settings)),
         None => Ok(SchoolPolicy {
             active: true,
             automatic_invitations: None,
@@ -105,7 +112,7 @@ pub fn capabilities(repo: &(impl Tenants + Policies), id: &SchoolId) -> Result<E
             notifications: None,
             reason: String::new(),
         }
-        .effective(id.clone(), 0, &settings)),
+        .effective(id.clone(), 0, settings)),
     }
 }
 
@@ -171,9 +178,13 @@ pub fn require_active(repo: &impl Administration, id: &SchoolId) -> Result<Effec
     Ok(policy)
 }
 pub fn active_schools(repo: &impl Administration, schools: Vec<SchoolId>) -> Result<Vec<SchoolId>> {
+    if schools.is_empty() {
+        return Ok(schools);
+    }
+    let settings = repo.settings()?;
     let mut active = vec![];
     for school in schools {
-        if capabilities(repo, &school)?.active {
+        if capabilities_with_settings(repo, &school, &settings)?.active {
             active.push(school);
         }
     }

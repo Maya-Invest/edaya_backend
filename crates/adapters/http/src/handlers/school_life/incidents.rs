@@ -1,3 +1,5 @@
+mod fields;
+mod selection;
 use crate::handlers::corrections;
 use crate::request::body;
 use crate::response::render;
@@ -7,7 +9,10 @@ use crate::shared::serialization;
 use edaya_school::domain::school_life::incidents::Incident;
 use edaya_school::domain::{ClassId, Error, Instant, LessonId, Result};
 use edaya_school::{
-    ports::{corrections::Corrections, school_life::Incidents},
+    ports::{
+        corrections::Corrections,
+        school_life::{IncidentEntity, Incidents},
+    },
     services::{Session, school_life::incidents as app},
 };
 use ring::digest::{SHA256, digest};
@@ -185,72 +190,43 @@ fn entities(
         .strip_prefix("/core/entities/")
         .and_then(|p| p.split_once('/'))
         .ok_or(Error::Missing)?;
-    let (rows, fields): (Vec<Value>, &[&str]) = match name {
-        "incidents" => (
-            serialization::rows(app::incidents(repo, actor)?)?,
-            &[
-                "id",
-                "schoolId",
-                "title",
-                "description",
-                "date",
-                "kind",
-                "reporterId",
-                "classGroupId",
-                "lessonSessionId",
-                "status",
-                "resolutionNotes",
-                "resolvedAt",
-                "resolvedByStaffId",
-                "createdAt",
-                "updatedAt",
-            ],
-        ),
-        "disciplinary-actions" => (
-            serialization::rows(app::catalog(repo, actor)?)?,
-            &[
-                "id",
-                "schoolId",
-                "name",
-                "shortName",
-                "kind",
-                "severity",
-                "defaultDurationDays",
-                "description",
-                "createdAt",
-            ],
-        ),
-        "student-incident-involvements" => (
-            serialization::rows(app::links(repo, actor)?)?,
-            &[
-                "id",
-                "incidentId",
-                "studentId",
-                "role",
-                "notes",
-                "createdAt",
-            ],
-        ),
-        "student-disciplinary-actions" => (
-            serialization::rows(app::actions(repo, actor, None)?)?,
-            &[
-                "id",
-                "schoolId",
-                "incidentId",
-                "studentId",
-                "disciplinaryActionId",
-                "assignedByStaffId",
-                "startsAt",
-                "endsAt",
-                "status",
-                "notes",
-                "createdAt",
-                "updatedAt",
-            ],
-        ),
+    let entity = match name {
+        "incidents" if method == "GET" => {
+            let visible = app::visible(repo, actor, IncidentEntity::Incidents)?;
+            let id = filtering::resource_id(action)?;
+            return render(visible.get(&id)?);
+        }
+        "incidents" => IncidentEntity::Incidents,
+        "disciplinary-actions" => {
+            return filtering::resource(
+                serialization::rows(app::catalog(repo, actor)?)?,
+                method,
+                action,
+                input,
+                &[
+                    "id",
+                    "schoolId",
+                    "name",
+                    "shortName",
+                    "kind",
+                    "severity",
+                    "defaultDurationDays",
+                    "description",
+                    "createdAt",
+                ],
+            );
+        }
+        "student-incident-involvements" => IncidentEntity::Involvements,
+        "student-disciplinary-actions" => IncidentEntity::Applied,
         _ => return Err(Error::Missing),
     };
-    filtering::resource(rows, method, action, input, fields)
+    selection::read(
+        app::visible(repo, actor, entity)?,
+        method,
+        action,
+        input,
+        fields::allowed(entity),
+    )
 }
 
 pub(crate) fn handle(

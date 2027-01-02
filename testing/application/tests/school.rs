@@ -138,6 +138,69 @@ fn solver_rejects_stale_revisions_before_replacing_lessons() -> Result<()> {
     Ok(())
 }
 
+#[edaya_foundation::scenario]
+fn a_proposal_writes_nothing_and_its_acceptance_writes_the_same_lessons() -> Result<()> {
+    let host = School::new()?;
+    let request = |extra: serde_json::Value| {
+        let mut input = json!({"academicYearId":"y1","classGroupIds":["a"],"startDate":"2027-03-01","endDate":"2027-03-08",
+            "options":{"enforceWorkloadFulfillment":true},
+            "placementParameters":{"periodsPerWeekByClassSubjectId":{"literature-a":1}}});
+        input
+            .as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        input
+    };
+    let plan = |extra| {
+        let input = request(extra);
+        host.local(|repo| {
+            let generation = scheduling::prepare_generation(
+                repo,
+                &session(repo)?.actor,
+                serde_json::from_value(input).unwrap(),
+            )?;
+            timetable::snapshot(generation)?.plan(now(), edaya_sqlite::generate_id)
+        })
+    };
+    let times = |plan: &edaya_school::domain::timetable::planning::Timetable| {
+        plan.class_groups[0]
+            .sessions
+            .iter()
+            .map(|row| (row.class_subject_id.clone(), row.starts_at))
+            .collect::<Vec<_>>()
+    };
+    let proposal = plan(json!({"preview":true}))?;
+    let revision = proposal.revision.clone().unwrap();
+    let stored: i64 = host
+        .db
+        .borrow()
+        .query_row(
+            "SELECT count(*) FROM lessons WHERE doc->>'$.timetableGenerated'=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stored, 0);
+    let accepted = plan(json!({"expectedRevision":revision}))?;
+    assert_eq!(times(&accepted), times(&proposal));
+    assert!(accepted.revision.is_none());
+    // A week that is too full is listed in a proposal and refused otherwise.
+    let crowded =
+        json!({"placementParameters":{"periodsPerWeekByClassSubjectId":{"literature-a":900}}});
+    let mut preview = crowded.clone();
+    preview["preview"] = json!(true);
+    assert!(!plan(preview)?.class_groups[0].unmet_workloads.is_empty());
+    assert!(matches!(
+        plan(crowded),
+        Err(Error::Conflict("TIMETABLE_WORKLOAD_UNSATISFIED", _))
+    ));
+    assert!(matches!(
+        plan(json!({"expectedRevision":"another"})),
+        Err(Error::Conflict("TIMETABLE_INPUT_CHANGED", _))
+    ));
+    Ok(())
+}
+
 impl BlobStorage for School {
     async fn read(&self, _: &Attachment) -> Result<Vec<u8>> {
         unreachable!()

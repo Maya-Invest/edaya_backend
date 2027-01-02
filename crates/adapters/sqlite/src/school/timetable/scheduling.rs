@@ -1,14 +1,38 @@
 use crate::{Sql, Store, common::encode};
 use edaya_school::domain::{
+    academics::catalog::PeriodDefinition,
+    school_life::CalendarEntry,
     timetable::{calendar::LessonSession, scheduling::*},
     *,
 };
-use edaya_school::ports::timetable::Scheduling;
+use edaya_school::ports::{
+    academics::TeachingReads,
+    read_models::StaffCatalog,
+    school_life::SchoolLife,
+    timetable::{GenerationInputs, LessonReplacement, Scheduling, TeachingResources},
+};
 
 // Keep each SQL binding small and amortize the Wasm/SQLite boundary.
 const BATCH: usize = 256;
 
-impl<D: Sql> Scheduling for Store<D> {
+impl<D: Sql> GenerationInputs for Store<D> {
+    fn planning_classes(&self) -> Result<Vec<Class>> {
+        self.classes()
+    }
+    fn planning_calendar(
+        &self,
+        year: &YearId,
+    ) -> Result<(Vec<PeriodDefinition>, Vec<CalendarEntry>)> {
+        Ok((self.definitions()?, self.calendar_events(Some(year))?))
+    }
+    fn teaching_resources(&self, year: &YearId) -> Result<TeachingResources> {
+        Ok(TeachingResources {
+            program: self.program(Some(year))?,
+            assignments: self.assignments(None, None)?,
+            teachers: self.teachers(None)?,
+            absences: self.absences()?,
+        })
+    }
     fn lessons_between(&self, start: Instant, end: Instant) -> Result<Vec<LessonSession>> {
         // An ID-ordered scan walks the entire archive. Seek past completed
         // sessions first, then sort just the overlapping rows by ID.
@@ -42,13 +66,13 @@ impl<D: Sql> Scheduling for Store<D> {
         }
         Ok(protected)
     }
-    fn discard_generated(&self, ids: &[LessonId]) -> Result<()> {
+}
+
+impl<D: Sql> LessonReplacement for Store<D> {
+    fn replace_generated(&self, ids: &[LessonId], rows: &[&LessonSession]) -> Result<()> {
         for chunk in ids.chunks(BATCH) {
             self.0.execute("DELETE FROM lessons WHERE id IN (SELECT value FROM json_each(?)) AND doc->>'$.timetableGenerated'=1 AND doc->>'$.status'='pending' AND doc->>'$.isException'=0",&[&encode(&chunk)?])?;
         }
-        Ok(())
-    }
-    fn insert_generated(&self, rows: &[&LessonSession]) -> Result<()> {
         for chunk in rows.chunks(BATCH) {
             self.0.execute(
                 "INSERT INTO lessons(doc) SELECT value FROM json_each(?)",
@@ -57,6 +81,9 @@ impl<D: Sql> Scheduling for Store<D> {
         }
         Ok(())
     }
+}
+
+impl<D: Sql> Scheduling for Store<D> {
     fn schedules(&self) -> Result<Vec<Schedule>> {
         self.query("SELECT doc FROM schedules ORDER BY id", &[])
     }
@@ -70,6 +97,22 @@ impl<D: Sql> Scheduling for Store<D> {
             "INSERT INTO schedules(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",
             &[&encode(v)?],
         )
+    }
+    fn upcoming_lessons(&self, schedule: &Schedule, now: Instant) -> Result<Vec<LessonSession>> {
+        self.query(
+            "SELECT doc FROM lessons WHERE class=? AND doc->>'$.scheduleId'=? AND doc->>'$.status'='pending'
+             AND julianday(doc->>'$.startsAt')>julianday(?) ORDER BY id",
+            &[schedule.class_group_id.as_str(), &schedule.id, &now.to_rfc3339()],
+        )
+    }
+    fn drop_lessons(&self, ids: &[LessonId]) -> Result<()> {
+        for chunk in ids.chunks(BATCH) {
+            self.0.execute(
+                "DELETE FROM lessons WHERE id IN (SELECT value FROM json_each(?))",
+                &[&encode(&chunk)?],
+            )?;
+        }
+        Ok(())
     }
     fn drop_schedule(&self, id: &str) -> Result<()> {
         self.0.execute("DELETE FROM schedules WHERE id=?", &[id])

@@ -1,6 +1,7 @@
 //! Per-school tables and repositories. Each group implements its school ports.
 mod bootstrap;
 mod receipts;
+mod search;
 mod store;
 
 mod academics;

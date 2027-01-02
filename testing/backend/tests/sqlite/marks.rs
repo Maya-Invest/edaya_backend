@@ -607,3 +607,102 @@ fn family_occurrence_exposes_only_the_linked_students_submitted_grade() {
     assert!(lesson["occurrence"]["assessment"].is_null());
     assert!(lookup(&db, "missing", "s1", "lesson").unwrap()["occurrence"].is_null());
 }
+
+mod invalidation;
+mod split_publication;
+
+#[edaya_foundation::scenario]
+fn family_keeps_the_publication_while_staff_recalculate_a_revision() -> Result<()> {
+    let mut db = report_db();
+    run_grading(&mut db);
+    let generate = "commands/generate-report-card-result";
+    let input = json!({"studentId":"s1","periodId":"p1","id":"report"});
+    let draft = post(&mut db, generate, input.clone())?;
+    let publish = json!({"id":"report","periodId":"p1","studentId":"s1","reviewedDraftVersion":draft["version"],"reviewedGradingRevision":1,"reviewedReportConfigurationRevision":0});
+    post(
+        &mut db,
+        "commands/publish-report-card-result",
+        publish.clone(),
+    )?;
+    let overview = |db: &Database| {
+        family_read(
+            db,
+            "guardian/results/overview",
+            json!({"studentId":"s1","periodId":"p1"}),
+            "y1",
+        )
+    };
+    let first = overview(&db)?;
+    assert_eq!(first["state"], "published");
+    assert_eq!(first["average"], 70.0);
+    post(
+        &mut db,
+        "commands/configure-grade-scale",
+        json!({"requestId":"scale2","id":"letters","expectedRevision":1,"action":"metadata","metadata":{"name":"Out of ten","minScore":0,"maxScore":10}}),
+    )?;
+    post(
+        &mut db,
+        "commands/configure-grading",
+        json!({"requestId":"apply2","gradeLevelId":"g0","academicYearId":"y1","scaleId":"letters","expectedRevision":1,"confirmed":true}),
+    )?;
+    run_grading(&mut db);
+    let next = post(&mut db, generate, input)?;
+    assert_eq!(next["revisedDraft"]["overallAverage"], 7.0);
+    assert_eq!(overview(&db)?, first);
+    let mut approve = publish;
+    approve["reviewedDraftVersion"] = next["revisedDraft"]["version"].clone();
+    approve["reviewedGradingRevision"] = json!(2);
+    let revised = post(&mut db, "commands/publish-report-card-result", approve)?;
+    assert_eq!(revised["publicationHistory"][0]["overallAverage"], 70.0);
+    assert_eq!(overview(&db)?["average"], 7.0);
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn family_aggregate_ranks_published_sources_until_one_needs_review() -> Result<()> {
+    let mut db = report_db();
+    run_grading(&mut db);
+    let generate = "commands/generate-report-card-result";
+    let first = json!({"studentId":"s1","periodId":"p1","id":"report"});
+    let draft = post(&mut db, generate, first.clone())?;
+    post(
+        &mut db,
+        "commands/publish-report-card-result",
+        json!({
+            "id":"report","periodId":"p1","studentId":"s1","reviewedDraftVersion":draft["version"],
+            "reviewedGradingRevision":1,"reviewedReportConfigurationRevision":0
+        }),
+    )?;
+    db.execute_batch("
+        INSERT INTO academic_periods(doc) SELECT json_set(doc,'$.id','p2') FROM academic_periods WHERE id='p1';
+        INSERT INTO academic_periods(doc) SELECT json_set(doc,'$.id','annual') FROM academic_periods WHERE id='p1';
+        INSERT INTO report_cards(doc) SELECT json_set(doc,'$.id','second','$.periodId','p2',
+            '$.sectionResults[0].grading.value',40,'$.sectionResults[0].average',40)
+            FROM report_cards WHERE id='report';
+    ").unwrap();
+    let aggregate = json!({"id":"annual-draft","studentId":"s1","periodId":"annual",
+        "aggregation":{"source":"report_cards","sourcePeriodIds":["p2","p1"],
+            "periodWeightsByPeriodId":{"p2":2,"p1":1}}});
+    let draft = post(&mut db, generate, aggregate)?;
+    assert_eq!(draft["overallAverage"], 50.0);
+    let versions = &draft["aggregation"]["sourceReportVersions"];
+    assert_eq!(versions[0]["resultId"], "second");
+    assert_eq!(versions[1]["resultId"], "report");
+    let overview = |db: &Database| {
+        family_read(
+            db,
+            "guardian/results/overview",
+            json!({"studentId":"s1","periodId":"annual"}),
+            "y1",
+        )
+    };
+    let annual = overview(&db)?;
+    assert_eq!(annual["average"], 50.0);
+    assert_eq!(annual["sections"][0]["rank"], 1);
+    post(&mut db, generate, first)?;
+    let pending = overview(&db)?;
+    assert_eq!(pending["calculationReady"], false);
+    assert!(pending["average"].is_null());
+    assert!(pending["sections"][0].get("rank").is_none());
+    Ok(())
+}

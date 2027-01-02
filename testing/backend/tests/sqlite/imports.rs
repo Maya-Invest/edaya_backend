@@ -82,9 +82,7 @@ fn import_validation_blocks_the_entire_over_capacity_cohort() {
 }
 #[edaya_foundation::scenario]
 fn import_row_failure_reverts_registration_before_retry() {
-    let mut db = school();
-    db.execute_batch("UPDATE school SET doc=json_set(doc,'$.ownerSubjectId','owner')")
-        .unwrap();
+    let mut db = school_before_fee_enrollment(true);
     let id = create(&mut db);
     upload(
         &mut db,
@@ -112,6 +110,11 @@ fn import_row_failure_reverts_registration_before_retry() {
     assert_eq!(count(&db), 1);
     step(&mut db).unwrap();
     assert_eq!(confirm(&mut db, &d).unwrap()["state"], "completed");
+    // Imported placements do not request automatic billing like a Staff command.
+    assert_eq!(
+        count_rows(&db, "fee_runs WHERE doc->>'$.trigger'='enrollment_changed'"),
+        0
+    );
     let replay = preview(&mut db, &id);
     assert_eq!(
         replay["counts"],
@@ -213,6 +216,55 @@ fn import_reviewed_curriculum_offering_and_chapter() {
     );
     let found=db.query_row("SELECT count(*) FROM subject_matters m JOIN class_subjects c ON c.subject=m.doc->>'$.subjectId' WHERE c.class='a' AND c.doc->>'$.isOffered'=1 AND m.doc->>'$.name'='Introduction'",[],|r|r.get::<_,i64>(0)).unwrap();
     assert_eq!(found, 1);
+}
+#[edaya_foundation::scenario]
+fn import_can_make_a_taught_optional_subject_required() {
+    let mut db = curriculum_school();
+    for (optional, outcome) in [(true, "created"), (false, "updated")] {
+        let id = create(&mut db);
+        upload(
+            &mut db,
+            &id,
+            "subjects",
+            &["grade_id", "name", "category_id", "is_optional"],
+            json!([["g0", "Spanish", "languages", optional]]),
+        );
+        upload(
+            &mut db,
+            &id,
+            "class_offerings",
+            &["class_id", "subject_name", "is_offered"],
+            json!([["a", "Spanish", true]]),
+        );
+        let mut d = preview(&mut db, &id);
+        if !optional {
+            // The school confirms that this row is the subject it already has.
+            let rows = d["rows"].as_array().unwrap();
+            let row = rows.iter().find(|r| r["type"] == "subjects").unwrap();
+            let mut query = json!({"batchId":id["batchId"],"rowId":row["id"],"field":"target"});
+            let choices = post(&mut db, "imports/candidates", query.clone()).unwrap();
+            query["revision"] = choices["revision"].clone();
+            query["decision"] = json!("update");
+            query["targetId"] = choices["candidates"][0]["id"].clone();
+            post(&mut db, "imports/resolve", query).unwrap();
+            d = preview(&mut db, &id);
+        }
+        assert_eq!(d["counts"], json!({"pending":2}), "{d}");
+        confirm(&mut db, &d).unwrap();
+        for _ in 0..5 {
+            if !step(&mut db).unwrap() {
+                break;
+            }
+        }
+        let done = post(&mut db, "imports/detail", id).unwrap();
+        let rows = done["rows"].as_array().unwrap();
+        assert!(rows.iter().all(|r| r["issues"] == json!([])), "{done}");
+        assert!(
+            rows.iter()
+                .any(|r| r["type"] == "subjects" && r["outcome"] == outcome),
+            "{done}"
+        );
+    }
 }
 #[edaya_foundation::scenario]
 fn import_annual_references_reject_another_year() {

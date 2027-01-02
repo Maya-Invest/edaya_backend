@@ -32,7 +32,7 @@ The Worker has no dependency on another API Worker, PostgreSQL or D1. Rust handl
 - The public origin, issuer and audience use canonical staging. Staff and Admin web clients use separate origins and cookies. Invitation links land on `staging.app.edayaplus.com`.
 - Existing operators and revocations survive repeated setup. No demo accounts or schools are created by deployment.
 - The R2 adapter restricts physical keys to `rust/v2/uploads/`, `rust/v2/schools/`, `rust/v2/imports/` and `rust/v2/documents/`. This is application-level separation inside the staging bucket. The R2 binding itself has bucket-wide access.
-- The five-minute schedule handles identity maintenance, queued invitations and ownership recovery. The Worker keeps its staging queues. Delivery requires an active ticket in the durable outbox.
+- The five-minute schedule resumes ownership transfers even with mail disabled. When mail is enabled it also signals pending Platform invitations. Delivery requires an active ticket in the durable outbox. [Account alarms](durable-objects/implementation.md#identity-projection-recovery) retry Identity projections.
 - Email uses the native binding. Phone verification uses WhatsApp. SMS stays disabled. Push uses the staging Firebase service account. PDF generation uses [Browser Run Quick Actions](https://developers.cloudflare.com/changelog/post/2026-05-28-use-browser-run-quick-actions-directly-from-workers/).
 
 For a private offline credential check, supply `EDAYA_STAGING_SECRETS` or

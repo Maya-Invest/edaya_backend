@@ -6,6 +6,9 @@ use rusqlite::Connection;
 use serde_json::json;
 use std::collections::BTreeSet;
 
+#[path = "partitions/snapshot_costs.rs"]
+mod snapshot_costs;
+
 fn db(key: &Key) -> Connection {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(key.owner().schema()).unwrap();
@@ -696,6 +699,85 @@ fn annual_roster_uses_the_grant_and_placement_visible_at_the_same_revision() {
     );
 }
 
+/// A year created before it stored images already records their version, because
+/// a reader copies every version it receives. Without a reset on wake it would
+/// keep an empty table, and publishing would report a missing signature.
+#[test]
+fn a_reader_that_gains_a_table_loads_only_its_rows_on_the_next_refresh() {
+    use edaya_sqlite::{
+        InitialSchool, Sql,
+        partition::{Lease, SCHOOL_PROJECTIONS, WATCH},
+    };
+    let (key, target) = (
+        Key::School("eden".into()),
+        Key::SchoolYear("eden".into(), "y1".into()),
+    );
+    let base = db(&key);
+    base.execute_batch(SCHOOL_PROJECTIONS).unwrap();
+    base.execute_batch(WATCH).unwrap();
+    let source = Native(&base);
+    let fixtures: Vec<InitialSchool> =
+        serde_json::from_str(include_str!("../fixtures/schools.json")).unwrap();
+    fixtures[0].initialize(&source).unwrap();
+    let origin = Partition::open(&source, &key).unwrap();
+    for (id, purpose) in [
+        ("portrait", "student.portrait"),
+        ("signature", "teacher.signature"),
+        ("finished-pdf", "document.issuance"),
+    ] {
+        let doc = json!({"id":id,"purpose":purpose,"storageKey":id}).to_string();
+        source
+            .execute("INSERT INTO attachments(id,doc) VALUES(?,?)", &[id, &doc])
+            .unwrap();
+    }
+
+    let replica = db(&target);
+    let driver = Native(&replica);
+    let year = Partition::open(&driver, &target).unwrap();
+    let refresh = || {
+        let initial = !year.initialized().unwrap();
+        let mut lease = origin
+            .subscribe_school(&target, initial, &year.versions().unwrap(), 0)
+            .unwrap()
+            .unwrap();
+        let data = std::mem::replace(&mut lease.payload, json!(true));
+        assert!(year.install(&lease as &Lease, 0).unwrap());
+        year.install_school(&data).unwrap();
+        let names: Vec<String> = data["tables"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        names
+    };
+    let leased = || year.lease(&key, "school", 0).unwrap().is_some();
+    let images = || {
+        driver
+            .documents("SELECT id AS doc FROM attachments ORDER BY id", &[])
+            .unwrap()
+    };
+    refresh();
+    replica
+        .execute_batch("DROP TABLE attachments; DROP TABLE detached_files;")
+        .unwrap();
+    let current = origin.versions().unwrap();
+    assert_eq!(year.versions().unwrap(), current);
+    assert!(leased());
+
+    replica.execute_batch(target.owner().schema()).unwrap();
+    assert!(!leased(), "a valid lease would hide the missing rows");
+    assert_eq!(refresh(), ["attachments"]);
+    assert_eq!(images(), ["portrait", "signature"]);
+    assert_eq!(year.versions().unwrap(), current);
+
+    // Later wakes keep the lease, the versions and the rows.
+    replica.execute_batch(target.owner().schema()).unwrap();
+    assert!(leased());
+    assert_eq!(year.versions().unwrap(), current);
+    assert_eq!(images(), ["portrait", "signature"]);
+}
+
 #[test]
 fn quota_reservations_are_stable_across_retries_and_independent_per_provider() {
     let key = Key::DeliveryLimiter("email".into(), "primary".into());
@@ -1246,4 +1328,95 @@ fn foreground_delivery_only_waits_for_its_own_stream_heads() {
     };
     assert_eq!(next.event.id, "later");
     assert_eq!(repo.claim(507).unwrap().unwrap().event.id, "elsewhere");
+}
+
+#[test]
+fn failed_publication_reopens_with_only_the_committed_change() -> edaya_school::domain::Result<()> {
+    use edaya_platform::{domain::projections::LanguageChange, services::projections::language};
+    use edaya_school::{
+        domain::{
+            Error, SchoolId, SubjectId, communications::Locale, notifications::messaging::Language,
+        },
+        ports::communications::Communications,
+    };
+    use edaya_sqlite::Store;
+    use edaya_sqlite_native::transaction;
+
+    let key = Key::SchoolNotifications("eden".into());
+    let school = SchoolId::new("eden")?;
+    let account = SubjectId::new("staff")?;
+    let path = std::env::temp_dir().join(format!("edaya-{}.sqlite", edaya_sqlite::generate_id()));
+    let reopen = || Connection::open(&path).unwrap();
+    let publish = |db: &mut Connection, version, locale| {
+        transaction(db, |sql| {
+            let changes = Partition::open(&sql, &key)?;
+            changes.start_changes()?;
+            language(
+                &Store::open(&sql, &school)?,
+                &account,
+                LanguageChange {
+                    account_id: account.clone(),
+                    version,
+                    locale: Some(locale),
+                },
+            )?;
+            changes.publish_or_pending(100)
+        })
+    };
+    let first = {
+        let mut db = reopen();
+        db.execute_batch(key.owner().schema()).unwrap();
+        db.execute(
+            "INSERT INTO school(slot,doc) VALUES(1,json_object('id','eden'))",
+            [],
+        )
+        .unwrap();
+        let first = publish(&mut db, 1, Language::Fr)?.unwrap();
+        // Fail after the second envelope is queued, before the recorder is drained.
+        db.execute_batch(
+            "CREATE TEMP TRIGGER stop_drain BEFORE DELETE ON object_changes
+             WHEN EXISTS (SELECT 1 FROM object_outbox WHERE stream='_rows' AND serial=2)
+             BEGIN SELECT RAISE(ABORT,'interrupted publication'); END;",
+        )
+        .unwrap();
+        assert_eq!(publish(&mut db, 2, Language::En), Err(Error::Storage));
+        first
+    };
+
+    let second = {
+        let mut db = reopen();
+        let sql = Native(&db);
+        let changes = Partition::open(&sql, &key)?;
+        assert_eq!(changes.latest_pending_change()?.as_ref(), Some(&first));
+        assert!(matches!(
+            Store::open(&sql, &school)?.preferred_locale(&account)?,
+            Some(Locale::Fr)
+        ));
+        let second = publish(&mut db, 2, Language::En)?.unwrap();
+        assert_ne!(second, first);
+        second
+    };
+    {
+        let mut db = reopen();
+        assert_eq!(publish(&mut db, 2, Language::En)?.as_ref(), Some(&second));
+        transaction(&mut db, |sql| {
+            let changes = Partition::open(&sql, &key)?;
+            assert!(matches!(
+                Store::open(&sql, &school)?.preferred_locale(&account)?,
+                Some(Locale::En)
+            ));
+            for (id, serial, locale) in [(first, 1, "fr"), (second, 2, "en")] {
+                let next = changes.claim(100)?.unwrap();
+                assert_eq!(next.event.id, id);
+                assert_eq!(next.event.serial, serial);
+                assert_eq!(next.event.payload.as_array().unwrap().len(), 1);
+                assert_eq!(next.event.payload[0][2], json!(["staff", locale, serial]));
+                changes.acknowledge(&next, 100)?;
+            }
+            assert!(!changes.pending_changes()?);
+            Ok(())
+        })?;
+    }
+    std::fs::remove_file(path).unwrap();
+    Ok(())
 }

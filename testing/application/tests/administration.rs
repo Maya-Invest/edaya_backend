@@ -284,6 +284,67 @@ fn routing_ignores_suspended_schools_and_rechecks_live_membership() -> Result<()
 }
 
 #[edaya_foundation::scenario]
+fn invitation_routing_reloads_settings_and_keeps_missing_tenants_active() -> Result<()> {
+    use edaya_platform::services::capabilities;
+
+    let db = db();
+    let repo = PlatformStore::new(FixtureSql(&db));
+    let missing = SchoolId::new("missing")?;
+    let locate = || invitations::locate_active(&repo, || Ok(vec![missing.clone()]));
+    let before = capabilities(&repo, &missing)?;
+    assert!(before.active && before.automatic_invitations);
+    assert_eq!(before.revision, 0);
+    assert_eq!(locate()?, std::slice::from_ref(&missing));
+
+    edaya_foundation::atomic(&db, |tx| {
+        let store = PlatformStore::new(FixtureSql(tx));
+        let admin = Platform::open(&store, &user("admin"))?;
+        let mut current = admin.settings()?;
+        current.settings.automatic_invitations_default = false;
+        admin.change(
+            Change::Settings(SettingsCommand {
+                request_id: "manual-invitations".into(),
+                revision: current.revision,
+                settings: current.settings,
+                reason: "Disable automatic invitations".into(),
+            }),
+            at(),
+        )
+    })?;
+    let after = capabilities(&repo, &missing)?;
+    assert_eq!(after.system_revision, before.system_revision + 1);
+    assert!(after.active && !after.automatic_invitations);
+    assert_eq!(locate()?, std::slice::from_ref(&missing));
+
+    // Activity comes from the tenant, so an unavailable settings row makes
+    // a stale settings snapshot observable through the filter itself.
+    db.execute_batch("DELETE FROM system_settings").unwrap();
+    assert!(matches!(
+        locate(),
+        Err(Error::Conflict("ADMIN_SETTINGS_UNAVAILABLE", _))
+    ));
+    assert!(invitations::locate_active(&repo, || Ok(vec![]))?.is_empty());
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn invitation_routing_propagates_unreadable_tenants_instead_of_returning_partial_results()
+-> Result<()> {
+    let db = db();
+    let repo = PlatformStore::new(FixtureSql(&db));
+    db.execute_batch("UPDATE tenants SET doc=json_remove(doc,'$.name') WHERE id='other'")
+        .unwrap();
+    assert_eq!(
+        invitations::locate_active(&repo, || Ok(vec![
+            SchoolId::new("eden")?,
+            SchoolId::new("other")?
+        ])),
+        Err(Error::Storage)
+    );
+    Ok(())
+}
+
+#[edaya_foundation::scenario]
 fn only_the_revoking_operator_can_project_the_audit_event_and_retries_are_idempotent() -> Result<()>
 {
     use edaya_platform::services::projections::revocation;

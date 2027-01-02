@@ -7,6 +7,8 @@ use edaya_identity::{
 use edaya_school::domain::{self, Error};
 use serde_json::{Value, json};
 
+pub mod social;
+
 pub const BAD_CLAIM: Fault = Fault(FailureKind::Invalid, "invalid_invitation");
 pub trait AccountAccess {
     async fn call(&self, c: &Call) -> Answer<Output>;
@@ -79,13 +81,6 @@ pub async fn principal(
 async fn project(host: &impl AccountAccess, event: Value) -> Answer<()> {
     host.project(&event).await?;
     host.call(&command("ack", event)).await?;
-    Ok(())
-}
-pub async fn maintain(host: &impl AccountAccess) -> Answer<()> {
-    let work = host.call(&command("maintenance", Value::Null)).await?;
-    for item in work.body.as_array().ok_or(STORAGE)? {
-        project(host, item.clone()).await?;
-    }
     Ok(())
 }
 pub async fn execute(host: &impl AccountAccess, c: &Call) -> Answer<Output> {

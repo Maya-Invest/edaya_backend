@@ -24,6 +24,22 @@ Configure `EDAYA_SIGNING_KEY` once per environment with an unpadded base64url en
 
 The identity service produces a request-local read set and writes. A single owner compares and commits in one SQLite transaction. For multiple owners the first in canonical order persists the participant set and a deadline before any other owner prepares. A durable commit or abort drives inbox delivery. A peer remains closed until it receives that decision. The leader aborts expired proposals and retries unacknowledged decisions from its alarm. Authentication failures still persist attempt counters. A storage failure rolls them back. See the [registration race](../../testing/backend/tests/identity_partitions.rs).
 
+### Identity projection recovery
+
+The [Account owner](../../apps/cloudflare/src/runtime/identity/owner.rs) arms an alarm before accepting a write. Language selection and administrative revocation save their Platform event in the same Account transaction as the change. [Identity](../../crates/application/src/identity.rs) attempts publication after commit. An interrupted attempt leaves durable work for the Account alarm.
+
+When the owner is available, the alarm [reads up to 12 pending events](../../crates/adapters/sqlite/src/identity/store.rs) in insertion order and publishes outside the transaction. A failed publication leaves that event pending while the batch continues. After Platform confirms success, the owner deletes only the matching key and document in a new local transaction. Remaining work requests a wake within 30 seconds, preserving an earlier alarm. No Account scan or scheduled tick is needed.
+
+| Private command | Recovery trigger | Executable evidence |
+| --- | --- | --- |
+| `language-copy` from Account to Platform | Account alarm retries the latest language for that Account. A delayed acknowledgment cannot erase a newer selection. | [Restart and delayed acknowledgment](../../tooling/cloudflare/identity-projection-test.mjs) |
+| `project-revocation` | Account alarm retries the same audit event ID after a lost reply. Platform deduplicates it. | [13 events across two alarm batches](../../tooling/cloudflare/identity-projection-test.mjs) |
+| `language-copy` from Platform to School | Platform publishes after commit and its alarm drains pending versions per School. | [Publication failure](../../testing/application/tests/workflows.rs) and [versioned replication](../../testing/backend/tests/sqlite/replication.rs) |
+| `school-changes` | School alarm resumes publication from the last acknowledged cursor. | [Stale acknowledgments and replay](../../testing/backend/tests/sqlite/replication.rs) |
+| `operation-retry` | Platform alarm sends retries to School even after a failed language update. | [Independent Platform effects](../../testing/application/tests/effects.rs) |
+
+The [scheduled workflow](../../crates/application/src/jobs.rs) requests `transfer-resume` even when mail is disabled. With mail enabled it also signals Platform invitation delivery through `queue.recover`, including after a failed ownership request. See the [independent task failures](../../testing/application/tests/effects.rs), [ownership replay](../../testing/application/tests/administration.rs) and [queue restart fixture](../../tooling/cloudflare/dispatch-test.mjs).
+
 ### OTP delivery after a lost acknowledgment
 
 For public OTP start and resend with a request ID, the first transaction records the challenge, quota, cooldown, request fingerprint and a private reference to the leader decision. It creates no code. An identical replay can resume only when the leader confirms commit and all acknowledgments. The alarm repairs decisions only. It never sends codes.
@@ -74,13 +90,13 @@ The reduced schema applies to fresh databases. Existing development databases cr
 
 ## W9 · Analytics and projection delivery
 
-SchoolAnalytics runs overview, history and composed reads against a local replica. The original domain queries apply actor filters before counting and paging. Each producer captures changes and queues them in its local transaction. School applies an ordered, deduplicated event to its [relational projections](../../crates/adapters/sqlite/src/partition/reference.rs). The command waits for pending row events before returning success. Alarms retry failed deliveries. A failed response can follow a durable local commit, so retries must retain the original command identity.
+SchoolAnalytics runs overview, history and composed reads against a local replica. The original domain queries apply actor filters before counting and paging. Each producer captures changes and queues them in its local transaction. School applies an ordered, deduplicated event to its [relational projections](../../crates/adapters/sqlite/src/partition/reference/publication.rs). The command waits for pending row events before returning success. Alarms retry failed deliveries. A failed response can follow a durable local commit, so retries must retain the original command identity.
 
-Readers request tables whose revisions have changed. A snapshot includes its target, base and resulting versions. Installation checks the base, pending owner writes, school and analytics row counts. The SQLite transaction exposes the new state together or retains the old one. The current rebuild uses the school projection and transactional replacement. It does not independently reconstruct that projection after complete loss of the School database.
+Readers request tables whose revisions have changed. A snapshot includes its target, base and resulting versions. When a release adds a table to an existing reader, the schema forgets that table's version and expires the lease on wake, so the next request loads the rows. Installation checks the base, pending owner writes, school and analytics row counts. The SQLite transaction exposes the new state together or retains the old one. The current rebuild uses the school projection and transactional replacement. It does not independently reconstruct that projection after complete loss of the School database.
 
 ## W10 · Files, documents and imports
 
-School owns issuance facts, counters, attachment references and the import manifest. Rendering and object storage run outside the SQL transaction. Cleanup reserves a storage key before deletion and prevents a late attachment from binding it. The [upload manifest](../../crates/adapters/sqlite/src/partition/uploads.rs) reserves the import revision before storage, verifies its binding at commit and reclaims abandoned objects. Identical uploads retain the original revision. Approved groups advance the import generation in the same transaction as the changes. Year and finance readers refresh after that generation changes.
+School owns issuance facts, counters, attachment references and the import manifest. Publishing a report queues its bulletin inside SchoolYear, so each year keeps a read-only copy of the attachment records for school, teacher and student images. Finished PDFs stay in School. Rendering and object storage run outside the SQL transaction. Cleanup reserves a storage key before deletion and prevents a late attachment from binding it. The [upload manifest](../../crates/adapters/sqlite/src/partition/uploads.rs) reserves the import revision before storage, verifies its binding at commit and reclaims abandoned objects. Identical uploads retain the original revision. Approved groups advance the import generation in the same transaction as the changes. Year and finance readers refresh after that generation changes.
 
 The [end-to-end test](../../tooling/cloudflare/annual-test.mjs) uses local R2, a simulated PDF renderer and synthetic users. It covers a numbered certificate, replay, signed download, a damaged link, CSV submission, duplicate upload, validation, confirmation and the resulting enrollment. It also checks payment and refund replay across promotion and import.
 

@@ -42,6 +42,14 @@ impl<D: Sql> Reports for Store<D> {
     fn report_rows(&self, classes: &[ClassId], period: Option<&str>) -> Result<Vec<Report>> {
         self.query("SELECT doc FROM report_cards WHERE class IN(SELECT value FROM json_each(?1)) AND (?2='' OR period=?2) ORDER BY id",&[&encode(&classes)?,period.unwrap_or_default()])
     }
+    fn ranking_rows(&self, class: &ClassId, period: Option<&str>) -> Result<Vec<Report>> {
+        self.query(
+            "SELECT doc FROM report_cards
+             WHERE coalesce(doc->>'$.revisedDraft.classGroupId',class)=?1
+               AND (?2='' OR period=?2) ORDER BY id",
+            &[class.as_str(), period.unwrap_or_default()],
+        )
+    }
     fn store_report(&self, row: &Report) -> Result<()> {
         self.0.execute("INSERT INTO report_cards(doc) VALUES(?) ON CONFLICT(id) DO UPDATE SET doc=excluded.doc",&[&encode(row)?])?;
         self.0.execute("INSERT INTO dashboard_reports(id,period,student,published) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET published=excluded.published",&[&row.id,&row.period_id,row.student_id.as_str(),if row.published(){"1"}else{"0"}])

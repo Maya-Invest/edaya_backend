@@ -11,15 +11,15 @@ pub(crate) const BAD: Error = Error::Invalid("Invalid entity query");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Direction {
+pub(crate) enum Direction {
     Asc,
     Desc,
 }
 
 #[derive(Deserialize)]
-struct Order {
-    field: String,
-    direction: Direction,
+pub(crate) struct Order {
+    pub(crate) field: String,
+    pub(crate) direction: Direction,
 }
 
 fn condition(key: &str, field: &str, query: &Value) -> Result<bool> {
@@ -60,7 +60,7 @@ fn condition(key: &str, field: &str, query: &Value) -> Result<bool> {
     Ok(pass)
 }
 
-fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<bool> {
+pub(crate) fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<bool> {
     let mut pass = true;
     for (key, query) in input.as_object().ok_or(BAD)? {
         pass &= match key.as_str() {
@@ -93,7 +93,7 @@ fn matches(row: &Value, input: &Value, fields: &[&str], nested: bool) -> Result<
     Ok(pass)
 }
 
-fn list(rows: Vec<Value>, action: &str, input: Value, fields: &[&str]) -> Result<Value> {
+pub(crate) fn orders(input: &Value, fields: &[&str]) -> Result<Vec<Order>> {
     let orders: Vec<Order> = input
         .get("$orderBy")
         .cloned()
@@ -103,29 +103,10 @@ fn list(rows: Vec<Value>, action: &str, input: Value, fields: &[&str]) -> Result
     if orders.iter().any(|o| !fields.contains(&o.field.as_str())) {
         return Err(BAD);
     }
-    let mut results = vec![];
-    for item in rows {
-        if matches(&item, &input, fields, false)? {
-            results.push(item)
-        }
-    }
-    if action == "count" {
-        return Ok(json!({"count":results.len()}));
-    }
-    if !orders.is_empty() {
-        results.sort_by(|a, b| {
-            for order in &orders {
-                let cmp = a[&order.field].as_str().cmp(&b[&order.field].as_str());
-                if cmp != Ordering::Equal {
-                    return match order.direction {
-                        Direction::Asc => cmp,
-                        Direction::Desc => cmp.reverse(),
-                    };
-                }
-            }
-            Ordering::Equal
-        })
-    }
+    Ok(orders)
+}
+
+pub(crate) fn bounds(input: &Value) -> Result<(usize, usize)> {
     let offset: usize = input
         .get("$offset")
         .cloned()
@@ -141,12 +122,59 @@ fn list(rows: Vec<Value>, action: &str, input: Value, fields: &[&str]) -> Result
     if limit == 0 {
         return Err(BAD);
     }
-    let mut page = results.into_iter().skip(offset).take(limit.min(500));
+    Ok((offset, limit.min(500)))
+}
+
+fn list(
+    rows: Vec<Value>,
+    action: &str,
+    input: Value,
+    fields: &[&str],
+    integer_order_fields: &[&str],
+) -> Result<Value> {
+    let orders = orders(&input, fields)?;
+    let mut results = vec![];
+    for item in rows {
+        if matches(&item, &input, fields, false)? {
+            results.push(item)
+        }
+    }
+    if action == "count" {
+        return Ok(json!({"count":results.len()}));
+    }
+    if !orders.is_empty() {
+        results.sort_by(|a, b| {
+            for order in &orders {
+                let (left, right) = (&a[&order.field], &b[&order.field]);
+                let cmp = if integer_order_fields.contains(&order.field.as_str()) {
+                    left.as_i64().cmp(&right.as_i64())
+                } else {
+                    left.as_str().cmp(&right.as_str())
+                };
+                if cmp != Ordering::Equal {
+                    return match order.direction {
+                        Direction::Asc => cmp,
+                        Direction::Desc => cmp.reverse(),
+                    };
+                }
+            }
+            Ordering::Equal
+        })
+    }
+    let (offset, limit) = bounds(&input)?;
+    let mut page = results.into_iter().skip(offset).take(limit);
     match action {
         "one" => page.next().ok_or(Error::Missing),
         "list" => Ok(Value::Array(page.collect())),
         _ => Err(Error::Missing),
     }
+}
+
+pub(crate) fn resource_id(action: &str) -> Result<std::borrow::Cow<'_, str>> {
+    if action.is_empty() || action.contains('/') {
+        return Err(Error::Missing);
+    }
+    percent_decode_str(action).decode_utf8().map_err(|_| BAD)
 }
 
 pub(crate) fn resource(
@@ -156,17 +184,27 @@ pub(crate) fn resource(
     input: Value,
     fields: &[&str],
 ) -> Result<Value> {
-    if action.is_empty() || action.contains('/') {
-        return Err(Error::Missing);
-    }
+    resource_with_integer_order(rows, method, action, input, fields, &[])
+}
+
+pub(crate) fn resource_with_integer_order(
+    rows: Vec<Value>,
+    method: &str,
+    action: &str,
+    input: Value,
+    fields: &[&str],
+    integer_order_fields: &[&str],
+) -> Result<Value> {
     match method {
         "GET" => {
-            let id = percent_decode_str(action).decode_utf8().map_err(|_| BAD)?;
+            let id = resource_id(action)?;
             rows.into_iter()
                 .find(|row| row["id"] == id.as_ref())
                 .ok_or(Error::Missing)
         }
-        "POST" if matches!(action, "list" | "one" | "count") => list(rows, action, input, fields),
+        "POST" if matches!(action, "list" | "one" | "count") => {
+            list(rows, action, input, fields, integer_order_fields)
+        }
         _ => Err(Error::Missing),
     }
 }

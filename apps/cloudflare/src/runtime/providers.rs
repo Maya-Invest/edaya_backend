@@ -347,7 +347,7 @@ pub(super) async fn invite(env: &Env, m: &Value) -> Result<()> {
     .await?;
     Ok(())
 }
-async fn push(env: &Env, v: &Send) -> Result<String> {
+fn push_authorization(env: &Env) -> Result<(String, Request)> {
     let cfg: Value = serde_json::from_str(&env.secret("FCM_SERVICE_ACCOUNT_JSON")?.to_string())?;
     let project = field(&cfg["project_id"])?;
     if !project
@@ -378,23 +378,51 @@ async fn push(env: &Env, v: &Send) -> Result<String> {
         &mut sig,
     )
     .map_err(|_| error())?;
-    let response = post(
+    let request = post_request(
         oauth,
         format!(
             "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion={input}.{}",
             URL_SAFE_NO_PAD.encode(sig)
         ),
         None,
-    )
-    .await?;
+    )?;
+    Ok((project.to_owned(), request))
+}
+
+async fn push(env: &Env, v: &Send) -> Result<Acknowledgment> {
+    let Ok((project, authorization)) = push_authorization(env) else {
+        return Ok(Acknowledgment::Rejected);
+    };
+    let response = match submit(authorization).await {
+        Ok(response) => response,
+        // Token acquisition cannot have submitted a message to FCM. Only
+        // a definitive client error should stop the School's bounded retries.
+        Err(worker::Error::Json((_, status)))
+            if (300..500).contains(&status) && !matches!(status, 408 | 429) =>
+        {
+            return Ok(Acknowledgment::Rejected);
+        }
+        Err(_) => return Ok(Acknowledgment::Retry),
+    };
+    let Some(token) = response["access_token"]
+        .as_str()
+        .filter(|token| !token.is_empty() && token.bytes().all(|b| b.is_ascii_graphic()))
+    else {
+        return Ok(Acknowledgment::Retry);
+    };
     let payload = json!({"message":{"token":v.destination,"notification":{"title":v.content.title,"body":v.content.body},"data":{"schoolId":v.school_id,"event":v.event,"route":v.route.as_deref().unwrap_or(""),"deliveryId":v.delivery_id}}});
-    let sent = post(
+    let Ok(request) = post_request(
         &format!("https://fcm.googleapis.com/v1/projects/{project}/messages:send"),
         payload.to_string(),
-        Some(field(&response["access_token"])?),
-    )
-    .await?;
-    Ok(field(&sent["name"])?.into())
+        Some(token),
+    ) else {
+        return Ok(Acknowledgment::Retry);
+    };
+    // From submission onward a lost response may hide an accepted send.
+    let sent = submit(request).await?;
+    Ok(Acknowledgment::Accepted {
+        provider_message_id: field(&sent["name"])?.into(),
+    })
 }
 pub(super) async fn deliver(env: &Env, v: &Send) -> Result<Acknowledgment> {
     if v.method == "sms" {
@@ -418,7 +446,7 @@ pub(super) async fn deliver(env: &Env, v: &Send) -> Result<Acknowledgment> {
             )
             .await?
         }
-        "push" if v.provider.as_deref() == Some("fcm") => push(env, v).await?,
+        "push" if v.provider.as_deref() == Some("fcm") => return push(env, v).await,
         "whatsapp" => {
             let templates = templates(env, "WHATSAPP_BUSINESS_TEMPLATES")?;
             let template = &templates[&v.event][content.language.as_deref().unwrap_or("fr")];

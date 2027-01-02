@@ -167,12 +167,6 @@ async fn attempt(
     signing: &Value,
     fingerprint: &str,
 ) -> Attempt<Output> {
-    if call.action == "maintenance" {
-        return Ok(Output {
-            body: json!([]),
-            ..Default::default()
-        });
-    }
     if matches!(call.action.as_str(), "session" | "access-token") {
         return renew(env, cfg, call, at, signing).await;
     }

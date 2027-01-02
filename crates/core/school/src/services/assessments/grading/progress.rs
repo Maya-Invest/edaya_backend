@@ -18,7 +18,6 @@ pub fn advance(repo: &impl Grading, now: Instant) -> Result<bool> {
             y.id == *year
                 && y.school_id == level.school_id
                 && y.status == "published"
-                && now >= y.start_date
                 && now <= y.end_date
         }) {
             policy.status = Some("failed".into());
@@ -82,13 +81,14 @@ pub fn advance(repo: &impl Grading, now: Instant) -> Result<bool> {
                                 && p.academic_year_id == *year
                         })
                         .ok_or(Error::Storage)?;
-                    let class = repo.class(&report.class_group_id)?;
+                    let draft = report.current();
+                    let class = repo.class(&draft.class_group_id)?;
                     let input = results::Generate {
                         id: report.id.clone(),
                         period_id: p.id.clone(),
                         student_id: report.student_id.clone(),
                         generated_at: None,
-                        aggregation: report.aggregation.clone(),
+                        aggregation: draft.aggregation.clone(),
                     };
                     let built = crate::services::reporting::reports::build(
                         repo,
@@ -140,7 +140,7 @@ pub fn advance(repo: &impl Grading, now: Instant) -> Result<bool> {
                     classes.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
                     if let Some(class) = classes.first() {
                         let mut groups = HashMap::new();
-                        for r in repo.report_rows(std::slice::from_ref(&class.id), None)? {
+                        for r in repo.ranking_rows(&class.id, None)? {
                             let snapshot = r.current();
                             if snapshot.grading_policy_revision == Some(policy.revision) {
                                 groups

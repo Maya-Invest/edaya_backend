@@ -5,7 +5,7 @@ use edaya_school::domain::notifications::delivery;
 fn school_projection_survives_stale_ack_replay_and_retention() -> Result<()> {
     use edaya_platform::services::projections::ingest;
     use edaya_school::ports::{
-        notifications::{Deliveries, InspectionStore},
+        notifications::{Deliveries, DeliveryLookup},
         read_models::SchoolChanges,
     };
     use edaya_sqlite::platform::PlatformStore;
@@ -155,4 +155,97 @@ fn missing_delivery_prevents_acknowledging_the_change_batch() -> Result<()> {
     assert!(matches!(repo.changes(&school), Err(Error::Storage)));
     assert!(count_rows(&db, "school_changes") >= 2);
     Ok(())
+}
+
+#[edaya_foundation::scenario]
+fn import_rebuild_retries_from_the_last_committed_school_version() -> Result<()> {
+    use edaya_foundation::atomic;
+    use edaya_school::ports::people::Registry;
+    use edaya_sqlite::partition::{Key, Lease, Partition};
+
+    let key = Key::School("eden".into());
+    let target = Key::SchoolFinance("eden".into());
+    let source = school();
+    source.execute_batch(key.owner().schema()).unwrap();
+    let replica = Database::open_in_memory().unwrap();
+    replica.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+    replica.execute_batch(target.owner().schema()).unwrap();
+    let school_id = SchoolId::new("eden")?;
+    let student_id = StudentId::new("s1")?;
+    let import = |name: &str| {
+        atomic(&source, |tx| {
+            let store = Store::open(FixtureSql(tx), &school_id)?;
+            let mut student = store.registered_student(&student_id)?.unwrap();
+            student.last_name = name.into();
+            store.update_student(&student)?;
+            Partition::open(&FixtureSql(tx), &key)?.imported()
+        })
+    };
+    let subscribe = |initial, base: &Value| {
+        atomic(&source, |tx| {
+            Partition::open(&FixtureSql(tx), &key)?
+                .subscribe_school(&target, initial, base, 0)?
+                .ok_or(Error::Storage)
+        })
+    };
+    let install = |reply: &Lease| {
+        atomic(&replica, |tx| {
+            let driver = FixtureSql(tx);
+            let owner = Partition::open(&driver, &target)?;
+            // Persist the lease marker and its references in one host transaction.
+            let marker = Lease {
+                ticket: reply.ticket.clone(),
+                payload: json!(true),
+            };
+            assert!(owner.install(&marker, 0)?);
+            owner.install_school(&reply.payload)
+        })
+    };
+    let check = |reply: &Lease, name: &str, generation| {
+        let driver = FixtureSql(&replica);
+        let owner = Partition::open(&driver, &target)?;
+        let store = Store::open(&driver, &school_id)?;
+        assert_eq!(
+            store.registered_student(&student_id)?.unwrap().last_name,
+            name
+        );
+        owner.check(&reply.ticket, 0)?;
+        assert_eq!(owner.versions()?, reply.payload["versions"]);
+        assert_eq!(reply.payload["versions"]["_import"], generation);
+        assert!(!owner.pending_changes()?);
+        Ok(())
+    };
+
+    import("First")?;
+    let initial = subscribe(true, &json!({}))?;
+    install(&initial)?;
+    check(&initial, "First", 1)?;
+
+    import("Second")?;
+    let mismatch = subscribe(false, &json!({"_import": 99}))?;
+    assert_eq!(install(&mismatch), Err(Error::Forbidden));
+    check(&initial, "First", 1)?;
+
+    let rebuild = subscribe(false, &initial.payload["versions"])?;
+    assert_eq!(rebuild.payload["rebuild"], true);
+    // Only fail once the replacement is visible inside the transaction.
+    replica
+        .execute_batch(
+            "CREATE TRIGGER stop_version BEFORE INSERT ON object_versions
+         WHEN NEW.resource='_import' AND EXISTS (
+            SELECT 1 FROM students WHERE id='s1' AND doc->>'$.lastName'='Second')
+         BEGIN SELECT RAISE(ABORT,'version unavailable'); END;",
+        )
+        .unwrap();
+    assert_eq!(install(&rebuild), Err(Error::Storage));
+    check(&initial, "First", 1)?;
+    replica.execute_batch("DROP TRIGGER stop_version").unwrap();
+    install(&rebuild)?;
+    assert_eq!(install(&rebuild), Err(Error::Forbidden));
+    check(&rebuild, "Second", 2)?;
+
+    import("Third")?;
+    let later = subscribe(false, &rebuild.payload["versions"])?;
+    install(&later)?;
+    check(&later, "Third", 3)
 }

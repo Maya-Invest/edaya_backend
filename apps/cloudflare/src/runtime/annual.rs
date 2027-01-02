@@ -64,6 +64,38 @@ pub(super) fn direct(req: &SchoolRequest) -> Option<Key> {
 }
 type Directory = BTreeMap<(String, Selector), String>;
 thread_local! {static CACHE: RefCell<Directory>=const { RefCell::new(Directory::new()) };}
+
+async fn lookup(env: &Env, id: &str, selector: Selector) -> remote::Remote<Option<String>> {
+    let command = Command::Resolve(selector);
+    Ok(
+        remote::checked(partition::send(env, Key::School(id.into()), command).await?)?
+            .json()
+            .await?,
+    )
+}
+
+async fn resolve(env: &Env, key: &(String, Selector)) -> remote::Remote<String> {
+    if let Some(year) = lookup(env, &key.0, key.1.clone()).await? {
+        if key.1 != Selector::Default {
+            CACHE.with(|c| {
+                let mut c = c.borrow_mut();
+                if c.len() >= 1024 {
+                    c.clear()
+                }
+                c.insert(key.clone(), year.clone());
+            });
+        }
+        return Ok(year);
+    }
+    // The default is a one-request fallback, never a directory entry.
+    if key.1 != Selector::Default
+        && let Some(year) = lookup(env, &key.0, Selector::Default).await?
+    {
+        return Ok(year);
+    }
+    Err(Error::Forbidden.into())
+}
+
 pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response> {
     let id = request.school.as_str().to_owned();
     if let Some(target) = direct(&request) {
@@ -105,36 +137,40 @@ pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response>
         )
         .await;
     }
-    let cached = CACHE.with(|c| c.borrow().get(&key).cloned());
     let solve = edaya_http::timetable_generation::accepts(&request.method, &request.path);
+    // A class may have moved. Resolve it before preparing a plan, since
+    // redirecting after the solver runs could repeat a commit.
+    let cached = CACHE
+        .with(|c| c.borrow().get(&key).cloned())
+        .filter(|year| {
+            !matches!(key.1, Selector::Resource(..))
+                || (!solve
+                    && request.year.as_ref().is_none_or(|y| y.as_str() == year)
+                    && body_matches(&request, &key.1, year))
+        });
     let body = serde_json::to_value(&request)?;
     for attempt in 0..2 {
         let year = if let Some(y) = cached.as_ref().filter(|_| attempt == 0) {
             y.clone()
         } else {
-            let mut res = partition::send(
-                env,
-                Key::School(id.clone()),
-                Command::Resolve(key.1.clone()),
-            )
-            .await?;
-            if res.status_code() != 200 {
-                return Ok(res);
+            match resolve(env, &key).await {
+                Ok(year) => year,
+                Err(error) => return remote::respond(Err(error)),
             }
-            let Some(year) = res.json::<Option<String>>().await? else {
-                return reply(Err(Error::Forbidden));
-            };
-            if key.1 != Selector::Default {
-                CACHE.with(|c| {
-                    let mut c = c.borrow_mut();
-                    if c.len() >= 1024 {
-                        c.clear()
-                    }
-                    c.insert(key.clone(), year.clone());
-                });
-            }
-            year
         };
+        if request.year.as_ref().is_some_and(|y| y.as_str() != year) {
+            return reply(Err(Error::Forbidden));
+        }
+        if !body_matches(&request, &key.1, &year) {
+            // A missing year or a conflicting class needs the original domain
+            // error under live authorization. Never send a misaddressed RPC.
+            return internal(
+                env.durable_object("SCHOOLS")?
+                    .get_by_name(&Key::School(id).name())?,
+                serde_json::to_string(&request)?,
+            )
+            .await;
+        }
         let target = Key::SchoolYear(id.clone(), year);
         if solve {
             return timetable::generate(env, target, request).await;
@@ -148,6 +184,31 @@ pub(super) async fn route(env: &Env, request: SchoolRequest) -> Result<Response>
     reply(Err(Error::Forbidden))
 }
 
+fn body_matches(req: &SchoolRequest, key: &Selector, year: &str) -> bool {
+    // A class (or the first class in a list) takes directory precedence,
+    // but the timetable's own year must also match the destination.
+    !matches!(key, Selector::Year(y) if y != year)
+        && (!timetable::reserves(req)
+            || req.body["academicYearId"]
+                .as_str()
+                .is_none_or(|y| y == year))
+}
+
+// Validate the request's own routing fields before contacting a source.
+// Resource selectors still need a live, transaction-bound directory lookup.
+pub(super) fn targets(req: &SchoolRequest, target: &Key) -> bool {
+    target.school() == Some(req.school.as_str())
+        && accepts(&req.method, &req.path)
+        && match target {
+            Key::SchoolYear(_, year) => {
+                direct(req).is_none()
+                    && req.year.as_ref().is_none_or(|y| y.as_str() == year)
+                    && body_matches(req, &selector(req), year)
+            }
+            other => direct(req).as_ref() == Some(other),
+        }
+}
+
 pub(super) async fn execute(
     state: &State,
     env: &Env,
@@ -158,21 +219,11 @@ pub(super) async fn execute(
     let Some(school) = target.school() else {
         return reply(Err(Error::Forbidden));
     };
-    if !accepts(&req.method, &req.path)
-        || req.school.as_str() != school
-        || match &target {
-            Key::SchoolYear(_, year) => {
-                direct(&req).is_some() || req.year.as_ref().is_some_and(|y| y.as_str() != year)
-            }
-            other => direct(&req).as_ref() != Some(other),
-        }
-    {
+    let solve = edaya_http::timetable_generation::accepts(&req.method, &req.path);
+    if !targets(&req, &target) || (commit.is_some() && !solve) {
         return reply(Err(Error::Forbidden));
     }
     if matches!(target, Key::Conversation(..)) {
-        if commit.is_some() {
-            return reply(Err(Error::Forbidden));
-        }
         return conversation::execute(state, env, target, req).await;
     }
     let operation = match req.path.as_str() {
@@ -198,10 +249,6 @@ pub(super) async fn execute(
     let notifications = matches!(target, Key::SchoolNotifications(_));
     let school_id = req.school.clone();
     let at = now();
-    let solve = edaya_http::timetable_generation::accepts(&req.method, &req.path);
-    if commit.is_some() && !solve {
-        return reply(Err(Error::Forbidden));
-    }
     // Only conflicting lesson times require a school-wide decision. A
     // single-year school already has the complete calendar in this object.
     if let Key::SchoolYear(_, year) = &target
@@ -219,7 +266,7 @@ pub(super) async fn execute(
             Key::School(school.into()),
             Command::ReserveSchedule {
                 year: year.clone(),
-                request: serde_json::to_value(req)?,
+                request: Box::new(req),
                 commit,
             },
         )
@@ -229,6 +276,16 @@ pub(super) async fn execute(
         && !req.operation().query
         && (!solve || commit.is_some());
     if write {
+        // Keep these lease checks and the retry lookup synchronous. A lease
+        // can expire during scheduling, so the transaction must check again.
+        if let Err(error) = req.preflight_billing_retry(at, || {
+            let db = Driver(state.storage().sql());
+            access::check(&db, &policy.ticket)?;
+            access::check(&db, &reference.ticket)?;
+            Store::open(db, &req.school)
+        }) {
+            return reply(Err(error));
+        }
         wake_before(state, 1000)
             .await
             .inspect_err(|_| partition::failure(operation, "schedule"))?

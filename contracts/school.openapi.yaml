@@ -1,0 +1,140 @@
+openapi: 3.0.3
+info:
+  title: Edaya school additions
+  version: 1.0.0
+  description: >
+    Optional fields outside the frozen cutover baseline. Every path, existing
+    field and existing answer keeps the meaning given in openapi.json. A client
+    that does not send these fields sees no difference. An older server refuses
+    an unknown field and writes nothing.
+paths:
+  /core/commands/update-guardian-student-link:
+    post:
+      summary: End the relationship between a guardian and a student
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [guardianId, studentId, ended]
+              properties:
+                guardianId: {type: string}
+                studentId: {type: string}
+                ended: {type: boolean, enum: [true]}
+      responses:
+        '200': {description: The relationship as it was. The guardian no longer sees this student.}
+        '404': {description: There is no relationship between them.}
+  /core/commands/remove-class-group:
+    post:
+      summary: Delete a class that was never used
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: The fields of the baseline command, and
+              type: object
+              properties:
+                withSubjects:
+                  type: boolean
+                  default: false
+                  description: >
+                    Also remove the subjects that the class got from its level.
+                    A subject with a teacher, lessons, marks or students still
+                    keeps the class.
+      responses:
+        '200': {description: The baseline answer.}
+        '409': {description: CLASS_GROUP_HAS_DEPENDENCIES. Nothing was removed.}
+  /core/commands/generate-school-timetable:
+    post:
+      summary: Propose a timetable, then write the accepted proposal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: The fields of the baseline command, and
+              type: object
+              properties:
+                preview:
+                  type: boolean
+                  default: false
+                  description: >
+                    Return the lessons and the workloads that do not fit, and
+                    write nothing.
+                placementParameters:
+                  type: object
+                  properties:
+                    periodsPerWeekByClassSubjectId:
+                      type: object
+                      additionalProperties:
+                        type: integer
+                        minimum: 0
+                        description: With 0 the subject gets no lesson in this run and needs no teacher.
+                expectedRevision:
+                  type: string
+                  description: >
+                    The revision of the proposal. Nothing is written if the
+                    timetable or what it depends on changed since.
+      responses:
+        '200':
+          description: The baseline answer. A proposal also has its revision.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revision: {type: string}
+        '409': {description: TIMETABLE_INPUT_CHANGED or a baseline conflict.}
+  /core/imports/resolve:
+    post:
+      summary: Settle several rows of an import at once
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: >
+                The batchId and revision of the baseline request, with rows in
+                place of its four other fields. Every choice is made on that
+                revision. If one is refused, none is saved. The import is then
+                checked once.
+              type: object
+              additionalProperties: false
+              required: [batchId, revision, rows]
+              properties:
+                batchId: {type: string}
+                revision: {type: integer, minimum: 1}
+                rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [rowId, field]
+                    properties:
+                      rowId: {type: string}
+                      field: {type: string}
+                      targetId: {type: string}
+                      decision: {type: string, enum: [create, update]}
+      responses:
+        '200': {description: The baseline answer.}
+        '409': {description: A baseline conflict. Nothing was saved.}
+  /core/queries/get-student-timetable:
+    post:
+      summary: Say where a student's lessons take place
+      responses:
+        '200':
+          description: The baseline answer. An event with a known place also has its room.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        room:
+                          type: string
+                          description: The room booked for the event, otherwise the room of its class.

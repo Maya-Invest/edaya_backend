@@ -265,6 +265,125 @@ fn guardian_timetable_uses_the_school_day_and_prefers_explicit_assessment_times(
 }
 
 #[edaya_foundation::scenario]
+fn guardian_keeps_seeing_a_started_lesson_before_its_roll_exists() {
+    let mut db = school();
+    enroll(&mut db);
+    let lesson = |id: &str, hour: u32, offering: &str| {
+        json!({"id":id,"schoolId":"eden","createdAt":"2026-09-01T00:00:00Z","classGroupId":"a","classSubjectId":offering,"displayLabel":id,"status":"pending",
+            "startsAt":format!("2026-09-03T{hour:02}:00:00Z"),"endsAt":format!("2026-09-03T{:02}:00:00Z",hour+1)})
+        .to_string()
+    };
+    for row in [
+        lesson("morning", 8, "literature-a"),
+        lesson("evening", 18, "literature-a"),
+    ] {
+        db.execute("INSERT INTO lessons(doc) VALUES(?)", [row])
+            .unwrap();
+    }
+    choose_subject(&db, "literature-a", "e1");
+    let day = |db: &Database, now: &str| {
+        let home = family_read_at(
+            db,
+            "queries/get-guardian-home",
+            json!({"studentId":"s1","academicYearId":"y1","day":"2026-09-03"}),
+            "y1",
+            now.parse().unwrap(),
+        )
+        .unwrap();
+        home["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    for now in ["2026-09-01T08:30:00Z", "2026-09-03T12:00:00Z"] {
+        assert_eq!(day(&db, now), ["morning", "evening"]);
+    }
+    // It opens before, during and after the lesson.
+    let opened = |db: &Database, now: &str| {
+        let lesson = json!({"studentId":"s1","academicYearId":"y1","occurrenceId":"morning","kind":"lesson"});
+        let path = "guardian/calendar/occurrence";
+        let found = family_read_at(db, path, lesson, "y1", now.parse().unwrap()).unwrap();
+        found["occurrence"]["id"].clone()
+    };
+    for hour in ["07", "08", "12"] {
+        let now = format!("2026-09-03T{hour}:30:00Z");
+        assert_eq!(opened(&db, &now), "morning", "{now}");
+    }
+    // The room of the class is shown, unless the lesson has its own.
+    let rooms = |db: &Database| {
+        let days = json!({"studentId":"s1","startDate":"2026-09-03","endDate":"2026-09-03"});
+        let now = "2026-09-03T12:00:00Z".parse().unwrap();
+        let week = family_read_at(db, "queries/get-student-timetable", days, "y1", now).unwrap();
+        [0, 1].map(|n| week["events"][n]["room"].clone())
+    };
+    assert_eq!(rooms(&db), [json!(null), json!(null)]);
+    db.execute_batch(r#"INSERT INTO school_resources(doc) VALUES('{"id":"r1","schoolId":"eden","name":"Room 1","kind":"location"}'),('{"id":"lab","schoolId":"eden","name":"Lab","kind":"location"}'),('{"id":"kit","schoolId":"eden","name":"A kit","kind":"equipment"}');
+        INSERT INTO resource_allocations(doc) VALUES('{"id":"x1","resourceId":"r1","classGroupId":"a"}'),('{"id":"x2","resourceId":"lab","lessonSessionId":"evening"}'),('{"id":"x3","resourceId":"kit","classGroupId":"a"}')"#)
+        .unwrap();
+    assert_eq!(rooms(&db), [json!("Room 1"), json!("Lab")]);
+    // History still needs evidence that the child took part.
+    assert!(day(&db, "2026-09-05T12:00:00Z").is_empty());
+    // A subject that the child does not take stays out of view.
+    db.execute("DELETE FROM subject_enrollments", []).unwrap();
+    assert!(day(&db, "2026-09-03T12:00:00Z").is_empty());
+    assert_eq!(opened(&db, "2026-09-03T08:30:00Z"), json!(null));
+}
+
+#[edaya_foundation::scenario]
+fn guardian_link_edits_and_endings_cannot_be_combined() {
+    let mut db = school();
+    enroll(&mut db);
+    let update = "commands/update-guardian-student-link";
+    let edit = json!({"guardianId":"guardian-id","studentId":"s1","canPickup":true});
+    let saved = post(&mut db, update, edit).unwrap();
+    assert_eq!(saved["canPickup"], true);
+
+    let end = json!({"guardianId":"guardian-id","studentId":"s1","ended":true});
+    let mut mixed = end.clone();
+    mixed["canPickup"] = json!(false);
+    assert!(matches!(
+        post(&mut db, update, mixed),
+        Err(Error::Invalid(_))
+    ));
+    assert_eq!(post(&mut db, update, end).unwrap(), saved);
+}
+
+#[edaya_foundation::scenario]
+fn ending_a_relationship_hides_one_child_and_allows_removal() {
+    let mut db = school();
+    enroll(&mut db);
+    let unlink = "commands/update-guardian-student-link";
+    let pair = |student: &str| json!({"guardianId":"guardian-id","studentId":student,"ended":true});
+    assert_eq!(
+        family_read(&db, unlink, pair("s1"), "y1"),
+        Err(Error::Forbidden)
+    );
+    assert!(matches!(
+        post(
+            &mut db,
+            "commands/remove-guardian",
+            json!({"guardianId":"guardian-id"})
+        ),
+        Err(Error::Conflict("GUARDIAN_HAS_DEPENDENCIES", _))
+    ));
+    post(&mut db, unlink, pair("s1")).unwrap();
+    let left = family_read(&db, "guardian/child-choices", json!({}), "y1").unwrap();
+    assert_eq!(left["children"].as_array().unwrap().len(), 1);
+    assert_eq!(left["children"][0]["id"], "s2");
+    assert_eq!(post(&mut db, unlink, pair("s1")), Err(Error::Missing));
+    post(&mut db, unlink, pair("s2")).unwrap();
+    post(
+        &mut db,
+        "commands/remove-guardian",
+        json!({"guardianId":"guardian-id"}),
+    )
+    .unwrap();
+    assert_eq!(count_rows(&db, "guardians WHERE id='guardian-id'"), 0);
+}
+
+#[edaya_foundation::scenario]
 fn guardian_home_filters_events_cards_and_periods_by_child_and_year() {
     let mut db = school();
     setup_subjects(&db);

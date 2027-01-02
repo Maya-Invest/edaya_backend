@@ -1,9 +1,31 @@
-use crate::school::receipts::Receipt;
+use crate::school::{read_models::records::page_sql, receipts::Receipt};
 use crate::{Sql, Store, common::encode};
-use edaya_school::domain::{ActorId, ClassId, Instant, Profile, Result};
+use edaya_school::domain::{ActorId, ClassId, Error, Instant, Profile, Result};
 
 use edaya_school::domain::school_life::incidents::*;
-use edaya_school::ports::school_life::{IncidentCommand as Command, Incidents};
+use edaya_school::ports::{
+    read_models::Query,
+    school_life::{IncidentCommand as Command, IncidentEntity, IncidentRows, Incidents},
+};
+use serde_json::json;
+
+fn column(entity: IncidentEntity, field: &str) -> Result<String> {
+    if !field.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return Err(Error::Storage);
+    }
+    use IncidentEntity::*;
+    Ok(match (entity, field) {
+        (_, "id") => "r.id".into(),
+        (Incidents, "classGroupId") => "r.class".into(),
+        (Incidents, "lessonSessionId") => "r.lesson".into(),
+        (Incidents, "reporterId") => "r.reporter".into(),
+        (Incidents, "date") => "r.occurred".into(),
+        (Involvements | Applied, "studentId") => "r.student".into(),
+        (Involvements | Applied, "incidentId") => "r.incident".into(),
+        (Applied, "disciplinaryActionId") => "r.action".into(),
+        _ => format!("(r.doc->>'$.{field}')"),
+    })
+}
 
 fn key(p: &Profile, cmd: Command<'_>) -> Result<Receipt> {
     match cmd {
@@ -19,8 +41,61 @@ impl<D: Sql> Incidents for Store<D> {
             .query("SELECT doc FROM incidents WHERE id=?", &[id])?
             .pop())
     }
-    fn incident_rows(&self, classes: &[ClassId], global: bool) -> Result<Vec<Incident>> {
-        self.query("SELECT doc FROM incidents WHERE class IN(SELECT value FROM json_each(?)) OR (class IS NULL AND ?='1') ORDER BY id",&[&encode(&classes)?,if global{"1"}else{"0"}])
+    fn visible_incident(
+        &self,
+        classes: &[ClassId],
+        include_unassigned: bool,
+        id: &str,
+    ) -> Result<Option<Incident>> {
+        let classes = encode(&classes)?;
+        let global = if include_unassigned { "1" } else { "0" };
+        Ok(self
+            .query(
+                concat!(include_str!("sql/visible_incidents.sql"), " AND id=?3"),
+                &[&classes, global, id],
+            )?
+            .pop())
+    }
+    fn incident_page(
+        &self,
+        classes: &[ClassId],
+        include_unassigned: bool,
+        entity: IncidentEntity,
+        query: Query,
+    ) -> Result<IncidentRows> {
+        let table = match entity {
+            IncidentEntity::Incidents => "incidents r",
+            IncidentEntity::Involvements => {
+                "incident_participants r JOIN incidents i ON i.id=r.incident"
+            }
+            IncidentEntity::Applied => "applied_discipline r JOIN incidents i ON i.id=r.incident",
+        };
+        let parent = if entity == IncidentEntity::Incidents {
+            "r"
+        } else {
+            "i"
+        };
+        let scope = json!({"classes":classes,"unassigned":include_unassigned}).to_string();
+        let source = format!(
+            "{table} WHERE ({parent}.class IN (SELECT value FROM json_each(?1,'$.classes')) OR ({parent}.class IS NULL AND ?1->>'$.unassigned'))"
+        );
+        let count = query.count;
+        let (sql, values) = page_sql(&source, |f| column(entity, f), "r.id", query)?;
+        let params = [scope.as_str(), values.as_str()];
+        if count {
+            return self
+                .query(&sql, &params)?
+                .pop()
+                .map(IncidentRows::Count)
+                .ok_or(Error::Storage);
+        }
+        match entity {
+            IncidentEntity::Incidents => Ok(IncidentRows::Incidents(self.query(&sql, &params)?)),
+            IncidentEntity::Involvements => {
+                Ok(IncidentRows::Involvements(self.query(&sql, &params)?))
+            }
+            IncidentEntity::Applied => Ok(IncidentRows::Applied(self.query(&sql, &params)?)),
+        }
     }
     fn store_incident(&self, row: &Incident) -> Result<()> {
         self.0.execute(

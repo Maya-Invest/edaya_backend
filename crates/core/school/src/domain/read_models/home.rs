@@ -65,4 +65,6 @@ pub struct Event {
     pub lesson_session_id: Option<LessonId>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assessment_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<String>,
 }

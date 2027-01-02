@@ -1,4 +1,3 @@
-use super::generation;
 use crate::handlers::academics::curriculum;
 use crate::request::body;
 use crate::response::render;
@@ -8,7 +7,7 @@ use crate::shared::serialization;
 use edaya_school::domain::timetable::scheduling::{Materialize, Save};
 use edaya_school::domain::{Error, Instant, Result};
 use edaya_school::{
-    ports::timetable::Scheduling,
+    ports::timetable::{GenerationInputs, Scheduling},
     services::{Session, timetable::scheduling as app},
 };
 use serde_json::{Value, json};
@@ -24,16 +23,15 @@ pub(crate) fn accepts(method: &str, path: &str) -> bool {
                 "schedules" | "teacher-unavailabilities" | "resources" | "resource-assignments"
             );
     }
-    generation::accepts(method, path)
-        || method == "POST"
-            && matches!(
-                path,
-                "/core/commands/create-schedule"
-                    | "/core/commands/save-schedule"
-                    | "/core/commands/materialize-schedule"
-                    | "/core/queries/get-class-timetable-workspace"
-                    | "/core/queries/resolve-timetable-space"
-            )
+    method == "POST"
+        && matches!(
+            path,
+            "/core/commands/create-schedule"
+                | "/core/commands/save-schedule"
+                | "/core/commands/materialize-schedule"
+                | "/core/queries/get-class-timetable-workspace"
+                | "/core/queries/resolve-timetable-space"
+        )
 }
 
 fn dates(v: &mut Value, at: Instant) -> Result<()> {
@@ -56,7 +54,7 @@ fn dates(v: &mut Value, at: Instant) -> Result<()> {
 }
 
 pub(crate) fn handle(
-    repo: &impl Scheduling,
+    repo: &(impl Scheduling + GenerationInputs),
     s: &Session,
     method: &str,
     path: &str,
@@ -143,7 +141,7 @@ pub(crate) fn handle(
         };
         return match kind {
             "schedules" => entities::mutation("schedules", key, q, save, |id| {
-                app::delete_schedule(repo, a, id)
+                app::delete_schedule(repo, a, id, at)
             }),
             "teacher-unavailabilities" => {
                 entities::mutation("teacherUnavailabilities", key, q, save, |id| {
@@ -184,16 +182,6 @@ pub(crate) fn handle(
             at,
         )?),
         "/core/queries/resolve-timetable-space" => render(app::space(repo, a, body(q)?)?),
-        path if generation::accepts(method, path) => {
-            let c = generation::command(path, q)?;
-            let one = c.class_group_id.is_some();
-            let mut result = app::generate(repo, a, c, at)?;
-            if one {
-                render(result.class_groups.pop().ok_or(Error::Storage)?)
-            } else {
-                render(result)
-            }
-        }
         "/core/queries/get-class-timetable-workspace" => {
             let ws = app::workspace(repo, s, body(q)?, at)?;
             let mut out = curriculum::teaching_workspace(ws.base);

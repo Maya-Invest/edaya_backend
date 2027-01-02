@@ -17,6 +17,9 @@ staging-seed = ["edaya-sqlite/demo-history"]
 edaya-school.workspace = true
 edaya-platform.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 edaya-identity.workspace = true
 edaya-formats.workspace = true

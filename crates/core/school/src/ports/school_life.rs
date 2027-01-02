@@ -63,10 +63,35 @@ pub enum IncidentCommand<'a> {
     Takeover(&'a Takeover),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IncidentEntity {
+    Incidents,
+    Involvements,
+    Applied,
+}
+
+pub enum IncidentRows {
+    Incidents(Vec<Incident>),
+    Involvements(Vec<Involvement>),
+    Applied(Vec<Applied>),
+    Count(u64),
+}
+
 pub trait Incidents: Logbook {
     fn incident(&self, id: &str) -> Result<Option<Incident>>;
-    fn incident_rows(&self, classes: &[ClassId], include_unassigned: bool)
-    -> Result<Vec<Incident>>;
+    fn visible_incident(
+        &self,
+        classes: &[ClassId],
+        include_unassigned: bool,
+        id: &str,
+    ) -> Result<Option<Incident>>;
+    fn incident_page(
+        &self,
+        classes: &[ClassId],
+        include_unassigned: bool,
+        entity: IncidentEntity,
+        query: crate::ports::read_models::Query,
+    ) -> Result<IncidentRows>;
     fn store_incident(&self, row: &Incident) -> Result<()>;
     fn delete_incident(&self, id: &str) -> Result<()>;
     fn participants_of(&self, ids: &[String]) -> Result<Vec<Involvement>>;

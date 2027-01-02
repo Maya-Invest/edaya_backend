@@ -28,12 +28,15 @@ pub fn change(
 ) -> Result<Enrollment> {
     super::command(repo, now, || {
         let row = match cmd {
-            Change::Enroll(c) => placement::enroll(repo, actor, c, now),
-            Change::Close(c) => placement::close(repo, actor, c, now),
-            Change::Transfer(c) => placement::transfer(repo, actor, c, now),
-            Change::Graduate(c) => placement::graduate(repo, actor, c, now),
-            Change::Promote(c) => placement::promote(repo, actor, c, now),
-        }?;
+            Change::Enroll(c) => match placement::enroll(repo, actor, c, now)? {
+                placement::Admission::Created(row) => row,
+                placement::Admission::Existing(row) => return Ok(row),
+            },
+            Change::Close(c) => placement::close(repo, actor, c, now)?,
+            Change::Transfer(c) => placement::transfer(repo, actor, c, now)?,
+            Change::Graduate(c) => placement::graduate(repo, actor, c, now)?,
+            Change::Promote(c) => placement::promote(repo, actor, c, now)?,
+        };
         finance::student_changed(
             repo,
             actor,

@@ -4,6 +4,8 @@ The API supports the existing Admin and Staff web applications and Teacher and G
 
 The [WhatsApp callback contract](whatsapp.openapi.yaml) supplements the frozen client schema for the two provider-only routes. The Phase 0 capture retains their historical 404 responses. The candidate fixture lacks callback credentials and requires 503 for both probes. The [signed callback suite](../tooling/cloudflare/whatsapp-test.mjs) exercises the configured route. No generated client calls this webhook.
 
+The [school additions](school.openapi.yaml) supplement the frozen client schema with optional fields on existing commands. They add no route.
+
 ## What the checks exercise
 
 The [Phase 0 baseline](cutover/README.md) freezes the API for the ten-object cutover. Run `cargo xtask cutover` to compare the current implementation against the original HTTP behavior and benchmark results. Keep the original fixtures intact throughout the cutover.

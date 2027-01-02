@@ -150,6 +150,7 @@ impl LessonSession {
             status: Some(self.status.label().into()),
             lesson_session_id: Some(self.id.clone()),
             assessment_id: None,
+            room: None,
         }
     }
 }

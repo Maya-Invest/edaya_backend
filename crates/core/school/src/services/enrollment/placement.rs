@@ -27,12 +27,17 @@ fn unused(repo: &impl Placements, id: &EnrollmentId) -> Result<()> {
     Ok(())
 }
 
+pub(crate) enum Admission {
+    Created(Enrollment),
+    Existing(Enrollment),
+}
+
 pub(crate) fn enroll(
     repo: &impl Subjects,
     actor: &Actor,
     input: Enroll,
     now: Instant,
-) -> Result<Enrollment> {
+) -> Result<Admission> {
     let student = repo.student(&input.student_id)?;
     let class = repo.class(&input.class_group_id)?;
     let history = repo.history(&student.id)?;
@@ -52,7 +57,7 @@ pub(crate) fn enroll(
                 ),
             ));
         }
-        return Ok(row.clone());
+        return Ok(Admission::Existing(row.clone()));
     }
     unused(repo, &input.id)?;
     class.check_capacity(repo.occupancy(&class.id)?)?;
@@ -66,7 +71,7 @@ pub(crate) fn enroll(
         created,
     )?;
     participation::admit(repo, &class, &row, &[], now)?;
-    Ok(row)
+    Ok(Admission::Created(row))
 }
 
 pub(crate) fn promote(

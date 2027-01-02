@@ -43,6 +43,8 @@ pub struct Window {
     pub start: Instant,
     pub end: Instant,
     pub now: Instant,
+    /// The start of the school day that contains `now`.
+    pub today: Instant,
 }
 
 pub trait Home: Catalog {
@@ -53,6 +55,8 @@ pub trait Home: Catalog {
         class: Option<&ClassId>,
     ) -> Result<Highlights>;
     fn timetable(&self, range: &Window) -> Result<Vec<Event>>;
+    /// Say where each event takes place. Only the store of a school year knows it.
+    fn place(&self, events: &mut [Event]) -> Result<()>;
 }
 
 use std::collections::BTreeMap;
@@ -123,6 +127,7 @@ pub enum Condition {
     Not(Box<Condition>),
     Compare(&'static str, Comparison, String),
     In(&'static str, Vec<String>),
+    Contains(&'static str, String),
     Exists(&'static str),
 }
 

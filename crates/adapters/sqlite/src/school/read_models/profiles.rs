@@ -1,9 +1,9 @@
 use super::records::{scope_json, visible};
-use crate::{Sql, Store, common::encode};
+use crate::{Sql, Store, common::encode, school::search::plain};
 use edaya_school::domain::{people::family::Guardian, *};
 
 use edaya_school::domain::read_models::directory::{
-    ClassScope, Direction, GuardianSort, Guardians,
+    ClassScope, Direction, GuardianSort, Guardians, words,
 };
 use edaya_school::ports::read_models::{Collection, MetricsScope, ProfileReads, Selection};
 use serde_json::json;
@@ -40,7 +40,7 @@ impl<D: Sql> ProfileReads for Store<D> {
         };
         let source = visible(Collection::Guardians);
         let scope = scope_json(access).to_string();
-        let search = q.q.trim().to_lowercase();
+        let words = words(&q.q);
         let name = "lower(r.doc->>'$.firstName'||' '||(r.doc->>'$.lastName'))";
         let order = match q.sort {
             GuardianSort::Roster => "r.doc->>'$.lastName',r.doc->>'$.firstName',r.id".into(),
@@ -56,7 +56,7 @@ impl<D: Sql> ProfileReads for Store<D> {
         let children = students.map(scope_json).unwrap_or_default().to_string();
         let values = [
             scope,
-            search,
+            encode(&words)?,
             children,
             q.limit.unwrap_or(50).to_string(),
             q.offset.unwrap_or_default().to_string(),
@@ -67,6 +67,7 @@ impl<D: Sql> ProfileReads for Store<D> {
             links = visible(Collection::Links),
             children = visible(Collection::Students).replace("?1", "?3"),
             guardians = source,
+            key = plain("r.search_key", &words),
             order = order,
         );
         self.query(&sql, &args)?.pop().ok_or(Error::Storage)

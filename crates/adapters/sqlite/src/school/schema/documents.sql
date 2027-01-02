@@ -42,3 +42,5 @@ CREATE INDEX IF NOT EXISTS documents_by_year ON documents(doc->>'$.projection.ac
 CREATE INDEX IF NOT EXISTS documents_by_class ON documents(doc->>'$.projection.classGroupId')
  WHERE doc->>'$.projection.classGroupId' IS NOT NULL;
 CREATE INDEX IF NOT EXISTS documents_by_template ON documents(doc->>'$.projection.templateKey');
+-- A year copies only the images its bulletins print, not every finished PDF.
+CREATE INDEX IF NOT EXISTS attachments_by_purpose ON attachments(doc->>'$.purpose');

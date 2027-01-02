@@ -29,6 +29,8 @@ mod notifications;
 mod operators;
 mod outbox;
 mod permissions;
+mod ranking;
+mod reconciliation;
 mod replication;
 mod reports;
 mod school_directory;

@@ -22,6 +22,7 @@ const observe = `
   const count = name => class {
     constructor(state, env) {
       this.receiver = new worker[name](state, env)
+      this.storage = state.storage
       this.sql = state.storage.sql
       this.trace = env.OBSERVE
       this.analytics = env.SCHOOL_ANALYTICS
@@ -39,8 +40,24 @@ const observe = `
       if (name === 'SchoolAnalytics' && trace.status === 503) {
         throw Error('Simulated analytics dispatch failure')
       }
+      if (name === 'SchoolNotifications' && new URL(request.url).pathname === '/partition') {
+        const {request:command} = await request.clone().json()
+        if (command.authorizeThread) {
+          const response = await this.receiver.fetch(request)
+          if (response.status !== 200) return response
+          const fault = await this.trace.fetch('https://local.invalid/expire-thread')
+          if (fault.status !== 200) return response
+          // Expire the real approval after issue, before the thread resumes it.
+          const approval = await response.json()
+          approval.ticket.until = 0
+          return Response.json(approval)
+        }
+      }
       if (name === 'School' && new URL(request.url).pathname === '/partition') {
         const {request:command} = await request.clone().json()
+        if (command.receive?.source.schoolFinance) {
+          await this.trace.fetch('https://local.invalid/finance-project')
+        }
         if (command.receive?.source.schoolNotifications) {
           const projection = await this.trace.fetch('https://local.invalid/project')
           if (projection.status !== 204) return projection
@@ -70,6 +87,40 @@ const observe = `
   export const SchoolAnalytics = count('SchoolAnalytics')
   export const SchoolYear = count('SchoolYear')
   export const SchoolNotifications = count('SchoolNotifications')
+  export class SchoolFinance extends count('SchoolFinance') {
+    async fetch(request) {
+      if (request.url === 'https://local.invalid/prepare-billing') {
+        // Seed a failed job. Distinguish
+        // entering change recording from actually publishing a changed row.
+        this.storage.transactionSync(() => {
+          this.sql.exec("UPDATE fee_runs SET doc=json_set(doc,'$.status','failed','$.failureCode','AUTO_BILLING_FAILED') WHERE fee='supplies'")
+          this.sql.exec("CREATE TABLE billing_trace(recordings INTEGER)")
+          this.sql.exec("INSERT INTO billing_trace VALUES(0)")
+          this.sql.exec("CREATE TRIGGER billing_record AFTER INSERT ON object_recording BEGIN UPDATE billing_trace SET recordings=recordings+1; END;")
+        })
+        await this.storage.deleteAlarm()
+        return Response.json(this.sql.exec("SELECT id FROM fee_runs WHERE fee='supplies'").one())
+      }
+      if (request.url === 'https://local.invalid/billing-reminder') {
+        this.sql.exec("INSERT INTO reminder_changes VALUES('assessment.due_soon','removed')")
+        return Response.json(true)
+      }
+      if (request.url === 'https://local.invalid/billing-state') {
+        const tables=['fee_runs','reminder_changes','message_deliveries','notification_outbox',
+          'command_receipts','object_outbox']
+        return Response.json(Object.fromEntries(tables.map(table=>
+          [table,this.sql.exec('SELECT * FROM '+table+' ORDER BY rowid').toArray()])))
+      }
+      if (request.url === 'https://local.invalid/billing-trace') {
+        return Response.json({
+          ...this.sql.exec("SELECT recordings,(SELECT count(*) FROM reminder_changes WHERE resource='removed') AS notices FROM billing_trace").one(),
+          pending:this.sql.exec("SELECT serial,attempt FROM object_outbox WHERE stream='_rows' AND delivered IS NULL").toArray(),
+          armed:(await this.storage.getAlarm()) !== null,
+        })
+      }
+      return super.fetch(request)
+    }
+  }
 `
 const bindings = {
   ...cfg.vars, PAUSE_API: 'false', PAUSE_SCHEDULER: 'false', PAUSE_JOBS: 'false', EDAYA_PUBLIC_ORIGIN: origin,
@@ -121,6 +172,7 @@ try {
   const teacher=await register('teacher@example.test')
   const [fixture]=load('testing/backend/fixtures/schools.json')
   fixture.school.ownerSubjectId='owner'
+  fixture.profiles[0].grants.push({permission:'SCHOOL_CONFIGURE',source:'manual',scopes:[{kind:'school'}]})
   fixture.school.financeCurrency='XOF'
   fixture.school.enforceScheduleConflicts=true
   fixture.years[1].startDate='2027-08-01T00:00:00.000Z'
@@ -173,6 +225,53 @@ try {
   failAnalytics=false
   assert.equal((await send(roster,a,{'X-Academic-Year-Id':'y2'})).status,403)
   assert.equal((await send(roster,a,{'X-School-Id':'unrelated'})).status,403)
+  {
+    const school='commands/generate-school-timetable'
+    const single='commands/generate-class-group-timetable'
+    const header=year=>({'X-Academic-Year-Id':year})
+    const future={academicYearId:'y3',startDate:'2028-09-15',endDate:'2028-09-22',
+      options:{generationMode:'free',enforceWorkloadFulfillment:false}}
+    const missing={status:409,data:{code:'ACADEMIC_YEAR_NOT_FOUND',message:'Academic year was not found'}}
+    const denied={status:403,data:{code:'forbidden',message:'Operation is not permitted'}}
+    const absentClass={status:409,data:{code:'TIMETABLE_SCOPE_NOT_FOUND',message:'Class group or academic year was not found'}}
+    const mismatch={status:409,data:{code:'CLASS_GROUP_ACADEMIC_YEAR_MISMATCH',
+      message:'Class group does not belong to the selected academic year'}}
+    for (const headers of [{},{},header('y1')]) assert.deepEqual(await send(school,future,headers),missing)
+    for (const headers of [header('y2'),header('y3'),{'X-Actor-Id':'missing'}]) {
+      assert.deepEqual(await send(school,future,headers),denied)
+    }
+    assert.deepEqual(await ok('entities/calendar-events/list',{academicYearId:'y3'}),[])
+    assert.deepEqual(await send(school,{...future,classGroupIds:['a']}),missing)
+    assert.deepEqual(await send(single,{...future,...a}),absentClass)
+    const other={...future,academicYearId:'y2'}
+    assert.deepEqual(await send(school,{...other,classGroupIds:['a']}),absentClass)
+    assert.deepEqual(await send(single,{...other,...a},header('y1')),mismatch)
+    assert.deepEqual(await send(single,{...other,...a},header('y2')),denied)
+    assert.deepEqual(await send(single,{...other,...a},{'X-Actor-Id':'missing'}),denied)
+    await ok('entities/academic-years/save',{...fixture.years[1],id:'y3',name:'2028-2029',
+      startDate:'2028-09-01',endDate:'2029-08-31'})
+    for (const headers of [{},header('y3')]) {
+      assert.deepEqual(await ok(school,future,headers),{academicYearId:'y3',classGroups:[],skippedClassGroupIds:[]})
+    }
+    assert.deepEqual(await send(school,future,header('y1')),denied)
+    const current={...future,academicYearId:'y1',startDate:'2027-03-01',endDate:'2027-03-15'}
+    assert.equal((await ok(single,{...current,...a},header('y1'))).classGroupId,'a')
+    assert.deepEqual((await ok(school,{...current,classGroupIds:['a']})).classGroups.map(g=>g.classGroupId),['a'])
+    // Move an unused class after warming its original roster.
+    const saveClass=academicYearId=>ok('commands/create-class-group',{
+      schoolId:'eden',id:'mobile',name:'Mobile',capacity:8,attendanceMode:'daily',gradeLevelId:'g2',academicYearId,
+    })
+    const mobile={classGroupId:'mobile'}
+    await saveClass('y1')
+    assert.deepEqual((await ok(roster,mobile,header('y1'))).students,[])
+    await saveClass('y3')
+    const moved=await send(single,{...future,...mobile},header('y3'))
+    assert.equal(moved.status,409)
+    assert.equal(moved.data.code,'TIMETABLE_NO_TEACHING_SLOTS')
+    assert.deepEqual((await ok(roster,mobile,header('y3'))).students,[])
+    assert.deepEqual(await send(roster,mobile,header('y1')),denied)
+    console.log('Annual routing preserved missing year and class conflicts, denied invalid actors and used the new year without restart')
+  }
   const times={startsAt:'2027-08-12T09:00:00.000Z',endsAt:'2027-08-12T10:00:00.000Z'}
   const lessonIds=['lesson-1','lesson-2']
   const moves=await Promise.all(lessonIds.map(lessonSessionId=>send('commands/reschedule-occurrence',{lessonSessionId,...times})))
@@ -332,6 +431,32 @@ try {
   const beforeRead=await inspectThread()
   assert.equal(beforeRead.conversation.unread,true)
   assert.deepEqual(beforeRead.messages.map(m=>m.sequence),[1,2])
+  {
+    let expire=false
+    await mf.setOptions(options({OBSERVE:req=>{
+      if (expire && new URL(req.url).pathname==='/expire-thread') {
+        expire=false
+        return new Response(null,{status:200})
+      }
+      return new Response(null,{status:204})
+    }}))
+    const expired=async (path,body)=>{
+      expire=true
+      const result=await send(path,body,teacherHeaders)
+      assert.equal(expire,false,'the inbox must have issued an approval for '+path)
+      assert.equal(result.status,403,JSON.stringify(result.data))
+    }
+    const read='queries/get-conversation'
+    const current=await ok(read,{conversationId},teacherHeaders)
+    await expired(read,{conversationId})
+    await expired('commands/reply-conversation',{
+      conversationId,expectedVersion:current.conversation.version,requestId:randomUUID(),body:'Late reply'
+    })
+    assert.deepEqual(await ok(read,{conversationId},teacherHeaders),current)
+    assert.deepEqual(await inspectThread(),beforeRead)
+    await mf.setOptions(options())
+    console.log('Expired Teacher approvals refused before read or reply and fresh reads unchanged')
+  }
   await ok('commands/mark-conversation-read',{conversationId,throughSequence:2},guardian)
   await ok('commands/mark-conversation-read',{conversationId,throughSequence:1},guardian)
   assert.equal((await inspectThread()).conversation.unread,false)
@@ -409,6 +534,8 @@ try {
   }
   await suspend(false,1)
   assert.equal((await send(roster,a)).data.code,'SCHOOL_SUSPENDED')
+  const missingYear={academicYearId:'unpublished',startDate:'2028-09-15',endDate:'2028-09-22'}
+  assert.equal((await send('commands/generate-school-timetable',missingYear)).data.code,'SCHOOL_SUSPENDED')
   for(const [path,body,headers] of [[ledger,yearArgs],[overview,overviewArgs],['queries/list-conversations',{},guardian],['queries/get-conversation',{conversationId},guardian]]){
     assert.equal((await send(path,body,headers)).data.code,'SCHOOL_SUSPENDED',path)
   }
@@ -527,6 +654,82 @@ try {
   assert.equal(student.id,registration.id)
   assert.ok(Date.now()<earliestExpiry,'subscriptions must still be live')
   assert.deepEqual(await ok('commands/register-student',registration),student)
+  // Jobs are paused. Block delivery of the retry projection after local
+  // commit, while the finance owner's School reference is still valid.
+  {
+    const projecting=Promise.withResolvers()
+    const release=Promise.withResolvers()
+    let hold=false
+    await mf.setOptions(options({OBSERVE:async req=>{
+      if (hold && new URL(req.url).pathname==='/finance-project') {
+        projecting.resolve('pending')
+        await release.promise
+      }
+      return new Response(null,{status:204})
+    }}))
+    await ok('commands/create-catalog-service',{
+      id:'supplies',name:'Supplies',currency:'XOF',defaultPrice:500,academicYearId:'y1',status:'active',
+      billingTerms:{kind:'one_time',installments:[{label:'Supplies',percentage:100,dueDate:'2026-09-01'}]},
+      autoBilling:{mode:'matching',gradeLevelIds:['g0']},
+    })
+    const finance=await mf.getDurableObjectNamespace('SCHOOL_FINANCE')
+    const owner=finance.get(finance.idFromName('v1/{"schoolFinance":"eden"}'))
+    const probe=async path=>(await owner.fetch('https://local.invalid/'+path)).json()
+    const trace=()=>probe('billing-trace')
+    const {id}=await probe('prepare-billing')
+    const readOptions=()=>ok('commands/get-auto-billing-options',{})
+    const readRuns=()=>ok('commands/get-fee-auto-billing',{catalogServiceId:'supplies'})
+    const warm={recordings:0,notices:0,pending:[],armed:false}
+    assert.deepEqual(await trace(),warm)
+    const optionsBefore=await readOptions()
+    assert.equal(optionsBefore.canConfigureAutomatic,true)
+    assert.deepEqual(await trace(),warm,'warm billing options')
+    const failed=await readRuns()
+    assert.equal(failed.runs[0].id,id)
+    assert.equal(failed.runs[0].status,'failed')
+    assert.deepEqual(await trace(),warm,'warm billing runs')
+
+    await probe('billing-reminder')
+    const withNotice={...warm,notices:1}
+    assert.deepEqual(await readOptions(),optionsBefore)
+    assert.deepEqual(await trace(),withNotice)
+    assert.deepEqual(await readRuns(),failed)
+    assert.deepEqual(await trace(),withNotice)
+    const retryPath='commands/retry-auto-billing'
+    const command={runId:id,requestId:'retry'}
+    const beforeDenial=await probe('billing-state')
+    for (const headers of [guardian,{'X-Actor-Id':'missing'}]) {
+      assert.equal((await send(retryPath,command,headers)).status,403)
+      assert.deepEqual(await probe('billing-state'),beforeDenial)
+      assert.deepEqual(await trace(),withNotice,'denied retry on idle finance owner')
+    }
+    console.log('Guardian and missing actor retries returned 403, preserved billing state and left the idle alarm off')
+    hold=true
+    const retry=ok(retryPath,command)
+    try {
+      assert.equal(await Promise.race([projecting.promise,retry]),'pending')
+      const committed=await trace()
+      assert.equal(committed.recordings,1)
+      assert.equal(committed.notices,0)
+      assert.equal(committed.armed,true)
+      assert.equal(committed.pending.length,1)
+      assert.deepEqual(await readOptions(),optionsBefore)
+      assert.deepEqual(await trace(),committed,'pending billing options')
+      const {runs}=await readRuns()
+      assert.equal(runs.length,1)
+      assert.equal(runs[0].id,id)
+      assert.equal(runs[0].status,'pending')
+      assert.deepEqual(await trace(),committed,'pending billing runs')
+    } finally {
+      release.resolve()
+    }
+    assert.deepEqual(await retry,{id})
+    const delivered=await trace()
+    assert.deepEqual(delivered.pending,[])
+    assert.equal((await send(retryPath,command,{'X-Actor-Id':'missing'})).status,403)
+    assert.deepEqual(await trace(),delivered)
+    console.log('Billing POST reads each recorded 0 changes and left reminders untouched. Warm alarm off, one retry projection preserved until release. Retry recorded once, processed one reminder and armed recovery. Denied replay left state unchanged')
+  }
   await account('sign-out',{},user.credential)
   assert.equal((await send(roster,a)).status,401)
   console.log('Annual routing, promotion, revocation, thread race, finance, analytics, issuance, R2 import, preferences, eviction and sign-out passed')

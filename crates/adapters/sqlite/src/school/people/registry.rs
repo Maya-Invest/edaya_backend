@@ -2,7 +2,7 @@ use crate::school::read_models::{directory, profiles};
 use crate::{Sql, Store, common::digest};
 use edaya_school::domain::{people::family::Guardian, *};
 
-use edaya_school::ports::people::{Creation, Registry};
+use edaya_school::ports::people::{Creation, IdGenerator, Registry};
 
 fn keys(p: &Profile, cmd: Creation<'_>) -> Result<(String, String)> {
     let key = digest(&(
@@ -20,6 +20,12 @@ fn keys(p: &Profile, cmd: Creation<'_>) -> Result<(String, String)> {
         Creation::Guardian(c) => digest(c)?,
     };
     Ok((key, hash))
+}
+
+impl<D: Sql> IdGenerator for Store<D> {
+    fn generate_id(&self) -> String {
+        crate::generate_id()
+    }
 }
 
 impl<D: Sql> Registry for Store<D> {
@@ -49,9 +55,6 @@ impl<D: Sql> Registry for Store<D> {
         )?;
         self.0.execute("INSERT INTO command_audit(scope,action,actor,resource,recorded_at) VALUES(?,'human-created',?,?,?)",
             &[&key,p.actor_id.as_str(),id,&now.to_rfc3339_opts(chrono::SecondsFormat::Millis,true)])
-    }
-    fn generate_id(&self) -> String {
-        crate::generate_id()
     }
     fn registered_student(&self, id: &StudentId) -> Result<Option<Student>> {
         Ok(self

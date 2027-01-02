@@ -45,7 +45,7 @@ pub(super) fn reviewed(path: &str, sql: &str, detail: &str) -> bool {
         }
         // Recovery runs once in an empty Conversation database. The source
         // seeks one unique id. Reject any other row before committing it.
-        "partition/reference.rs" => {
+        "partition/reference/installation.rs" => {
             source == "conversations"
                 && sql == "SELECT id AS doc FROM conversations WHERE id<>? OR school<>? LIMIT 1"
         }
@@ -149,6 +149,15 @@ fn generated(sql: &str, source: &str, detail: &str) -> bool {
         "page" | "candidate" if sql.contains("WITH allowed_placements AS") => true,
         "m" | "matched" | "page" => sql.contains("WITH links AS"),
         "r" => sql.contains("WITH links AS") || record_scan(sql),
+        // Count and sort only the scoped IDs and their sort keys.
+        "finance_matches" => {
+            sql.starts_with("WITH finance_matches AS MATERIALIZED")
+                && sql.contains("ORDER BY sort_key")
+                && sql.contains(" LIMIT ")
+        }
+        // Each scalar search CTE walks a single value within one candidate.
+        "sigmas" => sql.contains("WITH RECURSIVE sigmas(done,rest) AS"),
+        "substitutions" => sql.contains("WITH RECURSIVE substitutions(i,txt) AS"),
         // Complete exports of non-annual catalogs.
         _ => {
             sql.contains(&format!("FROM {source} WHERE true ORDER BY id"))

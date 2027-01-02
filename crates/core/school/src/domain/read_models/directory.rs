@@ -20,6 +20,58 @@ pub fn french_sort_key(text: &str) -> Result<String> {
     Ok(key)
 }
 
+/// Lowercase letters that people leave out or type differently, and the plain
+/// form that stands for them. The SQLite directory folds stored names with the
+/// same table, so both sides always agree.
+pub const PLAIN: &[(&str, &str)] = &[
+    ("à", "a"),
+    ("á", "a"),
+    ("â", "a"),
+    ("ã", "a"),
+    ("ä", "a"),
+    ("å", "a"),
+    ("ç", "c"),
+    ("è", "e"),
+    ("é", "e"),
+    ("ê", "e"),
+    ("ë", "e"),
+    ("ì", "i"),
+    ("í", "i"),
+    ("î", "i"),
+    ("ï", "i"),
+    ("ñ", "n"),
+    ("ò", "o"),
+    ("ó", "o"),
+    ("ô", "o"),
+    ("õ", "o"),
+    ("ö", "o"),
+    ("ù", "u"),
+    ("ú", "u"),
+    ("û", "u"),
+    ("ü", "u"),
+    ("ý", "y"),
+    ("ÿ", "y"),
+    ("œ", "oe"),
+    ("æ", "ae"),
+    ("’", "'"),
+];
+/// The words of a search, in lowercase and without accents.
+pub fn words(text: &str) -> Vec<String> {
+    let mut text = text.to_lowercase();
+    for (from, to) in PLAIN {
+        text = text.replace(from, to);
+    }
+    text.split_whitespace().map(str::to_owned).collect()
+}
+/// Every word must be found, in any order. Lists show the family name first
+/// while records keep the first name first, and both must find the person.
+pub fn found(words: &[String], text: &str) -> bool {
+    words.is_empty() || {
+        let text = self::words(text).join(" ");
+        words.iter().all(|word| text.contains(word))
+    }
+}
+
 #[derive(Debug, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Sort {

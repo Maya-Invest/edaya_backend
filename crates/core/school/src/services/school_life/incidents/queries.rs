@@ -1,5 +1,9 @@
 use super::*;
 use crate::domain::timetable::calendar;
+use crate::ports::{
+    read_models::Query,
+    school_life::{IncidentEntity, IncidentRows},
+};
 
 pub fn page(
     repo: &impl Incidents,
@@ -39,7 +43,36 @@ pub fn lessons(
     rows.sort_by(|a, b| a.id.as_str().cmp(b.id.as_str()));
     Ok(rows)
 }
-pub fn incidents(repo: &impl Incidents, actor: &Actor) -> Result<Vec<Incident>> {
+
+/// Entity access follows the class and school Grants, independent of authorship.
+pub struct VisibleIncidents<'a, R> {
+    repo: &'a R,
+    classes: Vec<ClassId>,
+    include_unassigned: bool,
+    entity: IncidentEntity,
+}
+
+impl<R: Incidents> VisibleIncidents<'_, R> {
+    pub fn get(&self, id: &str) -> Result<Incident> {
+        self.repo
+            .visible_incident(&self.classes, self.include_unassigned, id)?
+            .ok_or(Error::Missing)
+    }
+
+    pub fn read(&self, query: Query) -> Result<IncidentRows> {
+        self.repo
+            .incident_page(&self.classes, self.include_unassigned, self.entity, query)
+    }
+}
+
+pub fn visible<'a, R: Incidents>(
+    repo: &'a R,
+    actor: &Actor,
+    entity: IncidentEntity,
+) -> Result<VisibleIncidents<'a, R>> {
+    if entity == IncidentEntity::Applied {
+        actor.require_staff(&actor.profile().school_id)?;
+    }
     if !matches!(actor.profile().kind, Kind::Staff | Kind::Teacher) {
         return Err(Error::Forbidden);
     }
@@ -53,14 +86,12 @@ pub fn incidents(repo: &impl Incidents, actor: &Actor) -> Result<Vec<Incident>> 
     if !global && ids.is_empty() {
         return Err(Error::Forbidden);
     }
-    repo.incident_rows(&ids, global)
-}
-pub fn links(repo: &impl Incidents, actor: &Actor) -> Result<Vec<Involvement>> {
-    let ids = incidents(repo, actor)?
-        .into_iter()
-        .map(|r| r.id)
-        .collect::<Vec<_>>();
-    repo.participants_of(&ids)
+    Ok(VisibleIncidents {
+        repo,
+        classes: ids,
+        include_unassigned: global,
+        entity,
+    })
 }
 pub fn catalog(repo: &impl Incidents, actor: &Actor) -> Result<Vec<DisciplinaryAction>> {
     actor.require_staff(&actor.profile().school_id)?;
@@ -69,22 +100,17 @@ pub fn catalog(repo: &impl Incidents, actor: &Actor) -> Result<Vec<DisciplinaryA
     }
     repo.action_catalog()
 }
-pub fn actions(repo: &impl Incidents, actor: &Actor, only: Option<&str>) -> Result<Vec<Applied>> {
-    actor.require_staff(&actor.profile().school_id)?;
-    let ids = incidents(repo, actor)?
-        .into_iter()
-        .filter(|r| only.is_none_or(|id| r.id == id))
-        .map(|r| r.id)
-        .collect::<Vec<_>>();
-    repo.sanctions(&ids)
-}
-
 pub fn sanctions(
     repo: &impl Incidents,
     actor: &Actor,
     id: &str,
 ) -> Result<(Vec<Applied>, Vec<DisciplinaryAction>)> {
-    let applied = actions(repo, actor, Some(id))?;
+    let scope = visible(repo, actor, IncidentEntity::Applied)?;
+    let applied = match scope.get(id) {
+        Ok(row) => repo.sanctions(&[row.id])?,
+        Err(Error::Missing) => vec![],
+        Err(error) => return Err(error),
+    };
     let names = if applied.is_empty() {
         vec![]
     } else {

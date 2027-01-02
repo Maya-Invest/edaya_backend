@@ -44,6 +44,13 @@ pub struct Generate {
     pub placement_parameters: Parameters,
     #[serde(default)]
     pub options: Options,
+    /// Show the proposal and write nothing. Neither of these two fields is part
+    /// of the planning inputs, so a proposal and its acceptance share a revision.
+    #[serde(default, skip_serializing)]
+    pub preview: bool,
+    /// The revision of the proposal being accepted.
+    #[serde(default, skip_serializing)]
+    pub expected_revision: Option<String>,
 }
 #[derive(Serialize, Deserialize)]
 pub struct Settings {
@@ -75,7 +82,6 @@ impl Generate {
             || [
                 &p.min_period_span_by_class_subject_id,
                 &p.max_period_span_by_class_subject_id,
-                &p.periods_per_week_by_class_subject_id,
             ]
             .iter()
             .any(|m| m.values().any(|&v| v == 0))

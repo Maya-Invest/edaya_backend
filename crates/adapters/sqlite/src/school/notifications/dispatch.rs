@@ -9,7 +9,7 @@ use edaya_school::{
             messaging::Account,
         },
     },
-    ports::notifications::Queue,
+    ports::notifications::{DeliveryAttempts, DeliveryReceipts, Queue},
 };
 
 impl<D: Sql> Queue for Store<D> {
@@ -40,6 +40,17 @@ impl<D: Sql> Queue for Store<D> {
         )?.pop())
     }
 
+    fn devices(&self, account: &Account) -> Result<Vec<Device>> {
+        self.query(
+            "SELECT json_object('provider', provider, 'installation', installation, 'token', token) AS doc
+             FROM push_devices WHERE subject = ? AND profile = ? AND app = json_extract(?, '$')
+             ORDER BY updated DESC LIMIT 100",
+            &[account.subject_id.as_str(), account.profile_id.as_str(), &encode(&account.kind)?],
+        )
+    }
+}
+
+impl<D: Sql> DeliveryReceipts for Store<D> {
     fn persist_receipt(&self, item: &Delivery) -> Result<()> {
         let id = &item.message.summary.id;
         let trail = item.trail.as_ref().ok_or(Error::Storage)?;
@@ -53,7 +64,9 @@ impl<D: Sql> Queue for Store<D> {
         }
         self.delivery_changed(id)
     }
+}
 
+impl<D: Sql> DeliveryAttempts for Store<D> {
     fn persist_attempt(&self, item: &Delivery, next: Option<Instant>) -> Result<()> {
         let trail = item.trail.as_ref().ok_or(Error::Storage)?;
         let id = &item.message.summary.id;
@@ -73,15 +86,6 @@ impl<D: Sql> Queue for Store<D> {
             &[id],
         )?;
         self.delivery_changed(id)
-    }
-
-    fn devices(&self, account: &Account) -> Result<Vec<Device>> {
-        self.query(
-            "SELECT json_object('provider', provider, 'installation', installation, 'token', token) AS doc
-             FROM push_devices WHERE subject = ? AND profile = ? AND app = json_extract(?, '$')
-             ORDER BY updated DESC LIMIT 100",
-            &[account.subject_id.as_str(), account.profile_id.as_str(), &encode(&account.kind)?],
-        )
     }
 }
 

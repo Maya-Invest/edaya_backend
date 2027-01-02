@@ -80,10 +80,10 @@ pub async fn wake_billing<W: BillingWake>(host: &W) -> std::result::Result<JobOu
     Ok(JobOutcome::Complete)
 }
 
-/// Independent recovery tasks. An interrupted task must not starve the others.
+/// Scheduled work is independent of the per-Account projection alarms.
+/// An interrupted transfer must not starve invitation delivery.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Recovery {
-    Identity,
     Ownership,
     Invitations,
 }
@@ -93,7 +93,7 @@ pub async fn recover<E>(
 ) -> Vec<Recovery> {
     use Recovery::*;
     let mut failed = vec![];
-    for task in [Identity, Ownership, Invitations] {
+    for task in [Ownership, Invitations] {
         if (task != Invitations || mail_enabled) && run(task).await.is_err() {
             failed.push(task);
         }
@@ -121,12 +121,13 @@ pub async fn school_tick<E>(
 ) -> std::result::Result<(), E> {
     use SchoolTask::*;
     run(Signal).await?;
-    let mut more = false;
+    let mut continuation_scheduled = false;
     for task in [Materialize, Imports, Billing, Documents] {
-        more |= run(task).await?;
-    }
-    if more {
-        wake(1000).await?;
+        let more = run(task).await?;
+        if more && !continuation_scheduled {
+            wake(1000).await?;
+            continuation_scheduled = true;
+        }
     }
     run(Signal).await?;
     for task in [ReclaimImports, DisposeFiles, PublishSchool, PublishInvites] {

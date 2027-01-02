@@ -33,6 +33,10 @@ impl Input {
             .iter()
             .filter(|v| v.class_group_id == c.id && v.is_offered)
         {
+            // The school leaves this subject out of this run.
+            if p.periods_per_week_by_class_subject_id.get(o.id.as_str()) == Some(&0) {
+                continue;
+            }
             let subject = self
                 .program
                 .subjects

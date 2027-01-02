@@ -30,7 +30,11 @@ pub enum Creation<'a> {
     Guardian(&'a RegisterGuardian),
 }
 
-pub trait Registry: Families + Placements + crate::ports::onboarding::Local {
+pub trait IdGenerator {
+    fn generate_id(&self) -> String;
+}
+
+pub trait Registry: IdGenerator + Families + Placements + crate::ports::onboarding::Local {
     fn replay_creation(&self, profile: &Profile, creation: Creation<'_>) -> Result<Option<String>>;
     fn finish_creation(
         &self,
@@ -39,7 +43,6 @@ pub trait Registry: Families + Placements + crate::ports::onboarding::Local {
         id: &str,
         now: Instant,
     ) -> Result<()>;
-    fn generate_id(&self) -> String;
     fn registered_student(&self, id: &StudentId) -> Result<Option<Student>>;
     fn registered_guardian(&self, id: &ActorId) -> Result<Option<Guardian>>;
     fn identifier_taken(&self, creation: Creation<'_>, identifier: &str) -> Result<bool>;
@@ -65,6 +68,7 @@ pub trait Families: Profiles + Catalog {
     -> Result<Option<GuardianLink>>;
     fn priority_taken(&self, row: &GuardianLink) -> Result<bool>;
     fn store_link(&self, row: &GuardianLink) -> Result<()>;
+    fn drop_link(&self, row: &GuardianLink) -> Result<()>;
     fn children(&self, guardian: &ActorId) -> Result<Vec<Student>>;
     fn placements(&self, guardian: &ActorId) -> Result<Vec<(Enrollment, String)>>;
     fn marks(

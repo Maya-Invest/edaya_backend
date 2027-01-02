@@ -16,6 +16,7 @@ pub(super) const VISIBLE: &[&str] = &[
 pub(super) struct Context {
     pub(super) class: Class,
     pub(super) offer: ClassSubject,
+    pub(super) subject_name: Option<String>,
     pub(super) policy: Option<GradingPolicy>,
 }
 impl Context {
@@ -25,8 +26,8 @@ impl Context {
         id: &OfferingId,
         period: &str,
     ) -> Result<Self> {
-        let offer = repo
-            .program(actor.year())?
+        let program = repo.program(actor.year())?;
+        let offer = program
             .offerings
             .into_iter()
             .find(|s| s.id == *id)
@@ -42,6 +43,11 @@ impl Context {
         {
             return Err(Error::Forbidden);
         }
+        let subject_name = program
+            .subjects
+            .into_iter()
+            .find(|s| s.id == offer.subject_id && s.academic_year_id == class.academic_year_id)
+            .map(|s| s.name);
         let policy = repo
             .grades()?
             .into_iter()
@@ -50,6 +56,7 @@ impl Context {
         Ok(Self {
             class,
             offer,
+            subject_name,
             policy,
         })
     }
@@ -117,7 +124,8 @@ pub(super) fn save(repo: &impl Assessments, row: &Sheet, context: &Context) -> R
     } else {
         repo.participants(&row.class_group_id, date(repo, row)?, None)?
     };
-    repo.project_grading(row, &context.class.academic_year_id, &ids)
+    repo.project_grading(row, &context.class.academic_year_id, &ids)?;
+    crate::services::reporting::invalidation::sheet_changed(repo, row)
 }
 pub(super) fn unlocked(repo: &impl Assessments, sheet: &Sheet, student: &StudentId) -> Result<()> {
     if repo.grade_published(&sheet.period_id, &sheet.id, student)? {
@@ -219,7 +227,8 @@ pub(crate) fn moved(
         } else {
             repo.participants(&class.id, lesson.starts_at, None)?
         };
-        repo.project_grading(&row, &class.academic_year_id, &ids)?
+        repo.project_grading(&row, &class.academic_year_id, &ids)?;
+        crate::services::reporting::invalidation::sheet_changed(repo, &row)?
     }
     Ok(())
 }

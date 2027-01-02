@@ -47,7 +47,9 @@ LEFT JOIN teachers t ON t.id=v.doc->>'$.timetableTeacherIds[0]'
 WHERE EXISTS (
     SELECT 1 FROM placements p WHERE p.class=v.class AND p.starts<=v.moment AND v.moment<p.ends
     AND (v.offering IS NULL OR
-        (v.moment>=julianday(?5) AND EXISTS(
+        -- Today's lessons stay in view once they start, with or without a roll.
+        -- Earlier days need evidence that the student took part.
+        (v.moment>=julianday(?6) AND EXISTS(
             SELECT 1 FROM participation_windows w WHERE w.placement=p.id AND w.offering=o.id
             AND w.starts<=v.moment AND w.ends>v.moment)) OR
         (v.moment<julianday(?5) AND (

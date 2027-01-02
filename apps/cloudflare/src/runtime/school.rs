@@ -79,6 +79,27 @@ impl DurableObject for School {
         let methods = notifications::methods(&self.env);
         let school = input.school.clone();
         let operation = input.operation();
+        // Public annual commands with inconsistent routing hints reach the
+        // primary only for their domain error. Never run a solver or commit
+        // a successful command here, even if the directory changed in flight.
+        if !operation.query
+            && annual::accepts(&input.method, &input.path)
+            && annual::direct(&input).is_none()
+        {
+            return reply(
+                edaya_sqlite_do::transaction(&self.state, move |db| {
+                    access::check(&db, ticket.as_ref().ok_or(Error::Forbidden)?)?;
+                    let repo = Store::open(db, &input.school)?;
+                    if edaya_http::timetable_generation::accepts(&input.method, &input.path) {
+                        edaya_http::timetable_generation::prepare(&repo, input, now())?;
+                    } else {
+                        edaya_http::with_delivery(&repo, input, now(), None, methods)?;
+                    }
+                    Err(Error::Forbidden)
+                })
+                .await,
+            );
+        }
         if let Some(delay) = operation.recovery_ms(email) {
             wake_before(&self.state, delay).await?;
         }

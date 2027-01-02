@@ -188,7 +188,6 @@ pub async fn drain(_event: worker::ScheduledEvent, env: Env, _ctx: worker::Sched
     }
     use edaya_application::jobs::{Recovery::*, recover};
     let failures = recover(providers::available(&env), async |task| match task {
-        Identity => identity::maintain(&env).await,
         Ownership => invitation::resume(&env).await,
         Invitations => dispatch::call(&env, None, dispatch::RECOVER, ())
             .await

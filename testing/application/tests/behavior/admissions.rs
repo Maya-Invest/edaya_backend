@@ -63,12 +63,13 @@ fn invitation_resend_rejects_stale_claim_and_delivery_receipt() {
         s.ok(MailComplete, receipt(&claim));
         let current = s.ok(Invites, json!({}))["items"][0].clone();
         assert_eq!(current["delivery"], "sent");
+        assert_eq!(current["revision"], updated["revision"]);
         json!([current["delivery"], current["deliveryVersion"]])
     })
 }
 
 fn completed_mail_after_restart(s: &mut School, outcome: &str) -> Value {
-    invitation(s);
+    let issued = invitation(s);
     let claim = s.ok(MailClaim, Value::Null);
     let receipt = json!({"id":claim["id"],"version":claim["version"],"key":claim["message"]["idempotencyKey"],"result":outcome});
     s.ok(MailComplete, receipt.clone());
@@ -77,6 +78,7 @@ fn completed_mail_after_restart(s: &mut School, outcome: &str) -> Value {
     assert!(s.ok(MailClaim, Value::Null).is_null());
     let latest = s.ok(Invites, json!({}))["items"][0].clone();
     assert_eq!(latest["delivery"], outcome);
+    assert_eq!(latest["revision"], issued["revision"]);
     assert_eq!(latest["deliveryVersion"], claim["version"]);
     json!([latest["delivery"], latest["deliveryVersion"]])
 }

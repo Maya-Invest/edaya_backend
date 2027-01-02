@@ -386,7 +386,7 @@ pub fn directory(
     if q.q.encode_utf16().count() > 240 || q.limit.is_some_and(|n| !(1..=100).contains(&n)) {
         return Err(Error::Invalid("Invalid teacher directory query"));
     }
-    let needle = q.q.trim().to_lowercase();
+    let words = crate::domain::read_models::directory::words(&q.q);
     let mut items = teachers(repo, session)?;
     items.retain(|t| {
         let status = match q.status {
@@ -395,17 +395,17 @@ pub fn directory(
             Activity::Inactive => !t.is_active,
         };
         status
-            && (needle.is_empty()
-                || format!(
+            && crate::domain::read_models::directory::found(
+                &words,
+                &format!(
                     "{} {} {} {} {}",
                     t.first_name,
                     t.last_name,
                     t.email.as_deref().unwrap_or(""),
                     t.phone.as_deref().unwrap_or(""),
                     t.identifier.as_deref().unwrap_or("")
-                )
-                .to_lowercase()
-                .contains(&needle))
+                ),
+            )
     });
     let mut counts = BTreeMap::<String, u32>::new();
     if let Some(year) = actor.year() {

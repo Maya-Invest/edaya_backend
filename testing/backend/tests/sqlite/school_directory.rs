@@ -397,6 +397,65 @@ fn year_scoped_directory_suppresses_placements_and_marks_from_other_years() {
 }
 
 #[edaya_foundation::scenario]
+fn people_are_found_without_accents_in_either_name_order() {
+    let mut db = curriculum_school();
+    db.execute_batch("UPDATE classes SET doc=json_set(doc,'$.capacity',30)")
+        .unwrap();
+    for (id, first, last) in [
+        ("p1", "Zoé", "Abélard"),
+        ("p2", "Anaïs", "Œuvrard"),
+        ("p3", "Bruno", "Zadi"),
+        ("p4", "Ama", "Tchéouina"),
+        ("p5", "Ama", "Tchéouéli"),
+    ] {
+        post(&mut db, "commands/register-student", json!({"schoolId":"eden","id":id,"firstName":first,"lastName":last,"requestId":id,"identifier":format!("LY-{id}")})).unwrap();
+        post(
+            &mut db,
+            "commands/enroll-student",
+            json!({"studentId":id,"classGroupId":"a","id":format!("seat-{id}")}),
+        )
+        .unwrap();
+        post(&mut db, "commands/register-teacher", json!({"schoolId":"eden","id":format!("t-{id}"),"requestId":format!("t-{id}"),"firstName":first,"lastName":last,"sendAccountInvitation":false,"isActive":true})).unwrap();
+        post(&mut db, "commands/register-guardian", json!({"schoolId":"eden","id":format!("g-{id}"),"requestId":format!("g-{id}"),"firstName":first,"lastName":last,"sendAccountInvitation":false})).unwrap();
+    }
+    for (path, key, prefix) in [
+        ("directory/students", "rows", ""),
+        ("directory/teachers", "teachers", "t-"),
+        ("directory/guardians", "guardiansRaw", "g-"),
+    ] {
+        for (text, id) in [
+            ("abelard zoe", "p1"),
+            ("ZOÉ Abélard", "p1"),
+            ("oeuvr anais", "p2"),
+            ("zadi", "p3"),
+        ] {
+            let page = request(&mut db, "GET", path, json!({"q":text})).unwrap();
+            assert_eq!(page["total"], 1, "{path} {text}");
+            assert_eq!(page[key][0]["id"], format!("{prefix}{id}"));
+        }
+        let none = request(&mut db, "GET", path, json!({"q":"zoe zadi"})).unwrap();
+        assert_eq!(none["total"], 0, "{path}");
+    }
+    let code = request(&mut db, "GET", "directory/students", json!({"q":"LY p1"})).unwrap();
+    assert_eq!(code["rows"][0]["id"], "p1");
+    // A class list follows family names, with accents where French puts them.
+    let class = request(
+        &mut db,
+        "GET",
+        "directory/students",
+        json!({"classGroupId":"a"}),
+    )
+    .unwrap();
+    let order: Vec<_> = class["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|r| r["id"].as_str().filter(|id| id.starts_with('p')))
+        .collect();
+    assert_eq!(order, ["p1", "p2", "p5", "p4", "p3"]);
+}
+
+#[edaya_foundation::scenario]
 fn identifier_changes_refresh_search_keys_and_do_not_reapply_on_replay() {
     let mut db = school();
     let cmd = "commands/correct-human-identifier";

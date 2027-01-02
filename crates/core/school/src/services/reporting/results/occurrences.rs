@@ -73,6 +73,7 @@ pub fn occurrence(
             ends_at: end,
             lesson_session_id: linked,
             assessment_id: Some(s.id.clone()),
+            room: None,
             subject_label: None,
             teacher_name: None,
             timetable_teacher_ids: vec![],
@@ -146,7 +147,7 @@ pub fn occurrence(
                     }
             })
     }
-    if !(selected && (history || event.starts_at >= now) || evidence && event.starts_at < now) {
+    if !(selected || evidence && event.starts_at < now) {
         return Ok(None);
     }
     let mut chapters = vec![];

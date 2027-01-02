@@ -1,4 +1,5 @@
 use super::*;
+use crate::ports::timetable::GenerationInputs;
 
 fn can_read(a: &Actor, c: &Class, o: &teaching::ClassSubject) -> bool {
     [
@@ -69,9 +70,27 @@ pub fn save(
     }
     Ok(row)
 }
-pub fn delete_schedule(repo: &impl Scheduling, a: &Actor, id: &str) -> Result<()> {
+/// Stop a weekly lesson. Its coming lessons go with it, except those that
+/// already hold a note, a roll, marks or other work. Past lessons stay.
+pub fn delete_schedule(
+    repo: &(impl Scheduling + GenerationInputs),
+    a: &Actor,
+    id: &str,
+    now: Instant,
+) -> Result<()> {
     let row = repo.schedule(id)?.ok_or(Error::Missing)?;
     manage(repo, a, &row)?;
+    let mut coming: Vec<_> = repo
+        .upcoming_lessons(&row, now)?
+        .into_iter()
+        .filter(|v| v.session_note.as_deref().is_none_or(str::is_empty))
+        .map(|v| v.id)
+        .collect();
+    if !coming.is_empty() {
+        let kept = repo.protected_sessions(&coming)?;
+        coming.retain(|id| !kept.contains(id));
+        repo.drop_lessons(&coming)?;
+    }
     repo.drop_schedule(id)
 }
 pub fn materialize(
@@ -110,15 +129,11 @@ pub fn materialize(
                 continue;
             }
         }
-        if school.enforce_schedule_conflicts {
-            let mut class_check = v.clone();
-            class_check.timetable_teacher_ids.clear();
-            if repo.conflict(&class_check)? {
-                return Err(Error::Conflict(
-                    "SCHEDULE_CONFLICT",
-                    "Occurrence has a class group conflict".into(),
-                ));
-            }
+        if school.enforce_schedule_conflicts && repo.conflict(&v)? {
+            return Err(Error::Conflict(
+                "SCHEDULE_CONFLICT",
+                "The class or its teacher already has a lesson at that time".into(),
+            ));
         }
         if let Some(old) = old {
             if old.is_exception || old.status != Status::Pending {

@@ -122,10 +122,6 @@ impl<D: Sql> Grading for Store<D> {
             .into_iter()
             .collect())
     }
-    fn invalidate_drafts(&self, grade: &GradeId, year: &YearId) -> Result<()> {
-        self.0.execute("UPDATE report_cards SET doc=json_remove(json_set(doc,'$.calculationStale',json('true'),'$.version',(doc->>'$.version')+1),'$.rank') WHERE doc->>'$.status'='draft' AND doc->>'$.gradeLevelId'=? AND doc->>'$.academicYearId'=?",&[grade.as_str(),year.as_str()])?;
-        self.0.execute("UPDATE report_cards SET doc=json_remove(json_set(doc,'$.revisedDraft.calculationStale',json('true'),'$.revisedDraft.version',(doc->>'$.revisedDraft.version')+1),'$.revisedDraft.rank') WHERE doc->>'$.revisedDraft' IS NOT NULL AND doc->>'$.gradeLevelId'=? AND doc->>'$.academicYearId'=?",&[grade.as_str(),year.as_str()])
-    }
     fn pending_reports(
         &self,
         grade: &GradeId,
@@ -134,7 +130,8 @@ impl<D: Sql> Grading for Store<D> {
         annual: bool,
     ) -> Result<Vec<edaya_school::domain::reporting::results::Report>> {
         self.query("WITH candidates AS (SELECT id,doc,coalesce(doc->>'$.revisedDraft',doc) AS snapshot FROM report_cards
-        WHERE doc->>'$.gradeLevelId'=?1 AND doc->>'$.academicYearId'=?2)
+        WHERE coalesce(doc->>'$.revisedDraft.gradeLevelId',doc->>'$.gradeLevelId')=?1
+          AND coalesce(doc->>'$.revisedDraft.academicYearId',doc->>'$.academicYearId')=?2)
         SELECT doc FROM candidates WHERE (coalesce(snapshot->>'$.aggregation.source','')='report_cards')=cast(?3 AS INTEGER)
         AND (snapshot->>'$.gradingPolicyRevision' IS NOT cast(?4 AS INTEGER) OR snapshot->>'$.calculationStale')
         ORDER BY id LIMIT 5",&[grade.as_str(),year.as_str(),if annual{"1"}else{"0"},&revision.to_string()])

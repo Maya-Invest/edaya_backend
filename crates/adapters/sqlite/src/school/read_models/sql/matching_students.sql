@@ -19,10 +19,7 @@ WITH allowed_placements AS NOT MATERIALIZED (
 ), matching AS NOT MATERIALIZED (
     SELECT s.* FROM visible s WHERE
       (?1->>'$.status' IS NULL OR s.doc->>'$.status'=?1->>'$.status')
-      AND (?1->>'$.search'='' OR instr(name_key,?1->>'$.search')
-        OR (NOT ?1->>'$.view' AND (
-             instr(reverse_key,?1->>'$.search') OR instr(identifier_key,?1->>'$.search')
-             OR instr(global_key,?1->>'$.search') OR (?1->>'$.compact'!='' AND instr(compact_key,?1->>'$.compact')))))
+      {search_filter}
       {class_filter}
       AND (NOT ?1->>'$.pending' OR EXISTS(SELECT 1 FROM dashboard_photo_queue p WHERE p.student=s.id))
 )
